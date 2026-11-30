@@ -1,3 +1,4 @@
+import { recordActivity } from "@/features/activity/service";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { fail, ok, type Result } from "@/lib/result";
@@ -65,7 +66,11 @@ function isMemberInUse(error: unknown): boolean {
   );
 }
 
-/** Validates, checks the group exists, then inserts. Same name (by key) in the group -> CONFLICT. */
+/**
+ * Validates, checks the group exists, then inserts the member and its
+ * member.added activity entry in one transaction. Same name (by key) in the
+ * group -> CONFLICT, and the transaction rolls back, so no entry is written.
+ */
 export async function addMember(
   db: PrismaClient,
   input: unknown,
@@ -75,18 +80,24 @@ export async function addMember(
   const { groupId, name } = parsed.value;
 
   try {
-    const group = await db.group.findUnique({
-      where: { id: groupId },
-      select: { id: true },
-    });
-    if (!group) return fail(appError("NOT_FOUND", "Group not found"));
+    return await db.$transaction(async (tx): Promise<Result<Member>> => {
+      const group = await tx.group.findUnique({
+        where: { id: groupId },
+        select: { id: true },
+      });
+      if (!group) return fail(appError("NOT_FOUND", "Group not found"));
 
-    // The DB unique index decides duplicates, so two concurrent adds cannot both win.
-    const row = await db.member.create({
-      data: { groupId, name, nameKey: memberNameKey(name) },
-      select: memberSelect,
+      // The DB unique index decides duplicates, so two concurrent adds cannot both win.
+      const row = await tx.member.create({
+        data: { groupId, name, nameKey: memberNameKey(name) },
+        select: memberSelect,
+      });
+      await recordActivity(tx, groupId, {
+        kind: "member.added",
+        data: { name: row.name },
+      });
+      return ok({ id: row.id, name: row.name });
     });
-    return ok({ id: row.id, name: row.name });
   } catch (error) {
     if (isNameKeyConflict(error)) {
       return fail(
@@ -121,11 +132,14 @@ export async function listMembers(
 }
 
 /**
- * Deletes the member only if it belongs to `groupId` (one statement, so there
- * is no check-then-delete gap). A member of another group -> NOT_FOUND.
- * A member who paid for or shares an expense, or paid or received a
- * settlement -> CONFLICT: the FK (Restrict) refuses the delete, so the DB
- * decides and no expense or settlement can slip in between.
+ * Deletes the member only if it belongs to `groupId`, and writes a
+ * member.removed entry with the name it had, in one transaction. The name is
+ * read first (scoped by groupId) for that snapshot; the delete is still
+ * scoped and counted, so a row gone in between is NOT_FOUND, never a delete
+ * in another group. A member of another group -> NOT_FOUND. A member who paid
+ * for or shares an expense, or paid or received a settlement -> CONFLICT: the
+ * FK (Restrict) refuses the delete, so the DB decides and no expense or
+ * settlement can slip in between; the transaction rolls back, so no entry.
  */
 export async function removeMember(
   db: PrismaClient,
@@ -134,13 +148,28 @@ export async function removeMember(
   const parsed = parseWith(removeMemberSchema, input);
   if (!parsed.ok) return parsed;
   const { groupId, memberId } = parsed.value;
+  const notFound = fail(appError("NOT_FOUND", "Member not found"));
 
   try {
-    const { count } = await db.member.deleteMany({
-      where: { id: memberId, groupId },
-    });
-    if (count === 0) return fail(appError("NOT_FOUND", "Member not found"));
-    return ok({ id: memberId });
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        const member = await tx.member.findFirst({
+          where: { id: memberId, groupId },
+          select: { name: true },
+        });
+        if (!member) return notFound;
+
+        const { count } = await tx.member.deleteMany({
+          where: { id: memberId, groupId },
+        });
+        if (count === 0) return notFound;
+        await recordActivity(tx, groupId, {
+          kind: "member.removed",
+          data: { name: member.name },
+        });
+        return ok({ id: memberId });
+      },
+    );
   } catch (error) {
     if (isMemberInUse(error)) {
       return fail(

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listActivity } from "@/features/activity/service";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
@@ -493,11 +494,81 @@ describe("member service (temp SQLite with migrations applied)", () => {
       ).not.toBeNull();
     });
   });
+
+  describe("activity log", () => {
+    async function entries(groupId: string) {
+      const result = await listActivity(testDb.db, groupId);
+      return result.ok ? result.value.map((activity) => activity.entry) : [];
+    }
+    const activityCount = () => testDb.db.activity.count();
+
+    it("addMember records member.added with the trimmed name", async () => {
+      await add(groupA, "  အောင်အောင်  ");
+      expect(await entries(groupA)).toEqual([
+        { kind: "member.added", data: { name: "အောင်အောင်" } },
+      ]);
+    });
+
+    it("records nothing when addMember is rejected", async () => {
+      await add(groupA, "Aung");
+      const before = await activityCount();
+
+      await addMember(testDb.db, { groupId: groupA, name: "aung" }); // CONFLICT
+      await addMember(testDb.db, { groupId: MISSING_ID, name: "Bo" }); // NOT_FOUND
+      await addMember(testDb.db, { groupId: groupA, name: "" }); // VALIDATION
+
+      expect(await activityCount()).toBe(before);
+    });
+
+    it("removeMember records member.removed with the name it had", async () => {
+      const aung = await add(groupA, "Aung");
+      await removeMember(testDb.db, { groupId: groupA, memberId: aung.id });
+
+      expect(await entries(groupA)).toContainEqual({
+        kind: "member.removed",
+        data: { name: "Aung" },
+      });
+    });
+
+    it("records nothing when removeMember is rejected", async () => {
+      const aung = await add(groupA, "Aung");
+      const inB = await add(groupB, "Bo");
+      await testDb.db.expense.create({
+        data: {
+          groupId: groupA,
+          payerId: aung.id,
+          amount: 100n,
+          participants: { create: [{ memberId: aung.id }] },
+        },
+      });
+      const before = await activityCount();
+
+      // In use (CONFLICT), another group's member and a missing one (NOT_FOUND).
+      await removeMember(testDb.db, { groupId: groupA, memberId: aung.id });
+      await removeMember(testDb.db, { groupId: groupA, memberId: inB.id });
+      await removeMember(testDb.db, { groupId: groupA, memberId: MISSING_ID });
+
+      expect(await activityCount()).toBe(before);
+    });
+  });
 });
+
+/**
+ * A fake client whose $transaction runs the callback with the fake itself,
+ * so a forged Prisma error from a model call reaches the service's checks.
+ */
+function fakeDb(models: Record<string, unknown>): PrismaClient {
+  const fake: Record<string, unknown> = { ...models };
+  fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);
+  return fake as unknown as PrismaClient;
+}
 
 describe("member service (database failure)", () => {
   const boom = () => Promise.reject(new Error("boom: disk I/O error"));
+  // addMember and removeMember run in a transaction (they also write the
+  // activity log), so $transaction must fail too, like expense and settlement.
   const failingDb = {
+    $transaction: boom,
     group: { findUnique: boom },
     member: { create: boom, findMany: boom, deleteMany: boom },
   } as unknown as PrismaClient;
@@ -557,9 +628,12 @@ describe("member service (database failure)", () => {
         },
       },
     );
-    const db = {
-      member: { deleteMany: () => Promise.reject(otherForeignKey) },
-    } as unknown as PrismaClient;
+    const db = fakeDb({
+      member: {
+        findFirst: () => Promise.resolve({ name: "Aung" }),
+        deleteMany: () => Promise.reject(otherForeignKey),
+      },
+    });
 
     const result = await removeMember(db, {
       groupId: MISSING_ID,
@@ -570,7 +644,11 @@ describe("member service (database failure)", () => {
       ok: false,
       error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
     });
-    expect(errorSpy).toHaveBeenCalled();
+    // The forged error itself reached the check, not some earlier failure.
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[member]"),
+      otherForeignKey,
+    );
   });
 
   it("treats a unique error from any other index as UNEXPECTED, not CONFLICT", async () => {
@@ -585,10 +663,10 @@ describe("member service (database failure)", () => {
         },
       },
     );
-    const db = {
+    const db = fakeDb({
       group: { findUnique: () => Promise.resolve({ id: MISSING_ID }) },
       member: { create: () => Promise.reject(otherUnique) },
-    } as unknown as PrismaClient;
+    });
 
     const result = await addMember(db, { groupId: MISSING_ID, name: "Aung" });
 
@@ -596,6 +674,10 @@ describe("member service (database failure)", () => {
       ok: false,
       error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
     });
-    expect(errorSpy).toHaveBeenCalled();
+    // The forged error itself reached the check, not some earlier failure.
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[member]"),
+      otherUnique,
+    );
   });
 });

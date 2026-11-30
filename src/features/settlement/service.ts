@@ -1,3 +1,4 @@
+import { recordActivity } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode } from "@/lib/currency";
@@ -65,21 +66,32 @@ export async function addSettlement(
         const { fromId, toId, amount } = parsed.value;
 
         // Scoped by groupId: a member of another group is not found here.
+        // The names are the activity log's snapshot.
         const found = await tx.member.findMany({
           where: { groupId, id: { in: [fromId, toId] } },
-          select: { id: true },
+          select: { id: true, name: true },
         });
-        const members = new Set(found.map((row) => row.id));
+        const names = new Map(found.map((row) => [row.id, row.name]));
+        const fromName = names.get(fromId);
+        const toName = names.get(toId);
         const fields: Record<string, string> = {};
-        if (!members.has(fromId)) fields.fromId = NOT_A_MEMBER;
-        if (!members.has(toId)) fields.toId = NOT_A_MEMBER;
-        if (Object.keys(fields).length > 0) {
+        if (fromName === undefined) fields.fromId = NOT_A_MEMBER;
+        if (toName === undefined) fields.toId = NOT_A_MEMBER;
+        if (fromName === undefined || toName === undefined) {
           return fail(appError("VALIDATION", "Invalid input", fields));
         }
 
         const row = await tx.settlement.create({
           data: { groupId, fromId, toId, amount: amount.amount },
           select: { id: true },
+        });
+        await recordActivity(tx, groupId, {
+          kind: "payment.recorded",
+          data: {
+            from: fromName,
+            to: toName,
+            amount: amount.amount.toString(),
+          },
         });
         return ok({ id: row.id });
       },

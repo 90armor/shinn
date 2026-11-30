@@ -1,3 +1,4 @@
+import { activityRow } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
@@ -32,7 +33,11 @@ function toGroup(row: GroupRow): Result<Group> {
   return ok({ id: row.id, name: row.name, currency: row.currency });
 }
 
-/** Validates untrusted input, then inserts. Never throws for expected failures. */
+/**
+ * Validates untrusted input, then inserts the group and its first activity
+ * entry (group.created) in one nested create, so both are written or neither.
+ * Never throws for expected failures.
+ */
 export async function createGroup(
   db: PrismaClient,
   input: unknown,
@@ -41,7 +46,17 @@ export async function createGroup(
   if (!parsed.ok) return parsed;
 
   try {
-    const row = await db.group.create({ data: parsed.value });
+    const row = await db.group.create({
+      data: {
+        ...parsed.value,
+        activities: {
+          create: activityRow({
+            kind: "group.created",
+            data: { name: parsed.value.name },
+          }),
+        },
+      },
+    });
     return toGroup(row);
   } catch (error) {
     return fail(unexpected("createGroup failed", error));

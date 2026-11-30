@@ -1,3 +1,4 @@
+import { recordActivity } from "@/features/activity/service";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode } from "@/lib/currency";
@@ -63,18 +64,19 @@ export async function addExpense(
         if (!parsed.ok) return parsed;
         const { payerId, participantIds, amount, description } = parsed.value;
 
-        const notInGroup = await findNonMembers(tx, groupId, [
+        const names = await findMemberNames(tx, groupId, [
           payerId,
           ...participantIds,
         ]);
+        const payerName = names.get(payerId);
         const fields: Record<string, string> = {};
-        if (notInGroup.has(payerId)) {
+        if (payerName === undefined) {
           fields.payerId = "Choose a member of this group";
         }
-        if (participantIds.some((id) => notInGroup.has(id))) {
+        if (participantIds.some((id) => !names.has(id))) {
           fields.participantIds = "Choose only members of this group";
         }
-        if (Object.keys(fields).length > 0) {
+        if (payerName === undefined || Object.keys(fields).length > 0) {
           return fail(appError("VALIDATION", "Invalid input", fields));
         }
 
@@ -88,6 +90,15 @@ export async function addExpense(
             memberId,
           })),
         });
+        await recordActivity(tx, groupId, {
+          kind: "expense.added",
+          data: {
+            description,
+            amount: amount.amount.toString(),
+            payer: payerName,
+            participantCount: participantIds.length,
+          },
+        });
         return ok({ id: expense.id });
       },
     );
@@ -96,19 +107,21 @@ export async function addExpense(
   }
 }
 
-/** Ids (at most PARTICIPANTS_MAX + 1, bounded by the schema) that are not members of `groupId`. */
-async function findNonMembers(
+/**
+ * Id -> name for the given ids (at most PARTICIPANTS_MAX + 1, bounded by the
+ * schema) that are members of `groupId`; an id missing from the map is not a
+ * member of this group. The names are the activity log's snapshot.
+ */
+async function findMemberNames(
   tx: Prisma.TransactionClient,
   groupId: string,
   ids: readonly string[],
-): Promise<Set<string>> {
-  const unique = [...new Set(ids)];
+): Promise<Map<string, string>> {
   const found = await tx.member.findMany({
-    where: { groupId, id: { in: unique } },
-    select: { id: true },
+    where: { groupId, id: { in: [...new Set(ids)] } },
+    select: { id: true, name: true },
   });
-  const members = new Set(found.map((row) => row.id));
-  return new Set(unique.filter((id) => !members.has(id)));
+  return new Map(found.map((row) => [row.id, row.name]));
 }
 
 /** Expenses of one group, newest first; participants in member order. Malformed id -> VALIDATION. */

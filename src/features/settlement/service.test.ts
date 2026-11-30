@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listActivity } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { createTestDb, type TestDb } from "@/server/testDb";
@@ -295,6 +296,30 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
         expect.stringContaining("[settlement]"),
         expect.any(Error),
       );
+    });
+  });
+
+  describe("activity log", () => {
+    async function entries(groupId: string) {
+      const result = await listActivity(testDb.db, groupId);
+      return result.ok ? result.value.map((activity) => activity.entry) : [];
+    }
+
+    it("addSettlement records payment.recorded with names and amount", async () => {
+      await addSettlement(testDb.db, input());
+      expect(await entries(groupA)).toEqual([
+        {
+          kind: "payment.recorded",
+          data: { from: "Mya", to: "Aung", amount: "63119200" },
+        },
+      ]);
+    });
+
+    it("records nothing when addSettlement is rejected", async () => {
+      await addSettlement(testDb.db, input({ toId: mya.id })); // same member
+      await addSettlement(testDb.db, input({ fromId: inB.id })); // other group
+      await addSettlement(testDb.db, input({ groupId: MISSING_ID })); // NOT_FOUND
+      expect(await testDb.db.activity.count()).toBe(0);
     });
   });
 });

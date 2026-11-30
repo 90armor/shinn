@@ -20,6 +20,7 @@ model Group {
   members     Member[]
   expenses    Expense[]
   settlements Settlement[]
+  activities  Activity[]
 }
 
 model Member {
@@ -87,4 +88,21 @@ model Settlement {
   @@index([groupId])
   @@index([fromId])
   @@index([toId])
+}
+
+/// One change in a group, for the activity log: what changed and when (no
+/// login, so not who). Written by the services in the same transaction as the
+/// change. `data` is a JSON snapshot (names, amount in minor units as a string)
+/// taken when the change happened, so it still reads after a member is removed;
+/// its shape per `kind` is checked by src/features/activity/schema.ts.
+model Activity {
+  id        String   @id @default(uuid(4))
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  /// group.created | member.added | member.removed | expense.added | payment.recorded
+  kind      String
+  data      String
+  createdAt DateTime @default(now())
+
+  @@index([groupId, createdAt])
 }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listActivity } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { createTestDb, type TestDb } from "@/server/testDb";
@@ -333,6 +334,57 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
       });
       expect(errorSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe("activity log", () => {
+    async function entries(groupId: string) {
+      const result = await listActivity(testDb.db, groupId);
+      return result.ok ? result.value.map((activity) => activity.entry) : [];
+    }
+
+    it("addExpense records expense.added with a snapshot of the expense", async () => {
+      await addExpense(testDb.db, input());
+      expect(await entries(groupA)).toEqual([
+        {
+          kind: "expense.added",
+          data: {
+            description: "Dinner",
+            amount: "123450",
+            payer: "Aung",
+            participantCount: 2,
+          },
+        },
+      ]);
+    });
+
+    it("records a blank description as null", async () => {
+      await addExpense(
+        testDb.db,
+        input({
+          description: "   ",
+          payerId: mya.id,
+          participantIds: [aung.id, mya.id, kyaw.id],
+        }),
+      );
+      expect(await entries(groupA)).toEqual([
+        {
+          kind: "expense.added",
+          data: {
+            description: null,
+            amount: "123450",
+            payer: "Mya",
+            participantCount: 3,
+          },
+        },
+      ]);
+    });
+
+    it("records nothing when addExpense is rejected", async () => {
+      await addExpense(testDb.db, input({ payerId: inB.id })); // other group
+      await addExpense(testDb.db, input({ amount: "0" })); // VALIDATION
+      await addExpense(testDb.db, input({ groupId: MISSING_ID })); // NOT_FOUND
+      expect(await testDb.db.activity.count()).toBe(0);
     });
   });
 });

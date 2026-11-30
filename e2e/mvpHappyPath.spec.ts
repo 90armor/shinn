@@ -103,4 +103,20 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(memberRow("Aung")).toContainText("is owed +USD 30.00");
   await expect(memberRow("Bo Bo")).toContainText("settled up USD 0.00");
   await expect(memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
+
+  // Activity log: every change above, newest first, written by the same
+  // Server Actions and shown after each refresh().
+  const activity = page
+    .getByRole("region", { name: "Activity" })
+    .getByRole("listitem");
+  await expect(activity).toHaveCount(6);
+  await expect(activity).toContainText([
+    "Recorded a payment: Bo Bo paid Aung USD 30.00",
+    "Added expense “Dinner” USD 90.00 — paid by Aung, shared by 3",
+    "Added member Chit",
+    "Added member Bo Bo",
+    "Added member Aung",
+    "Created the group “E2E trip”",
+  ]);
+  await expect(activity.first()).toContainText("just now");
 });

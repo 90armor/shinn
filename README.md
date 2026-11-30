@@ -105,7 +105,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Settle
 - [ ] Phase 4 — public v1 features (v1 Scope above)
   - [x] v1 scope (README, CLAUDE.md)
-  - [ ] Activity log
+  - [x] Activity log
   - [ ] Expense edit/delete
   - [ ] Payment history + undo
   - [ ] Share link, recent groups, page titles, 404/error pages
