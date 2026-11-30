@@ -32,6 +32,29 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
     }),
   }),
   z.object({
+    kind: z.literal("expense.updated"),
+    data: z.object({
+      description: z.string().nullable(),
+      amount: minorUnitsSchema,
+      payer: z.string(),
+      participantCount: z.number().int().positive(),
+      /** What a reader most needs to see changed: the old label and amount. */
+      before: z.object({
+        description: z.string().nullable(),
+        amount: minorUnitsSchema,
+      }),
+    }),
+  }),
+  z.object({
+    kind: z.literal("expense.deleted"),
+    data: z.object({
+      description: z.string().nullable(),
+      amount: minorUnitsSchema,
+      payer: z.string(),
+      participantCount: z.number().int().positive(),
+    }),
+  }),
+  z.object({
     kind: z.literal("payment.recorded"),
     data: z.object({
       from: z.string(),

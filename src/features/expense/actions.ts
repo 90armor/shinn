@@ -4,11 +4,18 @@ import { refresh } from "next/cache";
 import { getDb } from "@/server/db";
 import {
   initialAddExpenseFormState,
+  initialDeleteExpenseFormState,
   readAddExpenseForm,
+  readDeleteExpenseForm,
+  readEditExpenseForm,
   toAddExpenseFormState,
+  toDeleteExpenseFormState,
+  toEditExpenseFormState,
   type AddExpenseFormState,
+  type DeleteExpenseFormState,
+  type EditExpenseFormState,
 } from "./formState";
-import { addExpense } from "./service";
+import { addExpense, deleteExpense, updateExpense } from "./service";
 
 // Thin: FormData -> service (which validates, including that every id belongs
 // to this group) -> form state. On success, refresh() re-renders /groups/[id]
@@ -25,4 +32,31 @@ export async function addExpenseAction(
   refresh();
   // Cleared state: amount/description/payer reset, every member checked again.
   return initialAddExpenseFormState(values.groupId);
+}
+
+// Same shape as add. On success the state keeps the saved values (no error),
+// so EditExpenseForm closes its Modal and a reopen shows what was saved.
+export async function updateExpenseAction(
+  _prevState: EditExpenseFormState,
+  formData: FormData,
+): Promise<EditExpenseFormState> {
+  const values = readEditExpenseForm(formData);
+  const result = await updateExpense(getDb(), values);
+  if (!result.ok) return toEditExpenseFormState(result.error, values);
+
+  refresh();
+  return { error: null, values };
+}
+
+// On success the row disappears (refresh), unmounting its EditExpenseForm.
+export async function deleteExpenseAction(
+  _prevState: DeleteExpenseFormState,
+  formData: FormData,
+): Promise<DeleteExpenseFormState> {
+  const values = readDeleteExpenseForm(formData);
+  const result = await deleteExpense(getDb(), values);
+  if (!result.ok) return toDeleteExpenseFormState(result.error, values);
+
+  refresh();
+  return initialDeleteExpenseFormState(values.groupId, values.expenseId);
 }

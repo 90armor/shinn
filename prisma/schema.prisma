@@ -99,7 +99,7 @@ model Activity {
   id        String   @id @default(uuid(4))
   groupId   String
   group     Group    @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  /// group.created | member.added | member.removed | expense.added | payment.recorded
+  /// group.created | member.added | member.removed | expense.added | expense.updated | expense.deleted | payment.recorded
   kind      String
   data      String
   createdAt DateTime @default(now())

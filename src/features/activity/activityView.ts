@@ -18,6 +18,11 @@ export function describeActivity(
   const money = (amount: string) =>
     formatMoney({ amount: BigInt(amount), currency });
 
+  const quoted = (description: string | null) =>
+    description === null ? "(no description)" : `“${description}”`;
+  const paidBy = (payer: string, participantCount: number) =>
+    ` — paid by ${payer}, shared by ${participantCount}`;
+
   switch (entry.kind) {
     case "group.created":
       return `Created the group “${entry.data.name}”`;
@@ -31,7 +36,32 @@ export function describeActivity(
         description === null
           ? `Added an expense of ${money(amount)}`
           : `Added expense “${description}” ${money(amount)}`;
-      return `${what} — paid by ${payer}, shared by ${participantCount}`;
+      return `${what}${paidBy(payer, participantCount)}`;
+    }
+    case "expense.updated": {
+      const { description, amount, payer, participantCount, before } =
+        entry.data;
+      const renamed = before.description !== description;
+      const title = renamed
+        ? `Edited expense ${quoted(before.description)} → ${quoted(description)}`
+        : description === null
+          ? "Edited an expense"
+          : `Edited expense ${quoted(description)}`;
+      const amountPart =
+        before.amount !== amount
+          ? `: ${money(before.amount)} → ${money(amount)}`
+          : !renamed && description === null
+            ? ` of ${money(amount)}`
+            : ` ${money(amount)}`;
+      return `${title}${amountPart}${paidBy(payer, participantCount)}`;
+    }
+    case "expense.deleted": {
+      const { description, amount, payer, participantCount } = entry.data;
+      const what =
+        description === null
+          ? `Deleted an expense of ${money(amount)}`
+          : `Deleted expense ${quoted(description)} ${money(amount)}`;
+      return `${what}${paidBy(payer, participantCount)}`;
     }
     case "payment.recorded":
       return `Recorded a payment: ${entry.data.from} paid ${entry.data.to} ${money(entry.data.amount)}`;

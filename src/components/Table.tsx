@@ -20,13 +20,19 @@ export type TableProps = {
   caption: string;
   columns: TableColumn[];
   rows: Record<string, ReactNode>[];
+  /**
+   * A stable key per row (e.g. the record id), same order as `rows`. Pass it
+   * when cells hold state (a Modal form): with index keys, deleting a row
+   * would hand its state to the next row. Without it, rows key by index.
+   */
+  rowKeys?: readonly string[];
 };
 
 // `border-collapse` borders do not move with a sticky cell, so the separator is
 // an inset shadow (drawn by the cell itself) using the border token.
 const STICKY = "sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]";
 
-export function Table({ caption, columns, rows }: TableProps) {
+export function Table({ caption, columns, rows, rowKeys }: TableProps) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full border-collapse text-sm">
@@ -52,7 +58,10 @@ export function Table({ caption, columns, rows }: TableProps) {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={index} className="border-b border-border last:border-b-0">
+            <tr
+              key={rowKeys?.[index] ?? index}
+              className="border-b border-border last:border-b-0"
+            >
               {columns.map((column) => (
                 <td
                   key={column.key}

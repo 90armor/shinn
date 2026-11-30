@@ -1,0 +1,189 @@
+"use client";
+
+import { useActionState, useId, useState } from "react";
+import { Button } from "@/components/Button";
+import { Modal } from "@/components/Modal";
+import type { CurrencyCode } from "@/lib/currency";
+import { fieldError } from "@/lib/formState";
+import { formatMoney } from "@/lib/money";
+import { deleteExpenseAction, updateExpenseAction } from "./actions";
+import { ExpenseFields } from "./ExpenseFields";
+import {
+  deleteExpenseFormError,
+  editExpenseFormError,
+  initialDeleteExpenseFormState,
+  initialEditExpenseFormState,
+  type DeleteExpenseFormState,
+  type EditExpenseFormState,
+} from "./formState";
+import type { Expense } from "./service";
+
+export type EditExpenseFormProps = {
+  groupId: string;
+  currency: CurrencyCode;
+  members: readonly { id: string; name: string }[];
+  expense: Expense;
+};
+
+const ALERT =
+  "rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger";
+
+/**
+ * One expense row's opener (its description, as a link-style button) and its
+ * Modal. The Modal has two views, so no Modal ever opens inside another:
+ * "edit" (the expense fields, Save, Delete…) and "delete" (a confirmation).
+ * Save: success closes the Modal and the page refreshes; an error keeps it
+ * open. Delete: success removes the row (refresh), unmounting this; an error
+ * keeps the confirmation open. Same seen/dismissed pattern as AddExpenseForm.
+ * ExpensesSection keys rows by expense id, so this state stays with its row.
+ */
+export function EditExpenseForm({
+  groupId,
+  currency,
+  members,
+  expense,
+}: EditExpenseFormProps) {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"edit" | "delete">("edit");
+  const editFormId = useId();
+  const deleteFormId = useId();
+
+  const [editState, editAction, editPending] = useActionState(
+    updateExpenseAction,
+    initialEditExpenseFormState(groupId, expense),
+  );
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteExpenseAction,
+    initialDeleteExpenseFormState(groupId, expense.id),
+  );
+
+  // A finished submit is the only source of a new state object (see
+  // AddExpenseForm): no error -> close, error -> (re)open on the same view.
+  const [seenEdit, setSeenEdit] = useState(editState);
+  if (editState !== seenEdit) {
+    setSeenEdit(editState);
+    setOpen(editState.error !== null);
+  }
+  const [seenDelete, setSeenDelete] = useState(deleteState);
+  if (deleteState !== seenDelete) {
+    setSeenDelete(deleteState);
+    setOpen(deleteState.error !== null);
+  }
+
+  // The states the user closed the Modal on keep their errors hidden on reopen.
+  const [dismissedEdit, setDismissedEdit] =
+    useState<EditExpenseFormState | null>(null);
+  const [dismissedDelete, setDismissedDelete] =
+    useState<DeleteExpenseFormState | null>(null);
+  const showEditErrors = editState !== dismissedEdit;
+  const editTopError = showEditErrors
+    ? editExpenseFormError(editState)
+    : undefined;
+  const deleteError =
+    deleteState !== dismissedDelete
+      ? deleteExpenseFormError(deleteState)
+      : undefined;
+
+  const amount = formatMoney(expense.amount);
+  const name =
+    expense.description === null ? amount : `${expense.description}, ${amount}`;
+  const what =
+    expense.description === null
+      ? `This expense of ${amount}`
+      : `“${expense.description}” ${amount}`;
+
+  return (
+    <>
+      {/* -mx-4: line the text up with the cell's own padding. */}
+      <Button
+        variant="ghost"
+        className="-mx-4 text-left"
+        aria-label={`Edit expense: ${name}`}
+        onClick={() => {
+          setView("edit");
+          setOpen(true);
+        }}
+      >
+        {expense.description ?? "No description"}
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setView("edit");
+          setDismissedEdit(editState);
+          setDismissedDelete(deleteState);
+        }}
+        title={view === "edit" ? "Edit expense" : "Delete expense?"}
+        actions={
+          // Outside the <form> (Modal footer), so tied to it with form={id}.
+          view === "edit" ? (
+            <>
+              <Button variant="secondary" onClick={() => setView("delete")}>
+                Delete…
+              </Button>
+              <Button type="submit" form={editFormId} disabled={editPending}>
+                {editPending ? "Saving…" : "Save"}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={() => setView("edit")}>
+                Back
+              </Button>
+              <Button
+                type="submit"
+                form={deleteFormId}
+                variant="danger"
+                disabled={deletePending}
+              >
+                {deletePending ? "Deleting…" : "Delete expense"}
+              </Button>
+            </>
+          )
+        }
+      >
+        {view === "edit" ? (
+          <form
+            id={editFormId}
+            action={editAction}
+            className="flex flex-col gap-4"
+          >
+            {editTopError && (
+              <p role="alert" className={ALERT}>
+                Error: {editTopError}
+              </p>
+            )}
+            <input type="hidden" name="groupId" value={groupId} />
+            <input type="hidden" name="expenseId" value={expense.id} />
+            <ExpenseFields
+              currency={currency}
+              members={members}
+              defaults={editState.values}
+              error={(field) =>
+                showEditErrors ? fieldError(editState, field) : undefined
+              }
+            />
+          </form>
+        ) : (
+          <form
+            id={deleteFormId}
+            action={deleteAction}
+            className="flex flex-col gap-4"
+          >
+            {deleteError && (
+              <p role="alert" className={ALERT}>
+                Error: {deleteError}
+              </p>
+            )}
+            <p className="break-words text-muted">
+              {`${what} will be removed from this group and the balance. This can't be undone.`}
+            </p>
+            <input type="hidden" name="groupId" value={groupId} />
+            <input type="hidden" name="expenseId" value={expense.id} />
+          </form>
+        )}
+      </Modal>
+    </>
+  );
+}
