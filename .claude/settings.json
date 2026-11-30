@@ -8,6 +8,7 @@
       "Read(./.env.test)",
       "Read(./.env.*.local)"
     ],
+    "ask": ["Bash(git push *)", "Bash(gh pr create *)"],
     "allow": [
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -19,6 +20,36 @@
       "Bash(npm run typecheck)",
       "Bash(npm run test)",
       "Bash(npm run build)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.mjs"],
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
     ]
   }
 }
