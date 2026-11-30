@@ -117,21 +117,37 @@ export function EditExpenseForm({
         title={view === "edit" ? "Edit expense" : "Delete expense?"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
+          // Keys: each view gets its own buttons, so React never turns the
+          // teal Save into the red Delete expense with a colour transition.
           view === "edit" ? (
             <>
-              <Button variant="secondary" onClick={() => setView("delete")}>
+              <Button
+                key="to-delete"
+                variant="secondary"
+                onClick={() => setView("delete")}
+              >
                 Delete…
               </Button>
-              <Button type="submit" form={editFormId} disabled={editPending}>
+              <Button
+                key="save"
+                type="submit"
+                form={editFormId}
+                disabled={editPending}
+              >
                 {editPending ? "Saving…" : "Save"}
               </Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setView("edit")}>
+              <Button
+                key="back"
+                variant="secondary"
+                onClick={() => setView("edit")}
+              >
                 Back
               </Button>
               <Button
+                key="delete"
                 type="submit"
                 form={deleteFormId}
                 variant="danger"
