@@ -1,6 +1,6 @@
 Per-feature code lives in `src/features/<name>/`. Copy the pattern in `docs/FEATURE_PATTERN.md`.
 
-Naming: one folder per MVP feature, singular (e.g. `group`, `expense`); its routes are plural (`/groups/...`).
+Naming: one folder per feature, singular (e.g. `group`, `expense`); its routes are plural (`/groups/...`).
 
 Created when that feature's code lands — not pre-scaffolded.
 

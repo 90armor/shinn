@@ -1,6 +1,6 @@
 # Feature Pattern
 
-Every MVP feature copies `src/features/group/` (Create group). Keep the same files, names and layering.
+Every feature copies `src/features/group/` (Create group). Keep the same files, names and layering.
 
 ## Layout and naming
 

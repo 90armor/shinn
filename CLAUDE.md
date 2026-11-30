@@ -4,7 +4,7 @@
 
 ## Project
 
-Shinn — group အသုံးစရိတ် မျှဝေမှု balance တွက်ပေးတဲ့ practice project။ Scope နဲ့ MVP feature list အတွက် README.md ကိုကြည့်ပါ (feature ၅ ခုပဲ — ဒီထက်မပိုရ)။
+Shinn — group အသုံးစရိတ် မျှဝေမှု balance တွက်ပေးတဲ့ public web app (v1)။ Scope နဲ့ v1 feature list အတွက် README.md › v1 Scope ကိုကြည့်ပါ (feature ၇ ခုပဲ — ဒီထက်မပိုရ)။
 
 ## Stack
 
@@ -32,7 +32,7 @@ Shinn — group အသုံးစရိတ် မျှဝေမှု balance 
 - `src/lib` — shared utilities, camelCase filenames
 - Check `src/lib/README.md` before writing a helper — reuse what exists.
 - UI: tokens + src/components only, no raw colors (docs/DESIGN_SYSTEM.md); preview at /dev/components (dev only).
-- `src/features/<name>` — per-MVP-feature folder, created when that feature's code lands; copy docs/FEATURE_PATTERN.md
+- `src/features/<name>` — per-feature folder, created when that feature's code lands; copy docs/FEATURE_PATTERN.md
 - `prisma/` — schema + committed migrations; Prisma client lives in `src/server/db.ts` (server-only, never src/lib); `db:*` scripts: README › Database
 
 ## Git Workflow
