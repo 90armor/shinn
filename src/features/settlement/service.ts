@@ -5,7 +5,11 @@ import { isCurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
-import { addSettlementGroupSchema, addSettlementSchema } from "./schema";
+import {
+  addSettlementGroupSchema,
+  addSettlementSchema,
+  deleteSettlementSchema,
+} from "./schema";
 
 /**
  * A recorded payment, shaped for the balance (never the raw DB row): `fromId`
@@ -16,6 +20,8 @@ export type Settlement = Readonly<{
   fromId: string;
   toId: string;
   amount: Money;
+  /** When it was recorded, for the Payments list. */
+  createdAt: Date;
 }>;
 
 const NOT_A_MEMBER = "Choose a member of this group";
@@ -118,6 +124,7 @@ export async function listSettlements(
         fromId: true,
         toId: true,
         amount: true,
+        createdAt: true,
         group: { select: { currency: true } },
       },
     });
@@ -133,10 +140,60 @@ export async function listSettlements(
         fromId: row.fromId,
         toId: row.toId,
         amount: { amount: row.amount, currency },
+        createdAt: row.createdAt,
       });
     }
     return ok(settlements);
   } catch (error) {
     return fail(unexpected("listSettlements failed", error));
+  }
+}
+
+/**
+ * Undo: deletes a payment of THIS group and writes a payment.undone entry
+ * with who paid whom and how much, in one transaction. Another group's
+ * payment or a missing one -> the same NOT_FOUND; nothing is deleted. The
+ * balance is computed from what is left, so the line shows as owed again.
+ */
+export async function deleteSettlement(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const parsed = parseWith(deleteSettlementSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, settlementId } = parsed.value;
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        // Scoped by groupId: another group's payment is not found here.
+        const current = await tx.settlement.findFirst({
+          where: { id: settlementId, groupId },
+          select: {
+            amount: true,
+            from: { select: { name: true } },
+            to: { select: { name: true } },
+          },
+        });
+        if (!current) {
+          return fail(appError("NOT_FOUND", "Payment not found"));
+        }
+
+        await tx.settlement.deleteMany({
+          where: { id: settlementId, groupId },
+        });
+        await recordActivity(tx, groupId, {
+          kind: "payment.undone",
+          data: {
+            from: current.from.name,
+            to: current.to.name,
+            amount: current.amount.toString(),
+          },
+        });
+        return ok({ id: settlementId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("deleteSettlement failed", error));
   }
 }

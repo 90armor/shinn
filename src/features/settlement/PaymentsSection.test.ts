@@ -1,0 +1,89 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  NO_PAYMENTS_TEXT,
+  PaymentsSection,
+  type PaymentsSectionProps,
+} from "./PaymentsSection";
+import type { Settlement } from "./service";
+
+const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
+const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
+const NOW = new Date("2026-11-30T10:00:00.000Z");
+
+const RECENT: Settlement = {
+  id: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f",
+  fromId: BO_BO.id,
+  toId: AUNG.id,
+  amount: { amount: 3000n, currency: "USD" },
+  createdAt: new Date("2026-11-30T09:55:00.000Z"),
+};
+const OLDER: Settlement = {
+  id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a",
+  fromId: AUNG.id,
+  toId: BO_BO.id,
+  amount: { amount: 1234n, currency: "USD" },
+  createdAt: new Date("2026-11-20T08:00:00.000Z"),
+};
+
+// Server-render to an HTML string: only the first render (Modals closed).
+function render(props: Partial<PaymentsSectionProps> = {}): string {
+  return renderToStaticMarkup(
+    createElement(PaymentsSection, {
+      groupId: GROUP_ID,
+      members: [AUNG, BO_BO],
+      settlements: [RECENT, OLDER],
+      now: NOW,
+      ...props,
+    }),
+  );
+}
+
+describe("PaymentsSection", () => {
+  it("is a region named by its Payments heading", () => {
+    expect(render()).toMatch(
+      /<section aria-labelledby="payments-heading"[^>]*>[\s\S]*<h2 id="payments-heading"[^>]*>Payments<\/h2>/,
+    );
+  });
+
+  it("shows the empty text and no list when nothing was paid", () => {
+    const html = render({ settlements: [] });
+    expect(NO_PAYMENTS_TEXT).toBe("No payments recorded yet.");
+    expect(html).toContain(NO_PAYMENTS_TEXT);
+    expect(html).not.toContain("<ul");
+  });
+
+  it("lists payments in the given order with names, amount and relative time", () => {
+    const items = [...render().matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toContain("Bo Bo paid Aung USD 30.00");
+    expect(items[0]).toContain(">5 min ago</time>");
+    expect(items[1]).toContain("Aung paid Bo Bo USD 12.34");
+    expect(items[1]).toContain(">20 Nov 2026</time>");
+  });
+
+  it("gives each payment its own Undo button, named by the line", () => {
+    const html = render();
+    expect(html).toMatch(
+      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung USD 30.00"[^>]*>Undo<\/button>/,
+    );
+    expect(html).toContain(
+      'aria-label="Undo payment: Aung paid Bo Bo USD 12.34"',
+    );
+    expect(html).toContain(
+      `<input type="hidden" name="settlementId" value="${RECENT.id}"/>`,
+    );
+  });
+
+  it("wraps long names instead of overflowing", () => {
+    const long = { ...AUNG, name: "x".repeat(100) };
+    const html = render({ members: [long, BO_BO] });
+    expect(html).toMatch(
+      new RegExp(
+        `<span class="[^"]*min-w-0 break-words[^"]*">Bo Bo paid ${long.name} USD 30.00</span>`,
+      ),
+    );
+  });
+});

@@ -882,3 +882,80 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   );
   await expect(stale.getByLabel("Amount (USD)")).toHaveValue("30.00");
 });
+
+test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, removes the payment and brings the line back", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E undo payment");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpense(page, "10", "Taxi", "Aung");
+
+  // splitEqually(1000, 2): both shares USD 5.00, so Bo Bo pays Aung 5.00.
+  const lines = page
+    .getByRole("region", { name: "Balance" })
+    .getByRole("list", { name: "Who pays whom" });
+  const settle = await openDialog(
+    page,
+    lines.getByRole("button", {
+      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      exact: true,
+    }),
+    "Mark as paid?",
+  );
+  await settle
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(settle).toBeHidden();
+  await expect(lines).toHaveCount(0);
+
+  const payments = page.getByRole("region", { name: "Payments" });
+  await expect(payments.getByRole("listitem")).toHaveCount(1);
+  await expect(payments.getByRole("listitem")).toContainText(
+    "Bo Bo paid Aung USD 5.00",
+  );
+
+  const dialog = await openDialog(
+    page,
+    payments.getByRole("button", {
+      name: "Undo payment: Bo Bo paid Aung USD 5.00",
+      exact: true,
+    }),
+    "Undo payment?",
+  );
+  await expect(dialog).toContainText(
+    "Bo Bo paid Aung USD 5.00 will be removed. The balance will show it as owed again.",
+  );
+
+  // An undo error needs a server rejection: a stale page whose payment is
+  // already gone. Simulate it with a missing id in the hidden field (no role,
+  // label or text, hence the name selector).
+  const hiddenId = dialog.locator('input[name="settlementId"]');
+  const realId = await hiddenId.inputValue();
+  await hiddenId.evaluate((input: HTMLInputElement) => {
+    input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+  });
+  await dialog.getByRole("button", { name: "Undo payment" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Error: Payment not found",
+  );
+  await expect(dialog).toBeVisible();
+  await expect(payments.getByRole("listitem")).toHaveCount(1);
+
+  // Success: closes, the payment is gone and the line is owed again.
+  await hiddenId.evaluate((input: HTMLInputElement, id: string) => {
+    input.value = id;
+  }, realId);
+  await dialog.getByRole("button", { name: "Undo payment" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(payments).toContainText("No payments recorded yet.");
+  await expect(
+    lines.getByText("Bo Bo pays Aung USD 5.00", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Activity" })
+      .getByRole("listitem")
+      .first(),
+  ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
+});

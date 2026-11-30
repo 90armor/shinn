@@ -62,6 +62,14 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
       amount: minorUnitsSchema,
     }),
   }),
+  z.object({
+    kind: z.literal("payment.undone"),
+    data: z.object({
+      from: z.string(),
+      to: z.string(),
+      amount: minorUnitsSchema,
+    }),
+  }),
 ]);
 
 export type ActivityEntry = z.infer<typeof activityEntrySchema>;

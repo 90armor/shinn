@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listActivity } from "@/features/activity/service";
+import { removeMember } from "@/features/member/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { createTestDb, type TestDb } from "@/server/testDb";
-import { addSettlement, listSettlements } from "./service";
+import { addSettlement, deleteSettlement, listSettlements } from "./service";
 
 /** Valid-looking UUID v4s that are never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -80,6 +81,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
             fromId: mya.id,
             toId: aung.id,
             amount: { amount: 63119200n, currency: "MMK" },
+            createdAt: expect.any(Date),
           },
         ],
       });
@@ -249,22 +251,26 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
             fromId: aung.id,
             toId: mya.id,
             amount: { amount: 200n, currency: "MMK" },
+            createdAt: new Date("2026-01-02T00:00:00Z"),
           },
           {
             id: expect.any(String),
             fromId: mya.id,
             toId: aung.id,
             amount: { amount: 100n, currency: "MMK" },
+            createdAt: new Date("2026-01-01T00:00:00Z"),
           },
         ],
       });
     });
 
-    it("returns shaped settlements only (no groupId or createdAt)", async () => {
+    // createdAt is shaped in on purpose (the Payments list shows when);
+    // groupId and the raw row still are not.
+    it("returns shaped settlements only (no groupId)", async () => {
       await addSettlement(testDb.db, input());
       const list = await listSettlements(testDb.db, groupA);
       expect(list.ok && list.value.map((s) => Object.keys(s).sort())).toEqual([
-        ["amount", "fromId", "id", "toId"],
+        ["amount", "createdAt", "fromId", "id", "toId"],
       ]);
     });
 
@@ -299,6 +305,89 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  /** Records the default payment (or with overrides) and returns its id. */
+  async function recorded(overrides: Record<string, unknown> = {}) {
+    const result = await addSettlement(testDb.db, input(overrides));
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    return result.value.id;
+  }
+
+  async function ids(groupId = groupA) {
+    const result = await listSettlements(testDb.db, groupId);
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    return result.value.map((s) => s.id);
+  }
+
+  const PAYMENT_NOT_FOUND = {
+    ok: false,
+    error: { code: "NOT_FOUND", message: "Payment not found" },
+  };
+
+  describe("deleteSettlement", () => {
+    it("deletes the payment and leaves the others", async () => {
+      const undone = await recorded();
+      const kept = await recorded({ amount: "5" });
+
+      expect(
+        await deleteSettlement(testDb.db, {
+          groupId: groupA,
+          settlementId: undone,
+        }),
+      ).toEqual({ ok: true, value: { id: undone } });
+      expect(await ids()).toEqual([kept]);
+    });
+
+    // Security: no existence leak. Group A + a payment of group B must look
+    // exactly like a payment id that exists nowhere, and B's row is kept.
+    it("gives a payment of another group the same NOT_FOUND as a missing one", async () => {
+      const bob = await member(groupB, "Bob");
+      const inGroupB = await recorded({
+        groupId: groupB,
+        fromId: inB.id,
+        toId: bob.id,
+        amount: "10",
+      });
+
+      const otherGroup = await deleteSettlement(testDb.db, {
+        groupId: groupA,
+        settlementId: inGroupB,
+      });
+      const missing = await deleteSettlement(testDb.db, {
+        groupId: groupA,
+        settlementId: MISSING_ID,
+      });
+
+      expect(otherGroup).toEqual(missing);
+      expect(otherGroup).toEqual(PAYMENT_NOT_FOUND);
+      expect(await ids(groupB)).toEqual([inGroupB]);
+    });
+
+    it("lets a member whose only record was this payment be removed again", async () => {
+      const id = await recorded();
+      const blocked = await removeMember(testDb.db, {
+        groupId: groupA,
+        memberId: mya.id,
+      });
+      expect(!blocked.ok && blocked.error.code).toBe("CONFLICT");
+
+      await deleteSettlement(testDb.db, { groupId: groupA, settlementId: id });
+      expect(
+        await removeMember(testDb.db, { groupId: groupA, memberId: mya.id }),
+      ).toEqual({ ok: true, value: { id: mya.id } });
+    });
+
+    it.each([
+      [{ groupId: "x", settlementId: MISSING_ID }],
+      [{ settlementId: MISSING_ID }],
+      [{ groupId: MISSING_ID, settlementId: "x" }],
+    ])("rejects malformed input %j with VALIDATION", async (bad) => {
+      const id = await recorded();
+      const result = await deleteSettlement(testDb.db, bad);
+      expect(!result.ok && result.error.code).toBe("VALIDATION");
+      expect(await ids()).toEqual([id]);
+    });
+  });
+
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
@@ -320,6 +409,29 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
       await addSettlement(testDb.db, input({ fromId: inB.id })); // other group
       await addSettlement(testDb.db, input({ groupId: MISSING_ID })); // NOT_FOUND
       expect(await testDb.db.activity.count()).toBe(0);
+    });
+
+    it("deleteSettlement records payment.undone with names and amount", async () => {
+      const id = await recorded();
+      await deleteSettlement(testDb.db, { groupId: groupA, settlementId: id });
+
+      expect(await entries(groupA)).toContainEqual({
+        kind: "payment.undone",
+        data: { from: "Mya", to: "Aung", amount: "63119200" },
+      });
+    });
+
+    it("records nothing when deleteSettlement is rejected", async () => {
+      await recorded();
+      const before = await testDb.db.activity.count();
+
+      await deleteSettlement(testDb.db, {
+        groupId: groupA,
+        settlementId: MISSING_ID,
+      });
+      await deleteSettlement(testDb.db, { groupId: groupA, settlementId: "x" });
+
+      expect(await testDb.db.activity.count()).toBe(before);
     });
   });
 });
@@ -353,6 +465,14 @@ describe("settlement service (database failure)", () => {
         }),
     ],
     ["listSettlements", () => listSettlements(failingDb, MISSING_ID)],
+    [
+      "deleteSettlement",
+      () =>
+        deleteSettlement(failingDb, {
+          groupId: MISSING_ID,
+          settlementId: MISSING_ID_2,
+        }),
+    ],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
     async (_, call) => {

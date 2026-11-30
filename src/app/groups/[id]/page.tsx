@@ -12,6 +12,7 @@ import { listExpenses } from "@/features/expense/service";
 import { getGroup } from "@/features/group/service";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
+import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
 import { getDb } from "@/server/db";
 
@@ -87,7 +88,7 @@ async function GroupDetails({
   await connection();
   const now = new Date();
 
-  // Order: Balance (the answer) above Expenses (the list). Members sit below;
+  // Order: Balance (the answer), Expenses (the list), Payments, then Members;
   // ExpensesSection's empty text says "below" (keep in sync).
   return (
     <Card className="flex w-full max-w-2xl flex-col gap-6">
@@ -104,6 +105,12 @@ async function GroupDetails({
         currency={group.currency}
         members={members.value}
         expenses={expenses.value}
+      />
+      <PaymentsSection
+        groupId={group.id}
+        members={members.value}
+        settlements={settlements.value}
+        now={now}
       />
       <MembersSection groupId={group.id} members={members.value} />
       <ActivitySection

@@ -1,0 +1,98 @@
+"use client";
+
+import { useActionState, useId, useState } from "react";
+import { Button } from "@/components/Button";
+import { Modal } from "@/components/Modal";
+import { undoPaymentAction } from "./actions";
+import {
+  initialUndoPaymentFormState,
+  undoPaymentFormError,
+  type UndoPaymentFormState,
+} from "./formState";
+
+export type UndoPaymentFormProps = {
+  groupId: string;
+  settlementId: string;
+  /** "Bo Bo paid Aung USD 30.00" */
+  line: string;
+};
+
+/**
+ * Undo button + confirm Modal for one recorded payment. On success the line
+ * disappears (refresh), unmounting this; on error the Modal stays open with
+ * the alert. Same seen/dismissed pattern as RemoveMemberForm and SettleForm.
+ */
+export function UndoPaymentForm({
+  groupId,
+  settlementId,
+  line,
+}: UndoPaymentFormProps) {
+  const [open, setOpen] = useState(false);
+  const formId = useId();
+  const [state, formAction, pending] = useActionState(
+    undoPaymentAction,
+    initialUndoPaymentFormState(groupId, settlementId),
+  );
+  // A finished submit is the only source of a new state object: no error ->
+  // close (the row normally unmounts anyway), error -> (re)open.
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) {
+    setSeen(state);
+    setOpen(state.error !== null);
+  }
+  // The state the user closed the Modal on keeps its error hidden on reopen.
+  const [dismissed, setDismissed] = useState<UndoPaymentFormState | null>(null);
+  const error = state !== dismissed ? undoPaymentFormError(state) : undefined;
+
+  return (
+    <>
+      {/* shrink-0: a direct flex item of the payment row; a long line must
+          not squeeze it below its text width. */}
+      <Button
+        variant="secondary"
+        className="shrink-0"
+        aria-label={`Undo payment: ${line}`}
+        onClick={() => setOpen(true)}
+      >
+        Undo
+      </Button>
+      {/* Generic title: Modal's heading has no break-words, so the possibly
+          long names go in the body instead. */}
+      <Modal
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setDismissed(state);
+        }}
+        title="Undo payment?"
+        actions={
+          // Outside the <form> (Modal footer), so tied to it with form={formId}.
+          <Button
+            type="submit"
+            form={formId}
+            variant="danger"
+            disabled={pending}
+          >
+            {pending ? "Undoing…" : "Undo payment"}
+          </Button>
+        }
+      >
+        <form id={formId} action={formAction} className="flex flex-col gap-4">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger"
+            >
+              Error: {error}
+            </p>
+          )}
+          <p className="break-words text-muted">
+            {`${line} will be removed. The balance will show it as owed again.`}
+          </p>
+          <input type="hidden" name="groupId" value={groupId} />
+          <input type="hidden" name="settlementId" value={settlementId} />
+        </form>
+      </Modal>
+    </>
+  );
+}

@@ -4,10 +4,14 @@ import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { parseAmount, type Money } from "@/lib/money";
 import {
   initialSettleFormState,
+  initialUndoPaymentFormState,
   readSettleForm,
+  readUndoPaymentForm,
   settleFormError,
   toAmountFieldValue,
   toSettleFormState,
+  toUndoPaymentFormState,
+  undoPaymentFormError,
 } from "./formState";
 
 function formData(entries: Array<[string, string | Blob]>): FormData {
@@ -116,5 +120,46 @@ describe("toAmountFieldValue (hidden amount: plain decimal, no separators)", () 
       ok: true,
       value: money,
     });
+  });
+});
+
+describe("undo payment form state", () => {
+  const IDS = { groupId: "g-1", settlementId: "s-1" };
+
+  it("starts with no error and the two hidden ids", () => {
+    expect(initialUndoPaymentFormState("g-1", "s-1")).toEqual({
+      error: null,
+      values: IDS,
+    });
+  });
+
+  it("reads only the two ids", () => {
+    expect(
+      readUndoPaymentForm(
+        formData([
+          ["groupId", "g-1"],
+          ["settlementId", "s-1"],
+          ["amount", "1"],
+        ]),
+      ),
+    ).toEqual(IDS);
+  });
+
+  it("shows every error at form level (it has no visible fields)", () => {
+    expect(
+      undoPaymentFormError(
+        toUndoPaymentFormState(appError("NOT_FOUND", "Payment not found"), IDS),
+      ),
+    ).toBe("Payment not found");
+    expect(
+      undoPaymentFormError(
+        toUndoPaymentFormState(
+          appError("VALIDATION", "Invalid input", {
+            settlementId: "Invalid ID",
+          }),
+          IDS,
+        ),
+      ),
+    ).toBe("Invalid ID");
   });
 });

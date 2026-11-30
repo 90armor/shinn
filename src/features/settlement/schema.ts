@@ -28,3 +28,9 @@ export function addSettlementSchema(currency: CurrencyCode) {
 export type AddSettlementInput = z.input<
   ReturnType<typeof addSettlementSchema>
 >;
+
+/** Undo: only the two ids; the service scopes the payment by groupId. */
+export const deleteSettlementSchema = z.object({
+  groupId: idSchema,
+  settlementId: idSchema,
+});

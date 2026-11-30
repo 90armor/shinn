@@ -88,7 +88,9 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   // Mark Bo Bo's line as paid: Bo Bo 0, Aung +30.00, one line left.
   const settleDialog = await openDialog(page, boBoLine, "Mark as paid?");
   await expect(
-    settleDialog.getByText("Bo Bo paid Aung USD 30.00. This can't be undone."),
+    settleDialog.getByText(
+      "Bo Bo paid Aung USD 30.00. You can undo it under Payments.",
+    ),
   ).toBeVisible();
   await settleDialog
     .getByRole("button", { name: "Mark as paid", exact: true })
