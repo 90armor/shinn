@@ -10,7 +10,7 @@
 # On any failure it prints `docker logs` and exits 1.
 #
 # Usage: scripts/smoke-runner.sh <image>
-#   SMOKE_NAME  container name, volume is "$SMOKE_NAME-data" (default share-expense-smoke)
+#   SMOKE_NAME  container name, volume is "$SMOKE_NAME-data" (default shinn-smoke)
 #   SMOKE_PORT  host port, bound to 127.0.0.1 only (default 3300)
 #
 # It never removes anything (no --rm: an exited container would take its logs
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 IMAGE="${1:?usage: scripts/smoke-runner.sh <image>}"
-NAME="${SMOKE_NAME:-share-expense-smoke}"
+NAME="${SMOKE_NAME:-shinn-smoke}"
 PORT="${SMOKE_PORT:-3300}"
 VOLUME="$NAME-data"
 BASE="http://127.0.0.1:$PORT"

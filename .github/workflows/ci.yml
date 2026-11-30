@@ -70,6 +70,6 @@ jobs:
     # runners); no layer cache, see docs/decisions.md.
     steps:
       - uses: actions/checkout@v7
-      - run: docker build --target runner -t share-expense:ci .
+      - run: docker build --target runner -t shinn:ci .
       # Starts the image on an empty volume; prints `docker logs` on failure.
-      - run: scripts/smoke-runner.sh share-expense:ci
+      - run: scripts/smoke-runner.sh shinn:ci
