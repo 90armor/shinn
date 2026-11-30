@@ -14,11 +14,13 @@ Public v1 မှာ အောက်ပါ feature (၇) ခုပဲ ပါမ�
 6. Group link share + ဒီ device မှာ ဖွင့်ခဲ့တဲ့ recent groups
 7. Activity log (ဘာ၊ ဘယ်တော့ ပြောင်းခဲ့လဲ — login မရှိလို့ "ဘယ်သူ" မပါ)
 
+ဒီ feature တွေကို ပြင်ခြင်း/ချောမွေ့အောင်လုပ်ခြင်း (ဖုန်း layout၊ currency ဒဿမ၊ page title၊ 404/error page၊ bug fix) က scope ထဲမှာပါ — feature အသစ်ထပ်ထည့်တာမဟုတ်ပါ။
+
 အခြား feature (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, dark mode, partial/manual payment amount, စသည်) ကို ဒီ scope အတွင်း ထည့်မည်မဟုတ်ပါ။ Hosting (deploy, backup, rate limit) ကို သီးသန့် plan နဲ့ လုပ်ပါမယ်။
 
 ## Known limitations
 
-- Anyone with a group link can view and edit that group (no login in v1).
+- Anyone with a group link can view, edit and delete that group, including undoing payments (no login in v1). The activity log shows what changed and when, not who.
 
 ## Git Workflow
 
