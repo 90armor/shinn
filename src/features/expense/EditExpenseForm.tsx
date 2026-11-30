@@ -124,12 +124,14 @@ export function EditExpenseForm({
         title={view === "edit" ? "Edit expense" : "Delete expense?"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
-          // Keys: each view gets its own buttons, so React never turns the
-          // teal Save into the red Delete expense with a colour transition.
+          // Keys: the secondary button (Delete… / Back) shares one key, so the
+          // same node stays focused when a keyboard user switches views. The
+          // main buttons get their own keys, so React never turns the teal
+          // Save into the red Delete expense with a colour transition.
           view === "edit" ? (
             <>
               <Button
-                key="to-delete"
+                key="switch-view"
                 variant="secondary"
                 onClick={() => setView("delete")}
               >
@@ -147,7 +149,7 @@ export function EditExpenseForm({
           ) : (
             <>
               <Button
-                key="back"
+                key="switch-view"
                 variant="secondary"
                 onClick={() => setView("edit")}
               >

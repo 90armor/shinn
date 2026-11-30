@@ -772,7 +772,20 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await expect(editLunch.getByLabel("Description (optional)")).toHaveValue(
     "Lunch",
   );
-  await editLunch.getByRole("button", { name: "Delete…" }).click();
+  // By keyboard: switching views keeps focus on the secondary footer button
+  // (Delete… <-> Back), so it never drops to the page.
+  await editLunch.getByRole("button", { name: "Delete…" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page
+      .getByRole("dialog", { name: "Delete expense?" })
+      .getByRole("button", { name: "Back" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    editLunch.getByRole("button", { name: "Delete…" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(
