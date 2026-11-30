@@ -48,6 +48,7 @@ Every MVP feature copies `src/features/group/` (Create group). Keep the same fil
 
 - Unit tests (Vitest) are the default: schemas, formState, services, `src/lib` logic, section rendering and every edge case.
 - Add or extend an E2E test (Playwright, `e2e/*.spec.ts`) only for a user flow that crosses pages, Server Actions and browser-only behaviour (Modals, hydration, `refresh()`). One happy path per flow; edge cases stay in unit tests.
+- Exception to the line above: every Modal form gets E2E checks for both transitions after a submit, close on success and stay open on error. Node unit tests (`environment: "node"`) cannot see them. If an error is unreachable or impractical to reach through user input, force a server rejection in the test (e.g. set a hidden field to an invalid value before submit) and say why in a test comment.
 - Selectors are what a user sees: role, label, text. Add a test id only when no accessible selector exists, and say why.
 - No fixed sleeps (`waitForTimeout`): use auto-waiting actions and web-first `expect`.
 - Each test creates its own group, so tests never depend on each other or on old rows.
@@ -69,6 +70,7 @@ The final report must contain:
 3. The full code of new pure logic (services, `src/lib` functions), plus short snippets for anything the plan flagged.
 4. Side effects outside the repo: pushes, PRs, Docker containers, images, volumes, databases or ports you touched, including the user's own dev environment.
 5. What you could NOT verify.
+6. `code-reviewer` findings. After committing, run `git fetch origin`, write `git diff --stat origin/main...HEAD` and `git diff origin/main...HEAD` to a file outside the repo (your scratchpad), and run the `code-reviewer` subagent with that path. Paste its findings verbatim (do not summarise or re-rank them), then, separately, what you did with each: fixed, or not fixed and why.
 
 For a new rule or safety check, show it can fail (mutation check): break the code on purpose, show the tests fail, undo it with an Edit, then show `git diff` is empty. Never undo with `git checkout` or `git restore`.
 
