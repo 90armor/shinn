@@ -131,7 +131,7 @@ describe("ExpensesSection", () => {
       `aria-label="Edit expense: Dinner, ${formatMoney(DINNER.amount)}"`,
     );
     expect(table).toContain(
-      `aria-label="Edit expense: ${formatMoney(NO_DESCRIPTION.amount)}"`,
+      `aria-label="Edit expense: No description, ${formatMoney(NO_DESCRIPTION.amount)}"`,
     );
     // One Edit Modal per row, each tied to its own expense id.
     expect(html).toContain(

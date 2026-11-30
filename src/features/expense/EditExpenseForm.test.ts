@@ -44,9 +44,11 @@ describe("EditExpenseForm", () => {
     );
   });
 
-  it("names an expense without a description by its amount", () => {
+  it("names an expense without a description by its visible text and amount", () => {
     const html = render({ expense: { ...DINNER, description: null } });
-    expect(html).toContain('aria-label="Edit expense: MMK 1,234.50"');
+    expect(html).toContain(
+      'aria-label="Edit expense: No description, MMK 1,234.50"',
+    );
     expect(html).toMatch(
       /<button[^>]*>[\s\S]*?No description[\s\S]*?<\/button>/,
     );

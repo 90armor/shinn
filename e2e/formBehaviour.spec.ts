@@ -700,7 +700,16 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByText("Amount must be more than 0")).toBeVisible();
   await expect(dialog).toBeVisible();
+  // The failed save keeps what was typed (React resets fields after an action).
+  await expect(amount).toHaveValue("0");
   await expect(expenseRow(page, "Taxi")).toContainText("USD 10.00");
+
+  // Close discards an edit that was typed but never submitted.
+  await amount.fill("99");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await openDialog(page, opener, "Edit expense");
+  await expect(amount).toHaveValue("10.00");
 
   // Success: closes, row and balance show the new amount.
   await amount.fill("30");

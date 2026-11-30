@@ -128,6 +128,42 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
     ).toBe("Edited an expense of MMK 50,000.00 — paid by Bo Bo, shared by 3");
   });
 
+  it("shows a description added or removed as (no description)", () => {
+    expect(
+      describeActivity(
+        updated({
+          description: null,
+          before: { description: "Dinner", amount: "5000000" },
+        }),
+        "MMK",
+      ),
+    ).toBe(
+      "Edited expense “Dinner” → (no description) MMK 50,000.00 — paid by Bo Bo, shared by 3",
+    );
+    expect(
+      describeActivity(
+        updated({ before: { description: null, amount: "5000000" } }),
+        "MMK",
+      ),
+    ).toBe(
+      "Edited expense (no description) → “Dinner” MMK 50,000.00 — paid by Bo Bo, shared by 3",
+    );
+  });
+
+  it("shows an amount change on an expense without a description", () => {
+    expect(
+      describeActivity(
+        updated({
+          description: null,
+          before: { description: null, amount: "4550000" },
+        }),
+        "MMK",
+      ),
+    ).toBe(
+      "Edited an expense: MMK 45,500.00 → MMK 50,000.00 — paid by Bo Bo, shared by 3",
+    );
+  });
+
   it("expense.deleted shows what was deleted", () => {
     expect(
       describeActivity(

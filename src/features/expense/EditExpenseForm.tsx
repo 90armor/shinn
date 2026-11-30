@@ -45,6 +45,10 @@ export function EditExpenseForm({
 }: EditExpenseFormProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"edit" | "delete">("edit");
+  // Bumped on every open: the edit <form> remounts, so fields typed but never
+  // submitted are dropped (the <dialog> stays mounted while closed, so the
+  // inputs would otherwise keep them) and start again from `defaults`.
+  const [opened, setOpened] = useState(0);
   const editFormId = useId();
   const deleteFormId = useId();
 
@@ -85,8 +89,9 @@ export function EditExpenseForm({
       : undefined;
 
   const amount = formatMoney(expense.amount);
-  const name =
-    expense.description === null ? amount : `${expense.description}, ${amount}`;
+  // Starts with the visible text (WCAG 2.5.3 Label in Name), so "click No
+  // description" works with voice control too.
+  const name = `${expense.description ?? "No description"}, ${amount}`;
   const what =
     expense.description === null
       ? `This expense of ${amount}`
@@ -94,13 +99,15 @@ export function EditExpenseForm({
 
   return (
     <>
-      {/* -mx-4: line the text up with the cell's own padding. */}
+      {/* -mx-3: line the text up with the cell padding, but keep 4px (ring
+          offset + width) inside the scroll box so the focus ring is not cut. */}
       <Button
         variant="ghost"
-        className="-mx-4 text-left"
+        className="-mx-3 text-left"
         aria-label={`Edit expense: ${name}`}
         onClick={() => {
           setView("edit");
+          setOpened((count) => count + 1);
           setOpen(true);
         }}
       >
@@ -161,6 +168,7 @@ export function EditExpenseForm({
       >
         {view === "edit" ? (
           <form
+            key={opened}
             id={editFormId}
             action={editAction}
             className="flex flex-col gap-4"
