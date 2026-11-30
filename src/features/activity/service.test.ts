@@ -67,6 +67,38 @@ describe("activity service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  describe("activityRow guard", () => {
+    it("throws on an entry that breaks the schema (a programmer bug), so the caller's transaction rolls back", () => {
+      expect(() =>
+        activityRow({
+          kind: "expense.added",
+          data: {
+            description: null,
+            amount: "-5",
+            payer: "Aung",
+            participantCount: 0,
+          },
+        }),
+      ).toThrow();
+    });
+
+    it("a broken entry rolls back the whole change", async () => {
+      await expect(
+        testDb.db.$transaction(async (tx) => {
+          await tx.member.create({
+            data: { groupId: groupA, name: "Aung", nameKey: "aung" },
+          });
+          await recordActivity(tx, groupA, {
+            kind: "member.added",
+            data: { name: 42 as unknown as string },
+          });
+        }),
+      ).rejects.toThrow();
+      expect(await testDb.db.member.count()).toBe(0);
+      expect(await testDb.db.activity.count()).toBe(0);
+    });
+  });
+
   describe("recordActivity + listActivity", () => {
     it("writes an entry inside a transaction that listActivity reads back", async () => {
       await testDb.db.$transaction(async (tx) => {

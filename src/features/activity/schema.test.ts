@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { activityEntrySchema } from "./schema";
+
+const EXPENSE = {
+  kind: "expense.added",
+  data: {
+    description: "Dinner",
+    amount: "123450",
+    payer: "Aung",
+    participantCount: 2,
+  },
+};
+const PAYMENT = {
+  kind: "payment.recorded",
+  data: { from: "Bo Bo", to: "Aung", amount: "2366667" },
+};
+
+const valid = (value: unknown) => activityEntrySchema.safeParse(value).success;
+const withData = (
+  entry: { kind: string; data: object },
+  data: Record<string, unknown>,
+) => ({ ...entry, data: { ...entry.data, ...data } });
+
+describe("activityEntrySchema", () => {
+  it.each([
+    ["group.created", { name: "ပုဂံ ခရီးစဉ်" }],
+    ["member.added", { name: "အောင်အောင်" }],
+    ["member.removed", { name: "Bo Bo" }],
+  ])("accepts %s with a name", (kind, data) => {
+    expect(valid({ kind, data })).toBe(true);
+  });
+
+  it("accepts expense.added and payment.recorded snapshots", () => {
+    expect(valid(EXPENSE)).toBe(true);
+    expect(valid(withData(EXPENSE, { description: null }))).toBe(true);
+    expect(valid(PAYMENT)).toBe(true);
+  });
+
+  it("rejects an unknown kind and a missing name", () => {
+    expect(valid({ kind: "group.renamed", data: { name: "X" } })).toBe(false);
+    expect(valid({ kind: "member.added", data: {} })).toBe(false);
+    expect(valid({ kind: "member.added", data: { name: 1 } })).toBe(false);
+  });
+
+  it.each([["1.5"], ["-5"], [""], ["1e3"], [" 1"], [5]])(
+    "rejects amount %j (minor units as a digit string only)",
+    (amount) => {
+      expect(valid(withData(EXPENSE, { amount }))).toBe(false);
+      expect(valid(withData(PAYMENT, { amount }))).toBe(false);
+    },
+  );
+
+  it.each([[0], [-1], [1.5], ["2"]])(
+    "rejects participantCount %j (a positive integer only)",
+    (participantCount) => {
+      expect(valid(withData(EXPENSE, { participantCount }))).toBe(false);
+    },
+  );
+
+  it("rejects a description that is neither a string nor null", () => {
+    expect(valid(withData(EXPENSE, { description: undefined }))).toBe(false);
+    expect(valid(withData(EXPENSE, { description: 1 }))).toBe(false);
+  });
+
+  it("rejects a payment without both names", () => {
+    expect(valid(withData(PAYMENT, { to: undefined }))).toBe(false);
+    expect(valid(withData(PAYMENT, { from: null }))).toBe(false);
+  });
+});

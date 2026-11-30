@@ -23,13 +23,17 @@ function unexpected(context: string, error: unknown): AppError {
 /**
  * The stored columns for an entry: `kind` and the data as JSON. Used by
  * recordActivity and by nested creates (createGroup), so both store the same
- * shape. Entries are built by our own services, so they are typed, not parsed.
+ * shape. Entries are built by our own services from already validated input,
+ * but are checked again here: a broken entry is a programmer bug, so this
+ * throws, the caller's transaction rolls back and its catch returns
+ * UNEXPECTED. Nothing unreadable is ever stored.
  */
 export function activityRow(entry: ActivityEntry): {
   kind: string;
   data: string;
 } {
-  return { kind: entry.kind, data: JSON.stringify(entry.data) };
+  const checked = activityEntrySchema.parse(entry);
+  return { kind: checked.kind, data: JSON.stringify(checked.data) };
 }
 
 /**

@@ -553,6 +553,16 @@ describe("member service (temp SQLite with migrations applied)", () => {
   });
 });
 
+/**
+ * A fake client whose $transaction runs the callback with the fake itself,
+ * so a forged Prisma error from a model call reaches the service's checks.
+ */
+function fakeDb(models: Record<string, unknown>): PrismaClient {
+  const fake: Record<string, unknown> = { ...models };
+  fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);
+  return fake as unknown as PrismaClient;
+}
+
 describe("member service (database failure)", () => {
   const boom = () => Promise.reject(new Error("boom: disk I/O error"));
   // addMember and removeMember run in a transaction (they also write the
@@ -618,9 +628,12 @@ describe("member service (database failure)", () => {
         },
       },
     );
-    const db = {
-      member: { deleteMany: () => Promise.reject(otherForeignKey) },
-    } as unknown as PrismaClient;
+    const db = fakeDb({
+      member: {
+        findFirst: () => Promise.resolve({ name: "Aung" }),
+        deleteMany: () => Promise.reject(otherForeignKey),
+      },
+    });
 
     const result = await removeMember(db, {
       groupId: MISSING_ID,
@@ -631,7 +644,11 @@ describe("member service (database failure)", () => {
       ok: false,
       error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
     });
-    expect(errorSpy).toHaveBeenCalled();
+    // The forged error itself reached the check, not some earlier failure.
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[member]"),
+      otherForeignKey,
+    );
   });
 
   it("treats a unique error from any other index as UNEXPECTED, not CONFLICT", async () => {
@@ -646,10 +663,10 @@ describe("member service (database failure)", () => {
         },
       },
     );
-    const db = {
+    const db = fakeDb({
       group: { findUnique: () => Promise.resolve({ id: MISSING_ID }) },
       member: { create: () => Promise.reject(otherUnique) },
-    } as unknown as PrismaClient;
+    });
 
     const result = await addMember(db, { groupId: MISSING_ID, name: "Aung" });
 
@@ -657,6 +674,10 @@ describe("member service (database failure)", () => {
       ok: false,
       error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
     });
-    expect(errorSpy).toHaveBeenCalled();
+    // The forged error itself reached the check, not some earlier failure.
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[member]"),
+      otherUnique,
+    );
   });
 });
