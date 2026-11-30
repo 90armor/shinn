@@ -159,7 +159,16 @@ export function EditExpenseForm({
             <ExpenseFields
               currency={currency}
               members={members}
-              defaults={editState.values}
+              defaults={
+                // While a failed save is on screen: what the user typed.
+                // Otherwise (first open, after a save, after Close, which
+                // discards an unsaved edit): the expense as saved now, from
+                // props refreshed by the server, never state from mount time,
+                // which another tab may have outdated.
+                editState.error && showEditErrors
+                  ? editState.values
+                  : initialEditExpenseFormState(groupId, expense).values
+              }
               error={(field) =>
                 showEditErrors ? fieldError(editState, field) : undefined
               }

@@ -730,6 +730,23 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await addMember(page, "Aung");
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
+  // Leave Taxi's form (then the only row) with a failed save and its draft.
+  const editTaxiFirst = await openDialog(
+    page,
+    expenses(page).getByRole("button", {
+      name: "Edit expense: Taxi, USD 10.00",
+      exact: true,
+    }),
+    "Edit expense",
+  );
+  await editTaxiFirst.getByLabel("Amount (USD)").fill("0");
+  await editTaxiFirst.getByRole("button", { name: "Save" }).click();
+  await expect(
+    editTaxiFirst.getByText("Amount must be more than 0"),
+  ).toBeVisible();
+  await editTaxiFirst.getByRole("button", { name: "Close" }).click();
+  await expect(editTaxiFirst).toBeHidden();
+
   await addExpense(page, "20", "Lunch", "Bo Bo"); // newest: the first row
 
   const editLunch = await openDialog(
@@ -739,6 +756,12 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
       exact: true,
     }),
     "Edit expense",
+  );
+  // Lunch was added after Taxi and took the first row: its form must show
+  // Lunch, not the state of the form that row had before.
+  await expect(editLunch.getByLabel("Amount (USD)")).toHaveValue("20.00");
+  await expect(editLunch.getByLabel("Description (optional)")).toHaveValue(
+    "Lunch",
   );
   await editLunch.getByRole("button", { name: "Delete…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
@@ -778,8 +801,8 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
     "Deleted expense “Lunch” USD 20.00 — paid by Bo Bo, shared by 2",
   );
 
-  // Rows are keyed by expense id: Taxi, now the first row, still opens its
-  // own form (index keys would hand it Lunch's state and USD 20.00).
+  // Taxi, now the first row, opens with its saved values: Close discarded
+  // the failed draft ("0"), and Lunch's deleted form is not reused.
   const editTaxi = await openDialog(
     page,
     expenses(page).getByRole("button", {
@@ -792,4 +815,48 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await expect(editTaxi.getByLabel("Description (optional)")).toHaveValue(
     "Taxi",
   );
+});
+
+test("Edit expense starts from the latest saved expense, even after another tab changed it", async ({
+  page,
+  context,
+}) => {
+  await createGroup(page, "E2E edit two tabs");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpense(page, "10", "Taxi", "Aung");
+
+  // A second tab on the same group, loaded while the expense is USD 10.00.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(expenseRow(other, "Taxi")).toContainText("USD 10.00");
+
+  // The first tab changes it to USD 30.00.
+  const dialog = await openDialog(
+    page,
+    expenses(page).getByRole("button", {
+      name: "Edit expense: Taxi, USD 10.00",
+      exact: true,
+    }),
+    "Edit expense",
+  );
+  await dialog.getByLabel("Amount (USD)").fill("30");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+
+  // The second tab gets the new row through its own action's refresh().
+  await addMember(other, "Chit");
+  await expect(expenseRow(other, "Taxi")).toContainText("USD 30.00");
+
+  // Its Edit form must start from USD 30.00: a form that kept 10.00 would
+  // silently undo the first tab's change on the next save.
+  const stale = await openDialog(
+    other,
+    expenses(other).getByRole("button", {
+      name: "Edit expense: Taxi, USD 30.00",
+      exact: true,
+    }),
+    "Edit expense",
+  );
+  await expect(stale.getByLabel("Amount (USD)")).toHaveValue("30.00");
 });
