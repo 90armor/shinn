@@ -1,11 +1,16 @@
 import { recordActivity } from "@/features/activity/service";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
-import { isCurrencyCode } from "@/lib/currency";
+import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
-import { addExpenseGroupSchema, addExpenseSchema } from "./schema";
+import {
+  addExpenseGroupSchema,
+  addExpenseSchema,
+  deleteExpenseSchema,
+  updateExpenseSchema,
+} from "./schema";
 
 /** What callers get back: shaped for the UI, never the raw DB row. */
 export type ExpenseMember = Readonly<{ id: string; name: string }>;
@@ -51,34 +56,16 @@ export async function addExpense(
   try {
     return await db.$transaction(
       async (tx): Promise<Result<{ id: string }>> => {
-        const group = await tx.group.findUnique({
-          where: { id: groupId },
-          select: { currency: true },
-        });
-        if (!group) return fail(appError("NOT_FOUND", "Group not found"));
-        if (!isCurrencyCode(group.currency)) {
-          return fail(unsupportedCurrency(groupId, group.currency));
-        }
+        const currency = await loadCurrency(tx, groupId);
+        if (!currency.ok) return currency;
 
-        const parsed = parseWith(addExpenseSchema(group.currency), input);
+        const parsed = parseWith(addExpenseSchema(currency.value), input);
         if (!parsed.ok) return parsed;
         const { payerId, participantIds, amount, description } = parsed.value;
 
-        const names = await findMemberNames(tx, groupId, [
-          payerId,
-          ...participantIds,
-        ]);
-        const payerName = names.get(payerId);
-        const fields: Record<string, string> = {};
-        if (payerName === undefined) {
-          fields.payerId = "Choose a member of this group";
-        }
-        if (participantIds.some((id) => !names.has(id))) {
-          fields.participantIds = "Choose only members of this group";
-        }
-        if (payerName === undefined || Object.keys(fields).length > 0) {
-          return fail(appError("VALIDATION", "Invalid input", fields));
-        }
+        const payer = await checkMembers(tx, groupId, payerId, participantIds);
+        if (!payer.ok) return payer;
+        const payerName = payer.value;
 
         const expense = await tx.expense.create({
           data: { groupId, payerId, amount: amount.amount, description },
@@ -105,6 +92,52 @@ export async function addExpense(
   } catch (error) {
     return fail(unexpected("addExpense failed", error));
   }
+}
+
+/** The group's currency; missing group -> NOT_FOUND, unknown stored code -> UNEXPECTED (logged). */
+async function loadCurrency(
+  tx: Prisma.TransactionClient,
+  groupId: string,
+): Promise<Result<CurrencyCode>> {
+  const group = await tx.group.findUnique({
+    where: { id: groupId },
+    select: { currency: true },
+  });
+  if (!group) return fail(appError("NOT_FOUND", "Group not found"));
+  if (!isCurrencyCode(group.currency)) {
+    return fail(unsupportedCurrency(groupId, group.currency));
+  }
+  return ok(group.currency);
+}
+
+/**
+ * Checks that the payer and every participant are members of `groupId` (ids
+ * come from the form and are untrusted) and returns the payer's name for the
+ * activity snapshot. Not a member -> VALIDATION on the field, so another
+ * group's member looks the same as an id that exists nowhere.
+ */
+async function checkMembers(
+  tx: Prisma.TransactionClient,
+  groupId: string,
+  payerId: string,
+  participantIds: readonly string[],
+): Promise<Result<string>> {
+  const names = await findMemberNames(tx, groupId, [
+    payerId,
+    ...participantIds,
+  ]);
+  const payerName = names.get(payerId);
+  const fields: Record<string, string> = {};
+  if (payerName === undefined) {
+    fields.payerId = "Choose a member of this group";
+  }
+  if (participantIds.some((id) => !names.has(id))) {
+    fields.participantIds = "Choose only members of this group";
+  }
+  if (payerName === undefined || Object.keys(fields).length > 0) {
+    return fail(appError("VALIDATION", "Invalid input", fields));
+  }
+  return ok(payerName);
 }
 
 /**
@@ -169,5 +202,136 @@ export async function listExpenses(
     return ok(expenses);
   } catch (error) {
     return fail(unexpected("listExpenses failed", error));
+  }
+}
+
+const EXPENSE_NOT_FOUND = "Expense not found";
+
+/**
+ * Changes an expense of THIS group: amount, description, payer and
+ * participants (replaced as a set). One transaction, like addExpense: the
+ * currency read, the scoped expense lookup, the membership check, the writes
+ * and the expense.updated entry. An expense of another group or a missing one
+ * -> the same NOT_FOUND; nothing is changed. Payments already recorded are
+ * not touched: the balance is recomputed from the new values. An edit that
+ * changes nothing writes nothing (no empty log entry) and still succeeds.
+ */
+export async function updateExpense(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const target = parseWith(addExpenseGroupSchema, input);
+  if (!target.ok) return target;
+  const { groupId } = target.value;
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        const currency = await loadCurrency(tx, groupId);
+        if (!currency.ok) return currency;
+
+        const parsed = parseWith(updateExpenseSchema(currency.value), input);
+        if (!parsed.ok) return parsed;
+        const { expenseId, payerId, participantIds, amount, description } =
+          parsed.value;
+
+        // Scoped by groupId: another group's expense is not found here.
+        const current = await tx.expense.findFirst({
+          where: { id: expenseId, groupId },
+          select: {
+            payerId: true,
+            amount: true,
+            description: true,
+            participants: { select: { memberId: true } },
+          },
+        });
+        if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+
+        const payer = await checkMembers(tx, groupId, payerId, participantIds);
+        if (!payer.ok) return payer;
+
+        const currentIds = new Set(current.participants.map((p) => p.memberId));
+        const unchanged =
+          current.payerId === payerId &&
+          current.amount === amount.amount &&
+          current.description === description &&
+          currentIds.size === participantIds.length &&
+          participantIds.every((id) => currentIds.has(id));
+        if (unchanged) return ok({ id: expenseId });
+
+        // Scoped again on the write, so it can never touch another group.
+        await tx.expense.updateMany({
+          where: { id: expenseId, groupId },
+          data: { payerId, amount: amount.amount, description },
+        });
+        await tx.expenseParticipant.deleteMany({ where: { expenseId } });
+        await tx.expenseParticipant.createMany({
+          data: participantIds.map((memberId) => ({ expenseId, memberId })),
+        });
+        await recordActivity(tx, groupId, {
+          kind: "expense.updated",
+          data: {
+            description,
+            amount: amount.amount.toString(),
+            payer: payer.value,
+            participantCount: participantIds.length,
+            before: {
+              description: current.description,
+              amount: current.amount.toString(),
+            },
+          },
+        });
+        return ok({ id: expenseId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("updateExpense failed", error));
+  }
+}
+
+/**
+ * Deletes an expense of THIS group and its participants, and writes an
+ * expense.deleted entry with a snapshot of it, in one transaction. Another
+ * group's expense or a missing one -> the same NOT_FOUND; nothing is deleted.
+ */
+export async function deleteExpense(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const parsed = parseWith(deleteExpenseSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, expenseId } = parsed.value;
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        // Scoped by groupId: another group's expense is not found here.
+        const current = await tx.expense.findFirst({
+          where: { id: expenseId, groupId },
+          select: {
+            amount: true,
+            description: true,
+            payer: { select: { name: true } },
+            _count: { select: { participants: true } },
+          },
+        });
+        if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+
+        await tx.expenseParticipant.deleteMany({ where: { expenseId } });
+        await tx.expense.deleteMany({ where: { id: expenseId, groupId } });
+        await recordActivity(tx, groupId, {
+          kind: "expense.deleted",
+          data: {
+            description: current.description,
+            amount: current.amount.toString(),
+            payer: current.payer.name,
+            participantCount: current._count.participants,
+          },
+        });
+        return ok({ id: expenseId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("deleteExpense failed", error));
   }
 }

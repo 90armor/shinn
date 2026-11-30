@@ -3,12 +3,22 @@ import { appError } from "@/lib/appError";
 import { fieldError } from "@/lib/formState";
 import {
   addExpenseFormError,
+  deleteExpenseFormError,
+  editExpenseFormError,
   initialAddExpenseFormState,
+  initialDeleteExpenseFormState,
+  initialEditExpenseFormState,
   readAddExpenseForm,
+  readDeleteExpenseForm,
+  readEditExpenseForm,
   toAddExpenseFormState,
+  toDeleteExpenseFormState,
+  toEditExpenseFormState,
   type AddExpenseFormState,
   type AddExpenseFormValues,
+  type EditExpenseFormValues,
 } from "./formState";
+import type { Expense } from "./service";
 
 function formData(entries: Array<[string, string | Blob]>): FormData {
   const data = new FormData();
@@ -125,5 +135,140 @@ describe("add expense form", () => {
     );
     expect(addExpenseFormError(state)).toBe(message);
     expect(fieldError(state, "amount")).toBeUndefined();
+  });
+});
+
+describe("edit expense form", () => {
+  const EXPENSE: Expense = {
+    id: "e-1",
+    description: "Dinner",
+    amount: { amount: 63119250n, currency: "MMK" },
+    payer: { id: "m-2", name: "Bo Bo" },
+    participants: [
+      { id: "m-1", name: "Aung" },
+      { id: "m-2", name: "Bo Bo" },
+    ],
+  };
+  const editValues: EditExpenseFormValues = {
+    ...values,
+    expenseId: "e-1",
+  };
+
+  it("starts from the expense: plain decimal amount, payer, participants", () => {
+    expect(initialEditExpenseFormState(GROUP_ID, EXPENSE)).toEqual({
+      error: null,
+      values: {
+        groupId: GROUP_ID,
+        expenseId: "e-1",
+        payerId: "m-2",
+        // No thousands separators, so parseAmount reads it back exactly.
+        amount: "631192.50",
+        description: "Dinner",
+        participantIds: ["m-1", "m-2"],
+      },
+    });
+  });
+
+  it("starts a missing description as an empty field", () => {
+    expect(
+      initialEditExpenseFormState(GROUP_ID, { ...EXPENSE, description: null })
+        .values.description,
+    ).toBe("");
+  });
+
+  it("reads the expense id too, as typed", () => {
+    expect(
+      readEditExpenseForm(
+        formData([
+          ["groupId", GROUP_ID],
+          ["expenseId", "e-1"],
+          ["payerId", "m-1"],
+          ["amount", " 1,000 "],
+          ["description", " Taxi "],
+          ["participantIds", "m-1"],
+          ["participantIds", "m-2"],
+          ["extra", "x"],
+        ]),
+      ),
+    ).toEqual({
+      groupId: GROUP_ID,
+      expenseId: "e-1",
+      payerId: "m-1",
+      amount: " 1,000 ",
+      description: " Taxi ",
+      participantIds: ["m-1", "m-2"],
+    });
+  });
+
+  it("keeps field errors on fields and the values after VALIDATION", () => {
+    const state = toEditExpenseFormState(
+      appError("VALIDATION", "Invalid input", {
+        amount: "Amount must be more than 0",
+      }),
+      editValues,
+    );
+    expect(state.values).toEqual(editValues);
+    expect(fieldError(state, "amount")).toBe("Amount must be more than 0");
+    expect(editExpenseFormError(state)).toBeUndefined();
+  });
+
+  it.each([
+    [
+      appError("VALIDATION", "Invalid input", { expenseId: "Invalid ID" }),
+      "Invalid ID",
+    ],
+    [appError("NOT_FOUND", "Expense not found"), "Expense not found"],
+    [
+      appError("UNEXPECTED", "Something went wrong. Please try again."),
+      "Something went wrong. Please try again.",
+    ],
+  ])(
+    "shows hidden-field and non-field errors at form level (%#)",
+    (error, message) => {
+      expect(
+        editExpenseFormError(toEditExpenseFormState(error, editValues)),
+      ).toBe(message);
+    },
+  );
+});
+
+describe("delete expense form", () => {
+  it("starts with no error and the two hidden ids", () => {
+    expect(initialDeleteExpenseFormState(GROUP_ID, "e-1")).toEqual({
+      error: null,
+      values: { groupId: GROUP_ID, expenseId: "e-1" },
+    });
+  });
+
+  it("reads only the two ids", () => {
+    expect(
+      readDeleteExpenseForm(
+        formData([
+          ["groupId", GROUP_ID],
+          ["expenseId", "e-1"],
+          ["amount", "1"],
+        ]),
+      ),
+    ).toEqual({ groupId: GROUP_ID, expenseId: "e-1" });
+  });
+
+  it("shows every error at form level (it has no visible fields)", () => {
+    const ids = { groupId: GROUP_ID, expenseId: "e-1" };
+    expect(
+      deleteExpenseFormError(
+        toDeleteExpenseFormState(
+          appError("NOT_FOUND", "Expense not found"),
+          ids,
+        ),
+      ),
+    ).toBe("Expense not found");
+    expect(
+      deleteExpenseFormError(
+        toDeleteExpenseFormState(
+          appError("VALIDATION", "Invalid input", { expenseId: "Invalid ID" }),
+          ids,
+        ),
+      ),
+    ).toBe("Invalid ID");
   });
 });

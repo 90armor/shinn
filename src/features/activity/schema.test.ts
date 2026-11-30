@@ -67,3 +67,37 @@ describe("activityEntrySchema", () => {
     expect(valid(withData(PAYMENT, { from: null }))).toBe(false);
   });
 });
+
+describe("activityEntrySchema: expense.updated and expense.deleted", () => {
+  const UPDATED = {
+    kind: "expense.updated",
+    data: {
+      description: "Taxi",
+      amount: "500000",
+      payer: "Mya",
+      participantCount: 3,
+      before: { description: "Dinner", amount: "123450" },
+    },
+  };
+  const DELETED = { ...EXPENSE, kind: "expense.deleted" };
+
+  it("accepts both", () => {
+    expect(valid(UPDATED)).toBe(true);
+    expect(valid(DELETED)).toBe(true);
+    expect(
+      valid(withData(UPDATED, { before: { description: null, amount: "1" } })),
+    ).toBe(true);
+  });
+
+  it("checks the before snapshot of an update", () => {
+    expect(valid(withData(UPDATED, { before: undefined }))).toBe(false);
+    expect(
+      valid(withData(UPDATED, { before: { description: "X", amount: "1.5" } })),
+    ).toBe(false);
+  });
+
+  it("checks the deleted snapshot like expense.added", () => {
+    expect(valid(withData(DELETED, { participantCount: 0 }))).toBe(false);
+    expect(valid(withData(DELETED, { amount: "-1" }))).toBe(false);
+  });
+});

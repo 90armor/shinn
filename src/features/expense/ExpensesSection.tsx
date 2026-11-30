@@ -3,6 +3,7 @@ import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatMoney } from "@/lib/money";
 import { AddExpenseForm } from "./AddExpenseForm";
+import { EditExpenseForm } from "./EditExpenseForm";
 import type { Expense } from "./service";
 
 // Says "below": it depends on Members being rendered below Expenses on the
@@ -54,9 +55,15 @@ export function ExpensesSection({
             // Amount stays pinned at the right. Sticky only holds on the last column.
             { key: "amount", header: "Amount", align: "right", sticky: true },
           ]}
+          rowKeys={expenses.map((expense) => expense.id)}
           rows={expenses.map((expense) => ({
-            description: expense.description ?? (
-              <span className="text-muted">No description</span>
+            description: (
+              <EditExpenseForm
+                groupId={groupId}
+                currency={currency}
+                members={members}
+                expense={expense}
+              />
             ),
             payer: expense.payer.name,
             amount: (

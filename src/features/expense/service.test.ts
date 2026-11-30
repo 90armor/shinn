@@ -3,7 +3,12 @@ import { listActivity } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { createTestDb, type TestDb } from "@/server/testDb";
-import { addExpense, listExpenses } from "./service";
+import {
+  addExpense,
+  deleteExpense,
+  listExpenses,
+  updateExpense,
+} from "./service";
 
 /** Valid-looking UUID v4s that are never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -337,6 +342,192 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  /** Adds the default expense (or with overrides) and returns its id. */
+  async function added(overrides: Record<string, unknown> = {}) {
+    const result = await addExpense(testDb.db, input(overrides));
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    return result.value.id;
+  }
+
+  async function list(groupId = groupA) {
+    const result = await listExpenses(testDb.db, groupId);
+    if (!result.ok) throw new Error(`expected ok, got ${result.error.code}`);
+    return result.value;
+  }
+
+  const EXPENSE_NOT_FOUND = {
+    ok: false,
+    error: { code: "NOT_FOUND", message: "Expense not found" },
+  };
+
+  describe("updateExpense", () => {
+    function edit(expenseId: string, overrides: Record<string, unknown> = {}) {
+      return updateExpense(testDb.db, {
+        ...input(),
+        expenseId,
+        amount: "5,000",
+        description: "Taxi",
+        payerId: mya.id,
+        participantIds: [mya.id, kyaw.id],
+        ...overrides,
+      });
+    }
+
+    it("changes amount, description, payer and participants", async () => {
+      const id = await added();
+
+      expect(await edit(id)).toEqual({ ok: true, value: { id } });
+      expect(await list()).toEqual([
+        {
+          id,
+          description: "Taxi",
+          amount: { amount: 500000n, currency: "MMK" },
+          payer: mya,
+          participants: [mya, kyaw],
+        },
+      ]);
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+    });
+
+    it("stores a blank description as null", async () => {
+      const id = await added();
+      await edit(id, { description: "   " });
+      expect((await list())[0]?.description).toBeNull();
+    });
+
+    it("leaves other expenses alone", async () => {
+      const first = await added();
+      const second = await added({ description: "Lunch" });
+      await edit(first);
+
+      const byId = new Map((await list()).map((e) => [e.id, e]));
+      expect(byId.get(second)).toEqual({
+        id: second,
+        description: "Lunch",
+        amount: { amount: 123450n, currency: "MMK" },
+        payer: aung,
+        participants: [aung, mya],
+      });
+    });
+
+    it("rejects invalid input and changes nothing", async () => {
+      const id = await added();
+      const before = await list();
+
+      const result = await edit(id, { amount: "0" });
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { amount: "Amount must be more than 0" },
+        },
+      });
+      expect(await list()).toEqual(before);
+    });
+
+    it("rejects a payer or participant from another group and changes nothing", async () => {
+      const id = await added();
+      const before = await list();
+
+      expect(
+        await edit(id, { payerId: inB.id, participantIds: [inB.id] }),
+      ).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: {
+            payerId: "Choose a member of this group",
+            participantIds: "Choose only members of this group",
+          },
+        },
+      });
+      expect(await list()).toEqual(before);
+    });
+
+    // Security: no existence leak. Group A + an expense of group B must look
+    // exactly like an expense id that exists nowhere, and B's row is kept.
+    it("gives an expense of another group the same NOT_FOUND as a missing one", async () => {
+      const bob = await member(groupB, "Bob");
+      const inGroupB = await added({
+        groupId: groupB,
+        payerId: inB.id,
+        participantIds: [inB.id, bob.id],
+        amount: "10",
+      });
+      const listB = await list(groupB);
+
+      const otherGroup = await edit(inGroupB);
+      const missing = await edit(MISSING_ID);
+
+      expect(otherGroup).toEqual(missing);
+      expect(otherGroup).toEqual(EXPENSE_NOT_FOUND);
+      expect(await list(groupB)).toEqual(listB);
+    });
+
+    it("returns NOT_FOUND for a missing group", async () => {
+      const id = await added();
+      const result = await edit(id, { groupId: MISSING_ID });
+      expect(!result.ok && result.error.code).toBe("NOT_FOUND");
+    });
+
+    it.each([["not-a-uuid"], [""], [undefined]])(
+      "rejects malformed expense id %j with VALIDATION",
+      async (expenseId) => {
+        const result = await edit(expenseId as string);
+        expect(!result.ok && result.error.code).toBe("VALIDATION");
+      },
+    );
+  });
+
+  describe("deleteExpense", () => {
+    it("deletes the expense and its participants", async () => {
+      const id = await added();
+      const kept = await added({ description: "Lunch" });
+
+      expect(
+        await deleteExpense(testDb.db, { groupId: groupA, expenseId: id }),
+      ).toEqual({ ok: true, value: { id } });
+      expect((await list()).map((e) => e.id)).toEqual([kept]);
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+    });
+
+    it("gives an expense of another group the same NOT_FOUND as a missing one", async () => {
+      const bob = await member(groupB, "Bob");
+      const inGroupB = await added({
+        groupId: groupB,
+        payerId: inB.id,
+        participantIds: [inB.id, bob.id],
+        amount: "10",
+      });
+
+      const otherGroup = await deleteExpense(testDb.db, {
+        groupId: groupA,
+        expenseId: inGroupB,
+      });
+      const missing = await deleteExpense(testDb.db, {
+        groupId: groupA,
+        expenseId: MISSING_ID,
+      });
+
+      expect(otherGroup).toEqual(missing);
+      expect(otherGroup).toEqual(EXPENSE_NOT_FOUND);
+      expect((await list(groupB)).map((e) => e.id)).toEqual([inGroupB]);
+    });
+
+    it.each([
+      [{ groupId: "x", expenseId: MISSING_ID }],
+      [{ expenseId: MISSING_ID }],
+      [{ groupId: MISSING_ID, expenseId: "x" }],
+    ])("rejects malformed input %j with VALIDATION", async (bad) => {
+      const id = await added();
+      const result = await deleteExpense(testDb.db, bad);
+      expect(!result.ok && result.error.code).toBe("VALIDATION");
+      expect((await list()).map((e) => e.id)).toEqual([id]);
+    });
+  });
+
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
@@ -386,6 +577,92 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       await addExpense(testDb.db, input({ groupId: MISSING_ID })); // NOT_FOUND
       expect(await testDb.db.activity.count()).toBe(0);
     });
+
+    it("updateExpense records expense.updated with the new values and the old description and amount", async () => {
+      const id = await added();
+      await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+        amount: "5,000",
+        description: "Taxi",
+        payerId: mya.id,
+        participantIds: [mya.id, kyaw.id, aung.id],
+      });
+
+      expect(await entries(groupA)).toContainEqual({
+        kind: "expense.updated",
+        data: {
+          description: "Taxi",
+          amount: "500000",
+          payer: "Mya",
+          participantCount: 3,
+          before: { description: "Dinner", amount: "123450" },
+        },
+      });
+    });
+
+    it("an edit that changes nothing records nothing and still succeeds", async () => {
+      const id = await added();
+      const before = await testDb.db.activity.count();
+
+      // Same values; participants in another order; amount typed differently.
+      const result = await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+        amount: "1234.5",
+        participantIds: [mya.id, aung.id],
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      expect(await testDb.db.activity.count()).toBe(before);
+    });
+
+    it("a rejected edit records nothing", async () => {
+      const id = await added();
+      const before = await testDb.db.activity.count();
+
+      await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+        amount: "0",
+      });
+      await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+        payerId: inB.id,
+      });
+      await updateExpense(testDb.db, { ...input(), expenseId: MISSING_ID });
+
+      expect(await testDb.db.activity.count()).toBe(before);
+    });
+
+    it("deleteExpense records expense.deleted with a snapshot of what was deleted", async () => {
+      const id = await added({ participantIds: [aung.id, mya.id, kyaw.id] });
+      await deleteExpense(testDb.db, { groupId: groupA, expenseId: id });
+
+      expect(await entries(groupA)).toContainEqual({
+        kind: "expense.deleted",
+        data: {
+          description: "Dinner",
+          amount: "123450",
+          payer: "Aung",
+          participantCount: 3,
+        },
+      });
+    });
+
+    it("a rejected delete records nothing", async () => {
+      await added();
+      const before = await testDb.db.activity.count();
+
+      await deleteExpense(testDb.db, {
+        groupId: groupA,
+        expenseId: MISSING_ID,
+      });
+      await deleteExpense(testDb.db, { groupId: groupA, expenseId: "x" });
+
+      expect(await testDb.db.activity.count()).toBe(before);
+    });
   });
 });
 
@@ -418,6 +695,25 @@ describe("expense service (database failure)", () => {
         }),
     ],
     ["listExpenses", () => listExpenses(failingDb, MISSING_ID)],
+    [
+      "updateExpense",
+      () =>
+        updateExpense(failingDb, {
+          groupId: MISSING_ID,
+          expenseId: MISSING_ID_2,
+          payerId: MISSING_ID_2,
+          amount: "1",
+          participantIds: [MISSING_ID_2],
+        }),
+    ],
+    [
+      "deleteExpense",
+      () =>
+        deleteExpense(failingDb, {
+          groupId: MISSING_ID,
+          expenseId: MISSING_ID_2,
+        }),
+    ],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
     async (_, call) => {

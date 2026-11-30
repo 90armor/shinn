@@ -2,15 +2,11 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { CheckboxGroup } from "@/components/CheckboxGroup";
-import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
-import { RadioGroup } from "@/components/RadioGroup";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
-import { AMOUNT_MAX_MINOR_UNITS, DESCRIPTION_MAX_LENGTH } from "@/lib/limits";
-import { formatAmount } from "@/lib/money";
 import { addExpenseAction } from "./actions";
+import { ExpenseFields } from "./ExpenseFields";
 import {
   addExpenseFormError,
   initialAddExpenseFormState,
@@ -47,11 +43,6 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
   const [dismissed, setDismissed] = useState<AddExpenseFormState | null>(null);
   const showErrors = state !== dismissed;
   const topError = showErrors ? addExpenseFormError(state) : undefined;
-  const options = members.map((member) => ({
-    value: member.id,
-    label: member.name,
-  }));
-  const maxAmount = formatAmount({ amount: AMOUNT_MAX_MINOR_UNITS, currency });
 
   // React resets uncontrolled fields after an action; defaults come from
   // state, so a failed submit keeps what was sent and a success clears it.
@@ -84,44 +75,18 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
             </p>
           )}
           <input type="hidden" name="groupId" value={groupId} />
-          <Input
-            label={`Amount (${currency})`}
-            name="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="1,000.00"
-            hint={`Up to 2 decimal places, at most ${maxAmount}`}
-            defaultValue={state.values.amount}
-            error={showErrors ? fieldError(state, "amount") : undefined}
-          />
-          <Input
-            label="Description (optional)"
-            name="description"
-            autoComplete="off"
-            placeholder="Dinner"
-            maxLength={DESCRIPTION_MAX_LENGTH}
-            hint={`Up to ${DESCRIPTION_MAX_LENGTH} characters`}
-            defaultValue={state.values.description}
-            error={showErrors ? fieldError(state, "description") : undefined}
-          />
-          <RadioGroup
-            label="Paid by"
-            name="payerId"
-            options={options}
-            defaultValue={state.values.payerId}
-            error={showErrors ? fieldError(state, "payerId") : undefined}
-          />
-          <CheckboxGroup
-            label="Shared by"
-            name="participantIds"
-            options={options}
-            defaultValues={
-              state.error
+          <ExpenseFields
+            currency={currency}
+            members={members}
+            defaults={{
+              ...state.values,
+              participantIds: state.error
                 ? state.values.participantIds
-                : members.map((member) => member.id)
+                : members.map((member) => member.id),
+            }}
+            error={(field) =>
+              showErrors ? fieldError(state, field) : undefined
             }
-            hint="Split equally between everyone checked."
-            error={showErrors ? fieldError(state, "participantIds") : undefined}
           />
         </form>
       </Modal>

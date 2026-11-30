@@ -5,7 +5,12 @@ import {
   PARTICIPANTS_MAX,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
-import { addExpenseGroupSchema, addExpenseSchema } from "./schema";
+import {
+  addExpenseGroupSchema,
+  addExpenseSchema,
+  deleteExpenseSchema,
+  updateExpenseSchema,
+} from "./schema";
 
 const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
 const PAYER = "8d1e2f3a-4b5c-4d6e-9f70-a1b2c3d4e5f6";
@@ -192,5 +197,74 @@ describe("addExpenseSchema", () => {
         fieldErrors({ payerId: "", amount: "", participantIds: [] }),
       ).sort(),
     ).toEqual(["amount", "participantIds", "payerId"]);
+  });
+});
+
+describe("updateExpenseSchema", () => {
+  const EXPENSE = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
+
+  it("parses the same fields as add, plus the expense id", () => {
+    const result = parseWith(updateExpenseSchema("MMK"), {
+      ...valid,
+      expenseId: EXPENSE,
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        groupId: GROUP,
+        expenseId: EXPENSE,
+        payerId: PAYER,
+        amount: { amount: 123450n, currency: "MMK" },
+        description: "Dinner",
+        participantIds: [PAYER, OTHER],
+      },
+    });
+  });
+
+  it.each([[""], ["not-an-id"], [undefined], [uuid(1).replace("-4", "-1")]])(
+    "rejects expenseId %j",
+    (expenseId) => {
+      const result = parseWith(updateExpenseSchema("MMK"), {
+        ...valid,
+        expenseId,
+      });
+      expect(!result.ok && result.error.fields).toEqual({
+        expenseId: "Invalid ID",
+      });
+    },
+  );
+
+  it("keeps the add rules (amount > 0)", () => {
+    const result = parseWith(updateExpenseSchema("MMK"), {
+      ...valid,
+      expenseId: EXPENSE,
+      amount: "0",
+    });
+    expect(!result.ok && result.error.fields).toEqual({
+      amount: "Amount must be more than 0",
+    });
+  });
+});
+
+describe("deleteExpenseSchema", () => {
+  const EXPENSE = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
+
+  it("accepts the group and expense ids and drops other keys", () => {
+    expect(
+      parseWith(deleteExpenseSchema, {
+        groupId: GROUP,
+        expenseId: EXPENSE,
+        amount: "1",
+      }),
+    ).toEqual({ ok: true, value: { groupId: GROUP, expenseId: EXPENSE } });
+  });
+
+  it.each([
+    [{ groupId: GROUP, expenseId: "x" }, { expenseId: "Invalid ID" }],
+    [{ groupId: "x", expenseId: EXPENSE }, { groupId: "Invalid ID" }],
+    [{}, { groupId: "Invalid ID", expenseId: "Invalid ID" }],
+  ])("rejects %j", (input, fields) => {
+    const result = parseWith(deleteExpenseSchema, input);
+    expect(!result.ok && result.error.fields).toEqual(fields);
   });
 });

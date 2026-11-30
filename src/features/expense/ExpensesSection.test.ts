@@ -124,6 +124,24 @@ describe("ExpensesSection", () => {
     expect(table).not.toContain("max-w-28");
   });
 
+  it("makes each row's description the button that opens its Edit expense Modal", () => {
+    const html = render({ expenses: [DINNER, NO_DESCRIPTION] });
+    const table = html.match(/<table[\s\S]*<\/table>/)?.[0] ?? "";
+    expect(table).toContain(
+      `aria-label="Edit expense: Dinner, ${formatMoney(DINNER.amount)}"`,
+    );
+    expect(table).toContain(
+      `aria-label="Edit expense: No description, ${formatMoney(NO_DESCRIPTION.amount)}"`,
+    );
+    // One Edit Modal per row, each tied to its own expense id.
+    expect(html).toContain(
+      `<input type="hidden" name="expenseId" value="${DINNER.id}"/>`,
+    );
+    expect(html).toContain(
+      `<input type="hidden" name="expenseId" value="${NO_DESCRIPTION.id}"/>`,
+    );
+  });
+
   it("renders the Add expense button before the table", () => {
     const html = render({ expenses: [DINNER] });
     expect(html.search(OPENER)).toBeLessThan(html.indexOf("<table"));

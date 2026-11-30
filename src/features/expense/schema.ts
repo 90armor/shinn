@@ -54,3 +54,14 @@ export function addExpenseSchema(currency: CurrencyCode) {
 
 /** What callers may send (untrusted, before parsing). */
 export type AddExpenseInput = z.input<ReturnType<typeof addExpenseSchema>>;
+
+/** Edit: the add rules plus the id of the expense to change (scoped by the service). */
+export function updateExpenseSchema(currency: CurrencyCode) {
+  return addExpenseSchema(currency).extend({ expenseId: idSchema });
+}
+
+/** Delete: only the two ids; the service scopes the expense by groupId. */
+export const deleteExpenseSchema = z.object({
+  groupId: idSchema,
+  expenseId: idSchema,
+});
