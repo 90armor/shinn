@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
+import { listActivity } from "@/features/activity/service";
 import { createGroup, getGroup } from "./service";
 
 /** Valid-looking UUID v4 that is never inserted. */
@@ -135,6 +136,30 @@ describe("group service (temp SQLite with migrations applied)", () => {
       });
       expect(errorSpy).toHaveBeenCalled();
       errorSpy.mockRestore();
+    });
+  });
+
+  describe("activity log", () => {
+    async function entries(groupId: string) {
+      const result = await listActivity(testDb.db, groupId);
+      return result.ok ? result.value.map((activity) => activity.entry) : [];
+    }
+
+    it("createGroup records group.created with the group's name", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "ပုဂံ ခရီးစဉ်",
+        currency: "MMK",
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      expect(await entries(created.value.id)).toEqual([
+        { kind: "group.created", data: { name: "ပုဂံ ခရီးစဉ်" } },
+      ]);
+    });
+
+    it("records nothing when createGroup is rejected", async () => {
+      await createGroup(testDb.db, { name: " ", currency: "MMK" });
+      expect(await testDb.db.activity.count()).toBe(0);
     });
   });
 });

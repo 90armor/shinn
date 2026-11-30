@@ -1,0 +1,39 @@
+import type { CurrencyCode } from "@/lib/currency";
+import { formatMoney } from "@/lib/money";
+import type { ActivityEntry } from "./schema";
+
+/** Shown for a stored row the app can no longer read (logged by the service). */
+export const UNREADABLE_ACTIVITY_TEXT = "A change was recorded";
+
+/**
+ * One line of the activity log. Amounts are snapshots in the group's minor
+ * units, formatted here with the group's currency, so a later change to how
+ * money is shown applies to old entries too.
+ */
+export function describeActivity(
+  entry: ActivityEntry | null,
+  currency: CurrencyCode,
+): string {
+  if (entry === null) return UNREADABLE_ACTIVITY_TEXT;
+  const money = (amount: string) =>
+    formatMoney({ amount: BigInt(amount), currency });
+
+  switch (entry.kind) {
+    case "group.created":
+      return `Created the group “${entry.data.name}”`;
+    case "member.added":
+      return `Added member ${entry.data.name}`;
+    case "member.removed":
+      return `Removed member ${entry.data.name}`;
+    case "expense.added": {
+      const { description, amount, payer, participantCount } = entry.data;
+      const what =
+        description === null
+          ? `Added an expense of ${money(amount)}`
+          : `Added expense “${description}” ${money(amount)}`;
+      return `${what} — paid by ${payer}, shared by ${participantCount}`;
+    }
+    case "payment.recorded":
+      return `Recorded a payment: ${entry.data.from} paid ${entry.data.to} ${money(entry.data.amount)}`;
+  }
+}

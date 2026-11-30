@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Card } from "@/components/Card";
+import { ActivitySection } from "@/features/activity/ActivitySection";
+import { listActivity } from "@/features/activity/service";
 import { BalanceSection } from "@/features/balance/BalanceSection";
 import { toBalanceView } from "@/features/balance/balanceView";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
@@ -76,6 +79,13 @@ async function GroupDetails({
   });
   // Corrupt data: toBalanceView logged it; the error boundary shows a generic page.
   if (!balance.ok) throw new Error("Could not load balance");
+  const activity = await listActivity(getDb(), group.id);
+  if (!activity.ok) throw new Error("Could not load activity");
+  // Cache Components: read the clock only at request time, after connection()
+  // (node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md ›
+  // Random values and timestamps). Passed down so ActivitySection stays pure.
+  await connection();
+  const now = new Date();
 
   // Order: Balance (the answer) above Expenses (the list). Members sit below;
   // ExpensesSection's empty text says "below" (keep in sync).
@@ -96,6 +106,11 @@ async function GroupDetails({
         expenses={expenses.value}
       />
       <MembersSection groupId={group.id} members={members.value} />
+      <ActivitySection
+        activities={activity.value}
+        currency={group.currency}
+        now={now}
+      />
     </Card>
   );
 }
