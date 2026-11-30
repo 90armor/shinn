@@ -1,22 +1,26 @@
 # Shinn
 
-Shinn ဟာ group ထဲက အသုံးစရိတ်တွေကို မျှဝေပြီး ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ (balance) ကို တွက်ပေးတဲ့ practice project ဖြစ်ပါတယ်။
+Shinn ဟာ group ထဲက အသုံးစရိတ်တွေကို မျှဝေပြီး ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ (balance) ကို တွက်ပေးတဲ့ web app ဖြစ်ပါတယ်။ Login မလို — group link တစ်ခုနဲ့ share လုပ်ရုံပဲ။ UI က English ပါ။
 
-## MVP Scope
+## v1 Scope
 
-ဒီ project က အောက်ပါ feature (၅) ခုပဲ ပါမယ် — **ဒီထက်မပိုရ**:
+Public v1 မှာ အောက်ပါ feature (၇) ခုပဲ ပါမယ် — **ဒီထက်မပိုရ**:
 
-1. Group ဆောက်ခြင်း (create group)
-2. Member ထည့်/ဖျက်ခြင်း (add/remove member)
-3. Expense ထည့်ခြင်း (add expense)
-4. Balance ကြည့်ခြင်း (view balance — ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ)
-5. Settle ခြင်း (mark as settled)
+1. Group ဆောက် / နာမည်ပြင် / ဖျက် (create, rename, delete group)
+2. Member ထည့် / နာမည်ပြင် / ဖယ် (add, rename, remove member)
+3. Expense ထည့် / ပြင် / ဖျက် — ရက်စွဲပါ၊ ခွဲနည်း equal / exact amounts / shares (add, edit, delete expense; date; split modes)
+4. Balance ကြည့်ခြင်း (view balance — ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ + member တစ်ယောက်ချင်း)
+5. Payment မှတ်ခြင်း (mark as paid) + payment history + undo
+6. Group link share + ဒီ device မှာ ဖွင့်ခဲ့တဲ့ recent groups
+7. Activity log (ဘာ၊ ဘယ်တော့ ပြောင်းခဲ့လဲ — login မရှိလို့ "ဘယ်သူ" မပါ)
 
-အခြား feature (recurring expense, multi-currency, notification, auth providers, စသည်) ကို ဒီ scope အတွင်း ထည့်မည်မဟုတ်ပါ။
+ဒီ feature တွေကို ပြင်ခြင်း/ချောမွေ့အောင်လုပ်ခြင်း (ဖုန်း layout၊ currency ဒဿမ၊ page title၊ 404/error page၊ bug fix) က scope ထဲမှာပါ — feature အသစ်ထပ်ထည့်တာမဟုတ်ပါ။
+
+အခြား feature (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, dark mode, partial/manual payment amount, စသည်) ကို ဒီ scope အတွင်း ထည့်မည်မဟုတ်ပါ။ Hosting (deploy, backup, rate limit) ကို သီးသန့် plan နဲ့ လုပ်ပါမယ်။
 
 ## Known limitations
 
-- Anyone with a group link can view and edit that group (no login in the MVP).
+- Anyone with a group link can view, edit and delete that group, including undoing payments (no login in v1). The activity log shows what changed and when, not who.
 
 ## Git Workflow
 
@@ -93,9 +97,20 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
 - [x] .claude/settings.json — permission guardrails (.env deny, read-only git allow)
 - [x] Phase 1 — Next.js + TypeScript scaffold, Prisma + SQLite, Tailwind, Vitest, ESLint/Prettier, GitHub Actions CI
 - [x] Phase 2 — design system, shared lib, DB foundation, create-group slice (PRs #9–#11)
-- [x] Phase 3 — MVP features
+- [x] Phase 3 — MVP features (practice MVP, 5 features)
   - [x] Create group
   - [x] Member add/remove
   - [x] Add expense
   - [x] View balance
   - [x] Settle
+- [ ] Phase 4 — public v1 features (v1 Scope above)
+  - [x] v1 scope (README, CLAUDE.md)
+  - [ ] Activity log
+  - [ ] Expense edit/delete
+  - [ ] Payment history + undo
+  - [ ] Share link, recent groups, page titles, 404/error pages
+  - [ ] Phone layout for expenses
+  - [ ] Whole-unit MMK/KHR (no decimals)
+  - [ ] Expense date
+  - [ ] Unequal split (exact amounts, shares)
+  - [ ] Rename group/member, delete group

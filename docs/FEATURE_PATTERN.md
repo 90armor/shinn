@@ -1,6 +1,6 @@
 # Feature Pattern
 
-Every MVP feature copies `src/features/group/` (Create group). Keep the same files, names and layering.
+Every feature copies `src/features/group/` (Create group). Keep the same files, names and layering, but only the layers the feature needs: no DB access means no `service.ts`/`actions.ts` (`balance/` derives from loaded rows; device-only state such as recent groups stays in the browser, not in the DB).
 
 ## Layout and naming
 
