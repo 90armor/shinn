@@ -175,7 +175,7 @@ const BLOCK: Row[] = [
   // gh pr merge, any form
   bash("gh pr merge 41 --squash"),
   bash("gh pr merge"),
-  bash("gh pr merge -R 90armor/share-expense 41 --auto --squash"),
+  bash("gh pr merge -R 90armor/shinn 41 --auto --squash"),
 
   // throwing away tracked or untracked work
   bash("git reset --hard"),
