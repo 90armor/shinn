@@ -1,0 +1,49 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { UndoPaymentForm } from "./UndoPaymentForm";
+
+const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const PAYMENT_ID = "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f";
+
+// Server-render: only the first render (Modal closed) is visible here.
+function render(): string {
+  return renderToStaticMarkup(
+    createElement(UndoPaymentForm, {
+      groupId: GROUP_ID,
+      settlementId: PAYMENT_ID,
+      line: "Bo Bo paid Aung USD 30.00",
+    }),
+  );
+}
+
+describe("UndoPaymentForm", () => {
+  it("opens from a secondary Undo button named by the line", () => {
+    expect(render()).toMatch(
+      /<button type="button" class="[^"]*border-border-strong[^"]*" aria-label="Undo payment: Bo Bo paid Aung USD 30.00">Undo<\/button>/,
+    );
+  });
+
+  it("asks to confirm and says what happens to the balance", () => {
+    const html = render();
+    expect(html).toMatch(/<h2[^>]*>Undo payment\?<\/h2>/);
+    expect(html).toContain(
+      "Bo Bo paid Aung USD 30.00 will be removed. The balance will show it as owed again.",
+    );
+  });
+
+  it("posts the two ids as hidden fields from a danger submit outside the form", () => {
+    const html = render();
+    expect(html).toContain(
+      `<input type="hidden" name="groupId" value="${GROUP_ID}"/>`,
+    );
+    expect(html).toContain(
+      `<input type="hidden" name="settlementId" value="${PAYMENT_ID}"/>`,
+    );
+    const submit =
+      html.match(/<button type="submit"[^>]*>Undo payment<\/button>/)?.[0] ??
+      "";
+    expect(submit).toContain("bg-danger");
+    expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
+  });
+});

@@ -70,7 +70,7 @@ model ExpenseParticipant {
   @@index([memberId])
 }
 
-/// A recorded payment: `from` paid `to` `amount`. Immutable (no edit/delete/undo in the MVP).
+/// A recorded payment: `from` paid `to` `amount`. No edit; it can be deleted (undo) from the Payments list.
 model Settlement {
   id        String   @id @default(uuid(4))
   groupId   String
@@ -99,7 +99,7 @@ model Activity {
   id        String   @id @default(uuid(4))
   groupId   String
   group     Group    @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  /// group.created | member.added | member.removed | expense.added | expense.updated | expense.deleted | payment.recorded
+  /// group.created | member.added | member.removed | expense.added | expense.updated | expense.deleted | payment.recorded | payment.undone
   kind      String
   data      String
   createdAt DateTime @default(now())

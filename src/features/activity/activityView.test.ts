@@ -197,3 +197,17 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
     ).toBe("Deleted an expense of USD 12.34 — paid by Aung, shared by 1");
   });
 });
+
+describe("describeActivity: payment.undone", () => {
+  it("shows which payment was undone", () => {
+    expect(
+      describeActivity(
+        {
+          kind: "payment.undone",
+          data: { from: "Bo Bo", to: "Aung", amount: "2366667" },
+        },
+        "MMK",
+      ),
+    ).toBe("Undid a payment: Bo Bo paid Aung MMK 23,666.67");
+  });
+});

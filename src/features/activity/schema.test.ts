@@ -101,3 +101,13 @@ describe("activityEntrySchema: expense.updated and expense.deleted", () => {
     expect(valid(withData(DELETED, { amount: "-1" }))).toBe(false);
   });
 });
+
+describe("activityEntrySchema: payment.undone", () => {
+  const UNDONE = { ...PAYMENT, kind: "payment.undone" };
+
+  it("accepts it and checks it like payment.recorded", () => {
+    expect(valid(UNDONE)).toBe(true);
+    expect(valid(withData(UNDONE, { amount: "1.5" }))).toBe(false);
+    expect(valid(withData(UNDONE, { from: undefined }))).toBe(false);
+  });
+});

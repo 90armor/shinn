@@ -731,3 +731,36 @@ describe("expense service (database failure)", () => {
     },
   );
 });
+
+// Same race as deleteSettlement: the delete is counted.
+describe("deleteExpense (row gone between read and delete)", () => {
+  it("returns NOT_FOUND and writes no activity entry", async () => {
+    const activityCreate = vi.fn();
+    const fake: Record<string, unknown> = {
+      expense: {
+        findFirst: () =>
+          Promise.resolve({
+            amount: 100n,
+            description: "Taxi",
+            payer: { name: "Aung" },
+            _count: { participants: 1 },
+          }),
+        deleteMany: () => Promise.resolve({ count: 0 }),
+      },
+      expenseParticipant: { deleteMany: () => Promise.resolve({ count: 0 }) },
+      activity: { create: activityCreate },
+    };
+    fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);
+
+    expect(
+      await deleteExpense(fake as unknown as PrismaClient, {
+        groupId: MISSING_ID,
+        expenseId: MISSING_ID_2,
+      }),
+    ).toEqual({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Expense not found" },
+    });
+    expect(activityCreate).not.toHaveBeenCalled();
+  });
+});

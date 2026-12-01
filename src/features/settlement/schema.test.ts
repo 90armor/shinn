@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { CurrencyCode } from "@/lib/currency";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
-import { addSettlementGroupSchema, addSettlementSchema } from "./schema";
+import {
+  addSettlementGroupSchema,
+  addSettlementSchema,
+  deleteSettlementSchema,
+} from "./schema";
 
 const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
 const FROM = "8d1e2f3a-4b5c-4d6e-9f70-a1b2c3d4e5f6";
@@ -125,5 +129,28 @@ describe("addSettlementSchema", () => {
     expect(
       Object.keys(fieldErrors({ fromId: "", toId: "x", amount: "0" })).sort(),
     ).toEqual(["amount", "fromId", "toId"]);
+  });
+});
+
+describe("deleteSettlementSchema", () => {
+  const PAYMENT = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
+
+  it("accepts the group and payment ids and drops other keys", () => {
+    expect(
+      parseWith(deleteSettlementSchema, {
+        groupId: GROUP,
+        settlementId: PAYMENT,
+        amount: "1",
+      }),
+    ).toEqual({ ok: true, value: { groupId: GROUP, settlementId: PAYMENT } });
+  });
+
+  it.each([
+    [{ groupId: GROUP, settlementId: "x" }, { settlementId: "Invalid ID" }],
+    [{ groupId: "x", settlementId: PAYMENT }, { groupId: "Invalid ID" }],
+    [{}, { groupId: "Invalid ID", settlementId: "Invalid ID" }],
+  ])("rejects %j", (input, fields) => {
+    const result = parseWith(deleteSettlementSchema, input);
+    expect(!result.ok && result.error.fields).toEqual(fields);
   });
 });

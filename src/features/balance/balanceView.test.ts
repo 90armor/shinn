@@ -59,6 +59,8 @@ function settlement(
     fromId: from.id,
     toId: to.id,
     amount,
+    // Settlement gained createdAt (Payments list); the balance ignores it.
+    createdAt: new Date("2026-01-01T00:00:00Z"),
   };
 }
 

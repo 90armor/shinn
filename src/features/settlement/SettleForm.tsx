@@ -20,7 +20,7 @@ type Props = { groupId: string; from: Member; to: Member; amount: Money };
  * that `from` paid `to` the full suggested `amount`. On success the Modal
  * closes and the page refreshes; the line usually disappears, but the
  * recomputed balance can contain the same line again. On error the Modal
- * stays open with the alert. There is no undo.
+ * stays open with the alert. It can be undone from PaymentsSection.
  */
 export function SettleForm({ groupId, from, to, amount }: Props) {
   const [open, setOpen] = useState(false);
@@ -80,7 +80,7 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
             </p>
           )}
           <p className="break-words text-muted">
-            {`${from.name} paid ${to.name} ${formatMoney(amount)}. This can't be undone.`}
+            {`${from.name} paid ${to.name} ${formatMoney(amount)}. You can undo it under Payments.`}
           </p>
           {/* Values come from props (the line), never from the form state. */}
           <input type="hidden" name="groupId" value={groupId} />

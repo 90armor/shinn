@@ -93,10 +93,11 @@ describe("SettleForm", () => {
     expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
   });
 
-  it("titles the dialog and says the payment can't be undone", () => {
+  it("titles the dialog and says where the payment can be undone", () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Mark as paid\?<\/h2>/);
-    expect(html).toContain("This can&#x27;t be undone.");
+    expect(html).toContain("You can undo it under Payments.");
+    expect(html).not.toContain("undone");
   });
 
   it("lets a long name wrap in the dialog body", () => {

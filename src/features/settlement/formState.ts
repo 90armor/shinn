@@ -45,3 +45,36 @@ export function settleFormError(state: SettleFormState): string | undefined {
 export function toAmountFieldValue(money: Money): string {
   return formatAmount(money).replaceAll(",", "");
 }
+
+// ---- Undo a payment: two hidden ids, no visible fields ----
+
+export const UNDO_PAYMENT_FIELDS = ["groupId", "settlementId"] as const;
+export type UndoPaymentField = (typeof UNDO_PAYMENT_FIELDS)[number];
+export type UndoPaymentFormState = FormState<UndoPaymentField>;
+
+export function initialUndoPaymentFormState(
+  groupId: string,
+  settlementId: string,
+): UndoPaymentFormState {
+  return { error: null, values: { groupId, settlementId } };
+}
+
+export function readUndoPaymentForm(
+  formData: FormData,
+): Record<UndoPaymentField, string> {
+  return readFormFields(formData, UNDO_PAYMENT_FIELDS);
+}
+
+export function toUndoPaymentFormState(
+  error: AppError,
+  values: Record<UndoPaymentField, string>,
+): UndoPaymentFormState {
+  return toFormState(error, values);
+}
+
+/** Every error shows at the top: the form has no visible fields. */
+export function undoPaymentFormError(
+  state: UndoPaymentFormState,
+): string | undefined {
+  return formError(state, []);
+}
