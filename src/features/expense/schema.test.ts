@@ -116,6 +116,11 @@ describe("addExpenseSchema", () => {
   });
 
   describe("payerId", () => {
+    it("lowercases an uppercase payer id, like idSchema (ids are stored lowercase)", () => {
+      const result = parse({ payerId: PAYER.toUpperCase() });
+      expect(result.ok && result.value.payerId).toBe(PAYER);
+    });
+
     it.each([[""], ["not-an-id"], [undefined]])("rejects %j", (payerId) => {
       expect(fieldErrors({ payerId })).toEqual({ payerId: "Choose who paid" });
     });

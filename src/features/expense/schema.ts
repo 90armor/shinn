@@ -45,7 +45,8 @@ const descriptionSchema = z
 export function addExpenseSchema(currency: CurrencyCode) {
   return z.object({
     groupId: idSchema,
-    payerId: z.uuidv4("Choose who paid"),
+    // Same rule as idSchema (lowercased), with a field message of its own.
+    payerId: z.uuidv4("Choose who paid").toLowerCase(),
     amount: positiveAmountSchema(currency),
     description: descriptionSchema,
     participantIds: participantIdsSchema,
