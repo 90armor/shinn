@@ -125,9 +125,6 @@ describe("ExpensesSection", () => {
     expect(html).not.toContain("overflow-x-auto");
   });
 
-  // Measured in a browser: without flex-1, the opener's wrapper shrank to its
-  // min-content width and short descriptions ("No description") wrapped at
-  // 1280px with plenty of room (the button's max-w-full had no definite width).
   // Measured in a browser: centring the amount in a 44px box put it 11px
   // below a description that wraps (the opener is then taller than 44px and
   // its text starts at the top). Baseline alignment follows the first line.
@@ -138,6 +135,9 @@ describe("ExpensesSection", () => {
     );
   });
 
+  // Measured in a browser: without flex-1, the opener's wrapper shrank to its
+  // min-content width and short descriptions ("No description") wrapped at
+  // 1280px with plenty of room (the button's max-w-full had no definite width).
   it("lets the description take the free width next to the amount", () => {
     const [item] = listItems(render({ expenses: [DINNER] }));
     expect(item).toMatch(
