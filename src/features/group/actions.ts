@@ -19,5 +19,6 @@ export async function createGroupAction(
   if (!result.ok) return toCreateGroupFormState(result.error, values);
 
   // redirect() throws to navigate, so it stays outside any try/catch.
-  redirect(`/groups/${result.value.id}`);
+  // ?created=1 shows the "save this link" notice once (ShareGroup).
+  redirect(`/groups/${result.value.id}?created=1`);
 }

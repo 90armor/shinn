@@ -1,0 +1,45 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ShareGroup } from "./ShareGroup";
+
+const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+// Server render: the origin is only known in the browser, so the input holds
+// the path here and `origin + path` after hydration (checked in E2E, which
+// also checks what Copy link puts on the clipboard).
+function render(justCreated = false): string {
+  return renderToStaticMarkup(
+    createElement(ShareGroup, { groupId: GROUP_ID, justCreated }),
+  );
+}
+
+describe("ShareGroup", () => {
+  it("shows the group link in a labelled read-only input, without any query", () => {
+    const html = render(true);
+    const input = html.match(/<input[^>]*>/)?.[0] ?? "";
+    expect(input).toContain(`value="/groups/${GROUP_ID}"`);
+    expect(input).toContain(`readOnly=""`);
+    const id = input.match(/id="([^"]+)"/)?.[1];
+    expect(html).toContain(`<label for="${id}"`);
+    expect(html).toMatch(/>Group link<\/label>/);
+  });
+
+  it("has a Copy link button and an empty polite status for the result", () => {
+    const html = render();
+    expect(html).toMatch(/<button type="button"[^>]*>Copy link<\/button>/);
+    expect(html).toMatch(/<p role="status" aria-live="polite"[^>]*><\/p>/);
+  });
+
+  it("says anyone with the link can edit, and to save it", () => {
+    expect(render()).toContain(
+      "Anyone with this link can view and edit this group. There is no login, so save the link.",
+    );
+  });
+
+  it("shows the created notice only right after creating", () => {
+    const notice = "Group created — save this link to come back.";
+    expect(render(true)).toContain(notice);
+    expect(render(false)).not.toContain(notice);
+  });
+});
