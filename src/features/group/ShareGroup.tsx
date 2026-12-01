@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 
@@ -32,6 +32,16 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
   const link = `${origin}/groups/${groupId}`;
   const inputId = useId();
   const [status, setStatus] = useState<CopyStatus>("idle");
+
+  // Drop ?created=1 from the address bar once the page is up, so a bookmark
+  // or an address-bar copy is the plain group link. The notice stays until
+  // the next render (e.g. refresh() after an action). Next.js syncs its
+  // router with the native History API (linking-and-navigating.md ›
+  // window.history.replaceState).
+  useEffect(() => {
+    if (justCreated)
+      window.history.replaceState(null, "", `/groups/${groupId}`);
+  }, [justCreated, groupId]);
 
   async function copyLink() {
     if (await copyText(navigator.clipboard, link)) {

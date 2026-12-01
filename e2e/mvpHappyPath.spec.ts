@@ -10,7 +10,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await page.getByLabel("Group name").fill("E2E trip");
   await page.getByRole("radio", { name: "USD" }).check();
   await page.getByRole("button", { name: "Create group" }).click();
-  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}\?created=1$/);
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "E2E trip" }),
   ).toBeVisible();

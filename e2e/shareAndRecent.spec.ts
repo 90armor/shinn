@@ -4,7 +4,11 @@ import { waitForHydration } from "./helpers";
 
 const RECENT_GROUPS_KEY = "shinn.recentGroups";
 
-/** Creates a group through the form; returns its id (from the redirect URL). */
+/**
+ * Creates a group through the form; returns its id. The action redirects to
+ * ?created=1 and the page then drops the query from the address bar, so the
+ * URL a user bookmarks or copies is the plain group link.
+ */
 async function createGroup(page: Page, name: string): Promise<string> {
   await page.goto("/groups/new");
   const create = page.getByRole("button", { name: "Create group" });
@@ -13,7 +17,7 @@ async function createGroup(page: Page, name: string): Promise<string> {
   await page.getByLabel("Group name").fill(name);
   await page.getByRole("radio", { name: "USD" }).check();
   await create.click();
-  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}\?created=1$/);
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   const id = new URL(page.url()).pathname.split("/")[2];
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   return id;
@@ -49,7 +53,17 @@ test("create a group: notice, share box, Copy link copies origin + path only, ti
     ),
   ).toBeVisible();
 
-  // The URL has ?created=1; the link (and the clipboard) must not.
+  // Tab title after the redirect from "Create a group" (it used to stay).
+  await expect(page).toHaveTitle("E2E share · Shinn");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+
+  // Opened with some other query (e.g. a link shared in a chat app): the
+  // link and the clipboard are still origin + path only, and the created
+  // notice is gone.
+  await page.goto(`/groups/${id}?ref=chat`);
   const link = `${baseURL}/groups/${id}`;
   const input = share.getByLabel("Group link");
   // The full URL appears after hydration (the server knows no origin).
@@ -59,13 +73,9 @@ test("create a group: notice, share box, Copy link copies origin + path only, ti
   await copy.click();
   await expect(share.getByRole("status")).toHaveText("Link copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-
-  // Tab title after the redirect from "Create a group" (it used to stay).
-  await expect(page).toHaveTitle("E2E share · Shinn");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    /noindex/,
-  );
+  await expect(
+    page.getByText("Group created — save this link to come back."),
+  ).toHaveCount(0);
 });
 
 test("a visited group is listed on the home page and the link opens it", async ({

@@ -20,7 +20,7 @@ async function createGroup(page: Page, name: string, currency = "USD") {
   await page.getByLabel("Group name").fill(name);
   await page.getByRole("radio", { name: currency }).check();
   await page.getByRole("button", { name: "Create group" }).click();
-  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}\?created=1$/);
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
 }
 
 function members(page: Page) {
@@ -264,7 +264,7 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
   await page.getByRole("radio", { name: "USD" }).check();
   await once(async () => {
     await create.dblclick();
-    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}\?created=1$/);
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "E2E double click" }),
     ).toBeVisible();
