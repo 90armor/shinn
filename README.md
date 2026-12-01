@@ -108,7 +108,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Activity log
   - [x] Expense edit/delete
   - [x] Payment history + undo
-  - [ ] Share link, recent groups, page titles, 404/error pages
+  - [x] Share link, recent groups, page titles, 404/error pages
   - [ ] Phone layout for expenses
   - [ ] Whole-unit MMK/KHR (no decimals)
   - [ ] Expense date

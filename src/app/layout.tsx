@@ -13,7 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shinn",
+  // Pages set only their own part: "Trip to Bagan" -> "Trip to Bagan · Shinn".
+  title: { default: "Shinn", template: "%s · Shinn" },
   description: "Split group expenses and see who owes whom.",
 };
 

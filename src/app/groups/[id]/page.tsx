@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Card } from "@/components/Card";
 import { ActivitySection } from "@/features/activity/ActivitySection";
 import { listActivity } from "@/features/activity/service";
@@ -9,20 +9,40 @@ import { BalanceSection } from "@/features/balance/BalanceSection";
 import { toBalanceView } from "@/features/balance/balanceView";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
+import { groupTitle } from "@/features/group/groupTitle";
+import { RememberGroup } from "@/features/group/RememberGroup";
 import { getGroup } from "@/features/group/service";
+import { ShareGroup } from "@/features/group/ShareGroup";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
 import { getDb } from "@/server/db";
 
-export const metadata: Metadata = { title: "Group" };
+// generateMetadata and the page share one getGroup per request (one query,
+// and one "[group] getGroup failed" log line on a DB error), via React cache
+// (generate-metadata.md: React cache memoizes across generateMetadata and Pages).
+const loadGroup = cache((id: string) => getGroup(getDb(), id));
+
+// The tab title is the group name. Reads params + the DB, so under Cache
+// Components it runs at request time and streams in with the page
+// (generate-metadata.md › With Cache Components). noindex comes from
+// src/app/groups/layout.tsx.
+export async function generateMetadata({
+  params,
+}: PageProps<"/groups/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  return { title: groupTitle(await loadGroup(id)) };
+}
 
 // Cache Components: `params` is request data and the group is user data, so the
 // lookup runs per request inside <Suspense> (no "use cache"). The fallback is
 // the prerendered shell. notFound() here streams the 404 UI with status 200 +
 // noindex (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/loading.md › Status codes).
-export default function GroupPage({ params }: PageProps<"/groups/[id]">) {
+export default function GroupPage({
+  params,
+  searchParams,
+}: PageProps<"/groups/[id]">) {
   return (
     <main className="flex flex-1 items-start justify-center px-4 py-16">
       <Suspense
@@ -32,7 +52,7 @@ export default function GroupPage({ params }: PageProps<"/groups/[id]">) {
           </Card>
         }
       >
-        <GroupDetails params={params} />
+        <GroupDetails params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -40,11 +60,15 @@ export default function GroupPage({ params }: PageProps<"/groups/[id]">) {
 
 async function GroupDetails({
   params,
+  searchParams,
 }: {
   params: PageProps<"/groups/[id]">["params"];
+  searchParams: PageProps<"/groups/[id]">["searchParams"];
 }) {
   const { id } = await params;
-  const result = await getGroup(getDb(), id);
+  // createGroupAction redirects here with ?created=1 (the copied link never has it).
+  const justCreated = (await searchParams).created === "1";
+  const result = await loadGroup(id);
 
   if (!result.ok) {
     // Malformed id or no such row: both are "not found" to the user, never a 500.
@@ -98,6 +122,8 @@ async function GroupDetails({
           <dt className="text-muted">Currency</dt>
           <dd className="font-medium">{group.currency}</dd>
         </dl>
+        <ShareGroup groupId={group.id} justCreated={justCreated} />
+        <RememberGroup id={group.id} name={group.name} />
       </div>
       <BalanceSection groupId={group.id} view={balance.value} />
       <ExpensesSection

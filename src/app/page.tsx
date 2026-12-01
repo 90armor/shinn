@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonClassName } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { RecentGroupsSection } from "@/features/group/RecentGroupsSection";
 
 export default function Home() {
   return (
@@ -15,6 +16,7 @@ export default function Home() {
         <Link href="/groups/new" className={buttonClassName({ size: "lg" })}>
           Create a group
         </Link>
+        <RecentGroupsSection />
       </Card>
     </main>
   );

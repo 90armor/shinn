@@ -19,5 +19,7 @@ export async function createGroupAction(
   if (!result.ok) return toCreateGroupFormState(result.error, values);
 
   // redirect() throws to navigate, so it stays outside any try/catch.
-  redirect(`/groups/${result.value.id}`);
+  // ?created=1 shows the "save this link" notice; ShareGroup then removes the
+  // query from the address bar (docs/decisions.md › Share link).
+  redirect(`/groups/${result.value.id}?created=1`);
 }

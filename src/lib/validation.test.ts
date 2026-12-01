@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AMOUNT_MAX_MINOR_UNITS, MEMBER_NAME_MAX_LENGTH } from "./limits";
 import {
@@ -226,5 +226,31 @@ describe("parseWith field map", () => {
       constructor: "Name is required",
       toString: "Name is required",
     });
+  });
+});
+
+// The browser loads this module too (idSchema, via the recent-groups list).
+// Browsers without Intl.Segmenter (Firefox < 125) must still load it: the
+// segmenter is only needed when a name is counted, which happens on the server.
+describe("validation without Intl.Segmenter", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("loads, and idSchema still works", async () => {
+    vi.stubGlobal("Intl", { ...Intl, Segmenter: undefined });
+    vi.resetModules();
+
+    const loaded = await import("./validation").then(
+      (mod) => mod,
+      (error: unknown) => error,
+    );
+    expect(loaded).toHaveProperty("idSchema");
+    const { idSchema: browserIdSchema } =
+      loaded as typeof import("./validation");
+    expect(
+      browserIdSchema.safeParse("6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b").success,
+    ).toBe(true);
   });
 });
