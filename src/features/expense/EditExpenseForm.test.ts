@@ -44,6 +44,15 @@ describe("EditExpenseForm", () => {
     );
   });
 
+  // A 100-character description with no spaces must wrap: bare text in the
+  // flex button can't shrink below its longest word, so it is its own element.
+  it("puts the description in its own wrapping element inside the opener", () => {
+    const html = render();
+    expect(html).toMatch(
+      /<button type="button" class="[^"]*max-w-full[^"]*"[^>]*aria-label="Edit expense: Dinner[^"]*"[^>]*><span class="min-w-0 break-words">Dinner<\/span><\/button>/,
+    );
+  });
+
   it("names an expense without a description by its visible text and amount", () => {
     const html = render({ expense: { ...DINNER, description: null } });
     expect(html).toContain(

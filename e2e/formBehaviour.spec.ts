@@ -186,7 +186,7 @@ test("Add expense keeps a draft across Close and Esc and is empty after a succes
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    expenses(page).getByRole("row").filter({ hasText: "Taxi" }),
+    expenses(page).getByRole("listitem").filter({ hasText: "Taxi" }),
   ).toContainText("USD 12.34");
 
   // After a success: empty fields, no payer, everyone shares again.
@@ -320,7 +320,7 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
 
   // Read back from the DB: one expense, two members, still settled.
   await page.reload();
-  await expect(expenses(page).getByRole("row")).toHaveCount(2); // header + 1
+  await expect(expenses(page).getByRole("listitem")).toHaveCount(1); // one expense
   await expect(members(page).getByRole("listitem")).toHaveCount(2);
   await expect(
     balance.getByText("Everyone is settled up. No payments needed."),
@@ -385,7 +385,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    expenses(page).getByRole("row").filter({ hasText: "Cap" }),
+    expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
   ).toContainText("MMK 9,999,999,999.99");
 
   // splitEqually(999_999_999_999n, [Bo Bo]): n = 1, q = 999,999,999,999,
@@ -435,7 +435,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(memberRow("Aung")).toContainText("settled up MMK 0.00");
     await expect(memberRow("Bo Bo")).toContainText("settled up MMK 0.00");
     await expect(
-      expenses(page).getByRole("row").filter({ hasText: "Cap" }),
+      expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
     ).toContainText("MMK 9,999,999,999.99");
   };
   await settled();
@@ -669,7 +669,7 @@ async function addExpense(
 }
 
 function expenseRow(page: Page, description: string) {
-  return expenses(page).getByRole("row").filter({ hasText: description });
+  return expenses(page).getByRole("listitem").filter({ hasText: description });
 }
 
 test("Edit expense: a save closes the dialog and updates row, balance and activity; an invalid amount keeps it open", async ({
