@@ -15,15 +15,17 @@ describe("RecentGroupsList", () => {
       createElement(RecentGroupsList, { groups: [TRIP, HOUSE] }),
     );
     expect(html).toMatch(/<h2[^>]*>Recent groups on this device<\/h2>/);
+    // Long names wrap: the name is its own min-w-0 break-words element, since
+    // bare text in the flex link would be an anonymous item at min-content.
     const links = [
-      ...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g),
+      ...html.matchAll(
+        /<a [^>]*href="([^"]+)"[^>]*><span class="min-w-0 break-words">([^<]+)<\/span><\/a>/g,
+      ),
     ];
     expect(links.map((m) => [m[1], m[2]])).toEqual([
       [`/groups/${TRIP.id}`, TRIP.name],
       [`/groups/${HOUSE.id}`, HOUSE.name],
     ]);
-    // Long names wrap instead of widening the card.
-    expect(html).toContain("break-words");
   });
 
   it("renders nothing for an empty list", () => {

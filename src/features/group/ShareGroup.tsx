@@ -34,16 +34,14 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
   const [status, setStatus] = useState<CopyStatus>("idle");
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link);
+    if (await copyText(navigator.clipboard, link)) {
       setStatus("copied");
-    } catch {
-      // No permission, or not a secure context (no navigator.clipboard).
-      // Input takes no ref, so the field is found by its id.
-      const input = document.getElementById(inputId);
-      if (input instanceof HTMLInputElement) input.select();
-      setStatus("manual");
+      return;
     }
+    // Input takes no ref, so the field is found by its id.
+    const input = document.getElementById(inputId);
+    if (input instanceof HTMLInputElement) input.select();
+    setStatus("manual");
   }
 
   return (
@@ -77,4 +75,22 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
       </p>
     </section>
   );
+}
+
+/**
+ * Copies `text`; false when the browser refuses (no permission) or has no
+ * clipboard (`navigator.clipboard` is missing outside a secure context, e.g.
+ * plain http on a LAN address).
+ */
+export async function copyText(
+  clipboard: Pick<Clipboard, "writeText"> | undefined,
+  text: string,
+): Promise<boolean> {
+  if (!clipboard) return false;
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }

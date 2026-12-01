@@ -49,9 +49,10 @@ export function RecentGroupsList({
           <li key={group.id}>
             <Link
               href={`/groups/${group.id}`}
-              className="flex min-h-11 min-w-0 items-center rounded-md font-medium break-words text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              {group.name}
+              {/* Own element: bare text in a flex box can't shrink below its longest word. */}
+              <span className="min-w-0 break-words">{group.name}</span>
             </Link>
           </li>
         ))}

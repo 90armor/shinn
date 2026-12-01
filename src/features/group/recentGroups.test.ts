@@ -92,7 +92,6 @@ describe("parseRecentGroups", () => {
       { id: groupId(2) },
       { id: groupId(3), name: 42 },
       { id: groupId(4), name: "   " },
-      { id: groupId(5), name: "x".repeat(61) },
       // Not v4 (v1, time-based), nil, and not a UUID at all.
       { id: "6f1c2b3a-4d5e-1f60-8a7b-000000000006", name: "v1" },
       { id: "00000000-0000-0000-0000-000000000000", name: "nil" },
@@ -100,6 +99,13 @@ describe("parseRecentGroups", () => {
       group(7),
     ]);
     expect(parseRecentGroups(raw)).toEqual([group(1), group(7)]);
+  });
+
+  it("keeps a long name from a group created before the 60-character limit", () => {
+    // Older group rows can hold up to 100 characters (DESIGN_SYSTEM); the
+    // group page writes the name as stored, so reading must not drop it.
+    const old = { id: groupId(1), name: "x".repeat(100) };
+    expect(parseRecentGroups(JSON.stringify([old]))).toEqual([old]);
   });
 
   it("trims names and drops extra fields", () => {

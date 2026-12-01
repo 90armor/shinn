@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
-import { idSchema, nameSchema } from "@/lib/validation";
+import { idSchema } from "@/lib/validation";
 
 /**
  * "Recent groups on this device": device-only state, kept in the browser's
@@ -16,10 +15,12 @@ export const RECENT_GROUPS_MAX = 10;
 export type RecentGroupsStorage = Pick<Storage, "getItem" | "setItem">;
 
 // Stored data can be anything (old versions, hand edits), so every entry is
-// checked with the same rules the server uses for ids and group names.
+// checked: the server's id rule (UUID v4), and a non-blank name. No length
+// limit: the name is display text from the DB, and older groups can hold names
+// longer than today's 60 (docs/DESIGN_SYSTEM.md › Rules).
 const entrySchema = z.object({
   id: idSchema,
-  name: nameSchema(GROUP_NAME_MAX_LENGTH),
+  name: z.string().trim().min(1),
 });
 
 /** Stored JSON -> list. Bad JSON or a non-array is `[]`; bad and duplicate entries are dropped; at most 10. */

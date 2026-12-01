@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ShareGroup } from "./ShareGroup";
+import { ShareGroup, copyText } from "./ShareGroup";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
@@ -41,5 +41,32 @@ describe("ShareGroup", () => {
     const notice = "Group created — save this link to come back.";
     expect(render(true)).toContain(notice);
     expect(render(false)).not.toContain(notice);
+  });
+});
+
+// The Copy link result: true -> "Link copied"; false -> the input is selected
+// and the status says "Select the link and copy it".
+describe("copyText", () => {
+  it("writes the text and reports success", async () => {
+    const written: string[] = [];
+    const clipboard = {
+      writeText: async (text: string) => void written.push(text),
+    };
+    await expect(copyText(clipboard, "https://x.test/groups/1")).resolves.toBe(
+      true,
+    );
+    expect(written).toEqual(["https://x.test/groups/1"]);
+  });
+
+  it("reports failure when the browser refuses (no permission)", async () => {
+    const clipboard = {
+      writeText: () =>
+        Promise.reject(new DOMException("denied", "NotAllowedError")),
+    };
+    await expect(copyText(clipboard, "x")).resolves.toBe(false);
+  });
+
+  it("reports failure without a clipboard (plain http on a LAN address)", async () => {
+    await expect(copyText(undefined, "x")).resolves.toBe(false);
   });
 });
