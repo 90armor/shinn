@@ -185,6 +185,12 @@ describe("groupIdFromPath", () => {
     expect(groupIdFromPath(`/groups/${groupId(1)}/`)).toBe(groupId(1));
   });
 
+  it("returns the lowercase id for an uppercase path, as stored in the list", () => {
+    expect(groupIdFromPath(`/groups/${groupId(1).toUpperCase()}`)).toBe(
+      groupId(1),
+    );
+  });
+
   it.each([
     null,
     "/",

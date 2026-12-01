@@ -37,8 +37,10 @@ export function nameSchema(maxLength: number) {
 /**
  * Row ids are UUID v4 (Prisma `@default(uuid(4))`): random, so a URL cannot be
  * guessed. Strict: other versions (v1/v7 are time-based), nil and whitespace fail.
+ * Output is lowercase, as Prisma stores them: SQLite compares text exactly, so
+ * an uppercase link (`/groups/6F1C…`) would otherwise be NOT_FOUND.
  */
-export const idSchema = z.uuidv4("Invalid ID");
+export const idSchema = z.uuidv4("Invalid ID").toLowerCase();
 
 export const currencyCodeSchema = z.enum(
   CURRENCY_CODES,
