@@ -115,6 +115,18 @@ describe("group service (temp SQLite with migrations applied)", () => {
       expect(!result.ok && result.error.code).toBe("NOT_FOUND");
     });
 
+    it("finds a group from an uppercase id (a link someone retyped)", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip to Bagan",
+        currency: "USD",
+      });
+      if (!created.ok) throw new Error("setup failed");
+
+      expect(await getGroup(testDb.db, created.value.id.toUpperCase())).toEqual(
+        created,
+      );
+    });
+
     it.each([["not-an-id"], [""], [` ${MISSING_ID}`], [42], [undefined]])(
       "returns VALIDATION for malformed id %j",
       async (id) => {

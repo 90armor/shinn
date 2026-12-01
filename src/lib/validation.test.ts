@@ -50,6 +50,13 @@ describe("idSchema", () => {
     expect(parseWith(idSchema, UUID_V4)).toEqual({ ok: true, value: UUID_V4 });
   });
 
+  it("lowercases an uppercase UUID v4 (ids are stored lowercase)", () => {
+    expect(parseWith(idSchema, UUID_V4.toUpperCase())).toEqual({
+      ok: true,
+      value: UUID_V4,
+    });
+  });
+
   it.each([
     [""],
     ["abc123"],

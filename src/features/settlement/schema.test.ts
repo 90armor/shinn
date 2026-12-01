@@ -105,6 +105,12 @@ describe("addSettlementSchema", () => {
   });
 
   describe("members", () => {
+    it("rejects a member paying themselves when one id is uppercase (ids are lowercased first)", () => {
+      expect(fieldErrors({ toId: FROM.toUpperCase() })).toEqual({
+        toId: "A member can't pay themselves",
+      });
+    });
+
     it("rejects a member paying themselves, on toId", () => {
       expect(fieldErrors({ toId: FROM })).toEqual({
         toId: "A member can't pay themselves",

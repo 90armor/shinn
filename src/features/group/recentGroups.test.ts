@@ -115,6 +115,14 @@ describe("parseRecentGroups", () => {
     expect(parseRecentGroups(raw)).toEqual([{ id: groupId(1), name: "Trip" }]);
   });
 
+  it("lowercases stored ids, so the same id in another case is a duplicate", () => {
+    const raw = JSON.stringify([
+      { id: groupId(1).toUpperCase(), name: "Upper" },
+      { id: groupId(1), name: "Lower" },
+    ]);
+    expect(parseRecentGroups(raw)).toEqual([{ id: groupId(1), name: "Upper" }]);
+  });
+
   it("keeps the first entry of a duplicated id", () => {
     const raw = JSON.stringify([group(1), { id: groupId(1), name: "Old" }]);
     expect(parseRecentGroups(raw)).toEqual([group(1)]);
@@ -183,6 +191,12 @@ describe("groupIdFromPath", () => {
   it("returns the id of a group page", () => {
     expect(groupIdFromPath(`/groups/${groupId(1)}`)).toBe(groupId(1));
     expect(groupIdFromPath(`/groups/${groupId(1)}/`)).toBe(groupId(1));
+  });
+
+  it("returns the lowercase id for an uppercase path, as stored in the list", () => {
+    expect(groupIdFromPath(`/groups/${groupId(1).toUpperCase()}`)).toBe(
+      groupId(1),
+    );
   });
 
   it.each([
