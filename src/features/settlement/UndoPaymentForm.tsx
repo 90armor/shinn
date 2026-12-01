@@ -20,7 +20,10 @@ export type UndoPaymentFormProps = {
 /**
  * Undo button + confirm Modal for one recorded payment. On success the line
  * disappears (refresh), unmounting this; on error the Modal stays open with
- * the alert. Same seen/dismissed pattern as RemoveMemberForm and SettleForm.
+ * the alert. Same seen pattern as AddMemberForm and EditExpenseForm: a
+ * finished submit with an error (re)opens the Modal, even if the user closed
+ * it while pending, so a failed undo is never silent. Dismissed: as
+ * RemoveMemberForm, the error the user closed on stays hidden on reopen.
  */
 export function UndoPaymentForm({
   groupId,

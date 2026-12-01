@@ -490,3 +490,36 @@ describe("settlement service (database failure)", () => {
     },
   );
 });
+
+// The row can be gone between the scoped read and the scoped delete (another
+// request undid it first). The delete is counted, so that is NOT_FOUND with
+// no activity entry, never a success for a delete that did not happen.
+describe("deleteSettlement (row gone between read and delete)", () => {
+  it("returns NOT_FOUND and writes no activity entry", async () => {
+    const activityCreate = vi.fn();
+    const fake: Record<string, unknown> = {
+      settlement: {
+        findFirst: () =>
+          Promise.resolve({
+            amount: 100n,
+            from: { name: "Mya" },
+            to: { name: "Aung" },
+          }),
+        deleteMany: () => Promise.resolve({ count: 0 }),
+      },
+      activity: { create: activityCreate },
+    };
+    fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);
+
+    expect(
+      await deleteSettlement(fake as unknown as PrismaClient, {
+        groupId: MISSING_ID,
+        settlementId: MISSING_ID_2,
+      }),
+    ).toEqual({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Payment not found" },
+    });
+    expect(activityCreate).not.toHaveBeenCalled();
+  });
+});

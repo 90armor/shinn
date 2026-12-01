@@ -18,9 +18,11 @@ export type PaymentsSectionProps = {
 /**
  * Recorded payments ("Mark as paid"), newest first, each with an Undo button
  * + confirm Modal. Names come from the members the page already loaded: a
- * member with a payment can't be removed (FK Restrict), so every id is there;
- * "Unknown member" only shows for corrupt data. A list keyed by id, so each
- * Undo form's state stays with its payment.
+ * member with a payment can't be removed (FK Restrict), so every id is there.
+ * On the page, data where one is missing never reaches this section
+ * (toBalanceView throws first); "Unknown member" only keeps this component
+ * from crashing when rendered on its own. A list keyed by id, so each Undo
+ * form's state stays with its payment.
  */
 export function PaymentsSection({
   groupId,

@@ -317,8 +317,15 @@ export async function deleteExpense(
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
 
+        // Participants first (FK Restrict). Then the scoped, counted delete:
+        // a row deleted in between is NOT_FOUND, with no log entry. Returning
+        // fail() commits the participant delete, but that is a no-op then:
+        // whoever deleted the expense deleted its participants too.
         await tx.expenseParticipant.deleteMany({ where: { expenseId } });
-        await tx.expense.deleteMany({ where: { id: expenseId, groupId } });
+        const { count } = await tx.expense.deleteMany({
+          where: { id: expenseId, groupId },
+        });
+        if (count === 0) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
         await recordActivity(tx, groupId, {
           kind: "expense.deleted",
           data: {

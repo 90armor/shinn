@@ -179,9 +179,14 @@ export async function deleteSettlement(
           return fail(appError("NOT_FOUND", "Payment not found"));
         }
 
-        await tx.settlement.deleteMany({
+        // Scoped and counted: a row undone in between is NOT_FOUND, never a
+        // success (and no log entry) for a delete that did not happen.
+        const { count } = await tx.settlement.deleteMany({
           where: { id: settlementId, groupId },
         });
+        if (count === 0) {
+          return fail(appError("NOT_FOUND", "Payment not found"));
+        }
         await recordActivity(tx, groupId, {
           kind: "payment.undone",
           data: {

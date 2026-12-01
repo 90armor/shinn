@@ -86,4 +86,11 @@ describe("PaymentsSection", () => {
       ),
     );
   });
+
+  it("shows a payment whose member is missing as Unknown member, not a crash", () => {
+    // The page never gets here (toBalanceView throws on such data first); the
+    // section itself still renders on its own.
+    const html = render({ members: [AUNG] });
+    expect(html).toContain("Unknown member paid Aung USD 30.00");
+  });
 });
