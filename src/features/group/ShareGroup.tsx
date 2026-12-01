@@ -44,6 +44,9 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
   }, [justCreated, groupId]);
 
   async function copyLink() {
+    // Clear first (rendered while the copy is awaited), so every click changes
+    // the live region and a second "Link copied" is announced again.
+    setStatus("idle");
     if (await copyText(navigator.clipboard, link)) {
       setStatus("copied");
       return;

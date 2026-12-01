@@ -73,6 +73,27 @@ test("create a group: notice, share box, Copy link copies origin + path only, ti
   await copy.click();
   await expect(share.getByRole("status")).toHaveText("Link copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+
+  // A second copy must change the live region again, or screen readers
+  // announce nothing: the status clears, then says "Link copied" again.
+  // Text changes are recorded by a MutationObserver (no accessible selector
+  // sees a transient empty state).
+  await share.getByRole("status").evaluate((status) => {
+    const seen: string[] = [];
+    (window as unknown as { statusSeen: string[] }).statusSeen = seen;
+    new MutationObserver(() => seen.push(status.textContent ?? "")).observe(
+      status,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  await copy.click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { statusSeen: string[] }).statusSeen,
+      ),
+    )
+    .toEqual(["", "Link copied"]);
   await expect(
     page.getByText("Group created — save this link to come back."),
   ).toHaveCount(0);

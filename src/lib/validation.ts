@@ -5,10 +5,14 @@ import { AMOUNT_MAX_MINOR_UNITS, NAME_MAX_CODE_UNITS_PER_CHAR } from "./limits";
 import { formatAmount, parseAmount } from "./money";
 import { fail, ok, type Result } from "./result";
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+// Created on first use, not at load: browsers load this module too (idSchema
+// in the recent-groups list), and those without Intl.Segmenter (Firefox < 125)
+// must not fail to load it. Names are only counted on the server.
+let graphemes: Intl.Segmenter | undefined;
 
 /** Visible characters: "ကို" is 3 UTF-16 code units but 1 grapheme. */
 function graphemeCount(text: string): number {
+  graphemes ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
   return Array.from(graphemes.segment(text)).length;
 }
 

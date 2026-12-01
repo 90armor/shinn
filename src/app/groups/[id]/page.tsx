@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Card } from "@/components/Card";
 import { ActivitySection } from "@/features/activity/ActivitySection";
 import { listActivity } from "@/features/activity/service";
@@ -19,6 +19,11 @@ import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
 import { getDb } from "@/server/db";
 
+// generateMetadata and the page share one getGroup per request (one query,
+// and one "[group] getGroup failed" log line on a DB error), via React cache
+// (generate-metadata.md: React cache memoizes across generateMetadata and Pages).
+const loadGroup = cache((id: string) => getGroup(getDb(), id));
+
 // The tab title is the group name. Reads params + the DB, so under Cache
 // Components it runs at request time and streams in with the page
 // (generate-metadata.md › With Cache Components). noindex comes from
@@ -27,7 +32,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/groups/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: groupTitle(await getGroup(getDb(), id)) };
+  return { title: groupTitle(await loadGroup(id)) };
 }
 
 // Cache Components: `params` is request data and the group is user data, so the
@@ -63,7 +68,7 @@ async function GroupDetails({
   const { id } = await params;
   // createGroupAction redirects here with ?created=1 (the copied link never has it).
   const justCreated = (await searchParams).created === "1";
-  const result = await getGroup(getDb(), id);
+  const result = await loadGroup(id);
 
   if (!result.ok) {
     // Malformed id or no such row: both are "not found" to the user, never a 500.
