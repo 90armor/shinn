@@ -55,7 +55,10 @@ export function ExpensesSection({
           <ul className="flex flex-col divide-y divide-border">
             {expenses.map((expense) => (
               <li key={expense.id} className="flex flex-col gap-1 py-2">
-                <div className="flex items-start justify-between gap-4">
+                {/* items-baseline: the amount follows the description's first
+                    line, also when the description wraps (centring it in a
+                    44px box put it 11px lower then; measured). */}
+                <div className="flex items-baseline justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <EditExpenseForm
                       groupId={groupId}
@@ -64,8 +67,7 @@ export function ExpensesSection({
                       expense={expense}
                     />
                   </div>
-                  {/* Same top as the opener's text: its button is min-h-11. */}
-                  <span className="flex min-h-11 items-center font-medium whitespace-nowrap">
+                  <span className="font-medium whitespace-nowrap">
                     {formatMoney(expense.amount)}
                   </span>
                 </div>
