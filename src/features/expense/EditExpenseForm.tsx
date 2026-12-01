@@ -99,11 +99,12 @@ export function EditExpenseForm({
 
   return (
     <>
-      {/* -mx-3: line the text up with the cell padding, but keep 4px (ring
-          offset + width) inside the scroll box so the focus ring is not cut. */}
+      {/* -ml-4: the text lines up with the line below it (the button's px-4).
+          max-w-full + its own span: a long word wraps instead of widening the
+          button (bare text in a flex box can't shrink below its longest word). */}
       <Button
         variant="ghost"
-        className="-mx-3 text-left"
+        className="-ml-4 max-w-full text-left"
         aria-label={`Edit expense: ${name}`}
         onClick={() => {
           setView("edit");
@@ -111,7 +112,9 @@ export function EditExpenseForm({
           setOpen(true);
         }}
       >
-        {expense.description ?? "No description"}
+        <span className="min-w-0 break-words">
+          {expense.description ?? "No description"}
+        </span>
       </Button>
       <Modal
         open={open}

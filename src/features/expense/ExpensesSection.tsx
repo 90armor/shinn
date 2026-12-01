@@ -1,4 +1,3 @@
-import { Table } from "@/components/Table";
 import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatMoney } from "@/lib/money";
@@ -18,7 +17,13 @@ export type ExpensesSectionProps = {
   expenses: readonly Expense[];
 };
 
-/** Expenses table (newest first) with the "Add expense" button + Modal in the heading row. */
+/**
+ * Expenses (newest first) with the "Add expense" button + Modal in the heading
+ * row. One list for every width, not a table: four columns scrolled sideways on
+ * a phone (docs/decisions.md › Phone layout for expenses). Each item: the
+ * description (opens its Edit Modal) and the amount, then who paid and shared
+ * it. Keyed by expense id, so each Edit form's state stays with its expense.
+ */
 export function ExpensesSection({
   groupId,
   currency,
@@ -45,37 +50,34 @@ export function ExpensesSection({
       ) : expenses.length === 0 ? (
         <p className="text-muted">No expenses yet.</p>
       ) : (
-        <Table
-          caption="Newest first"
-          columns={[
-            { key: "description", header: "Description" },
-            { key: "payer", header: "Paid by" },
-            { key: "participants", header: "Shared by" },
-            // Last and sticky: with a long name the table scrolls sideways and
-            // Amount stays pinned at the right. Sticky only holds on the last column.
-            { key: "amount", header: "Amount", align: "right", sticky: true },
-          ]}
-          rowKeys={expenses.map((expense) => expense.id)}
-          rows={expenses.map((expense) => ({
-            description: (
-              <EditExpenseForm
-                groupId={groupId}
-                currency={currency}
-                members={members}
-                expense={expense}
-              />
-            ),
-            payer: expense.payer.name,
-            amount: (
-              <span className="whitespace-nowrap">
-                {formatMoney(expense.amount)}
-              </span>
-            ),
-            participants: expense.participants
-              .map((member) => member.name)
-              .join(", "),
-          }))}
-        />
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted">Newest first</p>
+          <ul className="flex flex-col divide-y divide-border">
+            {expenses.map((expense) => (
+              <li key={expense.id} className="flex flex-col gap-1 py-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <EditExpenseForm
+                      groupId={groupId}
+                      currency={currency}
+                      members={members}
+                      expense={expense}
+                    />
+                  </div>
+                  {/* Same top as the opener's text: its button is min-h-11. */}
+                  <span className="flex min-h-11 items-center font-medium whitespace-nowrap">
+                    {formatMoney(expense.amount)}
+                  </span>
+                </div>
+                <p className="min-w-0 text-sm break-words text-muted">
+                  {`Paid by ${expense.payer.name} · Shared by ${expense.participants
+                    .map((member) => member.name)
+                    .join(", ")}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );
