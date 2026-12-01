@@ -47,7 +47,7 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
   return (
     <section aria-label="Share this group" className="flex flex-col gap-3">
       {justCreated && (
-        <p className="rounded-md border border-border-strong bg-paper p-3 font-medium">
+        <p className="rounded-md border border-border bg-paper p-3 font-medium">
           Group created — save this link to come back.
         </p>
       )}
