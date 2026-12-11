@@ -1476,11 +1476,50 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     .click();
   const again = await openDeleteView();
   await expect(again.getByRole("alert")).toHaveCount(0);
+  await again.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit group" })
+    .getByRole("button", { name: "Close" })
+    .click();
 
-  // Delete: lands on the home page, the group is gone from the recent list.
-  await again
+  // Closed while the rejected delete is pending: the error reopens the dialog
+  // on the delete view with its alert (not on the edit view, which can't show
+  // it). The action's POST is held until Esc was pressed (a gate, no sleep).
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(groupUrl, async (route) => {
+    if (route.request().headers()["next-action"]) await gate;
+    await route.continue();
+  });
+  const pendingConfirm = await openDeleteView();
+  await pendingConfirm
+    .locator('input[name="groupId"]')
+    .evaluate((input: HTMLInputElement) => {
+      input.value = "not-a-uuid";
+    });
+  await pendingConfirm
     .getByRole("button", { name: "Delete group", exact: true })
     .click();
+  await expect(
+    pendingConfirm.getByRole("button", { name: "Deleting…" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(pendingConfirm).toBeHidden();
+  release();
+  await expect(pendingConfirm.getByRole("alert")).toHaveText(
+    "Error: Invalid ID",
+  );
+  await expect(pendingConfirm).toBeVisible();
+  await page.unroute(groupUrl);
+
+  // Delete: lands on the home page, the group is gone from the recent list.
+  await pendingConfirm.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit group" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  const last = await openDeleteView();
+  await last.getByRole("button", { name: "Delete group", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Shinn" }),

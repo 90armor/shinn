@@ -29,8 +29,8 @@ const ALERT =
  * Save: success closes the Modal and the page refreshes; an error keeps it
  * open. Delete: an error keeps the confirmation open; success mounts
  * LeaveDeletedGroup, which drops the group from this device's recent list and
- * goes home. The Modal stays open ("Deleting…") until the navigation replaces
- * the page.
+ * goes home. The Modal is left as it is: open with "Deleting…" until the
+ * navigation replaces the page, or closed if the user closed it meanwhile.
  */
 export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
   const [open, setOpen] = useState(false);
@@ -51,19 +51,27 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
   );
 
   // A finished submit is the only source of a new state object (see
-  // AddMemberForm). Rename: no error -> close, error -> (re)open. Delete: no
-  // error -> leave the page (LeaveDeletedGroup), error -> (re)open.
+  // AddMemberForm). Rename: no error -> close, error -> (re)open on the edit
+  // view. Delete: no error -> leave the page (LeaveDeletedGroup) with the
+  // Modal as it is, error -> (re)open on the delete view. The view is set too,
+  // because Close (or a switch) while the submit was pending may have left
+  // the other view, where this error would not show.
   const [seenEdit, setSeenEdit] = useState(editState);
   if (editState !== seenEdit) {
     setSeenEdit(editState);
     setOpen(editState.error !== null);
+    if (editState.error !== null) setView("edit");
   }
   const [deleted, setDeleted] = useState(false);
   const [seenDelete, setSeenDelete] = useState(deleteState);
   if (deleteState !== seenDelete) {
     setSeenDelete(deleteState);
-    if (deleteState.error === null) setDeleted(true);
-    else setOpen(true);
+    if (deleteState.error === null) {
+      setDeleted(true);
+    } else {
+      setOpen(true);
+      setView("delete");
+    }
   }
 
   // The states the user closed the Modal on keep their errors hidden on reopen.
@@ -85,10 +93,12 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
     <>
       {deleted && <LeaveDeletedGroup groupId={groupId} />}
       {/* shrink-0: next to a possibly long title in a flex row. */}
+      {/* Disabled once deleted: nothing to edit while the page is leaving. */}
       <Button
         variant="secondary"
         className="shrink-0"
         aria-label="Edit group"
+        disabled={deleted}
         onClick={() => {
           setView("edit");
           setOpened((count) => count + 1);
@@ -98,7 +108,7 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
         Edit
       </Button>
       <Modal
-        open={open || deleted}
+        open={open}
         onClose={() => {
           setOpen(false);
           setView("edit");
