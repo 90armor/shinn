@@ -473,8 +473,6 @@ describe("member service (temp SQLite with migrations applied)", () => {
     });
   });
 
-  // Foreign keys are enforced, so the Restrict relations from Expense and
-  // ExpenseParticipant to Member actually block deletes (see removeMember CONFLICT).
   describe("renameMember", () => {
     const keyOf = async (id: string) =>
       (await testDb.db.member.findUnique({ where: { id } }))?.nameKey;
@@ -690,6 +688,8 @@ describe("member service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  // Foreign keys are enforced, so the Restrict relations from Expense and
+  // ExpenseParticipant to Member actually block deletes (see removeMember CONFLICT).
   describe("database foreign keys", () => {
     it("are switched on for the createTestDb client", async () => {
       const rows = await testDb.db.$queryRawUnsafe<
