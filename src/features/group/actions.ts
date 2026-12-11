@@ -4,15 +4,19 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/server/db";
 import {
+  initialDeleteGroupFormState,
   initialRenameGroupFormState,
   readCreateGroupForm,
+  readDeleteGroupForm,
   readRenameGroupForm,
   toCreateGroupFormState,
+  toDeleteGroupFormState,
   toRenameGroupFormState,
   type CreateGroupFormState,
+  type DeleteGroupFormState,
   type RenameGroupFormState,
 } from "./formState";
-import { createGroup, renameGroup } from "./service";
+import { createGroup, deleteGroup, renameGroup } from "./service";
 
 /** Thin: FormData -> service (which validates) -> redirect or form state. */
 export async function createGroupAction(
@@ -44,4 +48,22 @@ export async function renameGroupAction(
 
   refresh();
   return initialRenameGroupFormState(result.value.id, result.value.name);
+}
+
+/**
+ * Thin: FormData -> service -> form state. NOT_FOUND (already deleted, e.g.
+ * in another tab) counts as done. On success there is no refresh() (the page
+ * would only turn into a 404) and no redirect(): EditGroupForm first drops the
+ * group from this device's recent list, then goes home (router.replace).
+ */
+export async function deleteGroupAction(
+  _prevState: DeleteGroupFormState,
+  formData: FormData,
+): Promise<DeleteGroupFormState> {
+  const values = readDeleteGroupForm(formData);
+  const result = await deleteGroup(getDb(), values);
+  if (!result.ok && result.error.code !== "NOT_FOUND") {
+    return toDeleteGroupFormState(result.error, values);
+  }
+  return initialDeleteGroupFormState(values.groupId);
 }

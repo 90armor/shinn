@@ -1393,3 +1393,151 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   );
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
 });
+
+test("Delete group: a rejected delete keeps the confirmation open; a delete goes home, drops the group from the recent list, and its link is a 404", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E delete group");
+  const groupUrl = page.url();
+  const groupId = new URL(groupUrl).pathname.split("/")[2];
+  // A group with every kind of row: members, an expense, a payment.
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  const expenseDialog = await openAddExpense(page);
+  await expenseDialog.getByLabel("Amount (USD)").fill("10");
+  await expenseDialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await expenseDialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(expenseDialog).toBeHidden();
+  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
+  const balance = page.getByRole("region", { name: "Balance" });
+  const settle = await openDialog(
+    page,
+    balance.getByRole("button", {
+      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      exact: true,
+    }),
+    "Mark as paid?",
+  );
+  await settle
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(
+    balance.getByText("Everyone is settled up. No payments needed."),
+  ).toBeVisible();
+  // RememberGroup listed it on this device.
+  const recentIds = () =>
+    page.evaluate(() =>
+      (
+        JSON.parse(localStorage.getItem("shinn.recentGroups") ?? "[]") as {
+          id: string;
+        }[]
+      ).map((entry) => entry.id),
+    );
+  await expect.poll(recentIds).toContain(groupId);
+
+  const openDeleteView = async () => {
+    const dialog = await openDialog(
+      page,
+      page.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+    await dialog.getByRole("button", { name: "Delete group…" }).click();
+    const confirm = page.getByRole("dialog", { name: "Delete group?" });
+    await expect(confirm).toContainText(
+      "“E2E delete group” and all its members, expenses, payments and activity will be deleted for everyone with the link. This can't be undone.",
+    );
+    return confirm;
+  };
+
+  // No user input can make a delete fail, so force a server rejection: a
+  // malformed groupId (VALIDATION). A hidden input has no role, label or
+  // text, hence the name selector.
+  const confirm = await openDeleteView();
+  await confirm
+    .locator('input[name="groupId"]')
+    .evaluate((input: HTMLInputElement) => {
+      input.value = "not-a-uuid";
+    });
+  await confirm
+    .getByRole("button", { name: "Delete group", exact: true })
+    .click();
+  await expect(confirm.getByRole("alert")).toHaveText("Error: Invalid ID");
+  await expect(confirm).toBeVisible();
+  await expect(page).toHaveURL(groupUrl);
+  // Back returns to the edit view; Close + reopen hides the old alert.
+  await confirm.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("dialog", { name: "Edit group" })).toBeVisible();
+  await page
+    .getByRole("dialog", { name: "Edit group" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  const again = await openDeleteView();
+  await expect(again.getByRole("alert")).toHaveCount(0);
+  await again.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit group" })
+    .getByRole("button", { name: "Close" })
+    .click();
+
+  // Closed while the rejected delete is pending: the error reopens the dialog
+  // on the delete view with its alert (not on the edit view, which can't show
+  // it). The action's POST is held until Esc was pressed (a gate, no sleep).
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
+  await page.route(groupUrl, async (route) => {
+    if (route.request().headers()["next-action"]) {
+      held += 1;
+      await gate;
+    }
+    await route.continue();
+  });
+  const pendingConfirm = await openDeleteView();
+  await pendingConfirm
+    .locator('input[name="groupId"]')
+    .evaluate((input: HTMLInputElement) => {
+      input.value = "not-a-uuid";
+    });
+  await pendingConfirm
+    .getByRole("button", { name: "Delete group", exact: true })
+    .click();
+  await expect(
+    pendingConfirm.getByRole("button", { name: "Deleting…" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(pendingConfirm).toBeHidden();
+  release();
+  await expect(pendingConfirm.getByRole("alert")).toHaveText(
+    "Error: Invalid ID",
+  );
+  await expect(pendingConfirm).toBeVisible();
+  // The gate really held the delete's request (and only that one).
+  expect(held).toBe(1);
+  await page.unroute(groupUrl);
+
+  // Delete: lands on the home page, the group is gone from the recent list.
+  await pendingConfirm.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByRole("dialog", { name: "Edit group" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  const last = await openDeleteView();
+  await last.getByRole("button", { name: "Delete group", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Shinn" }),
+  ).toBeVisible();
+  expect(await recentIds()).not.toContain(groupId);
+  await expect(
+    page.getByRole("link", { name: "E2E delete group" }),
+  ).toHaveCount(0);
+
+  // The old link is the custom 404 (the group and its rows are gone).
+  await page.goto(groupUrl);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+});

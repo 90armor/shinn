@@ -80,3 +80,37 @@ export function renameGroupFormError(
 ): string | undefined {
   return libFormError(state, RENAME_GROUP_VISIBLE_FIELDS);
 }
+
+// ---- Delete group: hidden groupId only, every error at form level ----
+
+export const DELETE_GROUP_FIELDS = ["groupId"] as const;
+export type DeleteGroupField = (typeof DELETE_GROUP_FIELDS)[number];
+export type DeleteGroupFormValues = Record<DeleteGroupField, string>;
+export type DeleteGroupFormState = FormState<DeleteGroupField>;
+
+/**
+ * Also the state after a successful delete: a new object each call, so the
+ * form sees a finished submit with no error (and then leaves the page).
+ */
+export function initialDeleteGroupFormState(
+  groupId: string,
+): DeleteGroupFormState {
+  return { error: null, values: { groupId } };
+}
+
+export function readDeleteGroupForm(formData: FormData): DeleteGroupFormValues {
+  return readFormFields(formData, DELETE_GROUP_FIELDS);
+}
+
+export function toDeleteGroupFormState(
+  error: AppError,
+  values: DeleteGroupFormValues,
+): DeleteGroupFormState {
+  return toFormState(error, values);
+}
+
+export function deleteGroupFormError(
+  state: DeleteGroupFormState,
+): string | undefined {
+  return libFormError(state, []);
+}

@@ -5,7 +5,11 @@ import {
   NAME_MAX_CODE_UNITS_PER_CHAR,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
-import { createGroupSchema, renameGroupSchema } from "./schema";
+import {
+  createGroupSchema,
+  deleteGroupSchema,
+  renameGroupSchema,
+} from "./schema";
 
 describe("createGroupSchema", () => {
   it("accepts a valid group and trims the name", () => {
@@ -170,5 +174,32 @@ describe("renameGroupSchema", () => {
         currency: "USD",
       }),
     ).toEqual({ ok: true, value: { groupId: GROUP_ID, name: "Trip" } });
+  });
+});
+
+describe("deleteGroupSchema", () => {
+  const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("accepts a UUID v4 groupId and lowercases it", () => {
+    expect(
+      parseWith(deleteGroupSchema, { groupId: GROUP_ID.toUpperCase() }),
+    ).toEqual({ ok: true, value: { groupId: GROUP_ID } });
+  });
+
+  it.each([["not-a-uuid"], [""], [undefined], [42]])(
+    "rejects groupId %j with an error on `groupId` only",
+    (groupId) => {
+      const result = parseWith(deleteGroupSchema, { groupId });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe("VALIDATION");
+      expect(Object.keys(result.error.fields ?? {})).toEqual(["groupId"]);
+    },
+  );
+
+  it("drops unknown keys", () => {
+    expect(
+      parseWith(deleteGroupSchema, { groupId: GROUP_ID, name: "x" }),
+    ).toEqual({ ok: true, value: { groupId: GROUP_ID } });
   });
 });

@@ -85,6 +85,17 @@ describe("EditGroupForm", () => {
     expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
   });
 
+  // The delete confirmation is a second view of the same Modal (opened from
+  // this button); its text and the delete itself are browser behaviour (E2E).
+  it("offers a Delete group… button in the footer, which is not a submit", () => {
+    const html = render();
+    const button = tag(html, /<button[^>]*>Delete group…<\/button>/);
+    expect(attr(button, "type")).toBe("button");
+    expect(html.indexOf(button)).toBeGreaterThan(html.indexOf("</form>"));
+    // The first render is the edit view: no delete form or red button yet.
+    expect(html).not.toContain(">Delete group</button>");
+  });
+
   it("shows no error alert on the first render", () => {
     expect(render()).not.toContain('role="alert"');
   });

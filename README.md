@@ -113,4 +113,4 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Whole-unit MMK/KHR (no decimals)
   - [x] Expense date
   - [ ] Unequal split (exact amounts, shares)
-  - [ ] Rename group/member, delete group
+  - [x] Rename group/member, delete group
