@@ -303,10 +303,16 @@ describe("group service (temp SQLite with migrations applied)", () => {
         name: " ပုဂံ ခရီးစဉ် ",
       });
 
-      expect(await entries(created.value.id)).toEqual([
-        { kind: "group.renamed", data: { from: "Trip", to: "ပုဂံ ခရီးစဉ်" } },
-        { kind: "group.created", data: { name: "Trip" } },
-      ]);
+      // Entries written in the same millisecond have no fixed order (ties
+      // fall back to random ids), so check the contents, not the order.
+      const list = await entries(created.value.id);
+      expect(list).toHaveLength(2);
+      expect(list).toEqual(
+        expect.arrayContaining([
+          { kind: "group.renamed", data: { from: "Trip", to: "ပုဂံ ခရီးစဉ်" } },
+          { kind: "group.created", data: { name: "Trip" } },
+        ]),
+      );
     });
 
     it("renameGroup to the same name succeeds and records nothing", async () => {
@@ -336,10 +342,15 @@ describe("group service (temp SQLite with migrations applied)", () => {
 
       await renameGroup(testDb.db, { groupId: created.value.id, name: "Trip" });
 
-      expect((await entries(created.value.id))[0]).toEqual({
-        kind: "group.renamed",
-        data: { from: "trip", to: "Trip" },
-      });
+      // No fixed order within one millisecond, as above.
+      const list = await entries(created.value.id);
+      expect(list).toHaveLength(2);
+      expect(list).toEqual(
+        expect.arrayContaining([
+          { kind: "group.renamed", data: { from: "trip", to: "Trip" } },
+          { kind: "group.created", data: { name: "trip" } },
+        ]),
+      );
     });
 
     it("records nothing when createGroup is rejected", async () => {
