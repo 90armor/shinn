@@ -343,6 +343,8 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   const sharedBy = dialog.getByRole("group", { name: "Shared by" });
   await amount.fill("10,000,000,000");
   await dialog.getByLabel("Description (optional)").fill("Cap");
+  // Not today's date: after the error it must not jump back to the default.
+  await dialog.getByLabel("Date").fill("2026-03-01");
   await paidBy.getByRole("radio", { name: "Aung" }).check();
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
@@ -355,6 +357,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
       "Cap",
     );
+    await expect(dialog.getByLabel("Date")).toHaveValue("2026-03-01");
     await expect(paidBy.getByRole("radio", { name: "Aung" })).toBeChecked();
     await expect(
       sharedBy.getByRole("checkbox", { name: "Aung" }),
