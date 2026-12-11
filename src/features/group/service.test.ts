@@ -343,10 +343,14 @@ describe("group service (temp SQLite with migrations applied)", () => {
       await renameGroup(testDb.db, { groupId: created.value.id, name: "Trip" });
 
       // No fixed order within one millisecond, as above.
-      expect(await entries(created.value.id)).toContainEqual({
-        kind: "group.renamed",
-        data: { from: "trip", to: "Trip" },
-      });
+      const list = await entries(created.value.id);
+      expect(list).toHaveLength(2);
+      expect(list).toEqual(
+        expect.arrayContaining([
+          { kind: "group.renamed", data: { from: "trip", to: "Trip" } },
+          { kind: "group.created", data: { name: "trip" } },
+        ]),
+      );
     });
 
     it("records nothing when createGroup is rejected", async () => {
