@@ -77,14 +77,14 @@ describe("AddExpenseForm", () => {
 
   // The server cannot know the user's today (it runs in UTC): the date starts
   // blank here and the browser fills in its local today after hydration (E2E).
+  // Our DatePicker, not the browser's date input: a button labelled "Date"
+  // and a hidden input that posts the day.
   it("renders a Date picker, blank on the server", () => {
     const html = render();
-    const date = tag(html, /<input[^>]*name="date"[^>]*>/);
-    expect(attr(date, "type")).toBe("date");
-    expect(attr(date, "value")).toBe("");
-    expect(html).toMatch(
-      new RegExp(`<label[^>]*for="${attr(date, "id")}"[^>]*>Date</label>`),
-    );
+    expect(html).toContain('<input type="hidden" name="date" value=""/>');
+    expect(html).not.toContain('type="date"');
+    expect(html).toMatch(/<label[^>]*>Date<\/label>/);
+    expect(html).toMatch(/<button[^>]*>[\s\S]*?Choose a date/);
   });
 
   it("checks every member in Shared by on the first render", () => {

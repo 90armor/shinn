@@ -1,9 +1,16 @@
 import { CheckboxGroup } from "@/components/CheckboxGroup";
+import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
 import { CURRENCY_EXPONENT, type CurrencyCode } from "@/lib/currency";
-import { amountMaxMinorUnits, DESCRIPTION_MAX_LENGTH } from "@/lib/limits";
+import {
+  amountMaxMinorUnits,
+  DESCRIPTION_MAX_LENGTH,
+  EXPENSE_DATE_MAX_YEARS_BACK,
+} from "@/lib/limits";
 import { formatAmount } from "@/lib/money";
+import { subtractYears } from "@/lib/time";
+import { useLocalToday } from "./browserClock";
 import type { AddExpenseField } from "./formState";
 
 type Props = {
@@ -24,6 +31,9 @@ type Props = {
 
 /** The five visible fields of an expense, shared by the Add and Edit forms. */
 export function ExpenseFields({ currency, members, defaults, error }: Props) {
+  // The calendar's range, in the browser's time zone, as the server checks it
+  // (schema.ts). "" before hydration: no bounds then, the calendar is closed.
+  const today = useLocalToday();
   const options = members.map((member) => ({
     value: member.id,
     label: member.name,
@@ -65,12 +75,17 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         defaultValue={defaults.description}
         error={error("description")}
       />
-      {/* The browser's own date picker; it posts "YYYY-MM-DD" in any locale. */}
-      <Input
+      {/* Our own calendar (the browser's date input is hard to use); it
+          posts "YYYY-MM-DD". */}
+      <DatePicker
         label="Date"
         name="date"
-        type="date"
         defaultValue={defaults.date}
+        today={today}
+        min={
+          today ? subtractYears(today, EXPENSE_DATE_MAX_YEARS_BACK) : undefined
+        }
+        max={today || undefined}
         error={error("date")}
       />
       <RadioGroup

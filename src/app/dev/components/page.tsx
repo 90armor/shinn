@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
+import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
 import { Table } from "@/components/Table";
@@ -134,6 +135,27 @@ export default function ComponentsPage() {
             error="Name is required."
           />
           <Input label="Currency" defaultValue="MMK" disabled />
+        </div>
+      </Section>
+
+      <Section title="DatePicker">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <DatePicker
+            label="Date"
+            name="demo-date"
+            defaultValue="2026-03-05"
+            today="2026-03-10"
+            min="2025-03-10"
+            max="2026-03-10"
+            hint="From a year ago to today."
+          />
+          <DatePicker
+            label="Date"
+            name="demo-date-error"
+            defaultValue=""
+            today="2026-03-10"
+            error="Choose a date"
+          />
         </div>
       </Section>
 
