@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { appError } from "@/lib/appError";
+import { fieldError as libFieldError } from "@/lib/formState";
 import {
   fieldError,
   formError,
   initialCreateGroupFormState,
+  initialRenameGroupFormState,
   readCreateGroupForm,
+  readRenameGroupForm,
+  renameGroupFormError,
   toCreateGroupFormState,
+  toRenameGroupFormState,
   type CreateGroupFormState,
 } from "./formState";
 
@@ -148,5 +153,76 @@ describe("fieldError / formError", () => {
     };
     expect(formError(state)).toBe("Something went wrong. Please try again.");
     expect(fieldError(state, "name")).toBeUndefined();
+  });
+});
+
+describe("rename group form", () => {
+  const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+  const renameValues = { groupId: GROUP_ID, name: "Bagan" };
+
+  it("starts from the group's current name, with no error", () => {
+    expect(initialRenameGroupFormState(GROUP_ID, "Trip")).toEqual({
+      error: null,
+      values: { groupId: GROUP_ID, name: "Trip" },
+    });
+  });
+
+  it("reads groupId and name exactly as typed (no trimming)", () => {
+    expect(
+      readRenameGroupForm(
+        formData([
+          ["groupId", GROUP_ID],
+          ["name", "  Bagan  "],
+        ]),
+      ),
+    ).toEqual({ groupId: GROUP_ID, name: "  Bagan  " });
+  });
+
+  it("maps missing fields and file uploads to empty strings, and drops other keys", () => {
+    expect(readRenameGroupForm(formData([]))).toEqual({
+      groupId: "",
+      name: "",
+    });
+    expect(
+      readRenameGroupForm(
+        formData([
+          ["$ACTION_ID_abc", ""],
+          ["groupId", GROUP_ID],
+          ["name", new Blob(["x"])],
+          ["currency", "USD"],
+        ]),
+      ),
+    ).toEqual({ groupId: GROUP_ID, name: "" });
+  });
+
+  it("keeps the submitted values and field errors for VALIDATION", () => {
+    const error = appError("VALIDATION", "Invalid input", {
+      name: "Name is required",
+    });
+    const state = toRenameGroupFormState(error, renameValues);
+    expect(state).toEqual({ error, values: renameValues });
+    expect(libFieldError(state, "name")).toBe("Name is required");
+    expect(renameGroupFormError(state)).toBeUndefined();
+  });
+
+  it("shows a groupId error and non-VALIDATION errors at form level", () => {
+    const badId = toRenameGroupFormState(
+      appError("VALIDATION", "Invalid input", { groupId: "Invalid ID" }),
+      renameValues,
+    );
+    expect(renameGroupFormError(badId)).toBe("Invalid ID");
+
+    const notFound = toRenameGroupFormState(
+      appError("NOT_FOUND", "Group not found"),
+      renameValues,
+    );
+    expect(renameGroupFormError(notFound)).toBe("Group not found");
+    expect(libFieldError(notFound, "name")).toBeUndefined();
+  });
+
+  it("has no form-level error when there is no error", () => {
+    expect(
+      renameGroupFormError(initialRenameGroupFormState(GROUP_ID, "Trip")),
+    ).toBeUndefined();
   });
 });

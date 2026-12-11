@@ -26,6 +26,8 @@ export function describeActivity(
   switch (entry.kind) {
     case "group.created":
       return `Created the group “${entry.data.name}”`;
+    case "group.renamed":
+      return `Renamed the group “${entry.data.from}” → “${entry.data.to}”`;
     case "member.added":
       return `Added member ${entry.data.name}`;
     case "member.removed":

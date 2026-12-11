@@ -9,6 +9,7 @@ import { BalanceSection } from "@/features/balance/BalanceSection";
 import { toBalanceView } from "@/features/balance/balanceView";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
+import { EditGroupForm } from "@/features/group/EditGroupForm";
 import { groupTitle } from "@/features/group/groupTitle";
 import { RememberGroup } from "@/features/group/RememberGroup";
 import { getGroup } from "@/features/group/service";
@@ -117,7 +118,12 @@ async function GroupDetails({
   return (
     <Card className="flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold break-words">{group.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="min-w-0 text-2xl font-semibold break-words">
+            {group.name}
+          </h1>
+          <EditGroupForm groupId={group.id} name={group.name} />
+        </div>
         <dl className="flex gap-2">
           <dt className="text-muted">Currency</dt>
           <dd className="font-medium">{group.currency}</dd>

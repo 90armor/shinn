@@ -37,7 +37,7 @@ describe("activityEntrySchema", () => {
   });
 
   it("rejects an unknown kind and a missing name", () => {
-    expect(valid({ kind: "group.renamed", data: { name: "X" } })).toBe(false);
+    expect(valid({ kind: "group.archived", data: { name: "X" } })).toBe(false);
     expect(valid({ kind: "member.added", data: {} })).toBe(false);
     expect(valid({ kind: "member.added", data: { name: 1 } })).toBe(false);
   });
@@ -109,5 +109,22 @@ describe("activityEntrySchema: payment.undone", () => {
     expect(valid(UNDONE)).toBe(true);
     expect(valid(withData(UNDONE, { amount: "1.5" }))).toBe(false);
     expect(valid(withData(UNDONE, { from: undefined }))).toBe(false);
+  });
+});
+
+describe("activityEntrySchema: group.renamed", () => {
+  const RENAMED = {
+    kind: "group.renamed",
+    data: { from: "Trip", to: "ပုဂံ ခရီးစဉ်" },
+  };
+
+  it("accepts the old and the new name", () => {
+    expect(valid(RENAMED)).toBe(true);
+  });
+
+  it("rejects it without both names", () => {
+    expect(valid(withData(RENAMED, { from: undefined }))).toBe(false);
+    expect(valid(withData(RENAMED, { to: 1 }))).toBe(false);
+    expect(valid({ kind: "group.renamed", data: { name: "X" } })).toBe(false);
   });
 });
