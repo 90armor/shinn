@@ -6,6 +6,7 @@ import {
   clampDate,
   formatLongDate,
   formatMonthYear,
+  isPickable,
   monthGrid,
   monthStart,
   moveFocus,
@@ -107,10 +108,7 @@ export function DatePicker({
       ?.focus();
   }, [open, focused]);
 
-  // A saved day outside the range (an old expense) can still be shown and
-  // kept; the server accepts it unchanged.
-  const selectable = (day: string) =>
-    day === value || clampDate(day, min, max) === day;
+  const selectable = (day: string) => isPickable(day, value, min, max);
 
   function openCalendar() {
     const start =

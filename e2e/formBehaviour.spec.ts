@@ -1088,6 +1088,15 @@ test.describe("expense date", () => {
       new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
     ]);
 
+    // After a success with a picked day, Add starts on today again (the
+    // picker follows the form's reset, like the native input did).
+    dialog = await openAddExpense(page);
+    await expect(dateField(dialog)).toHaveAccessibleName(
+      `Date ${dayText(today)}`,
+    );
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+
     // Edit starts from the saved date; an earlier date moves the row down.
     const edit = await openDialog(
       page,
@@ -1140,6 +1149,23 @@ test.describe("date picker keyboard", () => {
     await field.focus();
     await page.keyboard.press("Enter");
     await expect(day(today)).toBeFocused();
+
+    // Today is the latest day: later days and the next month are disabled
+    // (no later day is shown on a month's last day; the unit tests cover it).
+    const shownDays = await calendar
+      .locator("button[data-date]")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => [
+          b.getAttribute("data-date") ?? "",
+          (b as HTMLButtonElement).disabled,
+        ]),
+      );
+    for (const [date, disabled] of shownDays) {
+      expect(disabled, date as string).toBe((date as string) > today);
+    }
+    await expect(
+      dialog.getByRole("button", { name: "Next month" }),
+    ).toBeDisabled();
 
     // Esc closes the calendar, not the Modal, and returns focus.
     await page.keyboard.press("Escape");

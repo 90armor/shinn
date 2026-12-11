@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMonths,
   clampDate,
+  isPickable,
   formatLongDate,
   formatMonthYear,
   monthGrid,
@@ -117,6 +118,32 @@ describe("clampDate", () => {
   it("treats a missing bound as open", () => {
     expect(clampDate("1999-01-01", undefined, "2026-12-31")).toBe("1999-01-01");
     expect(clampDate("2099-01-01", "2026-01-01")).toBe("2099-01-01");
+  });
+});
+
+describe("isPickable", () => {
+  const min = "2025-12-11";
+  const max = "2026-12-11";
+
+  it("allows the days from min to max, ends included", () => {
+    expect(isPickable(min, "", min, max)).toBe(true);
+    expect(isPickable("2026-06-01", "", min, max)).toBe(true);
+    expect(isPickable(max, "", min, max)).toBe(true);
+  });
+
+  it("refuses a day before min or after max", () => {
+    expect(isPickable("2025-12-10", "", min, max)).toBe(false);
+    expect(isPickable("2026-12-12", "", min, max)).toBe(false);
+  });
+
+  it("allows the field's own value even outside the range (an old saved date)", () => {
+    expect(isPickable("2024-01-05", "2024-01-05", min, max)).toBe(true);
+    expect(isPickable("2024-01-06", "2024-01-05", min, max)).toBe(false);
+  });
+
+  it("treats a missing bound as open", () => {
+    expect(isPickable("1999-01-01", "", undefined, max)).toBe(true);
+    expect(isPickable("2099-01-01", "", min)).toBe(true);
   });
 });
 

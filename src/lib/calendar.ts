@@ -94,6 +94,20 @@ export function clampDate(date: string, min?: string, max?: string): string {
 }
 
 /**
+ * Whether the calendar lets the user pick `day`: inside min..max, or the
+ * field's current value (an old saved date the user keeps, which the server
+ * accepts unchanged).
+ */
+export function isPickable(
+  day: string,
+  value: string,
+  min?: string,
+  max?: string,
+): boolean {
+  return day === value || clampDate(day, min, max) === day;
+}
+
+/**
  * Where a key moves the focused day in the calendar grid (WAI-ARIA date
  * picker): arrows a day or a week, Home/End the week's Sunday/Saturday,
  * PageUp/PageDown a month (with Shift, a year). null: not a grid key. The
