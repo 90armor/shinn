@@ -132,8 +132,25 @@ export function DatePicker({
     const next = moveFocus(focused, event.key, event.shiftKey);
     if (next === null) return;
     event.preventDefault();
-    setFocused(clampDate(next, min, max));
+    const target = clampDate(next, min, max);
+    // At the range's edge the day doesn't change and no render runs the
+    // focus effect: leave the flag off, or a later month button press would
+    // pull focus into the grid.
+    if (target === focused) return;
+    setFocused(target);
     focusDayRef.current = true;
+  }
+
+  // A month button disables itself on the range's first or last month; a
+  // disabled button loses focus (to <body>, where Esc closes the Modal), so
+  // focus then moves to the shown day.
+  function stepMonth(months: number) {
+    const target = clampDate(addMonths(focused, months), min, max);
+    setFocused(target);
+    const edge = months < 0 ? min : max;
+    if (edge !== undefined && monthStart(target) === monthStart(edge)) {
+      focusDayRef.current = true;
+    }
   }
 
   // Esc closes the calendar, not the Modal: the <dialog> closes on an Esc
@@ -194,9 +211,7 @@ export function DatePicker({
               variant="secondary"
               aria-label="Previous month"
               disabled={!canGoBack}
-              onClick={() =>
-                setFocused(clampDate(addMonths(focused, -1), min, max))
-              }
+              onClick={() => stepMonth(-1)}
             >
               <span aria-hidden="true">‹</span>
             </Button>
@@ -211,9 +226,7 @@ export function DatePicker({
               variant="secondary"
               aria-label="Next month"
               disabled={!canGoForward}
-              onClick={() =>
-                setFocused(clampDate(addMonths(focused, 1), min, max))
-              }
+              onClick={() => stepMonth(1)}
             >
               <span aria-hidden="true">›</span>
             </Button>

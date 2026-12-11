@@ -1150,22 +1150,20 @@ test.describe("date picker keyboard", () => {
     await page.keyboard.press("Enter");
     await expect(day(today)).toBeFocused();
 
-    // Today is the latest day: later days and the next month are disabled
-    // (no later day is shown on a month's last day; the unit tests cover it).
-    const shownDays = await calendar
-      .locator("button[data-date]")
-      .evaluateAll((buttons) =>
-        buttons.map((b) => [
-          b.getAttribute("data-date") ?? "",
-          (b as HTMLButtonElement).disabled,
-        ]),
-      );
-    for (const [date, disabled] of shownDays) {
-      expect(disabled, date as string).toBe((date as string) > today);
+    // Today is the latest day: the month's later days and the next month
+    // are disabled (none on a month's last day; the unit tests cover it).
+    const [year, month, dayOfMonth] = today.split("-").map(Number);
+    const daysThisMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (let d = 1; d <= daysThisMonth; d++) {
+      const iso = `${today.slice(0, 8)}${String(d).padStart(2, "0")}`;
+      if (d > dayOfMonth) await expect(day(iso)).toBeDisabled();
+      else await expect(day(iso)).toBeEnabled();
     }
-    await expect(
-      dialog.getByRole("button", { name: "Next month" }),
-    ).toBeDisabled();
+    const previousMonth = dialog.getByRole("button", {
+      name: "Previous month",
+    });
+    const nextMonth = dialog.getByRole("button", { name: "Next month" });
+    await expect(nextMonth).toBeDisabled();
 
     // Esc closes the calendar, not the Modal, and returns focus.
     await page.keyboard.press("Escape");
@@ -1173,10 +1171,37 @@ test.describe("date picker keyboard", () => {
     await expect(dialog).toBeVisible();
     await expect(field).toBeFocused();
 
-    // Today is the latest day: ArrowRight stays there. Then 2 days back and
-    // a week up (9 days; it crosses into the last month early in a month).
+    // Today is the latest day: ArrowRight stays there.
     await page.keyboard.press("Enter");
     await page.keyboard.press("ArrowRight");
+    await expect(day(today)).toBeFocused();
+
+    // The month buttons by keyboard. Focus stays on "Previous month" (that
+    // ArrowRight at the edge must not pull it into the grid later). "Next
+    // month" back to today's month disables itself, so focus moves to the
+    // shown day instead of being lost (then Esc would close the Modal).
+    await page.keyboard.press("Shift+Tab");
+    await expect(previousMonth).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(
+      monthHeading(utcDay(-dayOfMonth)),
+    );
+    await expect(previousMonth).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nextMonth).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(nextMonth).toBeDisabled();
+    // Today's day of month, or the last month's last day if shorter.
+    const lastMonthDays = new Date(Date.UTC(year, month - 1, 0)).getUTCDate();
+    await expect(
+      day(
+        `${today.slice(0, 8)}${String(Math.min(dayOfMonth, lastMonthDays)).padStart(2, "0")}`,
+      ),
+    ).toBeFocused();
+
+    // PageDown past the range stops on today. Then 2 days back and a week
+    // up (9 days; it crosses into the last month early in a month).
+    await page.keyboard.press("PageDown");
     await expect(day(today)).toBeFocused();
     for (const key of ["ArrowLeft", "ArrowLeft", "ArrowUp"]) {
       await page.keyboard.press(key);
