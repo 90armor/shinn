@@ -957,3 +957,62 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
       .first(),
   ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
 });
+
+// The Add expense date starts on the browser's today, which only the browser
+// knows (the server runs in UTC). Yangon is UTC+6:30: at 20:00 UTC on 4 March
+// it is already 02:30 on 5 March there, so a UTC day would show the 4th.
+test.describe("expense date", () => {
+  test.use({ timezoneId: "Asia/Yangon" });
+
+  test("Add expense starts on the browser's local today; rows show their date and sort by it", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-03-04T20:00:00Z"));
+    await createGroup(page, "E2E expense date");
+    await addMember(page, "Aung");
+    await addMember(page, "Bo Bo");
+
+    // addExpense below opens the same dialog again (openDialog sees it open).
+    let dialog = await openAddExpense(page);
+    await expect(dialog.getByLabel("Date")).toHaveValue("2026-03-05");
+    await addExpense(page, "10", "Taxi", "Aung");
+    await expect(expenseRow(page, "Taxi")).toContainText("5 Mar 2026");
+
+    // Added later but on an earlier day: listed below Taxi. After the success
+    // the form starts on today again.
+    dialog = await openAddExpense(page);
+    const date = dialog.getByLabel("Date");
+    await expect(date).toHaveValue("2026-03-05");
+    await dialog.getByLabel("Amount (USD)").fill("20");
+    await dialog.getByLabel("Description (optional)").fill("Hotel");
+    await date.fill("2026-03-01");
+    await dialog
+      .getByRole("radiogroup", { name: "Paid by" })
+      .getByRole("radio", { name: "Bo Bo" })
+      .check();
+    await dialog.getByRole("button", { name: "Add expense" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(expenses(page).getByRole("listitem")).toHaveText([
+      /Taxi[\s\S]*5 Mar 2026/,
+      /Hotel[\s\S]*1 Mar 2026/,
+    ]);
+
+    // Edit starts from the saved date; a later date moves the row up.
+    const edit = await openDialog(
+      page,
+      expenses(page).getByRole("button", {
+        name: "Edit expense: Hotel, USD 20.00",
+        exact: true,
+      }),
+      "Edit expense",
+    );
+    await expect(edit.getByLabel("Date")).toHaveValue("2026-03-01");
+    await edit.getByLabel("Date").fill("2026-03-06");
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(edit).toBeHidden();
+    await expect(expenses(page).getByRole("listitem")).toHaveText([
+      /Hotel[\s\S]*6 Mar 2026/,
+      /Taxi[\s\S]*5 Mar 2026/,
+    ]);
+  });
+});

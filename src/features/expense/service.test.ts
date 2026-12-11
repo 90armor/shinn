@@ -75,6 +75,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       payerId: aung.id,
       amount: "1,234.50",
       description: "Dinner",
+      date: "2026-12-11",
       participantIds: [aung.id, mya.id],
       ...overrides,
     };
@@ -92,6 +93,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           {
             id: added.value.id,
             description: "Dinner",
+            date: "2026-12-11",
             amount: { amount: 123450n, currency: "USD" },
             payer: aung,
             participants: [aung, mya],
@@ -137,6 +139,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         groupId: groupB,
         payerId: inB.id,
         amount: "10",
+        date: "2026-12-11",
         participantIds: [inB.id, bob.id],
       });
 
@@ -230,6 +233,20 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it("rejects an impossible date and inserts nothing", async () => {
+      const result = await addExpense(testDb.db, input({ date: "2026-02-30" }));
+
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { date: "Choose a date" },
+        },
+      });
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+    });
+
     it("returns every field error at once and inserts nothing", async () => {
       const result = await addExpense(
         testDb.db,
@@ -286,6 +303,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         groupId: groupB,
         payerId: inB.id,
         amount: "5",
+        date: "2026-12-11",
         participantIds: [inB.id],
       });
       if (!first.ok || !second.ok) throw new Error("setup failed");
@@ -303,6 +321,42 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(list.ok && list.value.map((e) => e.description)).toEqual([
         "2nd",
         "1st",
+      ]);
+    });
+
+    it("lists by date, newest first; the same date, the last added first", async () => {
+      const ids = {
+        oldest: await added({ description: "Dec 1", date: "2026-12-01" }),
+        sameDayFirst: await added({
+          description: "Dec 10 a",
+          date: "2026-12-10",
+        }),
+        sameDayLater: await added({
+          description: "Dec 10 b",
+          date: "2026-12-10",
+        }),
+        // Added last, but happened before the others: sorts by its date.
+        addedLate: await added({ description: "Nov 30", date: "2026-11-30" }),
+      };
+      // Same-millisecond inserts would tie; set the times in add order.
+      const order = [
+        ids.oldest,
+        ids.sameDayFirst,
+        ids.sameDayLater,
+        ids.addedLate,
+      ];
+      for (const [index, id] of order.entries()) {
+        await testDb.db.expense.update({
+          where: { id },
+          data: { createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)) },
+        });
+      }
+
+      expect((await list()).map((e) => e.description)).toEqual([
+        "Dec 10 b",
+        "Dec 10 a",
+        "Dec 1",
+        "Nov 30",
       ]);
     });
 
@@ -368,13 +422,14 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         expenseId,
         amount: "5,000",
         description: "Taxi",
+        date: "2026-12-05",
         payerId: mya.id,
         participantIds: [mya.id, kyaw.id],
         ...overrides,
       });
     }
 
-    it("changes amount, description, payer and participants", async () => {
+    it("changes amount, description, date, payer and participants", async () => {
       const id = await added();
 
       expect(await edit(id)).toEqual({ ok: true, value: { id } });
@@ -382,6 +437,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         {
           id,
           description: "Taxi",
+          date: "2026-12-05",
           amount: { amount: 500000n, currency: "USD" },
           payer: mya,
           participants: [mya, kyaw],
@@ -405,6 +461,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(byId.get(second)).toEqual({
         id: second,
         description: "Lunch",
+        date: "2026-12-11",
         amount: { amount: 123450n, currency: "USD" },
         payer: aung,
         participants: [aung, mya],
@@ -602,6 +659,29 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it("an edit of the date only saves it and records expense.updated", async () => {
+      const id = await added();
+
+      const result = await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+        date: "2026-12-01",
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      expect((await list())[0]?.date).toBe("2026-12-01");
+      expect((await entries(groupA))[0]).toEqual({
+        kind: "expense.updated",
+        data: {
+          description: "Dinner",
+          amount: "123450",
+          payer: "Aung",
+          participantCount: 2,
+          before: { description: "Dinner", amount: "123450" },
+        },
+      });
+    });
+
     it("an edit that changes nothing records nothing and still succeeds", async () => {
       const id = await added();
       const before = await testDb.db.activity.count();
@@ -692,6 +772,7 @@ describe("expense service (database failure)", () => {
           groupId: MISSING_ID,
           payerId: MISSING_ID_2,
           amount: "1",
+          date: "2026-12-11",
           participantIds: [MISSING_ID_2],
         }),
     ],
@@ -704,6 +785,7 @@ describe("expense service (database failure)", () => {
           expenseId: MISSING_ID_2,
           payerId: MISSING_ID_2,
           amount: "1",
+          date: "2026-12-11",
           participantIds: [MISSING_ID_2],
         }),
     ],

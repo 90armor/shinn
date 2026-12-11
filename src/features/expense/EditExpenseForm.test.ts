@@ -12,6 +12,7 @@ const CHIT = { id: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f", name: "Chit" };
 const DINNER: Expense = {
   id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a",
   description: "Dinner",
+  date: "2026-12-05",
   amount: { amount: 1234n, currency: "MMK" },
   payer: BO_BO,
   participants: [AUNG, BO_BO],
@@ -63,8 +64,11 @@ describe("EditExpenseForm", () => {
     );
   });
 
-  it("starts the form from the expense (plain decimal amount, payer, participants)", () => {
+  it("starts the form from the expense (plain decimal amount, date, payer, participants)", () => {
     const html = render();
+    expect(tag(html, /<input[^>]*name="date"[^>]*>/)).toMatch(
+      /type="date"[\s\S]*value="2026-12-05"/,
+    );
     expect(tag(html, /<input[^>]*name="amount"[^>]*>/)).toContain(
       'value="1234"',
     );

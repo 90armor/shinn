@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
+import { toLocalIsoDate } from "@/lib/time";
 import { addExpenseAction } from "./actions";
 import { ExpenseFields } from "./ExpenseFields";
 import {
@@ -12,6 +13,22 @@ import {
   initialAddExpenseFormState,
   type AddExpenseFormState,
 } from "./formState";
+
+const noSubscribe = () => () => {};
+
+/**
+ * Today in the browser's time zone ("YYYY-MM-DD"). The server runs in UTC and
+ * cannot know it, so the server render (and hydration) gets "" and the
+ * browser renders again with its local day. The date input is uncontrolled
+ * and not yet edited then, so it shows the new defaultValue.
+ */
+function useLocalToday(): string {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => toLocalIsoDate(new Date()),
+    () => "",
+  );
+}
 
 type Props = {
   groupId: string;
@@ -23,6 +40,7 @@ type Props = {
 export function AddExpenseForm({ groupId, currency, members }: Props) {
   const [open, setOpen] = useState(false);
   const formId = useId();
+  const today = useLocalToday();
   const [state, formAction, pending] = useActionState(
     addExpenseAction,
     initialAddExpenseFormState(groupId),
@@ -46,7 +64,8 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
 
   // React resets uncontrolled fields after an action; defaults come from
   // state, so a failed submit keeps what was sent and a success clears it.
-  // With no error (first render or after a success) everyone shares.
+  // With no error (first render or after a success) everyone shares and the
+  // date is today.
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
   return (
     <>
@@ -80,6 +99,7 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
             members={members}
             defaults={{
               ...state.values,
+              date: state.error ? state.values.date : today,
               participantIds: state.error
                 ? state.values.participantIds
                 : members.map((member) => member.id),

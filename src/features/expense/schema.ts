@@ -38,6 +38,14 @@ const descriptionSchema = z
   .transform((text) => (text ? text : null));
 
 /**
+ * The day the expense happened: a calendar date "YYYY-MM-DD", stored as that
+ * string (no time, no time zone). z.iso.date checks the format and that the
+ * day exists (no 2026-02-30). Any year is accepted, future days too: the
+ * server runs in UTC and cannot know the user's "today".
+ */
+const dateSchema = z.iso.date("Choose a date");
+
+/**
  * Step 2, built with the group's currency. Membership of payer/participants
  * in this group is checked by the service against the DB, not here.
  * The payer may or may not be a participant.
@@ -49,6 +57,7 @@ export function addExpenseSchema(currency: CurrencyCode) {
     payerId: z.uuidv4("Choose who paid").toLowerCase(),
     amount: positiveAmountSchema(currency),
     description: descriptionSchema,
+    date: dateSchema,
     participantIds: participantIdsSchema,
   });
 }

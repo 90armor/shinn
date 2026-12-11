@@ -346,6 +346,7 @@ describe("member service (temp SQLite with migrations applied)", () => {
             groupId: groupA,
             payerId,
             amount: 1000n,
+            date: "2026-12-11",
             participants: {
               create: participantIds.map((memberId) => ({ memberId })),
             },
@@ -538,6 +539,7 @@ describe("member service (temp SQLite with migrations applied)", () => {
           groupId: groupA,
           payerId: aung.id,
           amount: 100n,
+          date: "2026-12-11",
           participants: { create: [{ memberId: aung.id }] },
         },
       });

@@ -52,6 +52,9 @@ model Expense {
   amount       BigInt
   /// Trimmed; blank is stored as null.
   description  String?
+  /// The day it happened, as a calendar date "YYYY-MM-DD" (no time, no time
+  /// zone; checked by the expense schema). Text in this form sorts by date.
+  date         String
   createdAt    DateTime             @default(now())
   participants ExpenseParticipant[]
 

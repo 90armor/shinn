@@ -16,6 +16,7 @@ const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
 const DINNER: Expense = {
   id: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f",
   description: "Dinner",
+  date: "2026-12-05",
   amount: { amount: 1234n, currency: "MMK" },
   payer: AUNG,
   participants: [AUNG, BO_BO],
@@ -23,6 +24,7 @@ const DINNER: Expense = {
 const NO_DESCRIPTION: Expense = {
   id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a",
   description: null,
+  date: "2026-01-09",
   amount: { amount: 5n, currency: "MMK" },
   payer: BO_BO,
   participants: [BO_BO],
@@ -84,14 +86,18 @@ describe("ExpensesSection", () => {
     expect(items[1]).toContain(">No description<");
   });
 
-  it("shows each expense's amount and who paid and shared it, in words", () => {
+  it("shows each expense's date, amount and who paid and shared it, in words", () => {
     const [dinner, noDescription] = listItems(
       render({ expenses: [DINNER, NO_DESCRIPTION] }),
     );
     expect(dinner).toContain(formatMoney(DINNER.amount));
-    expect(dinner).toContain(">Paid by Aung · Shared by Aung, Bo Bo<");
+    expect(dinner).toContain(
+      '<time dateTime="2026-12-05">5 Dec 2026</time> · Paid by Aung · Shared by Aung, Bo Bo<',
+    );
     expect(noDescription).toContain(formatMoney(NO_DESCRIPTION.amount));
-    expect(noDescription).toContain(">Paid by Bo Bo · Shared by Bo Bo<");
+    expect(noDescription).toContain(
+      '<time dateTime="2026-01-09">9 Jan 2026</time> · Paid by Bo Bo · Shared by Bo Bo<',
+    );
   });
 
   // 100 characters with no spaces (a description, or a name saved before the
@@ -116,7 +122,7 @@ describe("ExpensesSection", () => {
     );
     expect(item).toMatch(
       new RegExp(
-        `<p class="(?=[^"]*\\bmin-w-0\\b)(?=[^"]*\\bbreak-words\\b)[^"]*">Paid by ${LONG} · Shared by ${LONG}, Bo Bo</p>`,
+        `<p class="(?=[^"]*\\bmin-w-0\\b)(?=[^"]*\\bbreak-words\\b)[^"]*"><time [^>]*>5 Dec 2026</time> · Paid by ${LONG} · Shared by ${LONG}, Bo Bo</p>`,
       ),
     );
     expect(item).toMatch(

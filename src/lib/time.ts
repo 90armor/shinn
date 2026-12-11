@@ -37,3 +37,24 @@ export function formatRelativeTime(then: Date, now: Date): string {
   }
   return `${then.getUTCDate()} ${MONTHS[then.getUTCMonth()]} ${then.getUTCFullYear()}`;
 }
+
+/**
+ * A calendar date "YYYY-MM-DD" (an expense's date) -> "11 Dec 2026", the same
+ * form as formatRelativeTime's date. Read from the string itself, never
+ * through Date: new Date("2026-03-01") is UTC midnight, which is 28 Feb in a
+ * time zone behind UTC. Expects a valid date (checked when it was saved).
+ */
+export function formatCalendarDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+/**
+ * The local calendar day of `date` as "YYYY-MM-DD", from the runtime's time
+ * zone. For the browser's "today" (the Add expense default); on the server it
+ * would be the UTC day.
+ */
+export function toLocalIsoDate(date: Date): string {
+  const pad = (n: number, width: number) => String(n).padStart(width, "0");
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+}

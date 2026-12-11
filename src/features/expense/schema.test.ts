@@ -25,6 +25,7 @@ const valid = {
   payerId: PAYER,
   amount: "1,234.50",
   description: "Dinner",
+  date: "2026-12-11",
   participantIds: [PAYER, OTHER],
 };
 
@@ -66,6 +67,7 @@ describe("addExpenseSchema", () => {
         payerId: PAYER,
         amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
+        date: "2026-12-11",
         participantIds: [PAYER, OTHER],
       },
     });
@@ -216,12 +218,43 @@ describe("addExpenseSchema", () => {
     });
   });
 
+  describe("date", () => {
+    it.each([["2026-12-11"], ["2024-02-29"], ["1999-01-01"], ["2100-12-31"]])(
+      "accepts the calendar date %j as it is",
+      (date) => {
+        const result = parse({ date });
+        expect(result.ok && result.value.date).toBe(date);
+      },
+    );
+
+    it.each([
+      [undefined],
+      [""],
+      ["   "],
+      ["2026-02-30"],
+      ["2025-02-29"],
+      ["2026-13-01"],
+      ["2026-1-5"],
+      ["11/12/2026"],
+      ["2026-12-11T00:00:00Z"],
+      [" 2026-12-11"],
+    ])("rejects %j", (date) => {
+      expect(fieldErrors({ date })).toEqual({ date: "Choose a date" });
+    });
+
+    it("rejects a non-string", () => {
+      expect(fieldErrors({ date: 20261211 })).toEqual({
+        date: "Choose a date",
+      });
+    });
+  });
+
   it("reports every bad field at once", () => {
     expect(
       Object.keys(
-        fieldErrors({ payerId: "", amount: "", participantIds: [] }),
+        fieldErrors({ payerId: "", amount: "", date: "", participantIds: [] }),
       ).sort(),
-    ).toEqual(["amount", "participantIds", "payerId"]);
+    ).toEqual(["amount", "date", "participantIds", "payerId"]);
   });
 });
 
@@ -241,6 +274,7 @@ describe("updateExpenseSchema", () => {
         payerId: PAYER,
         amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
+        date: "2026-12-11",
         participantIds: [PAYER, OTHER],
       },
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRelativeTime } from "./time";
+import { formatCalendarDate, formatRelativeTime, toLocalIsoDate } from "./time";
 
 const NOW = new Date("2026-11-30T10:00:00.000Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -34,5 +34,29 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(new Date(NOW.getTime() + HOUR), NOW)).toBe(
       "just now",
     );
+  });
+});
+
+describe("formatCalendarDate", () => {
+  it.each([
+    ["2026-12-11", "11 Dec 2026"],
+    ["2026-01-05", "5 Jan 2026"],
+    ["2024-02-29", "29 Feb 2024"],
+    ["1999-10-31", "31 Oct 1999"],
+  ])("%s -> %s (same form as formatRelativeTime's date)", (date, text) => {
+    expect(formatCalendarDate(date)).toBe(text);
+  });
+
+  it("does not shift the day by a time zone (no Date involved)", () => {
+    // new Date("2026-03-01") is UTC midnight: read in UTC-x it is 28 Feb.
+    expect(formatCalendarDate("2026-03-01")).toBe("1 Mar 2026");
+  });
+});
+
+describe("toLocalIsoDate", () => {
+  it("uses the local calendar day, zero-padded", () => {
+    // Built from local parts, so the expected day holds in every time zone.
+    expect(toLocalIsoDate(new Date(2026, 2, 5, 0, 30))).toBe("2026-03-05");
+    expect(toLocalIsoDate(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
   });
 });

@@ -1,6 +1,7 @@
 import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatMoney } from "@/lib/money";
+import { formatCalendarDate } from "@/lib/time";
 import { AddExpenseForm } from "./AddExpenseForm";
 import { EditExpenseForm } from "./EditExpenseForm";
 import type { Expense } from "./service";
@@ -18,11 +19,11 @@ export type ExpensesSectionProps = {
 };
 
 /**
- * Expenses (newest first) with the "Add expense" button + Modal in the heading
+ * Expenses (by date, newest first) with the "Add expense" button + Modal in the heading
  * row. One list for every width, not a table: four columns scrolled sideways on
  * a phone (docs/decisions.md › Phone layout for expenses). Each item: the
- * description (opens its Edit Modal) and the amount, then who paid and shared
- * it. Keyed by expense id, so each Edit form's state stays with its expense.
+ * description (opens its Edit Modal) and the amount, then its date and who
+ * paid and shared it. Keyed by expense id, so each Edit form's state stays with its expense.
  */
 export function ExpensesSection({
   groupId,
@@ -72,7 +73,10 @@ export function ExpensesSection({
                   </span>
                 </div>
                 <p className="min-w-0 text-sm break-words text-muted">
-                  {`Paid by ${expense.payer.name} · Shared by ${expense.participants
+                  <time dateTime={expense.date}>
+                    {formatCalendarDate(expense.date)}
+                  </time>
+                  {` · Paid by ${expense.payer.name} · Shared by ${expense.participants
                     .map((member) => member.name)
                     .join(", ")}`}
                 </p>
