@@ -48,7 +48,7 @@ model Expense {
   group        Group                @relation(fields: [groupId], references: [id], onDelete: Restrict)
   payerId      String
   payer        Member               @relation("ExpensePayer", fields: [payerId], references: [id], onDelete: Restrict)
-  /// Minor units (1/100). Currency is the group's, not stored per expense.
+  /// Minor units of the group's currency (MMK/KHR: 1, USD: 1/100). Currency is the group's, not stored per expense.
   amount       BigInt
   /// Trimmed; blank is stored as null.
   description  String?
@@ -81,7 +81,7 @@ model Settlement {
   /// Who received (debited in the balance).
   toId      String
   to        Member   @relation("SettlementTo", fields: [toId], references: [id], onDelete: Restrict)
-  /// Minor units (1/100). Currency is the group's, not stored per settlement.
+  /// Minor units of the group's currency (MMK/KHR: 1, USD: 1/100). Currency is the group's, not stored per settlement.
   amount    BigInt
   createdAt DateTime @default(now())
 

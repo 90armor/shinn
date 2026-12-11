@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CurrencyCode } from "@/lib/currency";
 import { AddExpenseForm } from "./AddExpenseForm";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -12,11 +13,11 @@ const MEMBERS = [
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 // Only the first render is visible here; opening, closing and focus are
 // browser behaviour (PR manual test table).
-function render(): string {
+function render(currency: CurrencyCode = "MMK"): string {
   return renderToStaticMarkup(
     createElement(AddExpenseForm, {
       groupId: GROUP_ID,
-      currency: "MMK",
+      currency,
       members: MEMBERS,
     }),
   );
@@ -81,4 +82,27 @@ describe("AddExpenseForm", () => {
   it("shows no error alert on the first render", () => {
     expect(render()).not.toContain('role="alert"');
   });
+
+  it.each<[CurrencyCode, string, string, string]>([
+    ["MMK", "numeric", "1,000", "Whole numbers only, at most 9,999,999,999"],
+    ["KHR", "numeric", "1,000", "Whole numbers only, at most 9,999,999,999"],
+    [
+      "USD",
+      "decimal",
+      "1,000.00",
+      "Up to 2 decimal places, at most 9,999,999,999.99",
+    ],
+  ])(
+    "%s amount field: inputMode %j, placeholder %j, hint %j",
+    (currency, inputMode, placeholder, hint) => {
+      const html = render(currency);
+      const amount = tag(html, /<input[^>]*name="amount"[^>]*>/);
+      expect(attr(amount, "inputMode")).toBe(inputMode);
+      expect(attr(amount, "placeholder")).toBe(placeholder);
+      const hintId = attr(amount, "aria-describedby");
+      expect(html).toContain(
+        `<p id="${hintId}" class="text-sm text-muted">${hint}</p>`,
+      );
+    },
+  );
 });

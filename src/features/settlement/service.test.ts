@@ -34,10 +34,10 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     testDb = createTestDb();
     groupA = (
-      await testDb.db.group.create({ data: { name: "A", currency: "MMK" } })
+      await testDb.db.group.create({ data: { name: "A", currency: "USD" } })
     ).id;
     groupB = (
-      await testDb.db.group.create({ data: { name: "B", currency: "USD" } })
+      await testDb.db.group.create({ data: { name: "B", currency: "MMK" } })
     ).id;
     aung = await member(groupA, "Aung");
     mya = await member(groupA, "Mya");
@@ -49,7 +49,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
     await testDb.cleanup();
   });
 
-  /** Mya pays Aung 631,192.00 MMK unless overridden. */
+  /** Mya pays Aung 631,192.00 USD unless overridden. */
   function input(overrides: Record<string, unknown> = {}) {
     return {
       groupId: groupA,
@@ -80,7 +80,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
             id: added.value.id,
             fromId: mya.id,
             toId: aung.id,
-            amount: { amount: 63119200n, currency: "MMK" },
+            amount: { amount: 63119200n, currency: "USD" },
             createdAt: expect.any(Date),
           },
         ],
@@ -118,8 +118,9 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
       });
 
       const list = await listSettlements(testDb.db, groupB);
+      // Group B is MMK: whole units, so "10" is 10 kyat, not 1000 minor units.
       expect(list.ok && list.value.map((s) => s.amount)).toEqual([
-        { amount: 1000n, currency: "USD" },
+        { amount: 10n, currency: "MMK" },
       ]);
     });
 
@@ -250,14 +251,14 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
             id: expect.any(String),
             fromId: aung.id,
             toId: mya.id,
-            amount: { amount: 200n, currency: "MMK" },
+            amount: { amount: 200n, currency: "USD" },
             createdAt: new Date("2026-01-02T00:00:00Z"),
           },
           {
             id: expect.any(String),
             fromId: mya.id,
             toId: aung.id,
-            amount: { amount: 100n, currency: "MMK" },
+            amount: { amount: 100n, currency: "USD" },
             createdAt: new Date("2026-01-01T00:00:00Z"),
           },
         ],

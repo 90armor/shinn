@@ -4,6 +4,8 @@
  * zod into the browser bundle.
  */
 
+import { CURRENCY_EXPONENT, type CurrencyCode } from "./currency";
+
 /** Member name, in visible characters (graphemes), not UTF-16 code units. */
 export const MEMBER_NAME_MAX_LENGTH = 40;
 
@@ -19,10 +21,24 @@ export const NAME_MAX_CODE_UNITS_PER_CHAR = 4;
 /** Optional expense description, in UTF-16 code units (an input's maxLength). */
 export const DESCRIPTION_MAX_LENGTH = 100;
 
+/** Integer digits an amount may have: at most 9,999,999,999 in any currency. */
+const AMOUNT_MAX_INTEGER_DIGITS = 10n;
+
 /**
- * Largest expense amount in minor units (9,999,999,999.99). Far below int64
- * max, so ~9.2 million max-size expenses still fit in an int64 sum (see
- * docs/decisions.md).
+ * Largest expense or payment amount in the currency's minor units: 10 integer
+ * digits, so 9,999,999,999 MMK/KHR and 9,999,999,999.99 USD.
+ */
+export function amountMaxMinorUnits(currency: CurrencyCode): bigint {
+  return (
+    10n ** (AMOUNT_MAX_INTEGER_DIGITS + BigInt(CURRENCY_EXPONENT[currency])) -
+    1n
+  );
+}
+
+/**
+ * The largest `amountMaxMinorUnits` of any currency (USD's). Far below int64
+ * max, so ~9.2 million max-size amounts still fit in an int64 sum (see
+ * docs/decisions.md); the bound for the split and balance overflow tests.
  */
 export const AMOUNT_MAX_MINOR_UNITS = 999_999_999_999n;
 

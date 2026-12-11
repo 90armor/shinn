@@ -142,7 +142,7 @@ describe("edit expense form", () => {
   const EXPENSE: Expense = {
     id: "e-1",
     description: "Dinner",
-    amount: { amount: 63119250n, currency: "MMK" },
+    amount: { amount: 63119250n, currency: "USD" },
     payer: { id: "m-2", name: "Bo Bo" },
     participants: [
       { id: "m-1", name: "Aung" },

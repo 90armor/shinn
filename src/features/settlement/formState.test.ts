@@ -105,12 +105,14 @@ describe("settle form state", () => {
   });
 });
 
-describe("toAmountFieldValue (hidden amount: plain decimal, no separators)", () => {
+describe("toAmountFieldValue (hidden amount: plain number, no separators)", () => {
   it.each<[Money, string]>([
     [{ amount: 3334n, currency: "USD" }, "33.34"],
-    [{ amount: 63119200n, currency: "MMK" }, "631192.00"],
-    [{ amount: 5n, currency: "KHR" }, "0.05"],
-    [{ amount: 100000n, currency: "MMK" }, "1000.00"],
+    // MMK and KHR are whole units: no decimal point at all.
+    [{ amount: 631192n, currency: "MMK" }, "631192"],
+    [{ amount: 5n, currency: "KHR" }, "5"],
+    [{ amount: 1000n, currency: "MMK" }, "1000"],
+    [{ amount: 9_999_999_999n, currency: "MMK" }, "9999999999"],
     [{ amount: AMOUNT_MAX_MINOR_UNITS, currency: "USD" }, "9999999999.99"],
   ])("%o -> %j, which parseAmount reads back exactly", (money, expected) => {
     const value = toAmountFieldValue(money);

@@ -90,9 +90,9 @@ describe("currencyCodeSchema", () => {
 
 describe("moneyAmountSchema", () => {
   it("transforms a valid string into Money (bigint minor units)", () => {
-    expect(parseWith(moneyAmountSchema("MMK"), "1,234.5")).toEqual({
+    expect(parseWith(moneyAmountSchema("USD"), "1,234.5")).toEqual({
       ok: true,
-      value: { amount: 123450n, currency: "MMK" },
+      value: { amount: 123450n, currency: "USD" },
     });
   });
 
@@ -126,18 +126,49 @@ describe("positiveAmountSchema (amount > 0 and at most AMOUNT_MAX_MINOR_UNITS)",
     ["631,192", 63119200n],
     ["9,999,999,999.99", AMOUNT_MAX_MINOR_UNITS],
   ])("accepts %j", (input, minor) => {
-    expect(parseWith(positiveAmountSchema("MMK"), input)).toEqual({
+    expect(parseWith(positiveAmountSchema("USD"), input)).toEqual({
       ok: true,
-      value: { amount: minor, currency: "MMK" },
+      value: { amount: minor, currency: "USD" },
     });
   });
 
   it("keeps the currency it was built with", () => {
     expect(parseWith(positiveAmountSchema("KHR"), "5")).toEqual({
       ok: true,
-      value: { amount: 500n, currency: "KHR" },
+      value: { amount: 5n, currency: "KHR" },
     });
   });
+
+  it.each(["MMK", "KHR"] as const)(
+    "%s: whole units, at most 9,999,999,999",
+    (currency) => {
+      expect(parseWith(positiveAmountSchema(currency), "1")).toEqual({
+        ok: true,
+        value: { amount: 1n, currency },
+      });
+      expect(
+        parseWith(positiveAmountSchema(currency), "9,999,999,999"),
+      ).toEqual({
+        ok: true,
+        value: { amount: 9_999_999_999n, currency },
+      });
+      for (const [input, message] of [
+        ["10,000,000,000", "Amount must be at most 9,999,999,999"],
+        ["999,999,999,999", "Amount must be at most 9,999,999,999"],
+        ["1.5", "Enter a whole number, no decimals"],
+        ["0", "Amount must be more than 0"],
+      ]) {
+        expect(parseWith(positiveAmountSchema(currency), input)).toEqual({
+          ok: false,
+          error: {
+            code: "VALIDATION",
+            message: "Invalid input",
+            fields: { _root: message },
+          },
+        });
+      }
+    },
+  );
 
   it.each([
     ["0", "Amount must be more than 0"],
@@ -183,7 +214,7 @@ describe("parseWith field map", () => {
         name: "Dinner",
         currency: "MMK",
         payer: { id: UUID_V4 },
-        amount: { amount: 1500000n, currency: "MMK" },
+        amount: { amount: 15000n, currency: "MMK" },
       },
     });
   });
@@ -210,7 +241,7 @@ describe("parseWith field map", () => {
       expect(typeof message).toBe("string");
       expect(message).not.toBe("");
     }
-    expect(fields.amount).toBe("At most 2 decimal places");
+    expect(fields.amount).toBe("Enter a whole number, no decimals");
   });
 
   it("uses _root for a non-object input", () => {

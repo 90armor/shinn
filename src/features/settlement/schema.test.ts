@@ -16,7 +16,7 @@ const valid = { groupId: GROUP, fromId: FROM, toId: TO, amount: "33.34" };
 
 function parse(
   overrides: Record<string, unknown> = {},
-  currency: CurrencyCode = "MMK",
+  currency: CurrencyCode = "USD",
 ) {
   return parseWith(addSettlementSchema(currency), {
     ...valid,
@@ -57,11 +57,19 @@ describe("addSettlementSchema", () => {
         groupId: GROUP,
         fromId: FROM,
         toId: TO,
-        amount: { amount: 3334n, currency: "MMK" },
+        amount: { amount: 3334n, currency: "USD" },
       },
     });
-    const usd = parse({}, "USD");
-    expect(usd.ok && usd.value.amount.currency).toBe("USD");
+    // MMK is whole units: the form's hidden amount is "631192", not "631192.00".
+    const mmk = parse({ amount: "631192" }, "MMK");
+    expect(mmk.ok && mmk.value.amount).toEqual({
+      amount: 631192n,
+      currency: "MMK",
+    });
+    const decimals = parse({ amount: "33.34" }, "MMK");
+    expect(!decimals.ok && decimals.error.fields).toEqual({
+      amount: "Enter a whole number, no decimals",
+    });
   });
 
   it("drops unknown keys", () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { appError } from "./appError";
 import { CURRENCY_CODES, type CurrencyCode } from "./currency";
-import { AMOUNT_MAX_MINOR_UNITS, NAME_MAX_CODE_UNITS_PER_CHAR } from "./limits";
+import { amountMaxMinorUnits, NAME_MAX_CODE_UNITS_PER_CHAR } from "./limits";
 import { formatAmount, parseAmount } from "./money";
 import { fail, ok, type Result } from "./result";
 
@@ -47,7 +47,7 @@ export const currencyCodeSchema = z.enum(
   "Unsupported currency",
 );
 
-/** Amount string (e.g. "1,234.50") -> Money. Accepts 0; features add their own > 0 rule. */
+/** Amount string (e.g. "1,234.50" USD, "1,234" MMK) -> Money. Accepts 0; features add their own > 0 rule. */
 export function moneyAmountSchema(currency: CurrencyCode) {
   return z.string("Amount must be text").transform((input, ctx) => {
     const result = parseAmount(input, currency);
@@ -61,14 +61,15 @@ export function moneyAmountSchema(currency: CurrencyCode) {
 
 /**
  * An amount that moves money (expense, settlement): `moneyAmountSchema`, then
- * more than 0 and at most `AMOUNT_MAX_MINOR_UNITS` (see limits.ts).
+ * more than 0 and at most `amountMaxMinorUnits(currency)` (see limits.ts).
  */
 export function positiveAmountSchema(currency: CurrencyCode) {
+  const max = amountMaxMinorUnits(currency);
   return moneyAmountSchema(currency)
     .refine((money) => money.amount > 0n, "Amount must be more than 0")
     .refine(
-      (money) => money.amount <= AMOUNT_MAX_MINOR_UNITS,
-      `Amount must be at most ${formatAmount({ amount: AMOUNT_MAX_MINOR_UNITS, currency })}`,
+      (money) => money.amount <= max,
+      `Amount must be at most ${formatAmount({ amount: max, currency })}`,
     );
 }
 

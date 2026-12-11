@@ -335,8 +335,8 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await addMember(page, "Aung");
   await addMember(page, "Bo Bo");
 
-  // Over the cap (AMOUNT_MAX_MINOR_UNITS + 1 = 1,000,000,000,000 minor
-  // units): server error, the dialog stays open and every value is kept.
+  // Over the cap (amountMaxMinorUnits("MMK") + 1 = 10,000,000,000; MMK is
+  // whole units): server error, the dialog stays open and every value is kept.
   const dialog = await openAddExpense(page);
   const amount = dialog.getByLabel("Amount (MMK)");
   const paidBy = dialog.getByRole("radiogroup", { name: "Paid by" });
@@ -347,7 +347,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(amount).toHaveAccessibleDescription(
-    /Error: Amount must be at most 9,999,999,999\.99$/,
+    /Error: Amount must be at most 9,999,999,999$/,
   );
   await expect(dialog).toBeVisible();
   const expectOverCapValues = async () => {
@@ -375,23 +375,23 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   // A new submit is a new error: the field error is back.
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(amount).toHaveAccessibleDescription(
-    /Error: Amount must be at most 9,999,999,999\.99$/,
+    /Error: Amount must be at most 9,999,999,999$/,
   );
   await expectOverCapValues();
 
-  // Exactly the cap: AMOUNT_MAX_MINOR_UNITS = 999_999_999_999n minor units
-  // = MMK 9,999,999,999.99, paid by Aung, shared by Bo Bo only.
-  await amount.fill("9,999,999,999.99");
+  // Exactly the cap: amountMaxMinorUnits("MMK") = 9_999_999_999n
+  // = MMK 9,999,999,999, paid by Aung, shared by Bo Bo only.
+  await amount.fill("9,999,999,999");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(
     expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
-  ).toContainText("MMK 9,999,999,999.99");
+  ).toContainText("MMK 9,999,999,999");
 
-  // splitEqually(999_999_999_999n, [Bo Bo]): n = 1, q = 999,999,999,999,
+  // splitEqually(9_999_999_999n, [Bo Bo]): n = 1, q = 9,999,999,999,
   // r = 0, so Bo Bo's share is the whole amount (no id-order dependence).
-  // Nets: Aung +999,999,999,999 (paid, shares nothing), Bo Bo the negative.
-  // computeTransfers: one line, Bo Bo -> Aung 999,999,999,999.
+  // Nets: Aung +9,999,999,999 (paid, shares nothing), Bo Bo the negative.
+  // computeTransfers: one line, Bo Bo -> Aung 9,999,999,999.
   // This line appeared through refresh(), so SettleForm was rendered in the
   // browser from the RSC payload (bigint "$n…"), not hydrated from SSR HTML.
   const balance = page.getByRole("region", { name: "Balance" });
@@ -403,21 +403,19 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
       .filter({ has: page.getByText(name, { exact: true }) });
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(
-    lines.getByText("Bo Bo pays Aung MMK 9,999,999,999.99", { exact: true }),
+    lines.getByText("Bo Bo pays Aung MMK 9,999,999,999", { exact: true }),
   ).toBeVisible();
-  await expect(memberRow("Aung")).toContainText(
-    "is owed +MMK 9,999,999,999.99",
-  );
+  await expect(memberRow("Aung")).toContainText("is owed +MMK 9,999,999,999");
   await expect(memberRow("Bo Bo")).toContainText(
-    `owes ${MINUS}MMK 9,999,999,999.99`,
+    `owes ${MINUS}MMK 9,999,999,999`,
   );
 
-  // Mark as paid: the hidden amount must parse back to exactly the cap
-  // (the settle schema allows <= AMOUNT_MAX_MINOR_UNITS).
+  // Mark as paid: the hidden amount ("9999999999") must parse back to
+  // exactly the cap (the settle schema allows <= amountMaxMinorUnits("MMK")).
   const settleDialog = await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung MMK 9,999,999,999.99",
+      name: "Mark as paid: Bo Bo pays Aung MMK 9,999,999,999",
       exact: true,
     }),
     "Mark as paid?",
@@ -432,11 +430,11 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(
       balance.getByText("Everyone is settled up. No payments needed."),
     ).toBeVisible();
-    await expect(memberRow("Aung")).toContainText("settled up MMK 0.00");
-    await expect(memberRow("Bo Bo")).toContainText("settled up MMK 0.00");
+    await expect(memberRow("Aung")).toContainText("settled up MMK 0");
+    await expect(memberRow("Bo Bo")).toContainText("settled up MMK 0");
     await expect(
       expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
-    ).toContainText("MMK 9,999,999,999.99");
+    ).toContainText("MMK 9,999,999,999");
   };
   await settled();
 
