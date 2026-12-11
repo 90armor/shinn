@@ -207,12 +207,13 @@ export function DatePicker({
           className={cx(
             "flex flex-col gap-2 rounded-md border border-border bg-surface p-2 shadow-card",
             // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
-            // calendar spans it (--modal-padding; 0 outside a Modal) and the
-            // days take the full width, edge to edge.
-            "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-0",
+            // calendar spans it (--modal-padding; no margin outside a Modal,
+            // the rest still applies) with no side border, keeping 4px for
+            // the days' focus rings (the <dialog> clips its overflow).
+            "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-1",
           )}
         >
-          <div className="flex items-center justify-between gap-2 max-sm:px-2">
+          <div className="flex items-center justify-between gap-2 max-sm:px-1">
             <Button
               variant="secondary"
               aria-label="Previous month"
@@ -297,7 +298,7 @@ export function DatePicker({
               ))}
             </tbody>
           </table>
-          <div className="flex justify-end max-sm:px-2">
+          <div className="flex justify-end max-sm:px-1">
             <Button
               variant="secondary"
               disabled={!todayPickable}

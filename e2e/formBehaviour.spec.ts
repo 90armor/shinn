@@ -1226,7 +1226,7 @@ test.describe("date picker keyboard", () => {
 test.describe("date picker on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test("day buttons are at least 44px square and the calendar stays inside the dialog", async ({
+  test("day buttons are at least 44px square and their focus rings stay inside the dialog", async ({
     page,
   }) => {
     await createGroup(page, "E2E date phone");
@@ -1236,24 +1236,31 @@ test.describe("date picker on a phone", () => {
     const calendar = dialog.getByRole("grid");
     await expect(calendar).toBeVisible();
 
-    const dialogBox = await dialog.boundingBox();
-    const calendarBox = await calendar.boundingBox();
-    expect(dialogBox).not.toBeNull();
-    expect(calendarBox).not.toBeNull();
-    expect(calendarBox!.x).toBeGreaterThanOrEqual(dialogBox!.x);
-    expect(calendarBox!.x + calendarBox!.width).toBeLessThanOrEqual(
-      dialogBox!.x + dialogBox!.width,
-    );
-
+    // The dialog clips its content at its padding box (`overflow: auto`), so
+    // each day's focus ring (2px offset + 2px outline) must fit inside it.
+    const inner = await dialog.evaluate((d) => {
+      const r = d.getBoundingClientRect();
+      const left = r.left + d.clientLeft;
+      return { left, right: left + d.clientWidth };
+    });
+    const RING = 4;
     const days = await calendar.getByRole("button").all();
     expect(days.length).toBeGreaterThanOrEqual(28);
     for (const day of days) {
+      const name = (await day.getAttribute("aria-label")) ?? "";
       const box = await day.boundingBox();
-      expect(box, (await day.getAttribute("aria-label")) ?? "").not.toBeNull();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box, name).not.toBeNull();
+      expect(box!.width, name).toBeGreaterThanOrEqual(44);
+      expect(box!.height, name).toBeGreaterThanOrEqual(44);
+      expect(box!.x - RING, name).toBeGreaterThanOrEqual(inner.left);
+      expect(box!.x + box!.width + RING, name).toBeLessThanOrEqual(inner.right);
     }
 
+    // No sideways scroll, in the dialog (a fixed top-layer box scrolls by
+    // itself) or the page.
+    expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
+      true,
+    );
     const scrollWidth = await page.evaluate(
       () => document.documentElement.scrollWidth,
     );
