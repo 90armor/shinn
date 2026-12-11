@@ -66,9 +66,11 @@ describe("EditExpenseForm", () => {
 
   it("starts the form from the expense (plain decimal amount, date, payer, participants)", () => {
     const html = render();
-    expect(tag(html, /<input[^>]*name="date"[^>]*>/)).toMatch(
-      /type="date"[\s\S]*value="2026-12-05"/,
+    // The DatePicker posts the saved day and shows it on its button.
+    expect(html).toContain(
+      '<input type="hidden" name="date" value="2026-12-05"/>',
     );
+    expect(html).toMatch(/<button[^>]*>[\s\S]*?5 Dec 2026/);
     expect(tag(html, /<input[^>]*name="amount"[^>]*>/)).toContain(
       'value="1234"',
     );

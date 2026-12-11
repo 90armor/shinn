@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   countServerActions,
   MINUS,
@@ -344,7 +344,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await amount.fill("10,000,000,000");
   await dialog.getByLabel("Description (optional)").fill("Cap");
   // Not today's date: after the error it must not jump back to the default.
-  await dialog.getByLabel("Date").fill(utcDay(-3));
+  await pickDate(dialog, utcDay(-3));
   await paidBy.getByRole("radio", { name: "Aung" }).check();
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
@@ -357,7 +357,9 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
       "Cap",
     );
-    await expect(dialog.getByLabel("Date")).toHaveValue(utcDay(-3));
+    await expect(dateField(dialog)).toHaveAccessibleName(
+      `Date ${dayText(utcDay(-3))}`,
+    );
     await expect(paidBy.getByRole("radio", { name: "Aung" })).toBeChecked();
     await expect(
       sharedBy.getByRole("checkbox", { name: "Aung" }),
@@ -980,6 +982,61 @@ function dayText(isoDate: string): string {
   return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
 }
 
+const MONTHS_LONG =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+const WEEKDAYS_LONG =
+  "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+/** "2026-03-05" -> "Thursday, 5 March 2026": a calendar day button's name. */
+function longDay(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${WEEKDAYS_LONG[weekday]}, ${day} ${MONTHS_LONG[month - 1]} ${year}`;
+}
+/** "2026-03-05" -> "March 2026": the calendar's heading. */
+function monthHeading(isoDate: string): string {
+  const [year, month] = isoDate.split("-").map(Number);
+  return `${MONTHS_LONG[month - 1]} ${year}`;
+}
+
+/** The DatePicker's button, named "Date <shown date>". */
+function dateField(scope: Locator): Locator {
+  return scope.getByRole("button", { name: /^Date / });
+}
+
+/**
+ * Picks a day in the DatePicker by mouse: opens the calendar, steps to the
+ * day's month with Previous/Next month, clicks the day. Checks the calendar
+ * closes and the button shows the day.
+ */
+async function pickDate(scope: Locator, isoDate: string) {
+  const field = dateField(scope);
+  if ((await field.getAttribute("aria-expanded")) !== "true") {
+    await field.click();
+  }
+  const calendar = scope.getByRole("grid");
+  const heading = scope.getByRole("heading", { level: 3 });
+  const target = monthHeading(isoDate);
+  for (let step = 0; step < 24; step++) {
+    const shown = (await heading.textContent()) ?? "";
+    if (shown === target) break;
+    const [shownMonth, shownYear] = shown.split(" ");
+    const shownKey = `${shownYear}-${String(MONTHS_LONG.indexOf(shownMonth) + 1).padStart(2, "0")}`;
+    const earlier = isoDate.slice(0, 7) < shownKey;
+    await scope
+      .getByRole("button", { name: earlier ? "Previous month" : "Next month" })
+      .click();
+    await expect(heading).not.toHaveText(shown);
+  }
+  await expect(heading).toHaveText(target);
+  await calendar
+    .getByRole("button", { name: longDay(isoDate), exact: true })
+    .click();
+  await expect(calendar).toBeHidden();
+  await expect(field).toHaveAccessibleName(`Date ${dayText(isoDate)}`);
+}
+
 // The Add expense date starts on the browser's today, which only the browser
 // knows (the server runs in UTC). Yangon is UTC+6:30: at 20:00 UTC yesterday
 // it is already today (UTC) there, so a UTC default would show yesterday.
@@ -999,7 +1056,9 @@ test.describe("expense date", () => {
 
     // addExpense below opens the same dialog again (openDialog sees it open).
     let dialog = await openAddExpense(page);
-    await expect(dialog.getByLabel("Date")).toHaveValue(today);
+    await expect(dateField(dialog)).toHaveAccessibleName(
+      `Date ${dayText(today)}`,
+    );
     // The server checks the date range in this zone. A hidden input has no
     // role or label, so it is found by its name (no accessible selector).
     // Chromium reports Yangon by its older ICU name, Asia/Rangoon (measured);
@@ -1010,8 +1069,9 @@ test.describe("expense date", () => {
 
     // After the success the form starts on today again.
     dialog = await openAddExpense(page);
-    const date = dialog.getByLabel("Date");
-    await expect(date).toHaveValue(today);
+    await expect(dateField(dialog)).toHaveAccessibleName(
+      `Date ${dayText(today)}`,
+    );
     await dialog.getByLabel("Amount (USD)").fill("20");
     await dialog.getByLabel("Description (optional)").fill("Hotel");
     await dialog
@@ -1020,7 +1080,7 @@ test.describe("expense date", () => {
       .check();
 
     // An earlier day, added later: listed below Taxi.
-    await date.fill(utcDay(-4));
+    await pickDate(dialog, utcDay(-4));
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
     await expect(expenses(page).getByRole("listitem")).toHaveText([
@@ -1037,14 +1097,73 @@ test.describe("expense date", () => {
       }),
       "Edit expense",
     );
-    await expect(edit.getByLabel("Date")).toHaveValue(today);
+    await expect(dateField(edit)).toHaveAccessibleName(
+      `Date ${dayText(today)}`,
+    );
     await expect(edit.locator('input[name="timeZone"]')).toHaveValue(YANGON);
-    await edit.getByLabel("Date").fill(utcDay(-6));
+    await pickDate(edit, utcDay(-6));
     await edit.getByRole("button", { name: "Save" }).click();
     await expect(edit).toBeHidden();
     await expect(expenses(page).getByRole("listitem")).toHaveText([
       new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
       new RegExp(`Taxi[\\s\\S]*${dayText(utcDay(-6))}`),
     ]);
+  });
+});
+
+// The DatePicker by keyboard alone (WAI-ARIA date grid), inside the Add
+// expense Modal. Browser time zone UTC, so today is utcDay(0) here.
+test.describe("date picker keyboard", () => {
+  test.use({ timezoneId: "UTC" });
+
+  test("opens, moves and picks by keyboard; Esc closes only the calendar; the row shows the day", async ({
+    page,
+  }) => {
+    await createGroup(page, "E2E date keyboard");
+    await addMember(page, "Aung");
+    const dialog = await openAddExpense(page);
+    await dialog.getByLabel("Amount (USD)").fill("7");
+    await dialog.getByLabel("Description (optional)").fill("Snack");
+    await dialog
+      .getByRole("radiogroup", { name: "Paid by" })
+      .getByRole("radio", { name: "Aung" })
+      .check();
+
+    const field = dateField(dialog);
+    const calendar = dialog.getByRole("grid");
+    const day = (isoDate: string) =>
+      calendar.getByRole("button", { name: longDay(isoDate), exact: true });
+    const today = utcDay(0);
+    await expect(field).toHaveAccessibleName(`Date ${dayText(today)}`);
+
+    // Enter opens the calendar with focus on the field's day.
+    await field.focus();
+    await page.keyboard.press("Enter");
+    await expect(day(today)).toBeFocused();
+
+    // Esc closes the calendar, not the Modal, and returns focus.
+    await page.keyboard.press("Escape");
+    await expect(calendar).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(field).toBeFocused();
+
+    // Today is the latest day: ArrowRight stays there. Then 2 days back and
+    // a week up (9 days; it crosses into the last month early in a month).
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await expect(day(today)).toBeFocused();
+    for (const key of ["ArrowLeft", "ArrowLeft", "ArrowUp"]) {
+      await page.keyboard.press(key);
+    }
+    const picked = utcDay(-9);
+    await expect(day(picked)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(calendar).toBeHidden();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleName(`Date ${dayText(picked)}`);
+
+    await dialog.getByRole("button", { name: "Add expense" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(expenseRow(page, "Snack")).toContainText(dayText(picked));
   });
 });
