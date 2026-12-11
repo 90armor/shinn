@@ -289,6 +289,16 @@ describe("addExpenseSchema", () => {
     });
   });
 
+  // The date range check reads value.date: it must not run on a value that
+  // is not an object (a root issue), or parsing would throw, not fail.
+  it.each([[null], [undefined], ["2026-12-11"], [[]]])(
+    "returns VALIDATION for the non-object %j, without throwing",
+    (input) => {
+      const result = parseWith(addExpenseSchema("USD", RANGE), input);
+      expect(!result.ok && result.error.code).toBe("VALIDATION");
+    },
+  );
+
   describe("timeZone", () => {
     it.each([
       [undefined],
