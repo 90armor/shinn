@@ -204,9 +204,15 @@ export function DatePicker({
           ref={panelRef}
           id={panelId}
           onKeyDown={onPanelKeyDown}
-          className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 shadow-card"
+          className={cx(
+            "flex flex-col gap-2 rounded-md border border-border bg-surface p-2 shadow-card",
+            // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
+            // calendar spans it (--modal-padding; 0 outside a Modal) and the
+            // days take the full width, edge to edge.
+            "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-0",
+          )}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 max-sm:px-2">
             <Button
               variant="secondary"
               aria-label="Previous month"
@@ -259,7 +265,7 @@ export function DatePicker({
                     <td
                       key={day ?? `pad-${column}`}
                       aria-selected={day === null ? undefined : day === value}
-                      className="p-0.5"
+                      className="p-0.5 max-sm:p-0"
                     >
                       {day !== null && (
                         <button
@@ -291,7 +297,7 @@ export function DatePicker({
               ))}
             </tbody>
           </table>
-          <div className="flex justify-end">
+          <div className="flex justify-end max-sm:px-2">
             <Button
               variant="secondary"
               disabled={!todayPickable}

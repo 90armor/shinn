@@ -38,7 +38,9 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
       onClose={onClose}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 text-ink shadow-modal backdrop:bg-ink/40"
     >
-      <div className="flex flex-col gap-4 p-6">
+      {/* --modal-padding: lets content such as DatePicker's calendar use the
+          padding on a phone, where it needs the width. */}
+      <div className="flex flex-col gap-4 p-(--modal-padding) [--modal-padding:--spacing(6)]">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>

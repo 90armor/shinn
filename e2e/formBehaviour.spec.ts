@@ -1218,3 +1218,45 @@ test.describe("date picker keyboard", () => {
     await expect(expenseRow(page, "Snack")).toContainText(dayText(picked));
   });
 });
+
+// DESIGN_SYSTEM: touch targets are at least 44px. 7 days of 44px don't fit
+// inside the Modal's padding on a phone, so the calendar uses that padding
+// there (code-reviewer finding; user's choice). 360px: a common small Android
+// width (at 320px 7 × 44px can't fit in the Modal at all).
+test.describe("date picker on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test("day buttons are at least 44px square and the calendar stays inside the dialog", async ({
+    page,
+  }) => {
+    await createGroup(page, "E2E date phone");
+    await addMember(page, "Aung");
+    const dialog = await openAddExpense(page);
+    await dateField(dialog).click();
+    const calendar = dialog.getByRole("grid");
+    await expect(calendar).toBeVisible();
+
+    const dialogBox = await dialog.boundingBox();
+    const calendarBox = await calendar.boundingBox();
+    expect(dialogBox).not.toBeNull();
+    expect(calendarBox).not.toBeNull();
+    expect(calendarBox!.x).toBeGreaterThanOrEqual(dialogBox!.x);
+    expect(calendarBox!.x + calendarBox!.width).toBeLessThanOrEqual(
+      dialogBox!.x + dialogBox!.width,
+    );
+
+    const days = await calendar.getByRole("button").all();
+    expect(days.length).toBeGreaterThanOrEqual(28);
+    for (const day of days) {
+      const box = await day.boundingBox();
+      expect(box, (await day.getAttribute("aria-label")) ?? "").not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    const scrollWidth = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(scrollWidth).toBe(360);
+  });
+});
