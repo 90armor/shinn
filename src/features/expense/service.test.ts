@@ -53,10 +53,10 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     testDb = createTestDb();
     groupA = (
-      await testDb.db.group.create({ data: { name: "A", currency: "MMK" } })
+      await testDb.db.group.create({ data: { name: "A", currency: "USD" } })
     ).id;
     groupB = (
-      await testDb.db.group.create({ data: { name: "B", currency: "USD" } })
+      await testDb.db.group.create({ data: { name: "B", currency: "MMK" } })
     ).id;
     aung = await member(groupA, "Aung");
     mya = await member(groupA, "Mya");
@@ -92,7 +92,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           {
             id: added.value.id,
             description: "Dinner",
-            amount: { amount: 123450n, currency: "MMK" },
+            amount: { amount: 123450n, currency: "USD" },
             payer: aung,
             participants: [aung, mya],
           },
@@ -141,9 +141,10 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       });
 
       const list = await listExpenses(testDb.db, groupB);
+      // Group B is MMK: whole units, so "10" is 10 kyat, not 1000 minor units.
       expect(list.ok && list.value[0].amount).toEqual({
-        amount: 1000n,
-        currency: "USD",
+        amount: 10n,
+        currency: "MMK",
       });
     });
 
@@ -203,7 +204,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
 
     it("rejects a group with no members", async () => {
       const empty = (
-        await testDb.db.group.create({ data: { name: "E", currency: "MMK" } })
+        await testDb.db.group.create({ data: { name: "E", currency: "USD" } })
       ).id;
 
       const result = await addExpense(testDb.db, input({ groupId: empty }));
@@ -381,7 +382,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         {
           id,
           description: "Taxi",
-          amount: { amount: 500000n, currency: "MMK" },
+          amount: { amount: 500000n, currency: "USD" },
           payer: mya,
           participants: [mya, kyaw],
         },
@@ -404,7 +405,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(byId.get(second)).toEqual({
         id: second,
         description: "Lunch",
-        amount: { amount: 123450n, currency: "MMK" },
+        amount: { amount: 123450n, currency: "USD" },
         payer: aung,
         participants: [aung, mya],
       });

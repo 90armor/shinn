@@ -16,14 +16,14 @@ const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
 const DINNER: Expense = {
   id: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f",
   description: "Dinner",
-  amount: { amount: 123450n, currency: "MMK" },
+  amount: { amount: 1234n, currency: "MMK" },
   payer: AUNG,
   participants: [AUNG, BO_BO],
 };
 const NO_DESCRIPTION: Expense = {
   id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a",
   description: null,
-  amount: { amount: 500n, currency: "MMK" },
+  amount: { amount: 5n, currency: "MMK" },
   payer: BO_BO,
   participants: [BO_BO],
 };
@@ -120,7 +120,7 @@ describe("ExpensesSection", () => {
       ),
     );
     expect(item).toMatch(
-      /<span class="[^"]*whitespace-nowrap[^"]*">MMK 1,234.50<\/span>/,
+      /<span class="[^"]*whitespace-nowrap[^"]*">MMK 1,234<\/span>/,
     );
     expect(html).not.toContain("overflow-x-auto");
   });

@@ -1,8 +1,8 @@
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
-import type { CurrencyCode } from "@/lib/currency";
-import { AMOUNT_MAX_MINOR_UNITS, DESCRIPTION_MAX_LENGTH } from "@/lib/limits";
+import { CURRENCY_EXPONENT, type CurrencyCode } from "@/lib/currency";
+import { amountMaxMinorUnits, DESCRIPTION_MAX_LENGTH } from "@/lib/limits";
 import { formatAmount } from "@/lib/money";
 import type { AddExpenseField } from "./formState";
 
@@ -26,17 +26,30 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
     value: member.id,
     label: member.name,
   }));
-  const maxAmount = formatAmount({ amount: AMOUNT_MAX_MINOR_UNITS, currency });
+  const maxAmount = formatAmount({
+    amount: amountMaxMinorUnits(currency),
+    currency,
+  });
+  // MMK and KHR are whole units: a number pad with no decimal point.
+  const wholeUnits = CURRENCY_EXPONENT[currency] === 0;
+  const example = formatAmount({
+    amount: 1000n * 10n ** BigInt(CURRENCY_EXPONENT[currency]),
+    currency,
+  });
 
   return (
     <>
       <Input
         label={`Amount (${currency})`}
         name="amount"
-        inputMode="decimal"
+        inputMode={wholeUnits ? "numeric" : "decimal"}
         autoComplete="off"
-        placeholder="1,000.00"
-        hint={`Up to 2 decimal places, at most ${maxAmount}`}
+        placeholder={example}
+        hint={
+          wholeUnits
+            ? `Whole numbers only, at most ${maxAmount}`
+            : `Up to 2 decimal places, at most ${maxAmount}`
+        }
         defaultValue={defaults.amount}
         error={error("amount")}
       />

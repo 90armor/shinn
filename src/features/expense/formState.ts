@@ -84,7 +84,7 @@ export type EditExpenseFormState = FormState<
   EditExpenseFormValues
 >;
 
-/** Starts from the saved expense; the amount is a plain decimal parseAmount reads back. */
+/** Starts from the saved expense; the amount is a plain number parseAmount reads back. */
 export function initialEditExpenseFormState(
   groupId: string,
   expense: Expense,

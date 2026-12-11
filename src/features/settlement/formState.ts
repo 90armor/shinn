@@ -39,8 +39,9 @@ export function settleFormError(state: SettleFormState): string | undefined {
 }
 
 /**
- * The hidden amount field: a plain decimal with no thousands separators
- * ("631192.00", not "631,192.00"), which `parseAmount` reads back exactly.
+ * The hidden amount field: a plain number with no thousands separators
+ * ("631192" MMK, "631192.00" USD; never "631,192"), which `parseAmount` reads
+ * back exactly.
  */
 export function toAmountFieldValue(money: Money): string {
   return formatAmount(money).replaceAll(",", "");

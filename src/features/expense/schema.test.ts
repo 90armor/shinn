@@ -29,7 +29,7 @@ const valid = {
 };
 
 function parse(overrides: Record<string, unknown> = {}) {
-  return parseWith(addExpenseSchema("MMK"), { ...valid, ...overrides });
+  return parseWith(addExpenseSchema("USD"), { ...valid, ...overrides });
 }
 
 function fieldErrors(overrides: Record<string, unknown>) {
@@ -64,7 +64,7 @@ describe("addExpenseSchema", () => {
       value: {
         groupId: GROUP,
         payerId: PAYER,
-        amount: { amount: 123450n, currency: "MMK" },
+        amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
         participantIds: [PAYER, OTHER],
       },
@@ -111,6 +111,26 @@ describe("addExpenseSchema", () => {
     it("rejects a non-string amount", () => {
       expect(fieldErrors({ amount: 100 })).toEqual({
         amount: "Amount must be text",
+      });
+    });
+
+    it("takes whole units in an MMK group, at most 9,999,999,999", () => {
+      const mmk = (amount: string) =>
+        parseWith(addExpenseSchema("MMK"), { ...valid, amount });
+      const amountOf = (amount: string) => {
+        const result = mmk(amount);
+        return result.ok ? result.value.amount : result.error.fields;
+      };
+      expect(amountOf("1,500")).toEqual({ amount: 1500n, currency: "MMK" });
+      expect(amountOf("9,999,999,999")).toEqual({
+        amount: 9_999_999_999n,
+        currency: "MMK",
+      });
+      expect(amountOf("1,234.50")).toEqual({
+        amount: "Enter a whole number, no decimals",
+      });
+      expect(amountOf("10,000,000,000")).toEqual({
+        amount: "Amount must be at most 9,999,999,999",
       });
     });
   });
@@ -209,7 +229,7 @@ describe("updateExpenseSchema", () => {
   const EXPENSE = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
 
   it("parses the same fields as add, plus the expense id", () => {
-    const result = parseWith(updateExpenseSchema("MMK"), {
+    const result = parseWith(updateExpenseSchema("USD"), {
       ...valid,
       expenseId: EXPENSE,
     });
@@ -219,7 +239,7 @@ describe("updateExpenseSchema", () => {
         groupId: GROUP,
         expenseId: EXPENSE,
         payerId: PAYER,
-        amount: { amount: 123450n, currency: "MMK" },
+        amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
         participantIds: [PAYER, OTHER],
       },
@@ -229,7 +249,7 @@ describe("updateExpenseSchema", () => {
   it.each([[""], ["not-an-id"], [undefined], [uuid(1).replace("-4", "-1")]])(
     "rejects expenseId %j",
     (expenseId) => {
-      const result = parseWith(updateExpenseSchema("MMK"), {
+      const result = parseWith(updateExpenseSchema("USD"), {
         ...valid,
         expenseId,
       });
@@ -240,7 +260,7 @@ describe("updateExpenseSchema", () => {
   );
 
   it("keeps the add rules (amount > 0)", () => {
-    const result = parseWith(updateExpenseSchema("MMK"), {
+    const result = parseWith(updateExpenseSchema("USD"), {
       ...valid,
       expenseId: EXPENSE,
       amount: "0",

@@ -6,10 +6,8 @@ describe("currency", () => {
     expect(CURRENCY_CODES).toEqual(["MMK", "USD", "KHR"]);
   });
 
-  it("uses 2 decimal places for every currency", () => {
-    for (const code of CURRENCY_CODES) {
-      expect(CURRENCY_EXPONENT[code]).toBe(2);
-    }
+  it("uses whole units for MMK and KHR, 2 decimal places for USD", () => {
+    expect(CURRENCY_EXPONENT).toEqual({ MMK: 0, USD: 2, KHR: 0 });
   });
 
   it.each(["MMK", "USD", "KHR"])("isCurrencyCode accepts %s", (code) => {

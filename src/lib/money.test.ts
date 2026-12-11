@@ -31,16 +31,16 @@ describe("parseAmount", () => {
     ["999,999,999.99", 99999999999n],
     ["92,233,720,368,547,758.07", INT64_MAX],
   ])("accepts %j", (input, expected) => {
-    expect(parseAmount(input, "MMK")).toEqual({
+    expect(parseAmount(input, "USD")).toEqual({
       ok: true,
-      value: { amount: expected, currency: "MMK" },
+      value: { amount: expected, currency: "USD" },
     });
   });
 
   it("keeps the requested currency", () => {
     expect(parseAmount("1", "KHR")).toEqual({
       ok: true,
-      value: { amount: 100n, currency: "KHR" },
+      value: { amount: 1n, currency: "KHR" },
     });
   });
 
@@ -88,7 +88,7 @@ describe("parseAmount error messages", () => {
     ["1,23.456", "Enter a valid amount, e.g. 1,234.50"],
     ["1,234.567", "At most 2 decimal places"],
   ])("%j -> %j", (input, message) => {
-    expect(parseAmount(input, "MMK")).toEqual({
+    expect(parseAmount(input, "USD")).toEqual({
       ok: false,
       error: { code: "VALIDATION", message },
     });
@@ -114,11 +114,11 @@ describe("parseAmount over-long input", () => {
   });
 
   it("still accepts exactly int64 max and rejects one minor unit above", () => {
-    expect(parseAmount("92,233,720,368,547,758.07", "MMK")).toEqual({
+    expect(parseAmount("92,233,720,368,547,758.07", "USD")).toEqual({
       ok: true,
-      value: { amount: INT64_MAX, currency: "MMK" },
+      value: { amount: INT64_MAX, currency: "USD" },
     });
-    expect(parseAmount("92,233,720,368,547,758.08", "MMK")).toEqual({
+    expect(parseAmount("92,233,720,368,547,758.08", "USD")).toEqual({
       ok: false,
       error: { code: "VALIDATION", message: "Amount is too large" },
     });
@@ -140,20 +140,83 @@ describe("formatAmount / formatMoney", () => {
     [-100n, "-1.00"],
     [-123450n, "-1,234.50"],
   ])("formatAmount(%s) === %j", (amount, expected) => {
-    expect(formatAmount(mmk(amount))).toBe(expected);
+    expect(formatAmount(usd(amount))).toBe(expected);
   });
 
   it("formatMoney shows the currency code with a plain space", () => {
-    expect(formatMoney(mmk(123450n))).toBe("MMK 1,234.50");
+    expect(formatMoney(mmk(123450n))).toBe("MMK 123,450");
     expect(formatMoney(usd(-123450n))).toBe("USD -1,234.50");
-    expect(formatMoney({ amount: 0n, currency: "KHR" })).toBe("KHR 0.00");
+    expect(formatMoney({ amount: 0n, currency: "KHR" })).toBe("KHR 0");
   });
 
   it("negating zero never prints -0", () => {
     const negZero = negate(mmk(0n));
     expect(negZero.amount).toBe(0n);
-    expect(formatAmount(negZero)).toBe("0.00");
-    expect(formatMoney(negZero)).toBe("MMK 0.00");
+    expect(formatAmount(negZero)).toBe("0");
+    expect(formatMoney(negZero)).toBe("MMK 0");
+    expect(formatAmount(negate(usd(0n)))).toBe("0.00");
+  });
+});
+
+describe("whole-unit currencies (MMK, KHR: no decimals)", () => {
+  const wholeUnit: CurrencyCode[] = ["MMK", "KHR"];
+
+  it.each([
+    ["1,500", 1500n],
+    ["1500", 1500n],
+    ["0", 0n],
+    ["1", 1n],
+    [" 12 ", 12n],
+    ["1,234,567", 1234567n],
+    ["9,223,372,036,854,775,807", INT64_MAX],
+  ])("accepts %j as %s", (input, expected) => {
+    for (const currency of wholeUnit) {
+      expect(parseAmount(input, currency)).toEqual({
+        ok: true,
+        value: { amount: expected, currency },
+      });
+    }
+  });
+
+  it.each([
+    ["1.50", "Enter a whole number, no decimals"],
+    ["1.5", "Enter a whole number, no decimals"],
+    ["1.00", "Enter a whole number, no decimals"],
+    ["1,234.567", "Enter a whole number, no decimals"],
+    [".5", "Enter a valid amount, e.g. 1,234"],
+    ["1.", "Enter a valid amount, e.g. 1,234"],
+    ["abc", "Enter a valid amount, e.g. 1,234"],
+    ["1,23", "Enter a valid amount, e.g. 1,234"],
+    ["007", "Enter a valid amount, e.g. 1,234"],
+    ["-1", "Amount cannot be negative"],
+    ["9,223,372,036,854,775,808", "Amount is too large"],
+  ])("rejects %j with %j", (input, message) => {
+    for (const currency of wholeUnit) {
+      expect(parseAmount(input, currency)).toEqual({
+        ok: false,
+        error: { code: "VALIDATION", message },
+      });
+    }
+  });
+
+  it.each([
+    [0n, "0"],
+    [1n, "1"],
+    [999n, "999"],
+    [1000n, "1,000"],
+    [1500n, "1,500"],
+    [1234567n, "1,234,567"],
+    [-1500n, "-1,500"],
+    [INT64_MAX, "9,223,372,036,854,775,807"],
+  ])("formatAmount(%s) === %j", (amount, expected) => {
+    for (const currency of wholeUnit) {
+      expect(formatAmount({ amount, currency })).toBe(expected);
+    }
+  });
+
+  it("formatMoney never shows decimals", () => {
+    expect(formatMoney(mmk(631192n))).toBe("MMK 631,192");
+    expect(formatMoney({ amount: -5n, currency: "KHR" })).toBe("KHR -5");
   });
 });
 

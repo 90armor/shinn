@@ -7,7 +7,7 @@ import { SettleForm } from "./SettleForm";
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
 const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
-const MMK_631192: Money = { amount: 63119200n, currency: "MMK" };
+const MMK_631192: Money = { amount: 631192n, currency: "MMK" };
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 // Only the first render is visible here; opening, closing, focus and the
@@ -51,7 +51,7 @@ describe("SettleForm", () => {
       /<button type="button"[^>]*>Mark as paid<\/button>/,
     );
     expect(attr(opener, "aria-label")).toBe(
-      "Mark as paid: Bo Bo pays Aung MMK 631,192.00",
+      "Mark as paid: Bo Bo pays Aung MMK 631,192",
     );
   });
 
@@ -69,9 +69,9 @@ describe("SettleForm", () => {
 
   it("sends an MMK amount over 1,000 as a plain decimal, but shows it grouped", () => {
     const html = render();
-    expect(hiddenValue(html, "amount")).toBe("631192.00");
+    expect(hiddenValue(html, "amount")).toBe("631192");
     const dialogBody = html.slice(html.indexOf("<dialog"));
-    expect(dialogBody).toContain("Bo Bo paid Aung MMK 631,192.00.");
+    expect(dialogBody).toContain("Bo Bo paid Aung MMK 631,192.");
   });
 
   it("keeps all four fields inside the form in the dialog", () => {
