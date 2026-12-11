@@ -227,4 +227,86 @@ describe(`migration ${MIGRATION}`, () => {
 
     expect(activityData(id)).toEqual(data);
   });
+
+  // The app never stores these (activity service: "Nothing unreadable is ever
+  // stored"), but reads treat them as unreadable rows (entry: null). The
+  // migration must neither fail on them (a failed migrate deploy stops the
+  // runner from starting) nor turn them into readable entries.
+  it("leaves unreadable MMK activity rows as they are and still migrates the rest", () => {
+    const group = addGroup("MMK");
+    const raw = (kind: string, data: string) => {
+      const id = randomUUID();
+      sqlite
+        .prepare(
+          `INSERT INTO "Activity" (id, groupId, kind, data) VALUES (?, ?, ?, ?)`,
+        )
+        .run(id, group.groupId, kind, data);
+      return id;
+    };
+    const rawData = (id: string) =>
+      sqlite
+        .prepare(`SELECT data FROM "Activity" WHERE id = ?`)
+        .pluck()
+        .get(id);
+    const unreadable = [
+      raw("expense.added", "{not json"),
+      raw("expense.updated", "[1, 2]"),
+      raw(
+        "payment.recorded",
+        JSON.stringify({ from: "Bo Bo", to: "Aung", amount: "1.5" }),
+      ),
+      raw(
+        "payment.undone",
+        JSON.stringify({ from: "Bo Bo", to: "Aung", amount: "abc" }),
+      ),
+      raw(
+        "expense.deleted",
+        JSON.stringify({
+          description: null,
+          payer: "Aung",
+          participantCount: 1,
+          amount: 3333,
+        }),
+      ),
+      raw(
+        "expense.added",
+        JSON.stringify({
+          description: null,
+          payer: "Aung",
+          participantCount: 1,
+          amount: "",
+        }),
+      ),
+    ];
+    const before = unreadable.map(rawData);
+    // A readable amount with an unreadable before.amount: only the readable one changes.
+    const mixed = addActivity(group.groupId, "expense.updated", {
+      description: "Dinner",
+      payer: "Aung",
+      participantCount: 2,
+      amount: "3333",
+      before: { description: null, amount: "x" },
+    });
+    const good = addActivity(group.groupId, "payment.recorded", {
+      from: "Bo Bo",
+      to: "Aung",
+      amount: "1667",
+    });
+
+    expect(migrate).not.toThrow();
+
+    expect(unreadable.map(rawData)).toEqual(before);
+    expect(activityData(mixed)).toEqual({
+      description: "Dinner",
+      payer: "Aung",
+      participantCount: 2,
+      amount: "33",
+      before: { description: null, amount: "x" },
+    });
+    expect(activityData(good)).toEqual({
+      from: "Bo Bo",
+      to: "Aung",
+      amount: "17",
+    });
+  });
 });
