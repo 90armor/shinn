@@ -1487,8 +1487,12 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   // it). The action's POST is held until Esc was pressed (a gate, no sleep).
   let release = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
   await page.route(groupUrl, async (route) => {
-    if (route.request().headers()["next-action"]) await gate;
+    if (route.request().headers()["next-action"]) {
+      held += 1;
+      await gate;
+    }
     await route.continue();
   });
   const pendingConfirm = await openDeleteView();
@@ -1510,6 +1514,8 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     "Error: Invalid ID",
   );
   await expect(pendingConfirm).toBeVisible();
+  // The gate really held the delete's request (and only that one).
+  expect(held).toBe(1);
   await page.unroute(groupUrl);
 
   // Delete: lands on the home page, the group is gone from the recent list.
