@@ -27,6 +27,10 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
     data: z.object({ name: z.string() }),
   }),
   z.object({
+    kind: z.literal("member.renamed"),
+    data: z.object({ from: z.string(), to: z.string() }),
+  }),
+  z.object({
     kind: z.literal("expense.added"),
     data: z.object({
       description: z.string().nullable(),

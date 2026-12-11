@@ -1322,3 +1322,74 @@ test("Edit group: a rename closes the dialog and updates title, tab, activity an
       .getByRole("link", { name: "ပုဂံ ခရီးစဉ်" }),
   ).toBeVisible();
 });
+
+test("Rename member: a duplicate name keeps the dialog open; a rename closes it and updates the row, expenses, balance and activity", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E rename member");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  // Aung pays USD 10.00 shared by both (the form's default participants).
+  const expenseDialog = await openAddExpense(page);
+  await expenseDialog.getByLabel("Amount (USD)").fill("10");
+  await expenseDialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await expenseDialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(expenseDialog).toBeHidden();
+  const openRenameBoBo = () =>
+    openDialog(
+      page,
+      members(page).getByRole("button", { name: "Rename Bo Bo" }),
+      "Rename member",
+    );
+
+  // Another member's name in another case (CONFLICT): stays open, alert, typed name kept.
+  const dialog = await openRenameBoBo();
+  await expect(dialog.getByLabel("Member name")).toHaveValue("Bo Bo");
+  await dialog.getByLabel("Member name").fill("aung");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Error: A member named “aung” is already in this group.",
+  );
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Member name")).toHaveValue("aung");
+  // Close + reopen: the alert and the unsaved text are gone.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await openRenameBoBo();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.getByLabel("Member name")).toHaveValue("Bo Bo");
+
+  // Rename: the dialog closes and every list shows the new name.
+  // splitEqually(1000, 2) = 500 each, so Chit owes Aung USD 5.00.
+  await dialog.getByLabel("Member name").fill("Chit");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog", { name: "Rename member" })).toHaveCount(
+    0,
+  );
+  await expect(members(page).getByText("Chit", { exact: true })).toBeVisible();
+  await expect(members(page).getByText("Bo Bo", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(expenses(page).getByText(/Shared by .*Chit/)).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Balance" }).getByRole("button", {
+      name: "Mark as paid: Chit pays Aung USD 5.00",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Activity" })
+      .getByText("Renamed member Bo Bo → Chit"),
+  ).toBeVisible();
+  // Reopen (the row's form, now named Chit): starts from the saved name.
+  const renameChit = await openDialog(
+    page,
+    members(page).getByRole("button", { name: "Rename Chit" }),
+    "Rename member",
+  );
+  await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
+});

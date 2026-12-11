@@ -35,6 +35,15 @@ describe("describeActivity", () => {
     ).toBe("Removed member Bo Bo");
   });
 
+  it("member.renamed shows the old and the new name", () => {
+    expect(
+      describeActivity(
+        { kind: "member.renamed", data: { from: "Aung", to: "အောင်အောင်" } },
+        "MMK",
+      ),
+    ).toBe("Renamed member Aung → အောင်အောင်");
+  });
+
   it("expense.added shows description, amount in the group's currency, payer and count", () => {
     expect(
       describeActivity(

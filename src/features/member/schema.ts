@@ -16,6 +16,7 @@ export const removeMemberSchema = z.object({
 /** What callers may send (untrusted, before parsing). */
 export type AddMemberInput = z.input<typeof addMemberSchema>;
 export type RemoveMemberInput = z.input<typeof removeMemberSchema>;
+export type RenameMemberInput = z.input<typeof renameMemberSchema>;
 
 /**
  * Key for "same name in one group": NFC, trimmed, whitespace runs collapsed to
@@ -26,3 +27,10 @@ export type RemoveMemberInput = z.input<typeof removeMemberSchema>;
 export function memberNameKey(name: string): string {
   return name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 }
+
+/** No nameKey here either: the service computes it from the new name. */
+export const renameMemberSchema = z.object({
+  groupId: idSchema,
+  memberId: idSchema,
+  name: nameSchema(MEMBER_NAME_MAX_LENGTH),
+});

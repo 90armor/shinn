@@ -5,14 +5,18 @@ import { getDb } from "@/server/db";
 import {
   initialAddMemberFormState,
   initialRemoveMemberFormState,
+  initialRenameMemberFormState,
   readAddMemberForm,
   readRemoveMemberForm,
+  readRenameMemberForm,
   toAddMemberFormState,
   toRemoveMemberFormState,
+  toRenameMemberFormState,
   type AddMemberFormState,
   type RemoveMemberFormState,
+  type RenameMemberFormState,
 } from "./formState";
-import { addMember, removeMember } from "./service";
+import { addMember, removeMember, renameMember } from "./service";
 
 // Thin: FormData -> service (which validates) -> form state. On success,
 // refresh() re-renders /groups/[id] in the same response (no try/catch here:
@@ -46,4 +50,25 @@ export async function removeMemberAction(
 
   refresh();
   return initialRemoveMemberFormState(values.groupId, values.memberId);
+}
+
+export async function renameMemberAction(
+  _prevState: RenameMemberFormState,
+  formData: FormData,
+): Promise<RenameMemberFormState> {
+  const values = readRenameMemberForm(formData);
+  const result = await renameMember(getDb(), values);
+
+  // NOT_FOUND = removed meanwhile (e.g. in another tab): refresh so the stale
+  // row disappears, with no error, as in remove.
+  if (!result.ok && result.error.code !== "NOT_FOUND") {
+    return toRenameMemberFormState(result.error, values);
+  }
+
+  refresh();
+  return initialRenameMemberFormState(
+    values.groupId,
+    values.memberId,
+    result.ok ? result.value.name : values.name,
+  );
 }
