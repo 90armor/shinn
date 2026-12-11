@@ -103,6 +103,14 @@ describe("EditExpenseForm", () => {
     );
   });
 
+  // The server cannot know the browser's time zone: blank in the server
+  // render, filled in after hydration (E2E: every edit that saves sends it).
+  it("posts the browser's time zone as a hidden field, blank on the server", () => {
+    expect(render()).toContain(
+      '<input type="hidden" name="timeZone" value=""/>',
+    );
+  });
+
   it("shows Save and Delete… in the edit view, not the delete confirmation", () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Edit expense<\/h2>/);

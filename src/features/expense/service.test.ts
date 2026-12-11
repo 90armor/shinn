@@ -50,6 +50,11 @@ describe("expense service (temp SQLite with migrations applied)", () => {
   }
 
   beforeEach(async () => {
+    // The date range is checked against the server clock: fix it at 11:30
+    // on 11 Dec 2026 in Yangon. Only Date is faked; timers stay real. Rows
+    // then share one createdAt: tests that need an order set it themselves.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T05:00:00Z"));
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     testDb = createTestDb();
     groupA = (
@@ -65,6 +70,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     errorSpy.mockRestore();
     await testDb.cleanup();
   });
@@ -76,6 +82,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       amount: "1,234.50",
       description: "Dinner",
       date: "2026-12-11",
+      timeZone: "Asia/Yangon",
       participantIds: [aung.id, mya.id],
       ...overrides,
     };
@@ -140,6 +147,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         payerId: inB.id,
         amount: "10",
         date: "2026-12-11",
+        timeZone: "Asia/Yangon",
         participantIds: [inB.id, bob.id],
       });
 
@@ -247,6 +255,34 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(await counts()).toEqual({ expenses: 0, participants: 0 });
     });
 
+    it("checks the date range against the server clock when it runs", async () => {
+      const tomorrow = input({ date: "2026-12-12" });
+      expect(await addExpense(testDb.db, tomorrow)).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { date: "Choose a date from 11 Dec 2025 to today" },
+        },
+      });
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+
+      // 00:30 on 12 Dec in Yangon: the same date is today now.
+      vi.setSystemTime(new Date("2026-12-11T18:00:00Z"));
+      expect((await addExpense(testDb.db, tomorrow)).ok).toBe(true);
+    });
+
+    it("rejects an unknown time zone and inserts nothing", async () => {
+      const result = await addExpense(
+        testDb.db,
+        input({ timeZone: "Mars/Olympus" }),
+      );
+      expect(!result.ok && result.error.fields).toEqual({
+        timeZone: "Unknown time zone. Reload the page and try again.",
+      });
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+    });
+
     it("returns every field error at once and inserts nothing", async () => {
       const result = await addExpense(
         testDb.db,
@@ -304,6 +340,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         payerId: inB.id,
         amount: "5",
         date: "2026-12-11",
+        timeZone: "Asia/Yangon",
         participantIds: [inB.id],
       });
       if (!first.ok || !second.ok) throw new Error("setup failed");
@@ -524,6 +561,39 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(await list(groupB)).toEqual(listB);
     });
 
+    // An expense saved more than a year ago (or before the range existed)
+    // can still be edited without moving its date into the range.
+    it("keeps an out-of-range saved date unchanged, but never moves a date out of range", async () => {
+      const id = await added();
+      await testDb.db.expense.update({
+        where: { id },
+        data: { date: "2020-01-01" },
+      });
+
+      expect(await edit(id, { date: "2020-01-01" })).toEqual({
+        ok: true,
+        value: { id },
+      });
+      expect((await list())[0]?.amount.amount).toBe(500000n);
+
+      const moved = await edit(id, { date: "2020-01-02", amount: "1" });
+      expect(!moved.ok && moved.error.fields).toEqual({
+        date: "Choose a date from 11 Dec 2025 to today",
+      });
+      expect((await list())[0]).toMatchObject({
+        date: "2020-01-01",
+        amount: { amount: 500000n },
+      });
+    });
+
+    // The saved date is read before the fields are checked, so a missing
+    // expense is NOT_FOUND even when the fields are invalid too.
+    it("returns NOT_FOUND for a missing expense before checking its fields", async () => {
+      expect(await edit(MISSING_ID, { amount: "0" })).toEqual(
+        EXPENSE_NOT_FOUND,
+      );
+    });
+
     it("returns NOT_FOUND for a missing group", async () => {
       const id = await added();
       const result = await edit(id, { groupId: MISSING_ID });
@@ -670,7 +740,9 @@ describe("expense service (temp SQLite with migrations applied)", () => {
 
       expect(result).toEqual({ ok: true, value: { id } });
       expect((await list())[0]?.date).toBe("2026-12-01");
-      expect((await entries(groupA))[0]).toEqual({
+      // Not [0]: the added and updated entries can share a createdAt, so
+      // their order is not fixed (same as the other update test).
+      expect(await entries(groupA)).toContainEqual({
         kind: "expense.updated",
         data: {
           description: "Dinner",
@@ -773,6 +845,7 @@ describe("expense service (database failure)", () => {
           payerId: MISSING_ID_2,
           amount: "1",
           date: "2026-12-11",
+          timeZone: "Asia/Yangon",
           participantIds: [MISSING_ID_2],
         }),
     ],
@@ -786,6 +859,7 @@ describe("expense service (database failure)", () => {
           payerId: MISSING_ID_2,
           amount: "1",
           date: "2026-12-11",
+          timeZone: "Asia/Yangon",
           participantIds: [MISSING_ID_2],
         }),
     ],

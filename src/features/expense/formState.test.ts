@@ -34,6 +34,7 @@ const values: AddExpenseFormValues = {
   amount: "1,000",
   description: "Taxi",
   date: "2026-12-11",
+  timeZone: "Asia/Yangon",
   participantIds: ["m-1", "m-2"],
 };
 
@@ -46,8 +47,10 @@ describe("add expense form", () => {
         payerId: "",
         amount: "",
         description: "",
-        // Blank: AddExpenseForm fills in the browser's today (not known here).
+        // Blank: AddExpenseForm fills in the browser's today and time zone
+        // (not known here).
         date: "",
+        timeZone: "",
         participantIds: [],
       },
     });
@@ -63,6 +66,7 @@ describe("add expense form", () => {
           ["amount", " 1,000 "],
           ["description", " Taxi "],
           ["date", "2026-12-11"],
+          ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
           ["currency", "USD"],
@@ -74,6 +78,7 @@ describe("add expense form", () => {
       amount: " 1,000 ",
       description: " Taxi ",
       date: "2026-12-11",
+      timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
     });
   });
@@ -92,6 +97,7 @@ describe("add expense form", () => {
       amount: "",
       description: "",
       date: "",
+      timeZone: "",
       participantIds: [],
     });
   });
@@ -120,6 +126,18 @@ describe("add expense form", () => {
     );
     expect(fieldError(state, "date")).toBe("Choose a date");
     expect(addExpenseFormError(state)).toBeUndefined();
+  });
+
+  it("shows a timeZone error at form level (the field is hidden)", () => {
+    const state = toAddExpenseFormState(
+      appError("VALIDATION", "Invalid input", {
+        timeZone: "Unknown time zone. Reload the page and try again.",
+      }),
+      values,
+    );
+    expect(addExpenseFormError(state)).toBe(
+      "Unknown time zone. Reload the page and try again.",
+    );
   });
 
   it("shows a groupId error at form level (the field is hidden)", () => {
@@ -181,6 +199,8 @@ describe("edit expense form", () => {
         amount: "631192.50",
         description: "Dinner",
         date: "2026-12-05",
+        // Blank: EditExpenseForm sends the browser's time zone.
+        timeZone: "",
         participantIds: ["m-1", "m-2"],
       },
     });
@@ -203,6 +223,7 @@ describe("edit expense form", () => {
           ["amount", " 1,000 "],
           ["description", " Taxi "],
           ["date", "2026-12-11"],
+          ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
           ["extra", "x"],
@@ -215,6 +236,7 @@ describe("edit expense form", () => {
       amount: " 1,000 ",
       description: " Taxi ",
       date: "2026-12-11",
+      timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
     });
   });

@@ -61,7 +61,11 @@ export async function addExpense(
         const currency = await loadCurrency(tx, groupId);
         if (!currency.ok) return currency;
 
-        const parsed = parseWith(addExpenseSchema(currency.value), input);
+        // The date range is checked against the clock at this moment.
+        const parsed = parseWith(
+          addExpenseSchema(currency.value, { now: new Date() }),
+          input,
+        );
         if (!parsed.ok) return parsed;
         const { payerId, participantIds, amount, description, date } =
           parsed.value;
@@ -219,8 +223,11 @@ const EXPENSE_NOT_FOUND = "Expense not found";
 /**
  * Changes an expense of THIS group: amount, description, date, payer and
  * participants (replaced as a set). One transaction, like addExpense: the
- * currency read, the scoped expense lookup, the membership check, the writes
- * and the expense.updated entry. An expense of another group or a missing one
+ * currency read, the scoped expense lookup, the field checks, the membership
+ * check, the writes and the expense.updated entry. The expense is loaded
+ * before its fields are checked: its saved date may be kept even when it is
+ * out of the date range, so a missing expense is NOT_FOUND even with invalid
+ * fields. An expense of another group or a missing one
  * -> the same NOT_FOUND; nothing is changed. Payments already recorded are
  * not touched: the balance is recomputed from the new values. An edit that
  * changes nothing writes nothing (no empty log entry) and still succeeds. The
@@ -231,26 +238,16 @@ export async function updateExpense(
   db: PrismaClient,
   input: unknown,
 ): Promise<Result<{ id: string }>> {
-  const target = parseWith(addExpenseGroupSchema, input);
+  // Step 1: the two ids only (same rule as delete), to load the expense.
+  const target = parseWith(deleteExpenseSchema, input);
   if (!target.ok) return target;
-  const { groupId } = target.value;
+  const { groupId, expenseId } = target.value;
 
   try {
     return await db.$transaction(
       async (tx): Promise<Result<{ id: string }>> => {
         const currency = await loadCurrency(tx, groupId);
         if (!currency.ok) return currency;
-
-        const parsed = parseWith(updateExpenseSchema(currency.value), input);
-        if (!parsed.ok) return parsed;
-        const {
-          expenseId,
-          payerId,
-          participantIds,
-          amount,
-          description,
-          date,
-        } = parsed.value;
 
         // Scoped by groupId: another group's expense is not found here.
         const current = await tx.expense.findFirst({
@@ -264,6 +261,17 @@ export async function updateExpense(
           },
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+
+        const parsed = parseWith(
+          updateExpenseSchema(currency.value, {
+            now: new Date(),
+            savedDate: current.date,
+          }),
+          input,
+        );
+        if (!parsed.ok) return parsed;
+        const { payerId, participantIds, amount, description, date } =
+          parsed.value;
 
         const payer = await checkMembers(tx, groupId, payerId, participantIds);
         if (!payer.ok) return payer;

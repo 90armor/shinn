@@ -16,6 +16,12 @@ const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
 const PAYER = "8d1e2f3a-4b5c-4d6e-9f70-a1b2c3d4e5f6";
 const OTHER = "b7c8d9e0-f1a2-4b3c-8d4e-5f6a7b8c9d0e";
 
+// The server's clock in these tests: 11:30 on 11 Dec 2026 in Yangon.
+const NOW = new Date("2026-12-11T05:00:00Z");
+const RANGE = { now: NOW };
+const RANGE_MESSAGE = "Choose a date from 11 Dec 2025 to today";
+const TIME_ZONE_MESSAGE = "Unknown time zone. Reload the page and try again.";
+
 function uuid(n: number): string {
   return `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
 }
@@ -26,11 +32,12 @@ const valid = {
   amount: "1,234.50",
   description: "Dinner",
   date: "2026-12-11",
+  timeZone: "Asia/Yangon",
   participantIds: [PAYER, OTHER],
 };
 
 function parse(overrides: Record<string, unknown> = {}) {
-  return parseWith(addExpenseSchema("USD"), { ...valid, ...overrides });
+  return parseWith(addExpenseSchema("USD", RANGE), { ...valid, ...overrides });
 }
 
 function fieldErrors(overrides: Record<string, unknown>) {
@@ -68,13 +75,14 @@ describe("addExpenseSchema", () => {
         amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
         date: "2026-12-11",
+        timeZone: "Asia/Yangon",
         participantIds: [PAYER, OTHER],
       },
     });
   });
 
   it("uses the currency it was built with", () => {
-    const result = parseWith(addExpenseSchema("USD"), valid);
+    const result = parseWith(addExpenseSchema("USD", RANGE), valid);
     expect(result.ok && result.value.amount.currency).toBe("USD");
   });
 
@@ -118,7 +126,7 @@ describe("addExpenseSchema", () => {
 
     it("takes whole units in an MMK group, at most 9,999,999,999", () => {
       const mmk = (amount: string) =>
-        parseWith(addExpenseSchema("MMK"), { ...valid, amount });
+        parseWith(addExpenseSchema("MMK", RANGE), { ...valid, amount });
       const amountOf = (amount: string) => {
         const result = mmk(amount);
         return result.ok ? result.value.amount : result.error.fields;
@@ -219,7 +227,7 @@ describe("addExpenseSchema", () => {
   });
 
   describe("date", () => {
-    it.each([["2026-12-11"], ["2024-02-29"], ["1999-01-01"], ["2100-12-31"]])(
+    it.each([["2026-12-11"], ["2026-02-28"], ["2025-12-11"]])(
       "accepts the calendar date %j as it is",
       (date) => {
         const result = parse({ date });
@@ -247,6 +255,54 @@ describe("addExpenseSchema", () => {
         date: "Choose a date",
       });
     });
+
+    // From the same day one year ago to today, both in the sent time zone.
+    it.each([["2026-12-12"], ["2025-12-10"], ["2100-12-31"], ["1999-01-01"]])(
+      "rejects %j: in the future or more than a year ago",
+      (date) => {
+        expect(fieldErrors({ date })).toEqual({ date: RANGE_MESSAGE });
+      },
+    );
+
+    it("uses the browser's time zone for today, not the server's UTC day", () => {
+      // 20:00 UTC on 4 March: 5 March in Yangon, still 4 March in UTC.
+      const night = { now: new Date("2026-03-04T20:00:00Z") };
+      const at = (timeZone: string) =>
+        parseWith(addExpenseSchema("USD", night), {
+          ...valid,
+          date: "2026-03-05",
+          timeZone,
+        });
+      expect(at("Asia/Yangon").ok).toBe(true);
+      expect(at("Asia/Phnom_Penh").ok).toBe(true);
+      const utc = at("UTC");
+      expect(!utc.ok && utc.error.fields).toEqual({
+        date: "Choose a date from 4 Mar 2025 to today",
+      });
+    });
+
+    it("shows the range error together with other field errors", () => {
+      expect(fieldErrors({ amount: "0", date: "2026-12-12" })).toEqual({
+        amount: "Amount must be more than 0",
+        date: RANGE_MESSAGE,
+      });
+    });
+  });
+
+  describe("timeZone", () => {
+    it.each([
+      [undefined],
+      [""],
+      ["Mars/Olympus"],
+      [" Asia/Yangon"],
+      [7],
+      ["A".repeat(65)],
+    ])("rejects %j, without a date range error", (timeZone) => {
+      // Without a valid zone there is no "today": the date is not checked.
+      expect(fieldErrors({ timeZone, date: "2100-01-01" })).toEqual({
+        timeZone: TIME_ZONE_MESSAGE,
+      });
+    });
   });
 
   it("reports every bad field at once", () => {
@@ -262,7 +318,7 @@ describe("updateExpenseSchema", () => {
   const EXPENSE = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
 
   it("parses the same fields as add, plus the expense id", () => {
-    const result = parseWith(updateExpenseSchema("USD"), {
+    const result = parseWith(updateExpenseSchema("USD", RANGE), {
       ...valid,
       expenseId: EXPENSE,
     });
@@ -275,6 +331,7 @@ describe("updateExpenseSchema", () => {
         amount: { amount: 123450n, currency: "USD" },
         description: "Dinner",
         date: "2026-12-11",
+        timeZone: "Asia/Yangon",
         participantIds: [PAYER, OTHER],
       },
     });
@@ -283,7 +340,7 @@ describe("updateExpenseSchema", () => {
   it.each([[""], ["not-an-id"], [undefined], [uuid(1).replace("-4", "-1")]])(
     "rejects expenseId %j",
     (expenseId) => {
-      const result = parseWith(updateExpenseSchema("USD"), {
+      const result = parseWith(updateExpenseSchema("USD", RANGE), {
         ...valid,
         expenseId,
       });
@@ -293,8 +350,32 @@ describe("updateExpenseSchema", () => {
     },
   );
 
+  it("keeps the add rules (date in range)", () => {
+    const result = parseWith(updateExpenseSchema("USD", RANGE), {
+      ...valid,
+      expenseId: EXPENSE,
+      date: "2026-12-12",
+    });
+    expect(!result.ok && result.error.fields).toEqual({ date: RANGE_MESSAGE });
+  });
+
+  // An old expense can still be edited (e.g. its amount) without a new date.
+  it("accepts the saved date unchanged, even when it is out of range", () => {
+    const saved = { now: NOW, savedDate: "2020-01-01" };
+    const edit = (date: string) =>
+      parseWith(updateExpenseSchema("USD", saved), {
+        ...valid,
+        expenseId: EXPENSE,
+        date,
+      });
+    expect(edit("2020-01-01").ok).toBe(true);
+    expect(edit("2026-12-01").ok).toBe(true);
+    const moved = edit("2020-01-02");
+    expect(!moved.ok && moved.error.fields).toEqual({ date: RANGE_MESSAGE });
+  });
+
   it("keeps the add rules (amount > 0)", () => {
-    const result = parseWith(updateExpenseSchema("USD"), {
+    const result = parseWith(updateExpenseSchema("USD", RANGE), {
       ...valid,
       expenseId: EXPENSE,
       amount: "0",

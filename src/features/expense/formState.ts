@@ -9,13 +9,15 @@ import {
 } from "@/lib/formState";
 import type { Expense } from "./service";
 
-// Hidden groupId + visible payer, amount, description, date and participant checkboxes.
+// Hidden groupId and timeZone (the browser's, for the date range) + visible
+// payer, amount, description, date and participant checkboxes.
 export const ADD_EXPENSE_TEXT_FIELDS = [
   "groupId",
   "payerId",
   "amount",
   "description",
   "date",
+  "timeZone",
 ] as const;
 type AddExpenseTextField = (typeof ADD_EXPENSE_TEXT_FIELDS)[number];
 export type AddExpenseField = AddExpenseTextField | "participantIds";
@@ -36,9 +38,8 @@ export type AddExpenseFormState = FormState<
 >;
 
 /**
- * Also the state after a successful add, so every field clears. The date is
- * blank: "today" depends on the browser's time zone, so AddExpenseForm fills
- * it in.
+ * Also the state after a successful add, so every field clears. The date and
+ * time zone are blank: both are the browser's, so AddExpenseForm fills them in.
  */
 export function initialAddExpenseFormState(
   groupId: string,
@@ -51,6 +52,7 @@ export function initialAddExpenseFormState(
       amount: "",
       description: "",
       date: "",
+      timeZone: "",
       participantIds: [],
     },
   };
@@ -105,6 +107,8 @@ export function initialEditExpenseFormState(
       amount: toAmountFieldValue(expense.amount),
       description: expense.description ?? "",
       date: expense.date,
+      // The browser's; EditExpenseForm sends it, not this state.
+      timeZone: "",
       participantIds: expense.participants.map((member) => member.id),
     },
   };

@@ -1,34 +1,18 @@
 "use client";
 
-import { useActionState, useId, useState, useSyncExternalStore } from "react";
+import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
-import { toLocalIsoDate } from "@/lib/time";
 import { addExpenseAction } from "./actions";
+import { useBrowserTimeZone, useLocalToday } from "./browserClock";
 import { ExpenseFields } from "./ExpenseFields";
 import {
   addExpenseFormError,
   initialAddExpenseFormState,
   type AddExpenseFormState,
 } from "./formState";
-
-const noSubscribe = () => () => {};
-
-/**
- * Today in the browser's time zone ("YYYY-MM-DD"). The server runs in UTC and
- * cannot know it, so the server render (and hydration) gets "" and the
- * browser renders again with its local day. The date input is uncontrolled
- * and not yet edited then, so it shows the new defaultValue.
- */
-function useLocalToday(): string {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => toLocalIsoDate(new Date()),
-    () => "",
-  );
-}
 
 type Props = {
   groupId: string;
@@ -41,6 +25,7 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
   const [open, setOpen] = useState(false);
   const formId = useId();
   const today = useLocalToday();
+  const timeZone = useBrowserTimeZone();
   const [state, formAction, pending] = useActionState(
     addExpenseAction,
     initialAddExpenseFormState(groupId),
@@ -94,6 +79,7 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
             </p>
           )}
           <input type="hidden" name="groupId" value={groupId} />
+          <input type="hidden" name="timeZone" value={timeZone} />
           <ExpenseFields
             currency={currency}
             members={members}

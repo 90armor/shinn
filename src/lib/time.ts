@@ -58,3 +58,49 @@ export function toLocalIsoDate(date: Date): string {
   const pad = (n: number, width: number) => String(n).padStart(width, "0");
   return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
 }
+
+/**
+ * An IANA time zone name this runtime knows ("Asia/Phnom_Penh", "UTC"). For
+ * the zone a browser sends with an expense; an unknown name throws in Intl.
+ */
+export function isTimeZone(name: string): boolean {
+  if (name.trim() !== name || name === "") return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The calendar day of `now` in `timeZone` as "YYYY-MM-DD": the user's
+ * "today" for the expense date range. Uses Intl (unlike the formatters above)
+ * because a time zone's offset and DST rules live there; it only computes a
+ * date and never shows text. Expects a valid zone (isTimeZone); throws
+ * otherwise.
+ */
+export function todayInTimeZone(now: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: "year" | "month" | "day") =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`;
+}
+
+/**
+ * The same calendar day `years` earlier, as "YYYY-MM-DD"; 29 Feb becomes
+ * 28 Feb in a common year. Read from the string, never through Date.
+ */
+export function subtractYears(date: string, years: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const year = y - years;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const day = m === 2 && d === 29 && !leap ? 28 : d;
+  const pad = (n: number, width: number) => String(n).padStart(width, "0");
+  return `${pad(year, 4)}-${pad(m, 2)}-${pad(day, 2)}`;
+}
