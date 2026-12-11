@@ -4,7 +4,7 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
-import { addMember, listMembers, removeMember } from "./service";
+import { addMember, listMembers, removeMember, renameMember } from "./service";
 
 /** Valid-looking UUID v4s that are never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -473,6 +473,221 @@ describe("member service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  describe("renameMember", () => {
+    const keyOf = async (id: string) =>
+      (await testDb.db.member.findUnique({ where: { id } }))?.nameKey;
+
+    it("stores the trimmed name and its key, which listMembers reads back", async () => {
+      const aung = await add(groupA, "Aung");
+      const bo = await add(groupA, "Bo Bo");
+
+      const renamed = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name: "  Aung   Aung  ",
+      });
+
+      expect(renamed).toEqual({
+        ok: true,
+        value: { id: aung.id, name: "Aung   Aung" },
+      });
+      expect(await keyOf(aung.id)).toBe("aung aung");
+      // Rows added in the same millisecond have no fixed order, so no order here.
+      const list = await listMembers(testDb.db, groupA);
+      expect(list.ok && list.value).toHaveLength(2);
+      expect(list.ok && list.value).toEqual(
+        expect.arrayContaining([{ id: aung.id, name: "Aung   Aung" }, bo]),
+      );
+    });
+
+    it("round-trips a Burmese name unchanged", async () => {
+      const aung = await add(groupA, "Aung");
+      const name = "အောင်အောင်";
+
+      await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name,
+      });
+
+      const list = await listMembers(testDb.db, groupA);
+      expect(list.ok && list.value[0].name).toBe(name);
+    });
+
+    it("allows a change of case only (same key, the member's own row)", async () => {
+      const aung = await add(groupA, "aung");
+
+      const renamed = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name: "Aung",
+      });
+
+      expect(renamed).toEqual({
+        ok: true,
+        value: { id: aung.id, name: "Aung" },
+      });
+      expect(await keyOf(aung.id)).toBe("aung");
+    });
+
+    it("returns CONFLICT for another member's name in any case, and changes nothing", async () => {
+      const aung = await add(groupA, "Aung");
+      const bo = await add(groupA, "Bo Bo");
+
+      const result = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: bo.id,
+        name: " AUNG ",
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: "CONFLICT",
+          message: "A member named “AUNG” is already in this group.",
+        },
+      });
+      const list = await listMembers(testDb.db, groupA);
+      expect(list.ok && list.value).toHaveLength(2);
+      expect(list.ok && list.value).toEqual(expect.arrayContaining([aung, bo]));
+    });
+
+    it("allows the name of a member in another group", async () => {
+      await add(groupB, "Aung");
+      const bo = await add(groupA, "Bo Bo");
+
+      const renamed = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: bo.id,
+        name: "Aung",
+      });
+
+      expect(renamed.ok).toBe(true);
+    });
+
+    it("lets exactly one of two concurrent renames to one name win", async () => {
+      const aung = await add(groupA, "Aung");
+      const bo = await add(groupA, "Bo Bo");
+
+      const results = await Promise.all([
+        renameMember(testDb.db, {
+          groupId: groupA,
+          memberId: aung.id,
+          name: "Chit",
+        }),
+        renameMember(testDb.db, {
+          groupId: groupA,
+          memberId: bo.id,
+          name: "chit",
+        }),
+      ]);
+
+      const codes = results
+        .map((result) => (result.ok ? "ok" : result.error.code))
+        .sort();
+      expect(codes).toEqual(["CONFLICT", "ok"]);
+      const keys = [await keyOf(aung.id), await keyOf(bo.id)];
+      expect(keys.filter((key) => key === "chit")).toHaveLength(1);
+    });
+
+    // Security: no existence leak, and the other group's member is untouched.
+    it("gives a member of another group the same NOT_FOUND as a missing member", async () => {
+      const inB = await add(groupB, "Aung");
+
+      const otherGroup = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: inB.id,
+        name: "Hacked",
+      });
+      const missing = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: MISSING_ID,
+        name: "Hacked",
+      });
+
+      expect(otherGroup).toEqual(missing);
+      expect(otherGroup).toEqual({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Member not found" },
+      });
+      expect(await listMembers(testDb.db, groupB)).toEqual({
+        ok: true,
+        value: [inB],
+      });
+    });
+
+    it("returns NOT_FOUND for a missing group id", async () => {
+      const result = await renameMember(testDb.db, {
+        groupId: MISSING_ID,
+        memberId: MISSING_ID_2,
+        name: "Aung",
+      });
+      expect(!result.ok && result.error.code).toBe("NOT_FOUND");
+    });
+
+    it.each([
+      ["blank name", { name: " " }, ["name"]],
+      [
+        "too-long name",
+        { name: "a".repeat(MEMBER_NAME_MAX_LENGTH + 1) },
+        ["name"],
+      ],
+      ["malformed member id", { memberId: "not-an-id" }, ["memberId"]],
+      ["malformed group id", { groupId: "not-an-id" }, ["groupId"]],
+    ])(
+      "returns VALIDATION for a %s and changes nothing",
+      async (_, override, fields) => {
+        const aung = await add(groupA, "Aung");
+
+        const result = await renameMember(testDb.db, {
+          groupId: groupA,
+          memberId: aung.id,
+          name: "Chit",
+          ...override,
+        });
+
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.error.code).toBe("VALIDATION");
+        expect(Object.keys(result.error.fields ?? {})).toEqual(fields);
+        expect(await listMembers(testDb.db, groupA)).toEqual({
+          ok: true,
+          value: [aung],
+        });
+      },
+    );
+
+    it("renames a member who has expenses and settlements (no FK is touched)", async () => {
+      const aung = await add(groupA, "Aung");
+      const bo = await add(groupA, "Bo Bo");
+      await testDb.db.expense.create({
+        data: {
+          groupId: groupA,
+          payerId: aung.id,
+          amount: 100n,
+          date: "2026-12-11",
+          participants: {
+            create: [{ memberId: aung.id }, { memberId: bo.id }],
+          },
+        },
+      });
+      await testDb.db.settlement.create({
+        data: { groupId: groupA, fromId: bo.id, toId: aung.id, amount: 50n },
+      });
+
+      const renamed = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name: "Aung Aung",
+      });
+
+      expect(renamed).toEqual({
+        ok: true,
+        value: { id: aung.id, name: "Aung Aung" },
+      });
+    });
+  });
+
   // Foreign keys are enforced, so the Restrict relations from Expense and
   // ExpenseParticipant to Member actually block deletes (see removeMember CONFLICT).
   describe("database foreign keys", () => {
@@ -531,6 +746,51 @@ describe("member service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it("renameMember records member.renamed with the old and the new name", async () => {
+      const aung = await add(groupA, "Aung");
+      await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name: "  အောင်အောင် ",
+      });
+
+      // Same-millisecond entries have no fixed order, as in removeMember's test.
+      expect(await entries(groupA)).toContainEqual({
+        kind: "member.renamed",
+        data: { from: "Aung", to: "အောင်အောင်" },
+      });
+    });
+
+    it("renameMember to the same name succeeds and records nothing", async () => {
+      const aung = await add(groupA, "Aung");
+      const before = await activityCount();
+
+      const renamed = await renameMember(testDb.db, {
+        groupId: groupA,
+        memberId: aung.id,
+        name: " Aung ",
+      });
+
+      expect(renamed).toEqual({ ok: true, value: aung });
+      expect(await activityCount()).toBe(before);
+    });
+
+    it("records nothing when renameMember is rejected", async () => {
+      const aung = await add(groupA, "Aung");
+      await add(groupA, "Bo Bo");
+      const inB = await add(groupB, "Chit");
+      const before = await activityCount();
+
+      const rename = (memberId: string, name: string) =>
+        renameMember(testDb.db, { groupId: groupA, memberId, name });
+      await rename(aung.id, "bo bo"); // CONFLICT
+      await rename(inB.id, "Zaw"); // NOT_FOUND (another group)
+      await rename(MISSING_ID, "Zaw"); // NOT_FOUND
+      await rename(aung.id, ""); // VALIDATION
+
+      expect(await activityCount()).toBe(before);
+    });
+
     it("records nothing when removeMember is rejected", async () => {
       const aung = await add(groupA, "Aung");
       const inB = await add(groupB, "Bo");
@@ -567,12 +827,18 @@ function fakeDb(models: Record<string, unknown>): PrismaClient {
 
 describe("member service (database failure)", () => {
   const boom = () => Promise.reject(new Error("boom: disk I/O error"));
-  // addMember and removeMember run in a transaction (they also write the
+  // addMember, removeMember and renameMember run in a transaction (they also write the
   // activity log), so $transaction must fail too, like expense and settlement.
   const failingDb = {
     $transaction: boom,
     group: { findUnique: boom },
-    member: { create: boom, findMany: boom, deleteMany: boom },
+    member: {
+      create: boom,
+      findMany: boom,
+      findFirst: boom,
+      deleteMany: boom,
+      updateMany: boom,
+    },
   } as unknown as PrismaClient;
 
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -597,6 +863,15 @@ describe("member service (database failure)", () => {
         removeMember(failingDb, {
           groupId: MISSING_ID,
           memberId: MISSING_ID_2,
+        }),
+    ],
+    [
+      "renameMember",
+      () =>
+        renameMember(failingDb, {
+          groupId: MISSING_ID,
+          memberId: MISSING_ID_2,
+          name: "Aung",
         }),
     ],
   ])(

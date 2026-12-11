@@ -69,3 +69,40 @@ export function removeMemberFormError(
 ): string | undefined {
   return formError(state, []);
 }
+
+// ---- Rename member: both ids hidden + visible name ----
+
+/** Fields read from the form. Only `name` is shown; id errors show at form level. */
+export const RENAME_MEMBER_FIELDS = ["groupId", "memberId", "name"] as const;
+const RENAME_MEMBER_VISIBLE_FIELDS = ["name"] as const;
+export type RenameMemberField = (typeof RENAME_MEMBER_FIELDS)[number];
+export type RenameMemberFormValues = Record<RenameMemberField, string>;
+export type RenameMemberFormState = FormState<RenameMemberField>;
+
+/** Starts from the saved name; also the state after a successful rename. */
+export function initialRenameMemberFormState(
+  groupId: string,
+  memberId: string,
+  name: string,
+): RenameMemberFormState {
+  return { error: null, values: { groupId, memberId, name } };
+}
+
+export function readRenameMemberForm(
+  formData: FormData,
+): RenameMemberFormValues {
+  return readFormFields(formData, RENAME_MEMBER_FIELDS);
+}
+
+export function toRenameMemberFormState(
+  error: AppError,
+  values: RenameMemberFormValues,
+): RenameMemberFormState {
+  return toFormState(error, values);
+}
+
+export function renameMemberFormError(
+  state: RenameMemberFormState,
+): string | undefined {
+  return formError(state, RENAME_MEMBER_VISIBLE_FIELDS);
+}

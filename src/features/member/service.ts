@@ -3,7 +3,12 @@ import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
-import { addMemberSchema, memberNameKey, removeMemberSchema } from "./schema";
+import {
+  addMemberSchema,
+  memberNameKey,
+  removeMemberSchema,
+  renameMemberSchema,
+} from "./schema";
 
 /** What callers get back: shaped for the UI, never the raw DB row. */
 export type Member = Readonly<{ id: string; name: string }>;
@@ -180,5 +185,57 @@ export async function removeMember(
       );
     }
     return fail(unexpected("removeMember failed", error));
+  }
+}
+
+/**
+ * Renames a member of `groupId` and writes a member.renamed entry with the old
+ * and the new name, in one transaction. The name is read first (scoped by
+ * groupId) for that snapshot; the update is still scoped and counted, so a row
+ * gone in between is NOT_FOUND, never a change in another group. A member of
+ * another group -> NOT_FOUND. The same name after trimming is a success with no
+ * write and no entry; a change of case keeps the key and is a rename. Another
+ * member's name (by key) in the group -> CONFLICT: the unique index decides,
+ * so two concurrent renames cannot both win, and the transaction rolls back.
+ */
+export async function renameMember(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<Member>> {
+  const parsed = parseWith(renameMemberSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, memberId, name } = parsed.value;
+  const notFound = fail(appError("NOT_FOUND", "Member not found"));
+
+  try {
+    return await db.$transaction(async (tx): Promise<Result<Member>> => {
+      const member = await tx.member.findFirst({
+        where: { id: memberId, groupId },
+        select: memberSelect,
+      });
+      if (!member) return notFound;
+      if (member.name === name) return ok({ id: member.id, name: member.name });
+
+      const { count } = await tx.member.updateMany({
+        where: { id: memberId, groupId },
+        data: { name, nameKey: memberNameKey(name) },
+      });
+      if (count === 0) return notFound;
+      await recordActivity(tx, groupId, {
+        kind: "member.renamed",
+        data: { from: member.name, to: name },
+      });
+      return ok({ id: member.id, name });
+    });
+  } catch (error) {
+    if (isNameKeyConflict(error)) {
+      return fail(
+        appError(
+          "CONFLICT",
+          `A member named “${name}” is already in this group.`,
+        ),
+      );
+    }
+    return fail(unexpected("renameMember failed", error));
   }
 }

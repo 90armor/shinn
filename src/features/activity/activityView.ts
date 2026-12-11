@@ -32,6 +32,8 @@ export function describeActivity(
       return `Added member ${entry.data.name}`;
     case "member.removed":
       return `Removed member ${entry.data.name}`;
+    case "member.renamed":
+      return `Renamed member ${entry.data.from} → ${entry.data.to}`;
     case "expense.added": {
       const { description, amount, payer, participantCount } = entry.data;
       const what =

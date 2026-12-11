@@ -128,3 +128,20 @@ describe("activityEntrySchema: group.renamed", () => {
     expect(valid({ kind: "group.renamed", data: { name: "X" } })).toBe(false);
   });
 });
+
+describe("activityEntrySchema: member.renamed", () => {
+  const RENAMED = {
+    kind: "member.renamed",
+    data: { from: "Aung", to: "အောင်အောင်" },
+  };
+
+  it("accepts the old and the new name", () => {
+    expect(valid(RENAMED)).toBe(true);
+  });
+
+  it("rejects it without both names", () => {
+    expect(valid(withData(RENAMED, { to: undefined }))).toBe(false);
+    expect(valid(withData(RENAMED, { from: 1 }))).toBe(false);
+    expect(valid({ kind: "member.renamed", data: { name: "X" } })).toBe(false);
+  });
+});
