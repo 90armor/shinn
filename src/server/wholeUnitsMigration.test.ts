@@ -250,6 +250,8 @@ describe(`migration ${MIGRATION}`, () => {
         .get(id);
     const unreadable = [
       raw("expense.added", "{not json"),
+      // expense.updated also reaches the before.amount UPDATE.
+      raw("expense.updated", "{not json"),
       raw("expense.updated", "[1, 2]"),
       raw(
         "payment.recorded",
