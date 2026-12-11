@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDays,
   formatCalendarDate,
   formatRelativeTime,
   isTimeZone,
@@ -72,6 +73,8 @@ describe("isTimeZone", () => {
   it.each([
     ["Asia/Phnom_Penh"],
     ["Asia/Yangon"],
+    // Chromium reports Yangon by this older ICU name (measured in E2E).
+    ["Asia/Rangoon"],
     ["UTC"],
     ["America/New_York"],
   ])("accepts %j", (name) => {
@@ -125,5 +128,18 @@ describe("subtractYears", () => {
     ["2028-02-29", 4, "2024-02-29"],
   ])("%s - %i year(s) -> %s", (date, years, result) => {
     expect(subtractYears(date, years)).toBe(result);
+  });
+});
+
+describe("addDays", () => {
+  it.each([
+    ["2026-12-11", 1, "2026-12-12"],
+    ["2026-12-31", 1, "2027-01-01"],
+    ["2026-01-01", -1, "2025-12-31"],
+    ["2028-02-28", 1, "2028-02-29"],
+    ["2027-02-28", 1, "2027-03-01"],
+    ["2026-03-01", 0, "2026-03-01"],
+  ])("%s + %i day(s) -> %s", (date, days, result) => {
+    expect(addDays(date, days)).toBe(result);
   });
 });

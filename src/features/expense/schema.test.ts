@@ -20,7 +20,8 @@ const OTHER = "b7c8d9e0-f1a2-4b3c-8d4e-5f6a7b8c9d0e";
 const NOW = new Date("2026-12-11T05:00:00Z");
 const RANGE = { now: NOW };
 const RANGE_MESSAGE = "Choose a date from 11 Dec 2025 to today";
-const TIME_ZONE_MESSAGE = "Unknown time zone. Reload the page and try again.";
+// Only for input no form sends: a non-string or an over-long zone.
+const TIME_ZONE_MESSAGE = "Invalid time zone";
 
 function uuid(n: number): string {
   return `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -300,17 +301,44 @@ describe("addExpenseSchema", () => {
   );
 
   describe("timeZone", () => {
-    it.each([
-      [undefined],
-      [""],
-      ["Mars/Olympus"],
-      [" Asia/Yangon"],
-      [7],
-      ["A".repeat(65)],
-    ])("rejects %j, without a date range error", (timeZone) => {
-      // Without a valid zone there is no "today": the date is not checked.
-      expect(fieldErrors({ timeZone, date: "2100-01-01" })).toEqual({
-        timeZone: TIME_ZONE_MESSAGE,
+    it.each([[undefined], [7], ["A".repeat(65)]])(
+      "rejects %j, without a date range error",
+      (timeZone) => {
+        // Not a zone name at all: the date is not checked.
+        expect(fieldErrors({ timeZone, date: "2100-01-01" })).toEqual({
+          timeZone: TIME_ZONE_MESSAGE,
+        });
+      },
+    );
+
+    // A zone the server does not know (blank before hydration, a name newer
+    // than its tzdata, Chrome's "Etc/Unknown") never blocks a save: the date
+    // is checked against the range that covers every zone instead. Every
+    // zone's today is within a day of the UTC day (UTC-12 to UTC+14). NOW
+    // is 11 Dec 2026 in UTC, so from 10 Dec 2025 to 12 Dec 2026.
+    it.each([[""], ["Etc/Unknown"], ["Mars/Olympus"], [" Asia/Yangon"]])(
+      "falls back to the widest range for the unknown zone %j",
+      (timeZone) => {
+        const at = (date: string) => parse({ timeZone, date });
+        expect(at("2026-12-12").ok).toBe(true);
+        expect(at("2025-12-10").ok).toBe(true);
+        expect(at("2026-12-13")).toMatchObject({
+          ok: false,
+          error: {
+            fields: { date: "Choose a date from 10 Dec 2025 to today" },
+          },
+        });
+        expect(at("2025-12-09").ok).toBe(false);
+      },
+    );
+
+    it("uses the sent zone's exact range when the zone is known", () => {
+      // Same dates as the fallback above, in Yangon: both out of range.
+      expect(fieldErrors({ date: "2026-12-12" })).toEqual({
+        date: RANGE_MESSAGE,
+      });
+      expect(fieldErrors({ date: "2025-12-10" })).toEqual({
+        date: RANGE_MESSAGE,
       });
     });
   });

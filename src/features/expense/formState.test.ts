@@ -131,13 +131,11 @@ describe("add expense form", () => {
   it("shows a timeZone error at form level (the field is hidden)", () => {
     const state = toAddExpenseFormState(
       appError("VALIDATION", "Invalid input", {
-        timeZone: "Unknown time zone. Reload the page and try again.",
+        timeZone: "Invalid time zone",
       }),
       values,
     );
-    expect(addExpenseFormError(state)).toBe(
-      "Unknown time zone. Reload the page and try again.",
-    );
+    expect(addExpenseFormError(state)).toBe("Invalid time zone");
   });
 
   it("shows a groupId error at form level (the field is hidden)", () => {

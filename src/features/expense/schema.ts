@@ -6,6 +6,7 @@ import {
   PARTICIPANTS_MAX,
 } from "@/lib/limits";
 import {
+  addDays,
   formatCalendarDate,
   isTimeZone,
   subtractYears,
@@ -55,18 +56,19 @@ const descriptionSchema = z
  */
 const dateSchema = z.iso.date("Choose a date");
 
-const TIME_ZONE_MESSAGE = "Unknown time zone. Reload the page and try again.";
+// Only for input no form sends (forms always post a string, maybe blank).
+const TIME_ZONE_MESSAGE = "Invalid time zone";
 
 /**
  * The browser's IANA time zone ("Asia/Phnom_Penh"), sent by the form as a
- * hidden field so "today" is the user's day, not the server's UTC one.
- * Untrusted: a forged zone moves "today" by at most about a day, which is
- * fine for a typo guard. The length bound runs before Intl sees the string.
+ * hidden field so "today" is the user's day, not the server's UTC one. Any
+ * string up to 64 characters: a zone the server does not know (blank, a name
+ * newer than its tzdata, Chrome's "Etc/Unknown") falls back to the widest
+ * range (dateBounds) instead of blocking the save. Untrusted: a forged zone
+ * moves the range by at most about a day, fine for a typo guard. The bound
+ * runs before Intl sees the string.
  */
-const timeZoneSchema = z
-  .string(TIME_ZONE_MESSAGE)
-  .max(64, { message: TIME_ZONE_MESSAGE, abort: true })
-  .refine(isTimeZone, TIME_ZONE_MESSAGE);
+const timeZoneSchema = z.string(TIME_ZONE_MESSAGE).max(64, TIME_ZONE_MESSAGE);
 
 /**
  * The server's clock (`now`, read once by the service) and, for an edit, the
@@ -75,8 +77,32 @@ const timeZoneSchema = z
 export type ExpenseDateRange = Readonly<{ now: Date; savedDate?: string }>;
 
 /**
- * The date must be from the same day EXPENSE_DATE_MAX_YEARS_BACK years ago to
- * today, both in the sent time zone; an unchanged saved date is kept. Runs
+ * The allowed dates, both ends included. A known zone: from the same day
+ * EXPENSE_DATE_MAX_YEARS_BACK years ago to today there. An unknown one: every
+ * zone's today is within a day of the UTC day (UTC-12 to UTC+14), so from a
+ * day before the earliest to a day after the UTC day.
+ */
+function dateBounds(
+  now: Date,
+  timeZone: string,
+): { earliest: string; latest: string } {
+  if (isTimeZone(timeZone)) {
+    const today = todayInTimeZone(now, timeZone);
+    return {
+      earliest: subtractYears(today, EXPENSE_DATE_MAX_YEARS_BACK),
+      latest: today,
+    };
+  }
+  const utcToday = todayInTimeZone(now, "UTC");
+  return {
+    earliest: subtractYears(addDays(utcToday, -1), EXPENSE_DATE_MAX_YEARS_BACK),
+    latest: addDays(utcToday, 1),
+  };
+}
+
+/**
+ * The date must be within dateBounds for the sent time zone; an unchanged
+ * saved date is kept. Runs
  * even when other fields failed (`when`), so its error shows with theirs, but
  * only once the date and time zone themselves are valid.
  */
@@ -89,9 +115,8 @@ function withDateRange<S extends z.ZodType<{ date: string; timeZone: string }>>(
       if (range.savedDate !== undefined && value.date === range.savedDate) {
         return;
       }
-      const today = todayInTimeZone(range.now, value.timeZone);
-      const earliest = subtractYears(today, EXPENSE_DATE_MAX_YEARS_BACK);
-      if (value.date < earliest || value.date > today) {
+      const { earliest, latest } = dateBounds(range.now, value.timeZone);
+      if (value.date < earliest || value.date > latest) {
         ctx.addIssue({
           code: "custom",
           path: ["date"],

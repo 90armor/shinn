@@ -272,15 +272,18 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect((await addExpense(testDb.db, tomorrow)).ok).toBe(true);
     });
 
-    it("rejects an unknown time zone and inserts nothing", async () => {
-      const result = await addExpense(
-        testDb.db,
-        input({ timeZone: "Mars/Olympus" }),
-      );
-      expect(!result.ok && result.error.fields).toEqual({
-        timeZone: "Unknown time zone. Reload the page and try again.",
+    // A zone the server does not know never blocks a save: the date is
+    // checked against the range that covers every zone (UTC day ± 1 day).
+    it("saves with an unknown time zone, checking the widest range", async () => {
+      const unknown = (date: string) =>
+        addExpense(testDb.db, input({ timeZone: "Etc/Unknown", date }));
+      // 12 Dec is tomorrow in UTC, but already today in UTC+14.
+      expect((await unknown("2026-12-12")).ok).toBe(true);
+      expect(await unknown("2026-12-13")).toMatchObject({
+        ok: false,
+        error: { fields: { date: "Choose a date from 10 Dec 2025 to today" } },
       });
-      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
     });
 
     it("returns every field error at once and inserts nothing", async () => {

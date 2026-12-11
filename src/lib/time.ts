@@ -104,3 +104,12 @@ export function subtractYears(date: string, years: number): string {
   const pad = (n: number, width: number) => String(n).padStart(width, "0");
   return `${pad(year, 4)}-${pad(m, 2)}-${pad(day, 2)}`;
 }
+
+/**
+ * The calendar day `days` after `date` (negative: before), as "YYYY-MM-DD".
+ * Computed on UTC midnight, so no time zone or DST shifts the day.
+ */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
