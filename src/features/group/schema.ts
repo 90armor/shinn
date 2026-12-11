@@ -19,3 +19,7 @@ export const renameGroupSchema = z.object({
 });
 
 export type RenameGroupInput = z.input<typeof renameGroupSchema>;
+
+export const deleteGroupSchema = z.object({ groupId: idSchema });
+
+export type DeleteGroupInput = z.input<typeof deleteGroupSchema>;

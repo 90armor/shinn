@@ -4,7 +4,7 @@ import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { listActivity } from "@/features/activity/service";
-import { createGroup, getGroup, renameGroup } from "./service";
+import { createGroup, deleteGroup, getGroup, renameGroup } from "./service";
 
 /** Valid-looking UUID v4 that is never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -273,6 +273,197 @@ describe("group service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  describe("deleteGroup", () => {
+    /**
+     * A group with every kind of child row: members, an expense with its
+     * participants, a settlement and activity entries (group.created from
+     * createGroup, plus one written directly).
+     */
+    async function groupWithEverything(name: string) {
+      const created = await createGroup(testDb.db, { name, currency: "MMK" });
+      if (!created.ok) throw new Error("expected ok");
+      const groupId = created.value.id;
+      const [aung, bo] = await Promise.all(
+        ["Aung", "Bo"].map((member) =>
+          testDb.db.member.create({
+            data: { groupId, name: member, nameKey: member.toLowerCase() },
+          }),
+        ),
+      );
+      await testDb.db.expense.create({
+        data: {
+          groupId,
+          payerId: aung.id,
+          amount: 100n,
+          date: "2026-12-11",
+          participants: {
+            create: [{ memberId: aung.id }, { memberId: bo.id }],
+          },
+        },
+      });
+      await testDb.db.settlement.create({
+        data: { groupId, fromId: bo.id, toId: aung.id, amount: 50n },
+      });
+      await testDb.db.activity.create({
+        data: { groupId, kind: "member.added", data: '{"name":"Aung"}' },
+      });
+      return groupId;
+    }
+
+    /** Every row of one group, in every table, in a fixed order. */
+    async function rowsOf(groupId: string) {
+      const db = testDb.db;
+      const byId = { orderBy: { id: "asc" as const } };
+      return {
+        group: await db.group.findMany({ where: { id: groupId } }),
+        members: await db.member.findMany({ where: { groupId }, ...byId }),
+        expenses: await db.expense.findMany({ where: { groupId }, ...byId }),
+        participants: await db.expenseParticipant.findMany({
+          where: { expense: { groupId } },
+          orderBy: [{ expenseId: "asc" }, { memberId: "asc" }],
+        }),
+        settlements: await db.settlement.findMany({
+          where: { groupId },
+          ...byId,
+        }),
+        activities: await db.activity.findMany({ where: { groupId }, ...byId }),
+      };
+    }
+
+    it("deletes the group and all its rows, and leaves another group exactly as it was", async () => {
+      const groupA = await groupWithEverything("A");
+      const groupB = await groupWithEverything("B");
+      const before = await rowsOf(groupB);
+      // The fixture really has rows of every kind in both groups.
+      for (const rows of [await rowsOf(groupA), before]) {
+        expect(rows.group).toHaveLength(1);
+        expect(rows.members).toHaveLength(2);
+        expect(rows.expenses).toHaveLength(1);
+        expect(rows.participants).toHaveLength(2);
+        expect(rows.settlements).toHaveLength(1);
+        expect(rows.activities).toHaveLength(2);
+      }
+
+      const result = await deleteGroup(testDb.db, { groupId: groupA });
+
+      expect(result).toEqual({ ok: true, value: { id: groupA } });
+      expect(await rowsOf(groupA)).toEqual({
+        group: [],
+        members: [],
+        expenses: [],
+        participants: [],
+        settlements: [],
+        activities: [],
+      });
+      expect(await rowsOf(groupB)).toEqual(before);
+      expect(await getGroup(testDb.db, groupA)).toEqual({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Group not found" },
+      });
+    });
+
+    it("deletes a group with no child rows besides its first activity entry", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Empty",
+        currency: "USD",
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      expect(
+        await deleteGroup(testDb.db, { groupId: created.value.id }),
+      ).toEqual({ ok: true, value: { id: created.value.id } });
+      expect(await testDb.db.group.count()).toBe(0);
+      expect(await testDb.db.activity.count()).toBe(0);
+    });
+
+    it("finds the group from an uppercase id", async () => {
+      const groupId = await groupWithEverything("A");
+
+      const result = await deleteGroup(testDb.db, {
+        groupId: groupId.toUpperCase(),
+      });
+
+      expect(result).toEqual({ ok: true, value: { id: groupId } });
+      expect(await testDb.db.group.count()).toBe(0);
+    });
+
+    it("returns NOT_FOUND for a valid id that does not exist (or was already deleted), and changes nothing else", async () => {
+      const groupB = await groupWithEverything("B");
+      const before = await rowsOf(groupB);
+      const notFound = {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Group not found" },
+      };
+
+      expect(await deleteGroup(testDb.db, { groupId: MISSING_ID })).toEqual(
+        notFound,
+      );
+      const groupA = await groupWithEverything("A");
+      await deleteGroup(testDb.db, { groupId: groupA });
+      expect(await deleteGroup(testDb.db, { groupId: groupA })).toEqual(
+        notFound,
+      );
+      expect(await rowsOf(groupB)).toEqual(before);
+    });
+
+    // All or nothing: a step that fails after earlier deletes (activity,
+    // settlements, expenses) rolls them back. The real DB, with only the
+    // transaction's member delete made to fail.
+    it("deletes nothing when a step fails partway, and returns UNEXPECTED", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const groupA = await groupWithEverything("A");
+      const before = await rowsOf(groupA);
+      const real = testDb.db;
+      const failingMemberDelete = {
+        $transaction: (fn: (tx: unknown) => Promise<unknown>) =>
+          real.$transaction((tx) =>
+            fn(
+              new Proxy(tx, {
+                get: (target, key) =>
+                  key === "member"
+                    ? {
+                        deleteMany: () =>
+                          Promise.reject(new Error("boom: member delete")),
+                      }
+                    : Reflect.get(target, key),
+              }),
+            ),
+          ),
+      } as unknown as PrismaClient;
+
+      const result = await deleteGroup(failingMemberDelete, {
+        groupId: groupA,
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+      });
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("[group]"),
+        expect.any(Error),
+      );
+      errorSpy.mockRestore();
+      expect(await rowsOf(groupA)).toEqual(before);
+    });
+
+    it.each([["not-a-uuid"], [""], [undefined]])(
+      "returns VALIDATION for groupId %j and deletes nothing",
+      async (groupId) => {
+        await groupWithEverything("A");
+
+        const result = await deleteGroup(testDb.db, { groupId });
+
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.error.code).toBe("VALIDATION");
+        expect(Object.keys(result.error.fields ?? {})).toEqual(["groupId"]);
+        expect(await testDb.db.group.count()).toBe(1);
+        expect(await testDb.db.member.count()).toBe(2);
+      },
+    );
+  });
+
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
@@ -362,10 +553,11 @@ describe("group service (temp SQLite with migrations applied)", () => {
 
 describe("group service (database failure)", () => {
   const boom = () => Promise.reject(new Error("boom: disk I/O error"));
-  // renameGroup runs in a transaction, so $transaction must fail too.
+  // renameGroup and deleteGroup run in a transaction, so $transaction must fail too.
   const failingDb = {
     $transaction: boom,
-    group: { create: boom, findUnique: boom, update: boom },
+    group: { create: boom, findUnique: boom, update: boom, deleteMany: boom },
+    activity: { deleteMany: boom },
   } as unknown as PrismaClient;
 
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -388,6 +580,7 @@ describe("group service (database failure)", () => {
       "renameGroup",
       () => renameGroup(failingDb, { groupId: MISSING_ID, name: "Bagan" }),
     ],
+    ["deleteGroup", () => deleteGroup(failingDb, { groupId: MISSING_ID })],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
     async (_, call) => {

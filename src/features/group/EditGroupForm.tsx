@@ -6,52 +6,91 @@ import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { fieldError } from "@/lib/formState";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
-import { renameGroupAction } from "./actions";
+import { deleteGroupAction, renameGroupAction } from "./actions";
 import {
+  deleteGroupFormError,
+  initialDeleteGroupFormState,
   initialRenameGroupFormState,
   renameGroupFormError,
+  type DeleteGroupFormState,
   type RenameGroupFormState,
 } from "./formState";
+import { LeaveDeletedGroup } from "./LeaveDeletedGroup";
 
 export type EditGroupFormProps = { groupId: string; name: string };
 
+const ALERT =
+  "rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger";
+
 /**
- * "Edit" button next to the group title + "Edit group" Modal (the name).
+ * "Edit" button next to the group title + "Edit group" Modal. The Modal has
+ * two views, so no Modal ever opens inside another (as in EditExpenseForm):
+ * "edit" (the name, Save, Delete group…) and "delete" (a confirmation).
  * Save: success closes the Modal and the page refreshes; an error keeps it
- * open. Same seen/dismissed pattern as EditExpenseForm.
+ * open. Delete: an error keeps the confirmation open; success mounts
+ * LeaveDeletedGroup, which drops the group from this device's recent list and
+ * goes home. The Modal stays open ("Deleting…") until the navigation replaces
+ * the page.
  */
 export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
   const [open, setOpen] = useState(false);
-  // Bumped on every open: the <form> remounts, so a name typed but never
+  const [view, setView] = useState<"edit" | "delete">("edit");
+  // Bumped on every open: the edit <form> remounts, so a name typed but never
   // submitted is dropped (the <dialog> stays mounted while closed) and the
   // field starts again from the saved name.
   const [opened, setOpened] = useState(0);
-  const formId = useId();
-  const [state, formAction, pending] = useActionState(
+  const editFormId = useId();
+  const deleteFormId = useId();
+  const [editState, editAction, editPending] = useActionState(
     renameGroupAction,
     initialRenameGroupFormState(groupId, name),
   );
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteGroupAction,
+    initialDeleteGroupFormState(groupId),
+  );
 
   // A finished submit is the only source of a new state object (see
-  // AddMemberForm): no error -> close, error -> (re)open.
-  const [seen, setSeen] = useState(state);
-  if (state !== seen) {
-    setSeen(state);
-    setOpen(state.error !== null);
+  // AddMemberForm). Rename: no error -> close, error -> (re)open. Delete: no
+  // error -> leave the page (LeaveDeletedGroup), error -> (re)open.
+  const [seenEdit, setSeenEdit] = useState(editState);
+  if (editState !== seenEdit) {
+    setSeenEdit(editState);
+    setOpen(editState.error !== null);
   }
-  // The state the user closed the Modal on keeps its errors hidden on reopen.
-  const [dismissed, setDismissed] = useState<RenameGroupFormState | null>(null);
-  const showErrors = state !== dismissed;
-  const topError = showErrors ? renameGroupFormError(state) : undefined;
+  const [deleted, setDeleted] = useState(false);
+  const [seenDelete, setSeenDelete] = useState(deleteState);
+  if (deleteState !== seenDelete) {
+    setSeenDelete(deleteState);
+    if (deleteState.error === null) setDeleted(true);
+    else setOpen(true);
+  }
+
+  // The states the user closed the Modal on keep their errors hidden on reopen.
+  const [dismissedEdit, setDismissedEdit] =
+    useState<RenameGroupFormState | null>(null);
+  const [dismissedDelete, setDismissedDelete] =
+    useState<DeleteGroupFormState | null>(null);
+  const showEditErrors = editState !== dismissedEdit;
+  const editTopError = showEditErrors
+    ? renameGroupFormError(editState)
+    : undefined;
+  const deleteError =
+    deleteState !== dismissedDelete
+      ? deleteGroupFormError(deleteState)
+      : undefined;
+  const deleting = deletePending || deleted;
 
   return (
     <>
+      {deleted && <LeaveDeletedGroup groupId={groupId} />}
       {/* shrink-0: next to a possibly long title in a flex row. */}
       <Button
         variant="secondary"
         className="shrink-0"
         aria-label="Edit group"
         onClick={() => {
+          setView("edit");
           setOpened((count) => count + 1);
           setOpen(true);
         }}
@@ -59,48 +98,104 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
         Edit
       </Button>
       <Modal
-        open={open}
+        open={open || deleted}
         onClose={() => {
           setOpen(false);
-          setDismissed(state);
+          setView("edit");
+          setDismissedEdit(editState);
+          setDismissedDelete(deleteState);
         }}
-        title="Edit group"
+        title={view === "edit" ? "Edit group" : "Delete group?"}
         actions={
-          // Outside the <form> (Modal footer), so tied to it with form={formId}.
-          <Button type="submit" form={formId} disabled={pending}>
-            {pending ? "Saving…" : "Save"}
-          </Button>
+          // Outside the <form> (Modal footer), so tied to it with form={id}.
+          // Keys as in EditExpenseForm: the secondary button (Delete… / Back)
+          // keeps one key so keyboard focus stays on it across views; the
+          // main buttons get their own, so Save never morphs into the red one.
+          view === "edit" ? (
+            <>
+              <Button
+                key="switch-view"
+                variant="secondary"
+                onClick={() => setView("delete")}
+              >
+                Delete group…
+              </Button>
+              <Button
+                key="save"
+                type="submit"
+                form={editFormId}
+                disabled={editPending}
+              >
+                {editPending ? "Saving…" : "Save"}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                key="switch-view"
+                variant="secondary"
+                disabled={deleting}
+                onClick={() => setView("edit")}
+              >
+                Back
+              </Button>
+              <Button
+                key="delete"
+                type="submit"
+                form={deleteFormId}
+                variant="danger"
+                disabled={deleting}
+              >
+                {deleting ? "Deleting…" : "Delete group"}
+              </Button>
+            </>
+          )
         }
       >
-        <form
-          key={opened}
-          id={formId}
-          action={formAction}
-          className="flex flex-col gap-4"
-        >
-          {topError && (
-            <p
-              role="alert"
-              className="rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger"
-            >
-              Error: {topError}
+        {view === "edit" ? (
+          <form
+            key={opened}
+            id={editFormId}
+            action={editAction}
+            className="flex flex-col gap-4"
+          >
+            {editTopError && (
+              <p role="alert" className={ALERT}>
+                Error: {editTopError}
+              </p>
+            )}
+            <input type="hidden" name="groupId" value={groupId} />
+            <Input
+              label="Group name"
+              name="name"
+              autoComplete="off"
+              hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
+              defaultValue={
+                // While a failed save is on screen: what the user typed.
+                // Otherwise: the name as saved now, from props refreshed by
+                // the server (another tab may have renamed it).
+                editState.error && showEditErrors ? editState.values.name : name
+              }
+              error={showEditErrors ? fieldError(editState, "name") : undefined}
+            />
+          </form>
+        ) : (
+          <form
+            id={deleteFormId}
+            action={deleteAction}
+            className="flex flex-col gap-4"
+          >
+            {deleteError && (
+              <p role="alert" className={ALERT}>
+                Error: {deleteError}
+              </p>
+            )}
+            <p className="break-words text-muted">
+              {`“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. This can't be undone.`}
             </p>
-          )}
-          <input type="hidden" name="groupId" value={groupId} />
-          <Input
-            label="Group name"
-            name="name"
-            autoComplete="off"
-            hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
-            defaultValue={
-              // While a failed save is on screen: what the user typed.
-              // Otherwise: the name as saved now, from props refreshed by the
-              // server (another tab may have renamed it).
-              state.error && showErrors ? state.values.name : name
-            }
-            error={showErrors ? fieldError(state, "name") : undefined}
-          />
-        </form>
+            <input type="hidden" name="groupId" value={groupId} />
+          </form>
+        )}
       </Modal>
     </>
   );

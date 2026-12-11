@@ -4,7 +4,11 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
-import { createGroupSchema, renameGroupSchema } from "./schema";
+import {
+  createGroupSchema,
+  deleteGroupSchema,
+  renameGroupSchema,
+} from "./schema";
 
 /** What callers get back: shaped for the UI, never the raw DB row. */
 export type Group = Readonly<{
@@ -115,5 +119,46 @@ export async function renameGroup(
     });
   } catch (error) {
     return fail(unexpected("renameGroup failed", error));
+  }
+}
+
+/**
+ * Deletes the group and every row that belongs to it, in one transaction:
+ * activity, settlements, expense participants, expenses, members, then the
+ * group. Children go first because every foreign key is Restrict (no cascade,
+ * no schema change). A failure at any step rolls back all of it. A missing (or
+ * already deleted) group -> NOT_FOUND, with nothing deleted. No activity entry:
+ * the log goes with the group. If a child row were added in between, the group
+ * delete's foreign key would refuse it, so the transaction rolls back and the
+ * caller gets UNEXPECTED; SQLite holds the write lock from the first delete,
+ * so that should not happen.
+ */
+export async function deleteGroup(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const parsed = parseWith(deleteGroupSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId } = parsed.value;
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        await tx.activity.deleteMany({ where: { groupId } });
+        await tx.settlement.deleteMany({ where: { groupId } });
+        await tx.expenseParticipant.deleteMany({
+          where: { expense: { groupId } },
+        });
+        await tx.expense.deleteMany({ where: { groupId } });
+        await tx.member.deleteMany({ where: { groupId } });
+        const { count } = await tx.group.deleteMany({ where: { id: groupId } });
+        if (count === 0) {
+          return fail(appError("NOT_FOUND", "Group not found"));
+        }
+        return ok({ id: groupId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("deleteGroup failed", error));
   }
 }

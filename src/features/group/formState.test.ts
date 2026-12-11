@@ -4,12 +4,16 @@ import { fieldError as libFieldError } from "@/lib/formState";
 import {
   fieldError,
   formError,
+  deleteGroupFormError,
   initialCreateGroupFormState,
+  initialDeleteGroupFormState,
   initialRenameGroupFormState,
   readCreateGroupForm,
+  readDeleteGroupForm,
   readRenameGroupForm,
   renameGroupFormError,
   toCreateGroupFormState,
+  toDeleteGroupFormState,
   toRenameGroupFormState,
   type CreateGroupFormState,
 } from "./formState";
@@ -223,6 +227,62 @@ describe("rename group form", () => {
   it("has no form-level error when there is no error", () => {
     expect(
       renameGroupFormError(initialRenameGroupFormState(GROUP_ID, "Trip")),
+    ).toBeUndefined();
+  });
+});
+
+describe("delete group form", () => {
+  const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("starts with no error and the group id", () => {
+    expect(initialDeleteGroupFormState(GROUP_ID)).toEqual({
+      error: null,
+      values: { groupId: GROUP_ID },
+    });
+  });
+
+  it("gives a new object each time, so a finished delete is a new state", () => {
+    expect(initialDeleteGroupFormState(GROUP_ID)).not.toBe(
+      initialDeleteGroupFormState(GROUP_ID),
+    );
+  });
+
+  it("reads groupId only; missing or a file is an empty string", () => {
+    expect(
+      readDeleteGroupForm(
+        formData([
+          ["$ACTION_ID_abc", ""],
+          ["groupId", GROUP_ID],
+          ["name", "Trip"],
+        ]),
+      ),
+    ).toEqual({ groupId: GROUP_ID });
+    expect(readDeleteGroupForm(formData([]))).toEqual({ groupId: "" });
+    expect(
+      readDeleteGroupForm(formData([["groupId", new Blob(["x"])]])),
+    ).toEqual({ groupId: "" });
+  });
+
+  it("shows every error at form level (no visible fields)", () => {
+    const values = { groupId: "bad" };
+    expect(
+      deleteGroupFormError(
+        toDeleteGroupFormState(
+          appError("VALIDATION", "Invalid input", { groupId: "Invalid ID" }),
+          values,
+        ),
+      ),
+    ).toBe("Invalid ID");
+    expect(
+      deleteGroupFormError(
+        toDeleteGroupFormState(
+          appError("UNEXPECTED", "Something went wrong. Please try again."),
+          values,
+        ),
+      ),
+    ).toBe("Something went wrong. Please try again.");
+    expect(
+      deleteGroupFormError(initialDeleteGroupFormState(GROUP_ID)),
     ).toBeUndefined();
   });
 });
