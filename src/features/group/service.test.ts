@@ -210,6 +210,27 @@ describe("group service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it("returns UNEXPECTED (and logs) for a stored unsupported currency, and changes nothing", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const row = await testDb.db.group.create({
+        data: { name: "Old", currency: "EUR" },
+      });
+
+      expect(
+        await renameGroup(testDb.db, { groupId: row.id, name: "New" }),
+      ).toEqual({
+        ok: false,
+        error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+      });
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+      const stored = await testDb.db.group.findUnique({
+        where: { id: row.id },
+      });
+      expect(stored?.name).toBe("Old");
+      expect(await testDb.db.activity.count()).toBe(0);
+    });
+
     it("returns NOT_FOUND for a valid id that does not exist, and writes nothing", async () => {
       expect(
         await renameGroup(testDb.db, { groupId: MISSING_ID, name: "Bagan" }),
