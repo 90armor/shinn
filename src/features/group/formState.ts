@@ -46,3 +46,37 @@ export function fieldError(
 export function formError(state: CreateGroupFormState): string | undefined {
   return libFormError(state, CREATE_GROUP_FIELDS);
 }
+
+// ---- Rename group: hidden groupId + visible name ----
+
+/** Fields read from the form. Only `name` is shown; a groupId error shows at form level. */
+export const RENAME_GROUP_FIELDS = ["groupId", "name"] as const;
+const RENAME_GROUP_VISIBLE_FIELDS = ["name"] as const;
+export type RenameGroupField = (typeof RENAME_GROUP_FIELDS)[number];
+export type RenameGroupFormValues = Record<RenameGroupField, string>;
+export type RenameGroupFormState = FormState<RenameGroupField>;
+
+/** Starts from the saved name; also the state after a successful rename. */
+export function initialRenameGroupFormState(
+  groupId: string,
+  name: string,
+): RenameGroupFormState {
+  return { error: null, values: { groupId, name } };
+}
+
+export function readRenameGroupForm(formData: FormData): RenameGroupFormValues {
+  return readFormFields(formData, RENAME_GROUP_FIELDS);
+}
+
+export function toRenameGroupFormState(
+  error: AppError,
+  values: RenameGroupFormValues,
+): RenameGroupFormState {
+  return toFormState(error, values);
+}
+
+export function renameGroupFormError(
+  state: RenameGroupFormState,
+): string | undefined {
+  return libFormError(state, RENAME_GROUP_VISIBLE_FIELDS);
+}

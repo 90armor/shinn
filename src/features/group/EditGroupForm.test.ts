@@ -1,0 +1,91 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
+import { EditGroupForm } from "./EditGroupForm";
+
+const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+// Server-render to an HTML string: runs in the node test environment, no jsdom.
+// Only the first render is visible here; opening, closing and focus are
+// browser behaviour (E2E).
+function render(name = "Trip to Bagan"): string {
+  return renderToStaticMarkup(
+    createElement(EditGroupForm, { groupId: GROUP_ID, name }),
+  );
+}
+
+function attr(tag: string, name: string): string | undefined {
+  return tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+}
+
+function tag(html: string, pattern: RegExp): string {
+  const found = html.match(pattern)?.[0];
+  if (!found)
+    throw new Error(`No match for ${pattern} in ${html.slice(0, 120)}…`);
+  return found;
+}
+
+describe("EditGroupForm", () => {
+  it("renders an Edit opener named Edit group, before the dialog", () => {
+    const html = render();
+    const [beforeDialog] = html.split("<dialog");
+    expect(html).toContain("<dialog");
+    expect(beforeDialog).toMatch(
+      /<button type="button"[^>]*aria-label="Edit group"[^>]*>Edit<\/button>/,
+    );
+  });
+
+  // The opener sits next to a possibly long title in a flex row.
+  it("keeps the opener from shrinking below its text", () => {
+    const opener = tag(render(), /<button[^>]*aria-label="Edit group"[^>]*>/);
+    expect(attr(opener, "class")).toMatch(/\bshrink-0\b/);
+  });
+
+  it("renders the dialog closed, titled Edit group", () => {
+    const html = render();
+    expect(tag(html, /<dialog[^>]*>/)).not.toMatch(/\sopen[\s=>]/);
+    expect(html.slice(html.indexOf("<dialog"))).toContain("Edit group");
+  });
+
+  it("starts the name field from the group's current name", () => {
+    const html = render("ပုဂံ ခရီးစဉ်");
+    const input = tag(html, /<input[^>]*name="name"[^>]*>/);
+    expect(attr(input, "value")).toBe("ပုဂံ ခရီးစဉ်");
+    expect(html).toMatch(/<label[^>]*>Group name<\/label>/);
+  });
+
+  it("puts the hidden groupId and the name in a form inside the dialog", () => {
+    const html = render();
+    const dialogBody = html.slice(html.indexOf("<dialog"));
+    const form = tag(dialogBody, /<form[^>]*>[\s\S]*?<\/form>/);
+    expect(attr(tag(form, /<form[^>]*>/), "id")).toBeTruthy();
+    expect(form).toContain(
+      `<input type="hidden" name="groupId" value="${GROUP_ID}"/>`,
+    );
+    expect(form).toMatch(/<input[^>]*name="name"/);
+  });
+
+  it("hints the 60-character limit and sets no maxlength on the name", () => {
+    const html = render();
+    expect(html).toContain(`Up to ${GROUP_NAME_MAX_LENGTH} characters`);
+    // HTML maxlength counts code units, so it would stop a Burmese name early;
+    // the server counts visible characters.
+    expect(tag(html, /<input[^>]*name="name"[^>]*>/)).not.toMatch(
+      /\smaxlength=/i,
+    );
+  });
+
+  it("ties the footer Save button to the form with form={id}", () => {
+    const html = render();
+    const formId = attr(tag(html, /<form[^>]*>/), "id");
+    const submit = tag(html, /<button[^>]*type="submit"[^>]*>[^<]*<\/button>/);
+    expect(attr(submit, "form")).toBe(formId);
+    expect(submit).toMatch(/>Save<\/button>$/);
+    expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
+  });
+
+  it("shows no error alert on the first render", () => {
+    expect(render()).not.toContain('role="alert"');
+  });
+});

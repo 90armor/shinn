@@ -5,7 +5,7 @@ import {
   NAME_MAX_CODE_UNITS_PER_CHAR,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
-import { createGroupSchema } from "./schema";
+import { createGroupSchema, renameGroupSchema } from "./schema";
 
 describe("createGroupSchema", () => {
   it("accepts a valid group and trims the name", () => {
@@ -106,5 +106,69 @@ describe("createGroupSchema", () => {
       "currency",
       "name",
     ]);
+  });
+});
+
+describe("renameGroupSchema", () => {
+  const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("accepts a valid rename and trims the name", () => {
+    expect(
+      parseWith(renameGroupSchema, { groupId: GROUP_ID, name: "  Bagan  " }),
+    ).toEqual({ ok: true, value: { groupId: GROUP_ID, name: "Bagan" } });
+  });
+
+  it("accepts a Burmese name unchanged", () => {
+    const name = "မန္တလေး ခရီးစဉ်";
+    expect(parseWith(renameGroupSchema, { groupId: GROUP_ID, name })).toEqual({
+      ok: true,
+      value: { groupId: GROUP_ID, name },
+    });
+  });
+
+  it("uses the same 60-character limit as create", () => {
+    expect(
+      parseWith(renameGroupSchema, { groupId: GROUP_ID, name: "a".repeat(MAX) })
+        .ok,
+    ).toBe(true);
+    const result = parseWith(renameGroupSchema, {
+      groupId: GROUP_ID,
+      name: "a".repeat(MAX + 1),
+    });
+    expect(result.ok ? undefined : result.error.fields?.name).toBe(
+      `Name must be at most ${MAX} characters`,
+    );
+  });
+
+  it.each([
+    ["blank", ""],
+    ["whitespace-only", "   "],
+    ["missing", undefined],
+  ])("rejects a %s name with an error on `name` only", (_, name) => {
+    const result = parseWith(renameGroupSchema, { groupId: GROUP_ID, name });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe("VALIDATION");
+    expect(Object.keys(result.error.fields ?? {})).toEqual(["name"]);
+  });
+
+  it.each([["not-a-uuid"], [""], [undefined]])(
+    "rejects groupId %j with an error on `groupId` only",
+    (groupId) => {
+      const result = parseWith(renameGroupSchema, { groupId, name: "Trip" });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(Object.keys(result.error.fields ?? {})).toEqual(["groupId"]);
+    },
+  );
+
+  it("drops unknown keys (a forged currency never reaches the service)", () => {
+    expect(
+      parseWith(renameGroupSchema, {
+        groupId: GROUP_ID,
+        name: "Trip",
+        currency: "USD",
+      }),
+    ).toEqual({ ok: true, value: { groupId: GROUP_ID, name: "Trip" } });
   });
 });

@@ -1267,3 +1267,58 @@ test.describe("date picker on a phone", () => {
     expect(scrollWidth).toBe(360);
   });
 });
+
+test("Edit group: a rename closes the dialog and updates title, tab, activity and recent list; a blank name keeps it open", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E rename group");
+  const openEditGroup = () =>
+    openDialog(
+      page,
+      page.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+
+  // Blank name (VALIDATION on the field): stays open, field error, title kept.
+  const dialog = await openEditGroup();
+  await expect(dialog.getByLabel("Group name")).toHaveValue("E2E rename group");
+  await dialog.getByLabel("Group name").fill("   ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Error: Name is required")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "E2E rename group" }),
+  ).toBeVisible();
+  // Close + reopen: the error and the unsaved text are gone.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await openEditGroup();
+  await expect(dialog.getByText("Error: Name is required")).toHaveCount(0);
+  await expect(dialog.getByLabel("Group name")).toHaveValue("E2E rename group");
+
+  // Rename: the dialog closes, and the page shows the new name everywhere.
+  await dialog.getByLabel("Group name").fill("  ပုဂံ ခရီးစဉ်  ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "ပုဂံ ခရီးစဉ်" }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle("ပုဂံ ခရီးစဉ် · Shinn");
+  await expect(
+    page
+      .getByRole("region", { name: "Activity" })
+      .getByText("Renamed the group “E2E rename group” → “ပုဂံ ခရီးစဉ်”"),
+  ).toBeVisible();
+  // Reopen: starts from the saved name.
+  await openEditGroup();
+  await expect(dialog.getByLabel("Group name")).toHaveValue("ပုဂံ ခရီးစဉ်");
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  // RememberGroup re-ran with the new name.
+  await page.goto("/");
+  await expect(
+    page
+      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("link", { name: "ပုဂံ ခရီးစဉ်" }),
+  ).toBeVisible();
+});

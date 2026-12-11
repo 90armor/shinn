@@ -4,7 +4,7 @@ import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { listActivity } from "@/features/activity/service";
-import { createGroup, getGroup } from "./service";
+import { createGroup, getGroup, renameGroup } from "./service";
 
 /** Valid-looking UUID v4 that is never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -151,6 +151,128 @@ describe("group service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  describe("renameGroup", () => {
+    async function newGroup(name = "Trip", currency = "MMK") {
+      const created = await createGroup(testDb.db, { name, currency });
+      if (!created.ok) throw new Error("expected ok");
+      return created.value;
+    }
+
+    it("stores the trimmed name, which getGroup reads back", async () => {
+      const group = await newGroup("Trip", "USD");
+
+      const renamed = await renameGroup(testDb.db, {
+        groupId: group.id,
+        name: "  Bagan 2026  ",
+      });
+
+      const expected = {
+        ok: true,
+        value: { id: group.id, name: "Bagan 2026", currency: "USD" },
+      };
+      expect(renamed).toEqual(expected);
+      expect(await getGroup(testDb.db, group.id)).toEqual(expected);
+    });
+
+    it("round-trips a Burmese name unchanged", async () => {
+      const group = await newGroup();
+      const name = "မန္တလေး ခရီးစဉ်";
+
+      await renameGroup(testDb.db, { groupId: group.id, name });
+
+      const read = await getGroup(testDb.db, group.id);
+      expect(read.ok && read.value.name).toBe(name);
+    });
+
+    it("finds the group from an uppercase id", async () => {
+      const group = await newGroup();
+
+      const renamed = await renameGroup(testDb.db, {
+        groupId: group.id.toUpperCase(),
+        name: "Bagan",
+      });
+
+      expect(renamed).toEqual({
+        ok: true,
+        value: { id: group.id, name: "Bagan", currency: "MMK" },
+      });
+    });
+
+    it("changes only that group", async () => {
+      const group = await newGroup("Trip");
+      const other = await newGroup("Other");
+
+      await renameGroup(testDb.db, { groupId: group.id, name: "Bagan" });
+
+      expect(await getGroup(testDb.db, other.id)).toEqual({
+        ok: true,
+        value: other,
+      });
+    });
+
+    it("returns UNEXPECTED (and logs) for a stored unsupported currency, and changes nothing", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const row = await testDb.db.group.create({
+        data: { name: "Old", currency: "EUR" },
+      });
+
+      expect(
+        await renameGroup(testDb.db, { groupId: row.id, name: "New" }),
+      ).toEqual({
+        ok: false,
+        error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+      });
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+      const stored = await testDb.db.group.findUnique({
+        where: { id: row.id },
+      });
+      expect(stored?.name).toBe("Old");
+      expect(await testDb.db.activity.count()).toBe(0);
+    });
+
+    it("returns NOT_FOUND for a valid id that does not exist, and writes nothing", async () => {
+      expect(
+        await renameGroup(testDb.db, { groupId: MISSING_ID, name: "Bagan" }),
+      ).toEqual({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Group not found" },
+      });
+      expect(await testDb.db.activity.count()).toBe(0);
+    });
+
+    it("returns VALIDATION for a malformed id", async () => {
+      const result = await renameGroup(testDb.db, {
+        groupId: "not-a-uuid",
+        name: "Bagan",
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe("VALIDATION");
+      expect(Object.keys(result.error.fields ?? {})).toEqual(["groupId"]);
+    });
+
+    it.each([
+      ["blank", " "],
+      ["too long", "a".repeat(GROUP_NAME_MAX_LENGTH + 1)],
+    ])("rejects a %s name and changes nothing", async (_, name) => {
+      const group = await newGroup("Trip");
+
+      const result = await renameGroup(testDb.db, {
+        groupId: group.id,
+        name,
+      });
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe("VALIDATION");
+      expect(Object.keys(result.error.fields ?? {})).toEqual(["name"]);
+      const read = await getGroup(testDb.db, group.id);
+      expect(read.ok && read.value.name).toBe("Trip");
+      expect(await testDb.db.activity.count()).toBe(1);
+    });
+  });
+
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
@@ -169,6 +291,57 @@ describe("group service (temp SQLite with migrations applied)", () => {
       ]);
     });
 
+    it("renameGroup records group.renamed with the old and the new name", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      await renameGroup(testDb.db, {
+        groupId: created.value.id,
+        name: " ပုဂံ ခရီးစဉ် ",
+      });
+
+      expect(await entries(created.value.id)).toEqual([
+        { kind: "group.renamed", data: { from: "Trip", to: "ပုဂံ ခရီးစဉ်" } },
+        { kind: "group.created", data: { name: "Trip" } },
+      ]);
+    });
+
+    it("renameGroup to the same name succeeds and records nothing", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      const renamed = await renameGroup(testDb.db, {
+        groupId: created.value.id,
+        name: "  Trip ",
+      });
+
+      expect(renamed).toEqual({ ok: true, value: created.value });
+      expect(await entries(created.value.id)).toEqual([
+        { kind: "group.created", data: { name: "Trip" } },
+      ]);
+    });
+
+    it("renameGroup records a change of case only", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "trip",
+        currency: "MMK",
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      await renameGroup(testDb.db, { groupId: created.value.id, name: "Trip" });
+
+      expect((await entries(created.value.id))[0]).toEqual({
+        kind: "group.renamed",
+        data: { from: "trip", to: "Trip" },
+      });
+    });
+
     it("records nothing when createGroup is rejected", async () => {
       await createGroup(testDb.db, { name: " ", currency: "MMK" });
       expect(await testDb.db.activity.count()).toBe(0);
@@ -177,11 +350,11 @@ describe("group service (temp SQLite with migrations applied)", () => {
 });
 
 describe("group service (database failure)", () => {
+  const boom = () => Promise.reject(new Error("boom: disk I/O error"));
+  // renameGroup runs in a transaction, so $transaction must fail too.
   const failingDb = {
-    group: {
-      create: () => Promise.reject(new Error("boom: disk I/O error")),
-      findUnique: () => Promise.reject(new Error("boom: disk I/O error")),
-    },
+    $transaction: boom,
+    group: { create: boom, findUnique: boom, update: boom },
   } as unknown as PrismaClient;
 
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -200,6 +373,10 @@ describe("group service (database failure)", () => {
       () => createGroup(failingDb, { name: "Trip", currency: "MMK" }),
     ],
     ["getGroup", () => getGroup(failingDb, MISSING_ID)],
+    [
+      "renameGroup",
+      () => renameGroup(failingDb, { groupId: MISSING_ID, name: "Bagan" }),
+    ],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
     async (_, call) => {

@@ -11,6 +11,15 @@ describe("describeActivity", () => {
     ).toBe("Created the group “ပုဂံ ခရီးစဉ်”");
   });
 
+  it("group.renamed shows the old and the new name", () => {
+    expect(
+      describeActivity(
+        { kind: "group.renamed", data: { from: "Trip", to: "ပုဂံ ခရီးစဉ်" } },
+        "MMK",
+      ),
+    ).toBe("Renamed the group “Trip” → “ပုဂံ ခရီးစဉ်”");
+  });
+
   it("member.added and member.removed name the member", () => {
     expect(
       describeActivity(

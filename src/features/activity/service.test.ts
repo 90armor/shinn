@@ -195,7 +195,7 @@ describe("activity service (temp SQLite with migrations applied)", () => {
     });
 
     it.each([
-      ["unknown kind", "group.renamed", '{"name":"X"}'],
+      ["unknown kind", "group.archived", '{"name":"X"}'],
       ["bad JSON", "member.added", "{not json"],
       ["wrong data shape", "member.added", '{"title":"X"}'],
       [
