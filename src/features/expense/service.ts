@@ -17,6 +17,8 @@ export type ExpenseMember = Readonly<{ id: string; name: string }>;
 export type Expense = Readonly<{
   id: string;
   description: string | null;
+  /** The day it happened, "YYYY-MM-DD" (a calendar date, no time zone). */
+  date: string;
   amount: Money;
   payer: ExpenseMember;
   participants: readonly ExpenseMember[];
@@ -59,16 +61,21 @@ export async function addExpense(
         const currency = await loadCurrency(tx, groupId);
         if (!currency.ok) return currency;
 
-        const parsed = parseWith(addExpenseSchema(currency.value), input);
+        // The date range is checked against the clock at this moment.
+        const parsed = parseWith(
+          addExpenseSchema(currency.value, { now: new Date() }),
+          input,
+        );
         if (!parsed.ok) return parsed;
-        const { payerId, participantIds, amount, description } = parsed.value;
+        const { payerId, participantIds, amount, description, date } =
+          parsed.value;
 
         const payer = await checkMembers(tx, groupId, payerId, participantIds);
         if (!payer.ok) return payer;
         const payerName = payer.value;
 
         const expense = await tx.expense.create({
-          data: { groupId, payerId, amount: amount.amount, description },
+          data: { groupId, payerId, amount: amount.amount, description, date },
           select: { id: true },
         });
         await tx.expenseParticipant.createMany({
@@ -157,7 +164,11 @@ async function findMemberNames(
   return new Map(found.map((row) => [row.id, row.name]));
 }
 
-/** Expenses of one group, newest first; participants in member order. Malformed id -> VALIDATION. */
+/**
+ * Expenses of one group by date, newest first ("YYYY-MM-DD" text sorts by
+ * date); on the same date, the last added first. Participants in member
+ * order. Malformed id -> VALIDATION.
+ */
 export async function listExpenses(
   db: PrismaClient,
   input: unknown,
@@ -168,11 +179,12 @@ export async function listExpenses(
   try {
     const rows = await db.expense.findMany({
       where: { groupId: groupId.value },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true,
         amount: true,
         description: true,
+        date: true,
         group: { select: { currency: true } },
         payer: { select: memberSelect },
         participants: {
@@ -191,6 +203,7 @@ export async function listExpenses(
       expenses.push({
         id: row.id,
         description: row.description,
+        date: row.date,
         amount: { amount: row.amount, currency },
         payer: { id: row.payer.id, name: row.payer.name },
         participants: row.participants.map(({ member }) => ({
@@ -208,32 +221,33 @@ export async function listExpenses(
 const EXPENSE_NOT_FOUND = "Expense not found";
 
 /**
- * Changes an expense of THIS group: amount, description, payer and
+ * Changes an expense of THIS group: amount, description, date, payer and
  * participants (replaced as a set). One transaction, like addExpense: the
- * currency read, the scoped expense lookup, the membership check, the writes
- * and the expense.updated entry. An expense of another group or a missing one
+ * currency read, the scoped expense lookup, the field checks, the membership
+ * check, the writes and the expense.updated entry. The expense is loaded
+ * before its fields are checked: its saved date may be kept even when it is
+ * out of the date range, so a missing expense is NOT_FOUND even with invalid
+ * fields. An expense of another group or a missing one
  * -> the same NOT_FOUND; nothing is changed. Payments already recorded are
  * not touched: the balance is recomputed from the new values. An edit that
- * changes nothing writes nothing (no empty log entry) and still succeeds.
+ * changes nothing writes nothing (no empty log entry) and still succeeds. The
+ * log entry has no date: a date-only edit reads like a payer or participant
+ * edit (same description and amount).
  */
 export async function updateExpense(
   db: PrismaClient,
   input: unknown,
 ): Promise<Result<{ id: string }>> {
-  const target = parseWith(addExpenseGroupSchema, input);
+  // Step 1: the two ids only (same rule as delete), to load the expense.
+  const target = parseWith(deleteExpenseSchema, input);
   if (!target.ok) return target;
-  const { groupId } = target.value;
+  const { groupId, expenseId } = target.value;
 
   try {
     return await db.$transaction(
       async (tx): Promise<Result<{ id: string }>> => {
         const currency = await loadCurrency(tx, groupId);
         if (!currency.ok) return currency;
-
-        const parsed = parseWith(updateExpenseSchema(currency.value), input);
-        if (!parsed.ok) return parsed;
-        const { expenseId, payerId, participantIds, amount, description } =
-          parsed.value;
 
         // Scoped by groupId: another group's expense is not found here.
         const current = await tx.expense.findFirst({
@@ -242,10 +256,22 @@ export async function updateExpense(
             payerId: true,
             amount: true,
             description: true,
+            date: true,
             participants: { select: { memberId: true } },
           },
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+
+        const parsed = parseWith(
+          updateExpenseSchema(currency.value, {
+            now: new Date(),
+            savedDate: current.date,
+          }),
+          input,
+        );
+        if (!parsed.ok) return parsed;
+        const { payerId, participantIds, amount, description, date } =
+          parsed.value;
 
         const payer = await checkMembers(tx, groupId, payerId, participantIds);
         if (!payer.ok) return payer;
@@ -255,6 +281,7 @@ export async function updateExpense(
           current.payerId === payerId &&
           current.amount === amount.amount &&
           current.description === description &&
+          current.date === date &&
           currentIds.size === participantIds.length &&
           participantIds.every((id) => currentIds.has(id));
         if (unchanged) return ok({ id: expenseId });
@@ -262,7 +289,7 @@ export async function updateExpense(
         // Scoped again on the write, so it can never touch another group.
         await tx.expense.updateMany({
           where: { id: expenseId, groupId },
-          data: { payerId, amount: amount.amount, description },
+          data: { payerId, amount: amount.amount, description, date },
         });
         await tx.expenseParticipant.deleteMany({ where: { expenseId } });
         await tx.expenseParticipant.createMany({

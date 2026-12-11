@@ -13,6 +13,8 @@ type Props = {
   defaults: {
     amount: string;
     description: string;
+    /** "YYYY-MM-DD", or blank before AddExpenseForm knows the browser's today. */
+    date: string;
     payerId: string;
     participantIds: readonly string[];
   };
@@ -20,7 +22,7 @@ type Props = {
   error: (field: AddExpenseField) => string | undefined;
 };
 
-/** The four visible fields of an expense, shared by the Add and Edit forms. */
+/** The five visible fields of an expense, shared by the Add and Edit forms. */
 export function ExpenseFields({ currency, members, defaults, error }: Props) {
   const options = members.map((member) => ({
     value: member.id,
@@ -62,6 +64,14 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         hint={`Up to ${DESCRIPTION_MAX_LENGTH} characters`}
         defaultValue={defaults.description}
         error={error("description")}
+      />
+      {/* The browser's own date picker; it posts "YYYY-MM-DD" in any locale. */}
+      <Input
+        label="Date"
+        name="date"
+        type="date"
+        defaultValue={defaults.date}
+        error={error("date")}
       />
       <RadioGroup
         label="Paid by"

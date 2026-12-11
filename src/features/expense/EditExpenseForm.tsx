@@ -7,6 +7,7 @@ import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import { formatMoney } from "@/lib/money";
 import { deleteExpenseAction, updateExpenseAction } from "./actions";
+import { useBrowserTimeZone } from "./browserClock";
 import { ExpenseFields } from "./ExpenseFields";
 import {
   deleteExpenseFormError,
@@ -50,6 +51,8 @@ export function EditExpenseForm({
   // inputs would otherwise keep them) and start again from `defaults`.
   const [opened, setOpened] = useState(0);
   const editFormId = useId();
+  // For the date range: the server checks the date against the user's today.
+  const timeZone = useBrowserTimeZone();
   const deleteFormId = useId();
 
   const [editState, editAction, editPending] = useActionState(
@@ -185,6 +188,7 @@ export function EditExpenseForm({
             )}
             <input type="hidden" name="groupId" value={groupId} />
             <input type="hidden" name="expenseId" value={expense.id} />
+            <input type="hidden" name="timeZone" value={timeZone} />
             <ExpenseFields
               currency={currency}
               members={members}

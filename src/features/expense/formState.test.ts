@@ -33,6 +33,8 @@ const values: AddExpenseFormValues = {
   payerId: "m-1",
   amount: "1,000",
   description: "Taxi",
+  date: "2026-12-11",
+  timeZone: "Asia/Yangon",
   participantIds: ["m-1", "m-2"],
 };
 
@@ -45,6 +47,10 @@ describe("add expense form", () => {
         payerId: "",
         amount: "",
         description: "",
+        // Blank: AddExpenseForm fills in the browser's today and time zone
+        // (not known here).
+        date: "",
+        timeZone: "",
         participantIds: [],
       },
     });
@@ -59,6 +65,8 @@ describe("add expense form", () => {
           ["payerId", "m-1"],
           ["amount", " 1,000 "],
           ["description", " Taxi "],
+          ["date", "2026-12-11"],
+          ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
           ["currency", "USD"],
@@ -69,6 +77,8 @@ describe("add expense form", () => {
       payerId: "m-1",
       amount: " 1,000 ",
       description: " Taxi ",
+      date: "2026-12-11",
+      timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
     });
   });
@@ -86,6 +96,8 @@ describe("add expense form", () => {
       payerId: "",
       amount: "",
       description: "",
+      date: "",
+      timeZone: "",
       participantIds: [],
     });
   });
@@ -105,6 +117,25 @@ describe("add expense form", () => {
       "Choose at least one person",
     );
     expect(addExpenseFormError(state)).toBeUndefined();
+  });
+
+  it("shows a date error on the date field, not at the top", () => {
+    const state = toAddExpenseFormState(
+      appError("VALIDATION", "Invalid input", { date: "Choose a date" }),
+      { ...values, date: "" },
+    );
+    expect(fieldError(state, "date")).toBe("Choose a date");
+    expect(addExpenseFormError(state)).toBeUndefined();
+  });
+
+  it("shows a timeZone error at form level (the field is hidden)", () => {
+    const state = toAddExpenseFormState(
+      appError("VALIDATION", "Invalid input", {
+        timeZone: "Invalid time zone",
+      }),
+      values,
+    );
+    expect(addExpenseFormError(state)).toBe("Invalid time zone");
   });
 
   it("shows a groupId error at form level (the field is hidden)", () => {
@@ -142,6 +173,7 @@ describe("edit expense form", () => {
   const EXPENSE: Expense = {
     id: "e-1",
     description: "Dinner",
+    date: "2026-12-05",
     amount: { amount: 63119250n, currency: "USD" },
     payer: { id: "m-2", name: "Bo Bo" },
     participants: [
@@ -154,7 +186,7 @@ describe("edit expense form", () => {
     expenseId: "e-1",
   };
 
-  it("starts from the expense: plain decimal amount, payer, participants", () => {
+  it("starts from the expense: plain decimal amount, date, payer, participants", () => {
     expect(initialEditExpenseFormState(GROUP_ID, EXPENSE)).toEqual({
       error: null,
       values: {
@@ -164,6 +196,9 @@ describe("edit expense form", () => {
         // No thousands separators, so parseAmount reads it back exactly.
         amount: "631192.50",
         description: "Dinner",
+        date: "2026-12-05",
+        // Blank: EditExpenseForm sends the browser's time zone.
+        timeZone: "",
         participantIds: ["m-1", "m-2"],
       },
     });
@@ -185,6 +220,8 @@ describe("edit expense form", () => {
           ["payerId", "m-1"],
           ["amount", " 1,000 "],
           ["description", " Taxi "],
+          ["date", "2026-12-11"],
+          ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
           ["extra", "x"],
@@ -196,6 +233,8 @@ describe("edit expense form", () => {
       payerId: "m-1",
       amount: " 1,000 ",
       description: " Taxi ",
+      date: "2026-12-11",
+      timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
     });
   });
@@ -209,6 +248,15 @@ describe("edit expense form", () => {
     );
     expect(state.values).toEqual(editValues);
     expect(fieldError(state, "amount")).toBe("Amount must be more than 0");
+    expect(editExpenseFormError(state)).toBeUndefined();
+  });
+
+  it("shows a date error on the date field, not at the top", () => {
+    const state = toEditExpenseFormState(
+      appError("VALIDATION", "Invalid input", { date: "Choose a date" }),
+      editValues,
+    );
+    expect(fieldError(state, "date")).toBe("Choose a date");
     expect(editExpenseFormError(state)).toBeUndefined();
   });
 

@@ -57,9 +57,34 @@ describe("AddExpenseForm", () => {
     expect(form).toMatch(
       new RegExp(`<input type="hidden" name="groupId" value="${GROUP_ID}"/>`),
     );
-    for (const name of ["amount", "description", "payerId", "participantIds"]) {
+    for (const name of [
+      "amount",
+      "description",
+      "date",
+      "payerId",
+      "participantIds",
+    ]) {
       expect(form).toMatch(new RegExp(`<input[^>]*name="${name}"`));
     }
+  });
+
+  // The server cannot know the browser's time zone: blank in the server
+  // render, filled in after hydration (E2E: every add that saves sends it).
+  it("posts the browser's time zone as a hidden field, blank on the server", () => {
+    const form = tag(render(), /<form[^>]*>[\s\S]*?<\/form>/);
+    expect(form).toContain('<input type="hidden" name="timeZone" value=""/>');
+  });
+
+  // The server cannot know the user's today (it runs in UTC): the date starts
+  // blank here and the browser fills in its local today after hydration (E2E).
+  it("renders a Date picker, blank on the server", () => {
+    const html = render();
+    const date = tag(html, /<input[^>]*name="date"[^>]*>/);
+    expect(attr(date, "type")).toBe("date");
+    expect(attr(date, "value")).toBe("");
+    expect(html).toMatch(
+      new RegExp(`<label[^>]*for="${attr(date, "id")}"[^>]*>Date</label>`),
+    );
   });
 
   it("checks every member in Shared by on the first render", () => {

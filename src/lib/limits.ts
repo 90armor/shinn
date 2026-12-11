@@ -42,5 +42,12 @@ export function amountMaxMinorUnits(currency: CurrencyCode): bigint {
  */
 export const AMOUNT_MAX_MINOR_UNITS = 999_999_999_999n;
 
+/**
+ * How far back an expense date may go: the same day this many years ago (in
+ * the user's time zone), up to today. A typo guard (2062 for 2026), not a
+ * security bound; an edit may keep an older saved date.
+ */
+export const EXPENSE_DATE_MAX_YEARS_BACK = 1;
+
 /** Most people who can share one expense; bounds untrusted id lists before any DB query. */
 export const PARTICIPANTS_MAX = 100;

@@ -343,6 +343,8 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   const sharedBy = dialog.getByRole("group", { name: "Shared by" });
   await amount.fill("10,000,000,000");
   await dialog.getByLabel("Description (optional)").fill("Cap");
+  // Not today's date: after the error it must not jump back to the default.
+  await dialog.getByLabel("Date").fill(utcDay(-3));
   await paidBy.getByRole("radio", { name: "Aung" }).check();
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
@@ -355,6 +357,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
       "Cap",
     );
+    await expect(dialog.getByLabel("Date")).toHaveValue(utcDay(-3));
     await expect(paidBy.getByRole("radio", { name: "Aung" })).toBeChecked();
     await expect(
       sharedBy.getByRole("checkbox", { name: "Aung" }),
@@ -956,4 +959,92 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
       .getByRole("listitem")
       .first(),
   ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
+});
+
+// Expense dates are checked by the server against its real clock (from the
+// same day a year ago to today, in the browser's time zone), so the dates
+// here are relative to the real day, never fixed. Derived from the UTC day:
+// 2+ days back (up to a year) is in range in every time zone. The range
+// errors themselves are unit-tested (schema, service).
+const DAY_MS = 24 * 60 * 60 * 1000;
+function utcDay(offsetDays: number): string {
+  return new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+}
+
+const MONTH_NAMES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
+  " ",
+);
+/** "2026-03-05" -> "5 Mar 2026", as the expense list shows a date. */
+function dayText(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+// The Add expense date starts on the browser's today, which only the browser
+// knows (the server runs in UTC). Yangon is UTC+6:30: at 20:00 UTC yesterday
+// it is already today (UTC) there, so a UTC default would show yesterday.
+const YANGON = /^Asia\/(Yangon|Rangoon)$/;
+
+test.describe("expense date", () => {
+  test.use({ timezoneId: "Asia/Yangon" });
+
+  test("Add and Edit expense use the browser's local today and time zone; rows show their date and sort by it", async ({
+    page,
+  }) => {
+    const today = utcDay(0);
+    await page.clock.setFixedTime(new Date(`${utcDay(-1)}T20:00:00Z`));
+    await createGroup(page, "E2E expense date");
+    await addMember(page, "Aung");
+    await addMember(page, "Bo Bo");
+
+    // addExpense below opens the same dialog again (openDialog sees it open).
+    let dialog = await openAddExpense(page);
+    await expect(dialog.getByLabel("Date")).toHaveValue(today);
+    // The server checks the date range in this zone. A hidden input has no
+    // role or label, so it is found by its name (no accessible selector).
+    // Chromium reports Yangon by its older ICU name, Asia/Rangoon (measured);
+    // both name the same zone and the server accepts both.
+    await expect(dialog.locator('input[name="timeZone"]')).toHaveValue(YANGON);
+    await addExpense(page, "10", "Taxi", "Aung");
+    await expect(expenseRow(page, "Taxi")).toContainText(dayText(today));
+
+    // After the success the form starts on today again.
+    dialog = await openAddExpense(page);
+    const date = dialog.getByLabel("Date");
+    await expect(date).toHaveValue(today);
+    await dialog.getByLabel("Amount (USD)").fill("20");
+    await dialog.getByLabel("Description (optional)").fill("Hotel");
+    await dialog
+      .getByRole("radiogroup", { name: "Paid by" })
+      .getByRole("radio", { name: "Bo Bo" })
+      .check();
+
+    // An earlier day, added later: listed below Taxi.
+    await date.fill(utcDay(-4));
+    await dialog.getByRole("button", { name: "Add expense" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(expenses(page).getByRole("listitem")).toHaveText([
+      new RegExp(`Taxi[\\s\\S]*${dayText(today)}`),
+      new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
+    ]);
+
+    // Edit starts from the saved date; an earlier date moves the row down.
+    const edit = await openDialog(
+      page,
+      expenses(page).getByRole("button", {
+        name: "Edit expense: Taxi, USD 10.00",
+        exact: true,
+      }),
+      "Edit expense",
+    );
+    await expect(edit.getByLabel("Date")).toHaveValue(today);
+    await expect(edit.locator('input[name="timeZone"]')).toHaveValue(YANGON);
+    await edit.getByLabel("Date").fill(utcDay(-6));
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(edit).toBeHidden();
+    await expect(expenses(page).getByRole("listitem")).toHaveText([
+      new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
+      new RegExp(`Taxi[\\s\\S]*${dayText(utcDay(-6))}`),
+    ]);
+  });
 });

@@ -35,6 +35,7 @@ function expense(
   return {
     id: `7a8b9c0d-1e2f-4a3b-8c4d-${expenseCount.toString().padStart(12, "0")}`,
     description: null,
+    date: "2026-12-11",
     amount,
     payer,
     participants,

@@ -6,6 +6,7 @@ import { Modal } from "@/components/Modal";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import { addExpenseAction } from "./actions";
+import { useBrowserTimeZone, useLocalToday } from "./browserClock";
 import { ExpenseFields } from "./ExpenseFields";
 import {
   addExpenseFormError,
@@ -23,6 +24,8 @@ type Props = {
 export function AddExpenseForm({ groupId, currency, members }: Props) {
   const [open, setOpen] = useState(false);
   const formId = useId();
+  const today = useLocalToday();
+  const timeZone = useBrowserTimeZone();
   const [state, formAction, pending] = useActionState(
     addExpenseAction,
     initialAddExpenseFormState(groupId),
@@ -46,7 +49,8 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
 
   // React resets uncontrolled fields after an action; defaults come from
   // state, so a failed submit keeps what was sent and a success clears it.
-  // With no error (first render or after a success) everyone shares.
+  // With no error (first render or after a success) everyone shares and the
+  // date is today.
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
   return (
     <>
@@ -75,11 +79,13 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
             </p>
           )}
           <input type="hidden" name="groupId" value={groupId} />
+          <input type="hidden" name="timeZone" value={timeZone} />
           <ExpenseFields
             currency={currency}
             members={members}
             defaults={{
               ...state.values,
+              date: state.error ? state.values.date : today,
               participantIds: state.error
                 ? state.values.participantIds
                 : members.map((member) => member.id),
