@@ -1,6 +1,6 @@
 # Decisions Log
 
-No entries here. The log lives in `docs/decisions/`, one file per area. Read the area file for the work you are doing. Add a new entry at the end of its section in that file; a new area is a new file plus a row in this table. Entry format and the condensing rules: `docs/FEATURE_PATTERN.md` › Decisions log.
+No entries here. The log lives in `docs/decisions/`, one file per area. Read the area file for the work you are doing. Add a new entry at the end of its section in that file (to change a decision in a condensed file, edit it in place); a new area is a new file plus a row in this table. Entry format and the condensing rules: `docs/FEATURE_PATTERN.md` › Decisions log.
 
 | File                                                     | Sections                                                                                                      |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
