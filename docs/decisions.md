@@ -1,6 +1,6 @@
 # Decisions Log
 
-No entries here. The log lives in `docs/decisions/`, one file per area. Read the area file for the work you are doing. Add a new entry at the end of its section in that file; a new area is a new file plus a row in this table.
+No entries here. The log lives in `docs/decisions/`, one file per area. Read the area file for the work you are doing. Add a new entry at the end of its section in that file; a new area is a new file plus a row in this table. Entry format and the condensing rules: `docs/FEATURE_PATTERN.md` › Decisions log.
 
 | File                                                     | Sections                                                                                                      |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ No entries here. The log lives in `docs/decisions/`, one file per area. Read the
 | [e2e.md](decisions/e2e.md)                               | Setup; Browser behaviours                                                                                     |
 | [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history                                                      |
 | [claude-hooks.md](decisions/claude-hooks.md)             | Settings deny rules; Guard hook; Format hook                                                                  |
-| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Commit trailer                               |
+| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Commit trailer; Decisions log                |
 
 ## Names cited in code and docs
 
@@ -39,3 +39,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 - Member removal with settlements (`src/features/member/service.ts`) → balance-settle.md
 - E2E hydration and double submit → e2e.md
 - Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals)
+
+## Open follow-ups
+
+Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale). None yet.

@@ -42,7 +42,7 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - formState: FormData mapping (missing / File / extra keys), error → state, `fieldError` / `formError`.
 - Service, with `createTestDb()`: write then read back, trimming, invalid input inserts nothing, `NOT_FOUND`, malformed id, Unicode round-trip, a failing fake db → `UNEXPECTED` + logged. Uniqueness → `CONFLICT` (including a `Promise.all` race). Child rows: an id from another parent (another group) → `NOT_FOUND` when a row is loaded or changed by its id, or a field `VALIDATION` when an insert checks membership (expense payer/participants, settlement from/to); nothing is written or changed, with the exact same result as a missing id (full equality, not only the code).
 - Actions and pages stay thin enough to need no unit tests; cover them in the PR's manual test table. Exception: a production or security guard in a page (e.g. a dev-only route's `notFound()` in production) gets a unit test next to the page; see docs/decisions.md (`/dev/components` must 404 in production).
-- Tests first, for every change with logic (features, fixes, hooks, scripts): write them against stubs before the implementation, show them failing on an assertion (not "cannot find module"), then implement. A change with nothing to unit-test says "no test" and why in the plan: prose needs nothing more; a config change is shown by a measurement with and without it instead, recorded in `docs/decisions.md`.
+- Tests first, for every change with logic (features, fixes, hooks, scripts): write them against stubs before the implementation, show them failing on an assertion (not "cannot find module"), then implement. A change with nothing to unit-test says "no test" and why in the plan: prose needs nothing more; a config change is shown by a measurement with and without it instead, recorded in its area file under `docs/decisions/` (Decisions log below).
 
 ## E2E
 
@@ -69,6 +69,30 @@ There is no login, so the id in a URL is the only access control. Ids are UUID v
 
 - Every Server Action is a public POST: treat every FormData value, hidden ids included, as forged. Entry points (action, page, route handler) reach the DB only through services, passing them `getDb()`, as in Layers; besides that they may call pure helpers that never touch the DB (`readXForm`/`toXFormState`, `toBalanceView`). The one exception is /api/health's constant `SELECT 1` (no input, no user data).
 - The service checks every id with `idSchema` and scopes every read and write by `groupId` (`where: { id, groupId }`, or `findMany({ where: { groupId, id: { in: ids } } })` as a membership check before an insert). Never load or change a child row by its id alone (tested as in What to test › Service, child rows).
+
+## Decisions log
+
+The log lives in `docs/decisions/`, one file per area (index and "Names cited": `docs/decisions.md`). Entry format:
+
+```
+### <Short title>
+
+<Decision, 1–2 sentences.> Why: <reason>. [Rejected: <option>, because <reason>.] [Limit: <still-true gap>.] (<branch>)
+```
+
+- About 5 lines; Keep (below) wins over length. Sub-bullets only for a list of rules.
+- Reference a branch name, not a bare `#N`: this history holds share-expense PRs (#1–#50) and shinn PRs (#1–#31 so far), so a number alone is ambiguous. An existing `#N` becomes its branch when `gh pr view N -R <repo>` confirms it, otherwise `share-expense#N` or `shinn#N`.
+- A branch or date missing from the old text is added only from `git log` or the PR, and the source goes in the disposition table; otherwise the entry has none.
+- An entry cited by name (the index's "Names cited", or a code or doc comment) gets a `###` heading with exactly that name. If the heading must differ, the Names cited row and the citing comments change in the same PR.
+- A new measured entry gives the result, the tool version and the date; the procedure goes in the PR body.
+- Until a file is condensed (below), its old bullets are not edited: a new decision, or a change to an old one, is a new-format entry at the end of its section. The condensing PR merges them. In a condensed file, a changed decision is edited in place; no "Supersedes" entry.
+
+Condensing an area file (one file per PR, small files two at a time):
+
+- Keep: the decision; why; a rejected option in one clause when it explains the choice; limits and open gaps still true; "user's choice" decisions; money and security invariants; anything a code or doc comment cites, including the explanation a comment defers to even when it describes code; the branch.
+- Drop or shorten: superseded wording (write the current state; "(was … until <branch>)" only when it explains code that still looks odd); detail the code shows and no comment defers to (point to the file); measurement procedures (keep result, version, date); review-round anecdotes. History stays in git and the PRs.
+- Never change a fact. A fact found stale is listed in the PR body and in the index's `## Open follow-ups` (file, entry, what is stale), and fixed in its own PR.
+- Checks: a throwaway scratchpad script (not committed) lists every bullet of the old file, top-level and nested, and checks that every Names cited row and every citation of the file in code and docs finds its heading or text. The PR body has a disposition table, one row per bullet: kept / merged into <heading> / dropped, with the reason (superseded by <heading>; shown by <path>; history only), plus any `#N` → branch mapping and any added branch or date with its source. The human reviewer compares old and new fact by fact with that table; `code-reviewer` and `work-reviewer` run as usual. Then `format:check`, and the file size before and after.
 
 ## Plan
 
