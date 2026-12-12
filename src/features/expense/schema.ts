@@ -171,8 +171,8 @@ export const SPLIT_MODES = [
 export type SplitMode = (typeof SPLIT_MODES)[number];
 
 /**
- * Missing (a caller that predates the split) means equal; forms always send
- * one.
+ * Missing means equal, for a direct service caller (tests). The form always
+ * sends one; its action reads a missing field as "", which is an error.
  */
 const splitModeSchema = z
   .enum(SPLIT_MODES, "Choose how to split")

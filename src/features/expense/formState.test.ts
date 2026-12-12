@@ -11,6 +11,7 @@ import {
   readAddExpenseForm,
   readDeleteExpenseForm,
   readEditExpenseForm,
+  splitRowField,
   splitRowValue,
   toAddExpenseFormState,
   toDeleteExpenseFormState,
@@ -249,6 +250,14 @@ describe("add expense form", () => {
           "m-1",
         ),
       ).toBe("");
+    });
+
+    it("splitRowField: the member's index in the sent ids, per list; none when not sent", () => {
+      const sent = { splitMemberIds: ["m-3", "m-1", "m-2"] };
+      expect(splitRowField(sent, "exactAmounts", "m-1")).toBe("exactAmounts.1");
+      expect(splitRowField(sent, "shareCounts", "m-2")).toBe("shareCounts.2");
+      expect(splitRowField(sent, "exactAmounts", "m-3")).toBe("exactAmounts.0");
+      expect(splitRowField(sent, "exactAmounts", "m-9")).toBeUndefined();
     });
   });
 

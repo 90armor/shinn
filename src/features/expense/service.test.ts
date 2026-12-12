@@ -853,6 +853,29 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(await testDb.db.activity.count()).toBe(before);
     });
 
+    it("re-saving the same fields over a stored split that does not fit its mode rewrites it", async () => {
+      const id = await added();
+      await testDb.db.expenseParticipant.updateMany({
+        where: { expenseId: id },
+        data: { value: 5n },
+      });
+      expect((await listExpenses(testDb.db, groupA)).ok).toBe(false);
+      const before = await testDb.db.activity.count();
+
+      const result = await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      const rows = await testDb.db.expenseParticipant.findMany({
+        where: { expenseId: id },
+      });
+      expect(rows.map((row) => row.value)).toEqual([null, null]);
+      expect((await list())[0]?.split.mode).toBe("equal");
+      expect(await testDb.db.activity.count()).toBe(before + 1);
+    });
+
     it("an edit with another group's member in splitMemberIds changes nothing", async () => {
       const id = await added(splitInput("shares", ["2", "1", ""]));
       const before = await list();

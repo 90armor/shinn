@@ -1,0 +1,110 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ExpenseFields } from "./ExpenseFields";
+import type { AddExpenseField } from "./formState";
+
+const MEMBERS = [
+  { id: "m-1", name: "Aung" },
+  { id: "m-2", name: "Bo Bo" },
+  { id: "m-3", name: "Chit" },
+  { id: "m-4", name: "Daw" },
+];
+
+// The rows as sent: a different order from MEMBERS, and Daw missing (joined
+// after the form was rendered), so an error can only land on the right row
+// if it is matched by member id, not by position.
+const DEFAULTS = {
+  amount: "1,000",
+  description: "Dinner",
+  date: "2026-12-12",
+  payerId: "m-1",
+  participantIds: [],
+  splitMode: "exact",
+  splitMemberIds: ["m-3", "m-1", "m-2"],
+  exactAmounts: ["", "600", "-1"],
+  shareCounts: ["x", "", ""],
+};
+
+const ERRORS: Partial<Record<AddExpenseField, string>> = {
+  "exactAmounts.2": "Amount cannot be negative",
+  "shareCounts.0": "Enter a whole number from 1 to 100",
+  "exactAmounts.3": "Not shown: no row was sent at index 3",
+  exactAmounts: "The amounts add up to MMK 599, not MMK 1,000",
+};
+
+// Server-render to an HTML string (node test environment, no jsdom).
+function render(): string {
+  return renderToStaticMarkup(
+    createElement(ExpenseFields, {
+      currency: "MMK",
+      members: MEMBERS,
+      defaults: DEFAULTS,
+      error: (field) => ERRORS[field],
+    }),
+  );
+}
+
+/** Each member's row in a section, keyed by the row's label. */
+function rowsOf(html: string, legend: string): Map<string, string> {
+  const fieldset = html.match(
+    new RegExp(
+      `<fieldset[^>]*>\\s*<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`,
+    ),
+  )?.[0];
+  if (!fieldset) throw new Error(`No ${legend} fieldset`);
+  // The section's own error follows the last row; leave it out of that row.
+  const rows = fieldset
+    .replace(/<p [^>]*>Error: [^<]*<\/p><\/fieldset>$/, "</fieldset>")
+    .split('<div class="min-w-0 break-words">')
+    .slice(1);
+  return new Map(
+    rows.map((row) => [row.match(/<label[^>]*>([^<]*)<\/label>/)![1], row]),
+  );
+}
+
+describe("ExpenseFields split rows", () => {
+  it("shows a row error under the member it was sent for, by id", () => {
+    const exact = rowsOf(render(), "Exact amounts");
+    const withError = [...exact].filter(([, row]) => row.includes("Error:"));
+    expect(withError.map(([name]) => name)).toEqual(["Bo Bo"]);
+    const row = exact.get("Bo Bo")!;
+    expect(row).toContain("Error: Amount cannot be negative");
+    expect(row).toContain('aria-invalid="true"');
+    const errorId = row.match(/<p id="([^"]+)"[^>]*>Error:/)![1];
+    expect(row).toMatch(
+      new RegExp(`<input[^>]*aria-describedby="[^"]*${errorId}[^"]*"`),
+    );
+  });
+
+  it("keeps each section's row errors in its own section", () => {
+    const shares = rowsOf(render(), "Shares");
+    const withError = [...shares].filter(([, row]) => row.includes("Error:"));
+    expect(withError.map(([name]) => name)).toEqual(["Chit"]);
+    expect(shares.get("Chit")).toContain(
+      "Error: Enter a whole number from 1 to 100",
+    );
+  });
+
+  it("gives a member with no sent row no row error (it goes to the top)", () => {
+    const html = render();
+    expect(rowsOf(html, "Exact amounts").get("Daw")).not.toContain("Error:");
+    expect(html).not.toContain("Not shown");
+  });
+
+  it("refills each row by member id and shows the section error once", () => {
+    const html = render();
+    const exact = rowsOf(html, "Exact amounts");
+    const valueOf = (name: string) =>
+      exact.get(name)!.match(/<input[^>]*\svalue="([^"]*)"/)![1];
+    expect(["Aung", "Bo Bo", "Chit", "Daw"].map(valueOf)).toEqual([
+      "600",
+      "-1",
+      "",
+      "",
+    ]);
+    expect(
+      html.split("Error: The amounts add up to MMK 599, not MMK 1,000"),
+    ).toHaveLength(2);
+  });
+});
