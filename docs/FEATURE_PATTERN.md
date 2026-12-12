@@ -87,7 +87,7 @@ The log lives in `docs/decisions/`, one file per area (index and "Names cited": 
 - A new measured entry gives the result, the tool version and the date; the procedure goes in the PR body.
 - Until a file is condensed (below), its old bullets are not edited: a new decision, or a change to an old one, is a new-format entry at the end of its section. The condensing PR merges them and marks the file: its line 3 becomes `Condensed (<branch>). Index and where to add entries: [docs/decisions.md](../decisions.md).` In a condensed file (line 3 starts with "Condensed"), a changed decision is edited in place; no "Supersedes" entry.
 
-Condensing an area file (one file per PR, small files two at a time):
+Condensing an area file (one file per PR, small files two at a time; money.md first, then the series pauses until the user decides whether to zone the log):
 
 - Keep: the decision; why (including reasons like "bigint is not JSON-serializable"); a rejected option in one clause when it explains the choice; limits and open gaps still true; "user's choice" decisions; money and security invariants; anything a code or doc comment cites, including the explanation a comment defers to even when it describes code; the branch.
 - Drop or shorten: superseded wording (write the current state; "(was … until <branch>)" only when it explains code that still looks odd); detail the code shows and no comment defers to (point to the file); measurement procedures (keep result, version, date); review-round anecdotes. History stays in git and the PRs.
