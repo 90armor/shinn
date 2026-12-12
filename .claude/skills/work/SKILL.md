@@ -17,7 +17,7 @@ This file holds only the order and the stop points. The rules live in CLAUDE.md 
 
 ## 2. Plan — STOP
 
-Write the plan per FEATURE_PATTERN › Plan, then run `work-reviewer` per its Plan review paragraph. Change no files in the repo. Show the revised plan and the review. Stop and wait for the user's approval.
+Write the plan per FEATURE_PATTERN › Plan, then run `work-reviewer` per FEATURE_PATTERN › Plan (Plan review). Change no files in the repo. Show the revised plan and the review. Stop and wait for the user's approval.
 
 ## 3. After approval, in this order
 

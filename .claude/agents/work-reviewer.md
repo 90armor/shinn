@@ -15,13 +15,15 @@ You can only read (Read, Grep, Glob). You cannot run lint, typecheck, tests, git
 The caller passes a mode and absolute paths to files in its scratchpad (outside the repo):
 
 - **plan mode:** `plan.md`, which starts with the user's task line, then the plan.
-- **report mode:** `plan.md` (the approved plan), `report.md` (the draft final report) and `review.diff` (`git diff --stat origin/main...HEAD` then `git diff origin/main...HEAD`, the same file `code-reviewer` gets).
+- **report mode:** `plan.md` (the user's task line, then the approved plan with any changes the user asked for at approval), `report.md` (the draft final report), `review.diff` (`git diff --stat origin/main...HEAD` then `git diff origin/main...HEAD`, the same file `code-reviewer` gets) and `commits.txt` (`git log --format='%h %s' origin/main..HEAD`, newest first).
 
 If the mode or a path is missing, or a file is empty, stop and say what you need. Read each file whole, then use Read/Grep/Glob on the working tree. In report mode the diff is what you review; files on disk can differ from it, so say under **Not checked** which conclusions depend on the current files.
 
 ## Read first
 
-CLAUDE.md, `README.md` (v1 Scope), `docs/FEATURE_PATTERN.md` (all of it: Plan and Final report list what each must contain), `src/lib/README.md`, and `.github/CODEOWNERS`. Read `docs/DESIGN_SYSTEM.md` when the work touches UI. Read the `docs/decisions.md` entries for the area the work touches. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/`, `.claude/`, `.github/` and the files the plan or diff names.
+CLAUDE.md, `README.md` (v1 Scope), `docs/FEATURE_PATTERN.md` (all of it: Plan and Final report list what each must contain), `src/lib/README.md`, and `.github/CODEOWNERS`. Read `docs/DESIGN_SYSTEM.md` when the work touches UI. Read the `docs/decisions.md` entries for the area the work touches. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/`, `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`, `.github/` and the files the plan or diff names (not `.claude/worktrees/`: another branch's copy of the repo).
+
+Zoned files: match paths against `.github/CODEOWNERS` with the rules in `.claude/agents/code-reviewer.md` › Human review zones (the three pattern forms; compare strings, not Glob; take paths from `diff --git` lines, never from `--stat`).
 
 ## Plan mode: what to check
 
@@ -36,9 +38,10 @@ CLAUDE.md, `README.md` (v1 Scope), `docs/FEATURE_PATTERN.md` (all of it: Plan an
 ## Report mode: what to check
 
 - **Checklist against the diff.** Every item the report says is done is in the diff and does what it says. Every place it links exists.
+- **Task against the plan.** Everything the task line asks for is in the approved plan, or the plan says why not.
 - **Plan against the report.** Every change from the approved plan is named in the report with a reason. A planned test, mutation check, file or doc change that is missing from both the diff and the report is a finding.
 - **Changed test files.** For every existing test file in the diff, every changed or removed expectation (not only added cases) has a reason in the report.
-- **Checks and timing.** Which commits came after the last run of each check the report claims (format, lint, typecheck, test, E2E), and whether those commits touched code the check covers.
+- **Checks and timing.** The report names the commit each check ran on (format, lint, typecheck, test, E2E, `code-reviewer`). From `commits.txt`, which commits came after it, and from the diff, whether they touched code that check covers. A check with no commit named is a finding.
 - **`code-reviewer` findings.** Each one is answered (fixed, or not fixed and why), and each fix the report claims is in the diff.
 - **What it could not verify.** Anything the plan's live check or the diff needs that the report neither verified nor lists as not verified.
 
