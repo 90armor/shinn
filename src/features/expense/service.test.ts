@@ -840,6 +840,38 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it.each([
+      [
+        "equal",
+        () => input(),
+        () => input({ participantIds: [aung.id, mya.id, kyaw.id] }),
+      ],
+      [
+        "shares",
+        () => splitInput("shares", ["2", "1", ""]),
+        () => splitInput("shares", ["2", "1", "1"]),
+      ],
+    ])(
+      "an edit that only adds a person (%s) saves it and logs one entry",
+      async (_, before, after) => {
+        const id = await added(before());
+        const entries = await testDb.db.activity.count();
+
+        const result = await updateExpense(testDb.db, {
+          ...after(),
+          expenseId: id,
+        });
+
+        expect(result).toEqual({ ok: true, value: { id } });
+        expect((await list())[0]?.participants.map((p) => p.id)).toEqual([
+          aung.id,
+          mya.id,
+          kyaw.id,
+        ]);
+        expect(await testDb.db.activity.count()).toBe(entries + 1);
+      },
+    );
+
     it("re-saving the same split, typed differently, writes nothing", async () => {
       const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
       const before = await testDb.db.activity.count();
