@@ -55,6 +55,14 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - Expected amounts are derived from the lib rules (`splitEqually`, `computeTransfers`), written next to the assertion.
 - The E2E server uses its own port (3100) and `./data/e2e.db`; never dev.db or docker.db.
 
+## Types
+
+`strict` is on. ESLint blocks `any` and `@ts-ignore`, and allows `@ts-expect-error` only with a description. On top of that (test files are exempt):
+
+- A raw value from outside the code (form data, URL params, DB string/JSON columns, `JSON.parse`) that no schema or check has seen yet is narrowed by a zod schema or a type guard such as `isCurrencyCode(value): value is CurrencyCode` (`src/lib/currency.ts`). An `as` cast, `!` or `@ts-expect-error` on it is allowed only right after a check that proves the type (`storedSplit` in `src/features/expense/service.ts`).
+- Any other `!` needs a reason: a comment saying why it holds, or a `Map` lookup on a key the same function put in that map (`src/lib/balance.ts`).
+- A feature's exported input/output types (`*Input`, `*Data` in `schema.ts`) are `z.input`/`z.output`/`z.infer` of its schema, never a hand-written copy that can drift from it.
+
 ## Security
 
 There is no login, so the id in a URL is the only access control. Ids are UUID v4 (`@default(uuid(4))`, `idSchema = z.uuidv4().toLowerCase()`). Never use sequential or time-ordered ids (autoincrement, cuid v1, uuid v1/v7) for anything reachable by URL.
