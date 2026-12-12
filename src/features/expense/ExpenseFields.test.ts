@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CurrencyCode } from "@/lib/currency";
 import { ExpenseFields } from "./ExpenseFields";
 import type { AddExpenseField } from "./formState";
 
@@ -34,12 +35,15 @@ const ERRORS: Partial<Record<AddExpenseField, string>> = {
 };
 
 // Server-render to an HTML string (node test environment, no jsdom).
-function render(): string {
+function render(
+  currency: CurrencyCode = "MMK",
+  defaults: Partial<typeof DEFAULTS> = {},
+): string {
   return renderToStaticMarkup(
     createElement(ExpenseFields, {
-      currency: "MMK",
+      currency,
       members: MEMBERS,
-      defaults: DEFAULTS,
+      defaults: { ...DEFAULTS, ...defaults },
       error: (field) => ERRORS[field],
     }),
   );
@@ -106,5 +110,49 @@ describe("ExpenseFields split rows", () => {
     expect(
       html.split("Error: The amounts add up to MMK 599, not MMK 1,000"),
     ).toHaveLength(2);
+  });
+
+  it.each([
+    ["MMK", "numeric"],
+    ["KHR", "numeric"],
+    ["USD", "decimal"],
+  ] as const)(
+    "exact rows in %s use inputMode %s (shares are always numeric)",
+    (currency, inputMode) => {
+      const html = render(currency);
+      const modeOf = (legend: string) =>
+        [...rowsOf(html, legend).values()].map(
+          (row) => row.match(/<input[^>]*\sinputMode="([^"]*)"/)![1],
+        );
+      expect(modeOf("Exact amounts")).toEqual(Array(4).fill(inputMode));
+      expect(modeOf("Shares")).toEqual(Array(4).fill("numeric"));
+    },
+  );
+
+  it.each(["", "percent"])(
+    "checks Equally when the sent mode is %j (a forged or missing mode)",
+    (splitMode) => {
+      const radios =
+        render("MMK", { splitMode }).match(
+          /<input[^>]*name="splitMode"[^>]*>/g,
+        ) ?? [];
+      expect(
+        radios
+          .filter((radio) => /\schecked/.test(radio))
+          .map((radio) => radio.match(/\svalue="([^"]*)"/)![1]),
+      ).toEqual(["equal"]);
+    },
+  );
+
+  it("checks the sent mode when it is a known one", () => {
+    const radios =
+      render("MMK", { splitMode: "shares" }).match(
+        /<input[^>]*name="splitMode"[^>]*>/g,
+      ) ?? [];
+    expect(
+      radios
+        .filter((radio) => /\schecked/.test(radio))
+        .map((radio) => radio.match(/\svalue="([^"]*)"/)![1]),
+    ).toEqual(["shares"]);
   });
 });
