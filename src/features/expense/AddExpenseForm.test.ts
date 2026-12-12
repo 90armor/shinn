@@ -94,6 +94,90 @@ describe("AddExpenseForm", () => {
     for (const box of boxes) expect(box).toContain('checked=""');
   });
 
+  describe("split", () => {
+    it("renders a Split radio (Equally, Exact amounts, Shares), Equally checked", () => {
+      const html = render();
+      expect(html).toMatch(/<legend[^>]*>Split<\/legend>/);
+      const radios = html.match(/<input[^>]*name="splitMode"[^>]*>/g) ?? [];
+      expect(radios.map((radio) => attr(radio, "value"))).toEqual([
+        "equal",
+        "exact",
+        "shares",
+      ]);
+      expect(radios.map((radio) => radio.includes("checked"))).toEqual([
+        true,
+        false,
+        false,
+      ]);
+      for (const label of ["Equally", "Exact amounts", "Shares"]) {
+        expect(html).toContain(`>${label}</span>`);
+      }
+    });
+
+    it("posts one hidden member id per member, in member order", () => {
+      const ids = (
+        render().match(/<input[^>]*name="splitMemberIds"[^>]*>/g) ?? []
+      ).map((input) => attr(input, "value"));
+      expect(ids).toEqual(MEMBERS.map((member) => member.id));
+    });
+
+    it.each([
+      ["Exact amounts", "exactAmounts", "numeric"],
+      ["Shares", "shareCounts", "numeric"],
+    ])(
+      "a %s fieldset with one blank input per member, labelled with the member's name",
+      (legend, name, inputMode) => {
+        const html = render();
+        const fieldset = tag(
+          html,
+          new RegExp(
+            `<fieldset[^>]*>\\s*<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`,
+          ),
+        );
+        expect(fieldset).toContain("min-w-0");
+        const inputs =
+          fieldset.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`, "g")) ??
+          [];
+        expect(inputs).toHaveLength(MEMBERS.length);
+        for (const [i, input] of inputs.entries()) {
+          expect(attr(input, "value")).toBe("");
+          expect(attr(input, "inputMode")).toBe(inputMode);
+          const id = attr(input, "id");
+          expect(fieldset).toContain(
+            `<label for="${id}" class="text-sm font-medium text-ink">${MEMBERS[i].name}</label>`,
+          );
+        }
+      },
+    );
+
+    // CSS only: the checked Split radio shows its section, before hydration
+    // and after React's form reset too. Class check; the browser is E2E.
+    it("shows each section only while its mode is checked", () => {
+      const html = render();
+      const section = (pattern: RegExp) =>
+        attr(tag(html, pattern), "class") ?? "";
+      expect(html).toMatch(/<div class="[^"]*group\/split[^"]*">/);
+      for (const [mode, pattern] of [
+        [
+          "equal",
+          /<div class="[^"]*"><fieldset aria-labelledby="[^"]*" aria-describedby="[^"]*" class="flex min-w-0 flex-col gap-1.5"><legend[^>]*>Shared by/,
+        ],
+        ["exact", /<fieldset[^>]*>\s*<legend[^>]*>Exact amounts/],
+        ["shares", /<fieldset[^>]*>\s*<legend[^>]*>Shares/],
+      ] as const) {
+        const classes = section(pattern).split(" ");
+        expect(classes).toContain("hidden");
+        expect(
+          classes.some((c) =>
+            c.startsWith(
+              `group-has-[[name=splitMode][value=${mode}]:checked]/split:`,
+            ),
+          ),
+        ).toBe(true);
+      }
+    });
+  });
+
   it("ties the footer submit button to the form with form={id}", () => {
     const html = render();
     const formId = attr(tag(html, /<form[^>]*>/), "id");

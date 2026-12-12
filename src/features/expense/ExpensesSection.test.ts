@@ -20,6 +20,7 @@ const DINNER: Expense = {
   amount: { amount: 1234n, currency: "MMK" },
   payer: AUNG,
   participants: [AUNG, BO_BO],
+  split: { mode: "equal", participantIds: [AUNG.id, BO_BO.id] },
 };
 const NO_DESCRIPTION: Expense = {
   id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a",
@@ -28,6 +29,7 @@ const NO_DESCRIPTION: Expense = {
   amount: { amount: 5n, currency: "MMK" },
   payer: BO_BO,
   participants: [BO_BO],
+  split: { mode: "equal", participantIds: [BO_BO.id] },
 };
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
@@ -97,6 +99,42 @@ describe("ExpensesSection", () => {
     expect(noDescription).toContain(formatMoney(NO_DESCRIPTION.amount));
     expect(noDescription).toContain(
       '<time dateTime="2026-01-09">9 Jan 2026</time> · Paid by Bo Bo · Shared by Bo Bo<',
+    );
+  });
+
+  it("shows each person's part of an exact or shares expense", () => {
+    const [exact, shares] = listItems(
+      render({
+        expenses: [
+          {
+            ...DINNER,
+            split: {
+              mode: "exact",
+              parts: [
+                { participantId: AUNG.id, value: 834n },
+                { participantId: BO_BO.id, value: 400n },
+              ],
+            },
+          },
+          {
+            ...DINNER,
+            id: NO_DESCRIPTION.id,
+            split: {
+              mode: "shares",
+              parts: [
+                { participantId: AUNG.id, value: 2n },
+                { participantId: BO_BO.id, value: 1n },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    expect(exact).toContain(
+      " · Paid by Aung · Shared by Aung MMK 834, Bo Bo MMK 400<",
+    );
+    expect(shares).toContain(
+      " · Paid by Aung · Shared by Aung (2 shares), Bo Bo (1 share)<",
     );
   });
 

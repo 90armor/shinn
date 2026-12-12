@@ -4,12 +4,15 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
+import type { ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
 import {
   addExpenseGroupSchema,
   addExpenseSchema,
   deleteExpenseSchema,
+  SPLIT_MODES,
   updateExpenseSchema,
+  type SplitMode,
 } from "./schema";
 
 /** What callers get back: shaped for the UI, never the raw DB row. */
@@ -21,7 +24,10 @@ export type Expense = Readonly<{
   date: string;
   amount: Money;
   payer: ExpenseMember;
+  /** The people sharing it, in member order. */
   participants: readonly ExpenseMember[];
+  /** How it is shared; exact/shares parts are in member order too. */
+  split: ExpenseSplit;
 }>;
 
 const memberSelect = { id: true, name: true } as const;
@@ -67,22 +73,26 @@ export async function addExpense(
           input,
         );
         if (!parsed.ok) return parsed;
-        const { payerId, participantIds, amount, description, date } =
+        const { payerId, participantIds, amount, description, date, split } =
           parsed.value;
 
-        const payer = await checkMembers(tx, groupId, payerId, participantIds);
+        const payer = await checkMembers(tx, groupId, payerId, split);
         if (!payer.ok) return payer;
         const payerName = payer.value;
 
         const expense = await tx.expense.create({
-          data: { groupId, payerId, amount: amount.amount, description, date },
+          data: {
+            groupId,
+            payerId,
+            amount: amount.amount,
+            description,
+            date,
+            splitMode: split.mode,
+          },
           select: { id: true },
         });
         await tx.expenseParticipant.createMany({
-          data: participantIds.map((memberId) => ({
-            expenseId: expense.id,
-            memberId,
-          })),
+          data: participantRows(expense.id, split),
         });
         await recordActivity(tx, groupId, {
           kind: "expense.added",
@@ -117,18 +127,44 @@ async function loadCurrency(
   return ok(group.currency);
 }
 
+/** The ids of the people sharing, in the order the form sent them. */
+function sharingIds(split: ExpenseSplit): string[] {
+  return split.mode === "equal"
+    ? [...split.participantIds]
+    : split.parts.map((part) => part.participantId);
+}
+
+/** One ExpenseParticipant row per person sharing; `value` is null for equal. */
+function participantRows(expenseId: string, split: ExpenseSplit) {
+  return split.mode === "equal"
+    ? split.participantIds.map((memberId) => ({
+        expenseId,
+        memberId,
+        value: null,
+      }))
+    : split.parts.map((part) => ({
+        expenseId,
+        memberId: part.participantId,
+        value: part.value,
+      }));
+}
+
 /**
- * Checks that the payer and every participant are members of `groupId` (ids
- * come from the form and are untrusted) and returns the payer's name for the
- * activity snapshot. Not a member -> VALIDATION on the field, so another
- * group's member looks the same as an id that exists nowhere.
+ * Checks that the payer and every person sharing are members of `groupId`
+ * (ids come from the form and are untrusted) and returns the payer's name for
+ * the activity snapshot. Only the people sharing are checked: a blank row's
+ * member id is never looked up. Not a member -> VALIDATION on the field the
+ * ids came from (participantIds for equal, the hidden splitMemberIds for
+ * exact and shares), so another group's member looks the same as an id that
+ * exists nowhere.
  */
 async function checkMembers(
   tx: Prisma.TransactionClient,
   groupId: string,
   payerId: string,
-  participantIds: readonly string[],
+  split: ExpenseSplit,
 ): Promise<Result<string>> {
+  const participantIds = sharingIds(split);
   const names = await findMemberNames(tx, groupId, [
     payerId,
     ...participantIds,
@@ -139,7 +175,8 @@ async function checkMembers(
     fields.payerId = "Choose a member of this group";
   }
   if (participantIds.some((id) => !names.has(id))) {
-    fields.participantIds = "Choose only members of this group";
+    fields[split.mode === "equal" ? "participantIds" : "splitMemberIds"] =
+      "Choose only members of this group";
   }
   if (payerName === undefined || Object.keys(fields).length > 0) {
     return fail(appError("VALIDATION", "Invalid input", fields));
@@ -185,11 +222,12 @@ export async function listExpenses(
         amount: true,
         description: true,
         date: true,
+        splitMode: true,
         group: { select: { currency: true } },
         payer: { select: memberSelect },
         participants: {
           orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
-          select: { member: { select: memberSelect } },
+          select: { value: true, member: { select: memberSelect } },
         },
       },
     });
@@ -199,6 +237,15 @@ export async function listExpenses(
       const currency = row.group.currency;
       if (!isCurrencyCode(currency)) {
         return fail(unsupportedCurrency(groupId.value, currency));
+      }
+      const split = storedSplit(row.splitMode, row.participants);
+      if (!split) {
+        return fail(
+          unexpected(
+            `stored split does not fit its mode (expense ${row.id})`,
+            new Error(`Bad split: mode ${row.splitMode}`),
+          ),
+        );
       }
       expenses.push({
         id: row.id,
@@ -210,12 +257,58 @@ export async function listExpenses(
           id: member.id,
           name: member.name,
         })),
+        split,
       });
     }
     return ok(expenses);
   } catch (error) {
     return fail(unexpected("listExpenses failed", error));
   }
+}
+
+/**
+ * The split as stored, or null when the row does not fit its mode: an
+ * unknown mode, a value on an equal participant, or a missing one on an
+ * exact/shares participant. The schema never writes such a row; the caller
+ * logs it as corrupt data. Amounts that do not add up are left to the
+ * balance (toBalanceView), which checks them with the split rules.
+ */
+function storedSplit(
+  splitMode: string,
+  participants: readonly { value: bigint | null; member: { id: string } }[],
+): ExpenseSplit | null {
+  if (!(SPLIT_MODES as readonly string[]).includes(splitMode)) return null;
+  const mode = splitMode as SplitMode;
+  if (mode === "equal") {
+    if (participants.some((p) => p.value !== null)) return null;
+    return {
+      mode,
+      participantIds: participants.map((p) => p.member.id),
+    };
+  }
+  const parts = [];
+  for (const { value, member } of participants) {
+    if (value === null) return null;
+    parts.push({ participantId: member.id, value });
+  }
+  return { mode, parts };
+}
+
+/** Same split: same mode and the same value per person (order ignored). */
+function sameSplit(a: ExpenseSplit, b: ExpenseSplit): boolean {
+  if (a.mode !== b.mode) return false;
+  const valuesOf = (split: ExpenseSplit) =>
+    new Map<string, bigint | null>(
+      split.mode === "equal"
+        ? split.participantIds.map((id) => [id, null])
+        : split.parts.map((part) => [part.participantId, part.value]),
+    );
+  const left = valuesOf(a);
+  const right = valuesOf(b);
+  return (
+    left.size === right.size &&
+    [...left].every(([id, value]) => right.has(id) && right.get(id) === value)
+  );
 }
 
 const EXPENSE_NOT_FOUND = "Expense not found";
@@ -257,7 +350,10 @@ export async function updateExpense(
             amount: true,
             description: true,
             date: true,
-            participants: { select: { memberId: true } },
+            splitMode: true,
+            participants: {
+              select: { value: true, member: { select: { id: true } } },
+            },
           },
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
@@ -270,30 +366,41 @@ export async function updateExpense(
           input,
         );
         if (!parsed.ok) return parsed;
-        const { payerId, participantIds, amount, description, date } =
+        const { payerId, participantIds, amount, description, date, split } =
           parsed.value;
 
-        const payer = await checkMembers(tx, groupId, payerId, participantIds);
+        const payer = await checkMembers(tx, groupId, payerId, split);
         if (!payer.ok) return payer;
 
-        const currentIds = new Set(current.participants.map((p) => p.memberId));
+        // A stored split that does not fit its mode never equals a new one,
+        // so the edit rewrites it.
+        const currentSplit = storedSplit(
+          current.splitMode,
+          current.participants,
+        );
         const unchanged =
           current.payerId === payerId &&
           current.amount === amount.amount &&
           current.description === description &&
           current.date === date &&
-          currentIds.size === participantIds.length &&
-          participantIds.every((id) => currentIds.has(id));
+          currentSplit !== null &&
+          sameSplit(currentSplit, split);
         if (unchanged) return ok({ id: expenseId });
 
         // Scoped again on the write, so it can never touch another group.
         await tx.expense.updateMany({
           where: { id: expenseId, groupId },
-          data: { payerId, amount: amount.amount, description, date },
+          data: {
+            payerId,
+            amount: amount.amount,
+            description,
+            date,
+            splitMode: split.mode,
+          },
         });
         await tx.expenseParticipant.deleteMany({ where: { expenseId } });
         await tx.expenseParticipant.createMany({
-          data: participantIds.map((memberId) => ({ expenseId, memberId })),
+          data: participantRows(expenseId, split),
         });
         await recordActivity(tx, groupId, {
           kind: "expense.updated",

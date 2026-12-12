@@ -16,6 +16,7 @@ const DINNER: Expense = {
   amount: { amount: 1234n, currency: "MMK" },
   payer: BO_BO,
   participants: [AUNG, BO_BO],
+  split: { mode: "equal", participantIds: [AUNG.id, BO_BO.id] },
 };
 
 // Server-render to an HTML string: only the first render (Modal closed, edit
@@ -92,6 +93,76 @@ describe("EditExpenseForm", () => {
       true,
       true,
       false,
+    ]);
+  });
+
+  it("starts an equal expense on Equally, with blank exact and shares rows", () => {
+    const html = render();
+    expect(
+      tag(html, /<input[^>]*name="splitMode"[^>]*value="equal"[^>]*>/),
+    ).toContain("checked");
+    for (const name of ["exactAmounts", "shareCounts"]) {
+      const inputs =
+        html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`, "g")) ?? [];
+      expect(
+        inputs.map((input) => input.match(/value="([^"]*)"/)?.[1]),
+      ).toEqual(["", "", ""]);
+    }
+  });
+
+  it.each([
+    ["exact", "exactAmounts", [600n, 634n], ["600", "634", ""]],
+    ["shares", "shareCounts", [2n, 1n], ["2", "1", ""]],
+  ] as const)(
+    "starts a %s expense on its mode, each saved value in its member's row",
+    (mode, name, values, rows) => {
+      const html = render({
+        expense: {
+          ...DINNER,
+          split: {
+            mode,
+            parts: [
+              { participantId: AUNG.id, value: values[0] },
+              { participantId: BO_BO.id, value: values[1] },
+            ],
+          },
+        },
+      });
+      expect(
+        tag(
+          html,
+          new RegExp(`<input[^>]*name="splitMode"[^>]*value="${mode}"[^>]*>`),
+        ),
+      ).toContain("checked");
+      // Rows in member order (Aung, Bo Bo, Chit); Chit is not sharing: blank.
+      const inputs =
+        html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`, "g")) ?? [];
+      expect(
+        inputs.map((input) => input.match(/value="([^"]*)"/)?.[1]),
+      ).toEqual(rows);
+    },
+  );
+
+  it("matches saved values by member id, not position", () => {
+    // Members listed in another order than the saved parts.
+    const html = render({
+      members: [CHIT, BO_BO, AUNG],
+      expense: {
+        ...DINNER,
+        split: {
+          mode: "shares",
+          parts: [
+            { participantId: AUNG.id, value: 3n },
+            { participantId: BO_BO.id, value: 1n },
+          ],
+        },
+      },
+    });
+    const inputs = html.match(/<input[^>]*name="shareCounts"[^>]*>/g) ?? [];
+    expect(inputs.map((input) => input.match(/value="([^"]*)"/)?.[1])).toEqual([
+      "",
+      "1",
+      "3",
     ]);
   });
 

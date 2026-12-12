@@ -44,7 +44,8 @@ export type BalanceViewInput = Readonly<{
  * `computeNetBalances`.
  *
  * Never throws. The lib throws on data that validated input can't produce
- * (no participants, mixed currencies, …), and every member id in an expense
+ * (no participants, mixed currencies, exact amounts that don't add up to the
+ * expense, …), and every member id in an expense
  * or settlement is always in `members` (the page loads members last; a member
  * with expenses or settlements can't be removed). Any of these means corrupt
  * data: it is logged and returned as a generic UNEXPECTED, like a failing DB
@@ -64,11 +65,7 @@ export function toBalanceView({
       return {
         payerId: expense.payer.id,
         amount: expense.amount,
-        // Every stored expense is split equally until the split is stored.
-        split: {
-          mode: "equal",
-          participantIds: expense.participants.map((member) => member.id),
-        },
+        split: expense.split,
       };
     });
 

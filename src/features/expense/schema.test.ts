@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { CurrencyCode } from "@/lib/currency";
 import {
   AMOUNT_MAX_MINOR_UNITS,
   DESCRIPTION_MAX_LENGTH,
   PARTICIPANTS_MAX,
+  SPLIT_ROWS_MAX,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
 import {
@@ -78,6 +80,7 @@ describe("addExpenseSchema", () => {
         date: "2026-12-11",
         timeZone: "Asia/Yangon",
         participantIds: [PAYER, OTHER],
+        split: { mode: "equal", participantIds: [PAYER, OTHER] },
       },
     });
   });
@@ -352,6 +355,386 @@ describe("addExpenseSchema", () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Split modes. The form sends splitMode, the equal checkboxes
+// (participantIds), and for exact/shares one hidden member id per member
+// (splitMemberIds) with one exactAmounts and one shareCounts entry each, in
+// the same order. The mode decides which lists are read.
+
+const THIRD = "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f";
+const SPLIT_MESSAGES = {
+  forged: "Invalid split",
+  badId: "Invalid ID",
+  tooManyRows: "Too many members in this form",
+  tooManyPeople: `At most ${PARTICIPANTS_MAX} people per expense`,
+  noAmount: "Enter an amount for at least one person",
+  noShare: "Enter a share for at least one person",
+  shareFormat: "Enter a whole number from 1 to 100",
+  shareRange: "A share must be from 1 to 100",
+  mode: "Choose how to split",
+};
+
+/** An MMK expense of 1,000 split by `mode` between PAYER, OTHER and THIRD. */
+function parseSplit(
+  overrides: Record<string, unknown>,
+  currency: CurrencyCode = "MMK",
+) {
+  return parseWith(addExpenseSchema(currency, RANGE), {
+    ...valid,
+    amount: currency === "MMK" ? "1,000" : "1,000.00",
+    participantIds: [],
+    splitMemberIds: [PAYER, OTHER, THIRD],
+    exactAmounts: ["", "", ""],
+    shareCounts: ["", "", ""],
+    ...overrides,
+  });
+}
+
+function splitOf(result: ReturnType<typeof parseSplit>) {
+  return result.ok ? result.value.split : result.error.fields;
+}
+
+function splitErrors(
+  overrides: Record<string, unknown>,
+  currency: CurrencyCode = "MMK",
+) {
+  const result = parseSplit(overrides, currency);
+  expect(result.ok).toBe(false);
+  return result.ok ? {} : (result.error.fields ?? {});
+}
+
+describe("split: exact amounts", () => {
+  const exact = (rows: unknown[], extra: Record<string, unknown> = {}) =>
+    parseSplit({ splitMode: "exact", exactAmounts: rows, ...extra });
+
+  it("600 / 400 of 1,000: an exact split, and the people sharing as participantIds", () => {
+    const result = exact(["600", "400", ""]);
+    expect(result.ok && result.value.split).toEqual({
+      mode: "exact",
+      parts: [
+        { participantId: PAYER, value: 600n },
+        { participantId: OTHER, value: 400n },
+      ],
+    });
+    expect(result.ok && result.value.participantIds).toEqual([PAYER, OTHER]);
+  });
+
+  it("drops blank, whitespace-only and 0 rows (not sharing) and trims the rest", () => {
+    expect(splitOf(exact([" 1,000 ", "0", "   "]))).toEqual({
+      mode: "exact",
+      parts: [{ participantId: PAYER, value: 1000n }],
+    });
+  });
+
+  it("drops a USD row that reads as 0 (0.00)", () => {
+    const result = parseSplit(
+      { splitMode: "exact", exactAmounts: ["1,000", "0.00", ""] },
+      "USD",
+    );
+    expect(splitOf(result)).toEqual({
+      mode: "exact",
+      parts: [{ participantId: PAYER, value: 100000n }],
+    });
+  });
+
+  it.each([
+    ["00", "Enter a valid amount, e.g. 1,234"],
+    ["007", "Enter a valid amount, e.g. 1,234"],
+    ["-5", "Amount cannot be negative"],
+    ["1.5", "Enter a whole number, no decimals"],
+    ["abc", "Enter a valid amount, e.g. 1,234"],
+  ])("a row %j gets its own error under that row", (row, message) => {
+    expect(
+      splitErrors({ splitMode: "exact", exactAmounts: ["600", row, ""] }),
+    ).toEqual({ "exactAmounts.1": message });
+  });
+
+  it("a non-string row is a forged list", () => {
+    expect(
+      splitErrors({ splitMode: "exact", exactAmounts: ["600", 400, ""] }),
+    ).toEqual({ splitMemberIds: SPLIT_MESSAGES.forged });
+  });
+
+  it.each([
+    [["600", "300", ""], "The amounts add up to MMK 900, not MMK 1,000"],
+    [["600", "401", ""], "The amounts add up to MMK 1,001, not MMK 1,000"],
+  ])(
+    "amounts %j that do not add up to the total: the section error",
+    (rows, message) => {
+      expect(splitErrors({ splitMode: "exact", exactAmounts: rows })).toEqual({
+        exactAmounts: message,
+      });
+    },
+  );
+
+  it("no row filled: the section error", () => {
+    expect(
+      splitErrors({ splitMode: "exact", exactAmounts: ["", "0", " "] }),
+    ).toEqual({ exactAmounts: SPLIT_MESSAGES.noAmount });
+  });
+
+  it("shows row errors together with other field errors, and skips the add-up check", () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        amount: "",
+        payerId: "",
+        exactAmounts: ["abc", "1", ""],
+      }),
+    ).toEqual({
+      amount: "Amount is required",
+      payerId: "Choose who paid",
+      "exactAmounts.0": "Enter a valid amount, e.g. 1,234",
+    });
+  });
+
+  it("skips the add-up check when the amount is invalid", () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        amount: "abc",
+        exactAmounts: ["1", "", ""],
+      }),
+    ).toEqual({ amount: "Enter a valid amount, e.g. 1,234" });
+  });
+
+  it.each([[undefined], [[]], [["not-an-id"]], ["junk"]])(
+    "does not check participantIds %j at all",
+    (participantIds) => {
+      expect(exact(["1,000", "", ""], { participantIds }).ok).toBe(true);
+    },
+  );
+});
+
+describe("split: shares", () => {
+  const shares = (rows: unknown[], extra: Record<string, unknown> = {}) =>
+    parseSplit({ splitMode: "shares", shareCounts: rows, ...extra });
+
+  it("2 / 1 / 1: a shares split", () => {
+    expect(splitOf(shares(["2", "1", "1"]))).toEqual({
+      mode: "shares",
+      parts: [
+        { participantId: PAYER, value: 2n },
+        { participantId: OTHER, value: 1n },
+        { participantId: THIRD, value: 1n },
+      ],
+    });
+  });
+
+  it('accepts " 2 " as 2 and "007" as 7, the largest share 100, and drops "0" and "00"', () => {
+    expect(splitOf(shares([" 2 ", "007", "0"]))).toEqual({
+      mode: "shares",
+      parts: [
+        { participantId: PAYER, value: 2n },
+        { participantId: OTHER, value: 7n },
+      ],
+    });
+    expect(splitOf(shares(["100", "00", ""]))).toEqual({
+      mode: "shares",
+      parts: [{ participantId: PAYER, value: 100n }],
+    });
+  });
+
+  it.each([["101"], ["999"]])("a share %j is out of range", (row) => {
+    expect(
+      splitErrors({ splitMode: "shares", shareCounts: ["1", row, ""] }),
+    ).toEqual({ "shareCounts.1": SPLIT_MESSAGES.shareRange });
+  });
+
+  it.each([["+2"], ["2e1"], ["-1"], ["1.5"], ["abc"], ["1000"], ["1,0"]])(
+    "a share %j is not a whole number from 1 to 100",
+    (row) => {
+      expect(
+        splitErrors({ splitMode: "shares", shareCounts: ["1", row, ""] }),
+      ).toEqual({ "shareCounts.1": SPLIT_MESSAGES.shareFormat });
+    },
+  );
+
+  it("no share: the section error", () => {
+    expect(
+      splitErrors({ splitMode: "shares", shareCounts: ["", "0", "00"] }),
+    ).toEqual({ shareCounts: SPLIT_MESSAGES.noShare });
+  });
+
+  it.each([[undefined], [[]]])(
+    "does not check participantIds %j at all",
+    (participantIds) => {
+      expect(shares(["1", "", ""], { participantIds }).ok).toBe(true);
+    },
+  );
+});
+
+describe("split: size bounds", () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => uuid(i));
+
+  it(`${PARTICIPANTS_MAX + 1} members with ${PARTICIPANTS_MAX} filled: accepted (only filled rows count)`, () => {
+    const result = parseSplit({
+      splitMode: "shares",
+      splitMemberIds: ids(PARTICIPANTS_MAX + 1),
+      shareCounts: [...Array(PARTICIPANTS_MAX).fill("1"), ""],
+    });
+    expect(result.ok && result.value.participantIds).toHaveLength(
+      PARTICIPANTS_MAX,
+    );
+  });
+
+  it(`${PARTICIPANTS_MAX + 1} filled: the section error`, () => {
+    expect(
+      splitErrors({
+        splitMode: "shares",
+        splitMemberIds: ids(PARTICIPANTS_MAX + 1),
+        shareCounts: Array(PARTICIPANTS_MAX + 1).fill("1"),
+      }),
+    ).toEqual({ shareCounts: SPLIT_MESSAGES.tooManyPeople });
+  });
+
+  it(`${PARTICIPANTS_MAX + 1} exact amounts filled: the section error`, () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        splitMemberIds: ids(PARTICIPANTS_MAX + 1),
+        exactAmounts: [...Array(PARTICIPANTS_MAX).fill("9"), "100"],
+      }),
+    ).toEqual({ exactAmounts: SPLIT_MESSAGES.tooManyPeople });
+  });
+
+  it(`a group of ${SPLIT_ROWS_MAX} members can save`, () => {
+    expect(
+      parseSplit({
+        splitMode: "shares",
+        splitMemberIds: ids(SPLIT_ROWS_MAX),
+        shareCounts: ["1", ...Array(SPLIT_ROWS_MAX - 1).fill("")],
+      }).ok,
+    ).toBe(true);
+  });
+
+  it(`more than ${SPLIT_ROWS_MAX} rows: the bound errors only, no per-row work`, () => {
+    expect(
+      splitErrors({
+        splitMode: "shares",
+        splitMemberIds: ids(SPLIT_ROWS_MAX + 1),
+        shareCounts: Array(SPLIT_ROWS_MAX + 1).fill("abc"),
+      }),
+    ).toEqual({
+      splitMemberIds: SPLIT_MESSAGES.tooManyRows,
+      shareCounts: SPLIT_MESSAGES.tooManyRows,
+    });
+  });
+
+  it("a huge value list is bounded before its rows are read", () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        exactAmounts: Array(50_000).fill("abc"),
+      }),
+    ).toEqual({ exactAmounts: SPLIT_MESSAGES.tooManyRows });
+  });
+});
+
+describe("split: forged lists", () => {
+  it.each([
+    ["lists of different lengths", { exactAmounts: ["1,000", ""] }],
+    ["member ids that are not a list", { splitMemberIds: undefined }],
+    ["amounts that are not a list", { exactAmounts: "1,000" }],
+    ["a repeated member id", { splitMemberIds: [PAYER, OTHER, PAYER] }],
+    ["a non-string member id", { splitMemberIds: [PAYER, OTHER, 3] }],
+  ])("%s: an error on splitMemberIds", (_, overrides) => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        exactAmounts: ["1,000", "", ""],
+        ...overrides,
+      }),
+    ).toEqual({ splitMemberIds: SPLIT_MESSAGES.forged });
+  });
+
+  it("a malformed member id: Invalid ID on splitMemberIds", () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        splitMemberIds: [PAYER, "not-an-id", THIRD],
+        exactAmounts: ["1,000", "", ""],
+      }),
+    ).toEqual({ splitMemberIds: SPLIT_MESSAGES.badId });
+  });
+
+  it("lowercases member ids, like idSchema", () => {
+    expect(
+      splitOf(
+        parseSplit({
+          splitMode: "exact",
+          splitMemberIds: [PAYER.toUpperCase(), OTHER, THIRD],
+          exactAmounts: ["1,000", "", ""],
+        }),
+      ),
+    ).toEqual({
+      mode: "exact",
+      parts: [{ participantId: PAYER, value: 1000n }],
+    });
+  });
+});
+
+describe("split: the mode", () => {
+  it("a missing mode is equal (callers that predate the split)", () => {
+    expect(splitOf(parse())).toEqual({
+      mode: "equal",
+      participantIds: [PAYER, OTHER],
+    });
+  });
+
+  it.each([["percent"], [""], [1]])(
+    "an unknown mode %j: the mode error",
+    (splitMode) => {
+      expect(fieldErrors({ splitMode })).toEqual({
+        splitMode: SPLIT_MESSAGES.mode,
+      });
+    },
+  );
+
+  it("equal ignores the exact and shares lists, junk included, and drops them", () => {
+    const result = parse({
+      splitMode: "equal",
+      splitMemberIds: ["junk", 3],
+      exactAmounts: "junk",
+      shareCounts: Array(50_000).fill("abc"),
+    });
+    expect(result.ok && result.value.split).toEqual({
+      mode: "equal",
+      participantIds: [PAYER, OTHER],
+    });
+    expect(
+      result.ok &&
+        ["splitMode", "splitMemberIds", "exactAmounts", "shareCounts"].some(
+          (key) => key in result.value,
+        ),
+    ).toBe(false);
+  });
+
+  it("equal still checks participantIds with its own messages", () => {
+    expect(fieldErrors({ splitMode: "equal", participantIds: [] })).toEqual({
+      participantIds: "Choose at least one person",
+    });
+  });
+
+  it("updateExpenseSchema reads the split the same way", () => {
+    const result = parseWith(updateExpenseSchema("MMK", RANGE), {
+      ...valid,
+      expenseId: "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+      amount: "10",
+      splitMode: "shares",
+      splitMemberIds: [PAYER, OTHER],
+      shareCounts: ["3", "2"],
+    });
+    expect(result.ok && result.value.split).toEqual({
+      mode: "shares",
+      parts: [
+        { participantId: PAYER, value: 3n },
+        { participantId: OTHER, value: 2n },
+      ],
+    });
+  });
+});
+
 describe("updateExpenseSchema", () => {
   const EXPENSE = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
 
@@ -371,6 +754,7 @@ describe("updateExpenseSchema", () => {
         date: "2026-12-11",
         timeZone: "Asia/Yangon",
         participantIds: [PAYER, OTHER],
+        split: { mode: "equal", participantIds: [PAYER, OTHER] },
       },
     });
   });

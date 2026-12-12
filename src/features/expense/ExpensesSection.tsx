@@ -11,6 +11,28 @@ import type { Expense } from "./service";
 export const ADD_MEMBER_FIRST_TEXT =
   "Add a member below before adding an expense.";
 
+/**
+ * Who shares an expense, in member order: names only for an equal split,
+ * each person's amount for exact ("Aung MMK 600"), each person's share count
+ * for shares ("Aung (2 shares)").
+ */
+function sharedBy({ participants, split, amount }: Expense): string {
+  if (split.mode === "equal") {
+    return participants.map((member) => member.name).join(", ");
+  }
+  const valueOf = new Map(
+    split.parts.map((part) => [part.participantId, part.value]),
+  );
+  return participants
+    .map((member) => {
+      const value = valueOf.get(member.id) ?? 0n;
+      return split.mode === "exact"
+        ? `${member.name} ${formatMoney({ amount: value, currency: amount.currency })}`
+        : `${member.name} (${value} ${value === 1n ? "share" : "shares"})`;
+    })
+    .join(", ");
+}
+
 export type ExpensesSectionProps = {
   groupId: string;
   currency: CurrencyCode;
@@ -76,9 +98,7 @@ export function ExpensesSection({
                   <time dateTime={expense.date}>
                     {formatCalendarDate(expense.date)}
                   </time>
-                  {` · Paid by ${expense.payer.name} · Shared by ${expense.participants
-                    .map((member) => member.name)
-                    .join(", ")}`}
+                  {` · Paid by ${expense.payer.name} · Shared by ${sharedBy(expense)}`}
                 </p>
               </li>
             ))}

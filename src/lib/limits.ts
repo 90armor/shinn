@@ -51,3 +51,18 @@ export const EXPENSE_DATE_MAX_YEARS_BACK = 1;
 
 /** Most people who can share one expense; bounds untrusted id lists before any DB query. */
 export const PARTICIPANTS_MAX = 100;
+
+/**
+ * Largest share one person can have in a "shares" split (whole numbers
+ * from 1).
+ */
+export const SHARES_MAX = 100;
+
+/**
+ * Most entries a split form's per-member lists (hidden member ids, exact
+ * amounts, share counts) may have. Only bounds untrusted input before any
+ * per-row work; how many people share an expense is PARTICIPANTS_MAX. The form
+ * sends about four entries per member (~0.7 KB), so 1000 members fit Next's
+ * 1 MB Server Action body limit (see docs/decisions.md).
+ */
+export const SPLIT_ROWS_MAX = 1000;
