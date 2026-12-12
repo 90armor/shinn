@@ -55,6 +55,13 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - Expected amounts are derived from the lib rules (`splitEqually`, `computeTransfers`), written next to the assertion.
 - The E2E server uses its own port (3100) and `./data/e2e.db`; never dev.db or docker.db.
 
+## Types
+
+`strict` is on, and ESLint already blocks `any` and `@ts-ignore`. On top of that:
+
+- No `as` cast or `!` on a value from outside the code (form data, URL params, DB string/JSON columns, `JSON.parse`) unless a check right before it proves the type (e.g. `SPLIT_MODES.includes(mode)` then `as SplitMode`). Otherwise parse it with a zod schema. Inside the code, a `!` needs a comment saying why it holds. Test files are exempt.
+- A schema's input/output types are `z.input`/`z.output`/`z.infer` of that schema, never a hand-written copy that can drift from it.
+
 ## Security
 
 There is no login, so the id in a URL is the only access control. Ids are UUID v4 (`@default(uuid(4))`, `idSchema = z.uuidv4().toLowerCase()`). Never use sequential or time-ordered ids (autoincrement, cuid v1, uuid v1/v7) for anything reachable by URL.
