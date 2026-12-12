@@ -36,7 +36,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 - Docker dev database file → docker.md
 - Migration `mmk_khr_whole_units` → money.md; `add_expense_date` → expense-date.md; `add_expense_split` → expense-split.md
 - `src/lib/limits.ts`: int64 sum bound → money.md › Amount cap and the int64 sum bound; split rows and the 1 MB Server Action body → expense-split.md
-- The Money entry (database.md) → money.md › Integer minor units in a bigint; the cap in money.md (expenses.md) → money.md › Amount cap and the int64 sum bound
+- The Money entry (database.md) → money.md › Integer minor units in a bigint; the cap in money.md (expenses.md) and "no int64 overflow, as decided for expenses" (balance-settle.md) → money.md › Amount cap and the int64 sum bound
 - Member removal with settlements (`src/features/member/service.ts`) → balance-settle.md
 - E2E hydration and double submit → e2e.md
 - Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals)
@@ -46,6 +46,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
 
 - money.md › Integer minor units in a bigint: "≈ 21.4M MMK" is now ≈ 2.1 billion MMK (MMK exponent 0, `src/lib/currency.ts`); "will be Prisma `BigInt`": the columns are `BigInt` (`prisma/schema.prisma`).
+- money.md › Currencies and exponents: "`parseAmount`/`formatAmount` hard-code 2 decimals": `formatAmount` reads the exponent now; `parseAmount` still accepts at most 2 decimals (`DECIMAL_PATTERN`, `src/lib/money.ts`).
 - money.md › parseAmount is strict: "`0.05` accepted" holds for USD only; `AMOUNT_PATTERN` no longer exists (the shared integer part is `INTEGER_PART`, `src/lib/money.ts`).
 - money.md › Formatting without Intl: the examples `MMK 1,234.50`, `MMK -1,234.50` and `-0.00` are USD-shaped; MMK prints `MMK 1,234` / `MMK -1,234` (`src/lib/money.ts`).
 - money.md › Amount cap and the int64 sum bound: "enforced in the expense schema" is now `positiveAmountSchema(currency)` in `src/lib/validation.ts`, for expense and settlement amounts; "Balances will be computed in JS `bigint`": they are (`computeNetBalances`, `src/lib/balance.ts`).
