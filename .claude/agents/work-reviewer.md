@@ -21,9 +21,9 @@ If the mode or a path is missing, or a file is empty, stop and say what you need
 
 ## Read first
 
-CLAUDE.md, `README.md` (v1 Scope), `docs/FEATURE_PATTERN.md` (all of it: Plan and Final report list what each must contain), `src/lib/README.md`, and `.github/CODEOWNERS`. Read `docs/DESIGN_SYSTEM.md` when the work touches UI. Read the `docs/decisions.md` entries for the area the work touches. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/`, `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`, `.github/` and the files the plan or diff names (not `.claude/worktrees/`: another branch's copy of the repo).
+CLAUDE.md, `README.md` (v1 Scope), `docs/FEATURE_PATTERN.md` (all of it: Plan and Final report list what each must contain), `src/lib/README.md`, and `.github/CODEOWNERS`. Read `docs/DESIGN_SYSTEM.md` when the work touches UI. Read the `docs/decisions.md` entries for the area the work touches. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/`, `.claude/agents/`, `.claude/skills/`, `.claude/hooks/`, `.github/`, the files at the repo root (`CLAUDE.md`, `README.md`, `package.json`, the config files) and the files the plan or diff names (not `.claude/worktrees/`: another branch's copy of the repo). Give Grep a path, not a negated glob: the guard hook can block a broad one.
 
-Zoned files: match paths against `.github/CODEOWNERS` with the rules in `.claude/agents/code-reviewer.md` › Human review zones (the three pattern forms; compare strings, not Glob; take paths from `diff --git` lines, never from `--stat`).
+Zoned files: match paths against `.github/CODEOWNERS` with the rules in `.claude/agents/code-reviewer.md` › Human review zones (the three pattern forms; compare strings, not Glob; take paths from `diff --git` lines, never from `--stat`; in plan mode, from the plan's file list).
 
 ## Plan mode: what to check
 
@@ -41,7 +41,7 @@ Zoned files: match paths against `.github/CODEOWNERS` with the rules in `.claude
 - **Task against the plan.** Everything the task line asks for is in the approved plan, or the plan says why not.
 - **Plan against the report.** Every change from the approved plan is named in the report with a reason. A planned test, mutation check, file or doc change that is missing from both the diff and the report is a finding.
 - **Changed test files.** For every existing test file in the diff, every changed or removed expectation (not only added cases) has a reason in the report.
-- **Checks and timing.** The report names the commit each check ran on (format, lint, typecheck, test, E2E, `code-reviewer`). From `commits.txt`, which commits came after it, and from the diff, whether they touched code that check covers. A check with no commit named is a finding.
+- **Checks and timing.** Report item 1 names the commit each check that ran was run on (format, lint, typecheck, test, the mutation checks, and E2E only when the plan's E2E line runs it), and item 6 the commit each `code-reviewer` round reviewed. From `commits.txt`, which commits came after it, and from the diff, whether they touched files that check covers. A check that ran with no commit named is a finding.
 - **`code-reviewer` findings.** Each one is answered (fixed, or not fixed and why), and each fix the report claims is in the diff.
 - **What it could not verify.** Anything the plan's live check or the diff needs that the report neither verified nor lists as not verified.
 
