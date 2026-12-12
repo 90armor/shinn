@@ -37,10 +37,10 @@ export type Transfer = Readonly<{
  * Members with neither are not known here; the caller shows them as 0.
  *
  * Throws on mixed currencies (across all expenses and settlements); an empty
- * or duplicate participant list, a negative expense amount, exact amounts
- * that do not sum to the expense amount or a share below 1 throw from
- * `splitExpense`; a negative settlement amount or a settlement from a member
- * to the same member throws here. Callers pass validated data, so these are
+ * or duplicate participant list, a negative expense amount, a negative exact
+ * amount, exact amounts that do not sum to the expense amount, a share below 1
+ * or an unknown split mode throw from `splitExpense`; a negative settlement
+ * amount or a settlement from a member to the same member throws here. Callers pass validated data, so these are
  * programmer bugs, not user input. A zero amount is allowed and moves nothing.
  */
 export function computeNetBalances(

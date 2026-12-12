@@ -7,6 +7,7 @@ import {
   splitEqually,
   splitExact,
   splitExpense,
+  type ExpenseSplit,
   type ParticipantShare,
   type SplitPart,
 } from "./split";
@@ -818,5 +819,16 @@ describe("splitExpense: dispatches on the mode", () => {
     expect(() =>
       splitExpense(mmk(10n), { mode: "shares", parts: partsOf([["a", 0n]]) }),
     ).toThrow("Share must be at least 1: a");
+  });
+
+  it("an unknown mode throws instead of splitting nothing", () => {
+    // Only reachable past the types (e.g. a stored mode the app can't read).
+    const unknown = {
+      mode: "percent",
+      parts: partsOf([["a", 10n]]),
+    } as unknown as ExpenseSplit;
+    expect(() => splitExpense(mmk(10n), unknown)).toThrow(
+      "Unknown split mode: percent",
+    );
   });
 });
