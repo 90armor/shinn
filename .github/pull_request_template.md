@@ -18,6 +18,7 @@
 - [ ] browser-only behaviour ဆိုရင် "How I checked" မှာ manual test table ပါ
 - [ ] dev environment ပေါ် side effect (DB, port, container, volume) ရေးထား၊ မရှိရင် "မရှိ"
 - [ ] `code-reviewer` run ပြီး finding တစ်ခုချင်း ဘယ်လိုလုပ်ခဲ့လဲ (ပြင် / မပြင် + အကြောင်း) ရေးထား
+- [ ] `work-reviewer` (plan နဲ့ report) run ပြီး finding တစ်ခုချင်း ဘယ်လိုလုပ်ခဲ့လဲ (ပြင် / မပြင် + အကြောင်း) ရေးထား
 - [ ] diff သေးပြီး ကိုယ်တိုင်ရှင်းပြနိုင်
 - [ ] .env/secret မပါ
 - [ ] CI အစိမ်း

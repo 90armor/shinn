@@ -2,8 +2,8 @@
 # agent or anyone. Why each zone exists, and when review becomes enforced:
 # docs/decisions.md, "Human review zones".
 #
-# The code-reviewer agent reads this file and matches paths itself, so use only
-# these three forms, anchored at the repo root:
+# The code-reviewer and work-reviewer agents read this file and match paths
+# themselves, so use only these three forms, anchored at the repo root:
 #   /path/file   that file only
 #   /dir/        everything under dir
 #   *            any characters inside one path segment, never "/"
@@ -56,7 +56,7 @@
 /CLAUDE.md @90armor
 /AGENTS.md @90armor
 
-# Rules the code-reviewer reads first (CLAUDE.md is above)
+# Rules the code-reviewer and work-reviewer read first (CLAUDE.md is above)
 /README.md @90armor
 /docs/FEATURE_PATTERN.md @90armor
 /docs/DESIGN_SYSTEM.md @90armor

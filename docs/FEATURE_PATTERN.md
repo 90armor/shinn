@@ -73,20 +73,23 @@ Show the plan and wait for the user's OK before changing files (CLAUDE.md › Wo
 - a live check: what the user runs by hand (interactive session, browser), or "none";
 - risks.
 
+Plan review: before you show the plan, write it to `plan.md` in your scratchpad, starting with the user's task line, and run the `work-reviewer` subagent in plan mode with that path. Revise the plan once for its findings. Then show the revised plan, the reviewer's findings verbatim (do not summarise or re-rank them), and, separately, what you did with each: changed in the plan, or not changed and why. Do not re-run it on the revised plan: the user reviews that. Its **For the user to decide** items go to the user as questions; don't decide them yourself.
+
 ## Final report
 
 The reviewer sees only the final message you paste. Put everything the prompt or plan asked them to see in that FINAL message, not only in mid-work updates.
 
 The final report must contain:
 
-1. A checklist of every requested item and where it lives (file or location), plus the manual test table when there is one (What to test).
+1. A checklist of every requested item and where it lives (file or location), plus the manual test table when there is one (What to test). Then the checks run (`format:check`, `lint`, `typecheck`, `test`, and `test:e2e` when the plan's E2E line runs it) and the mutation checks, each with its result and the commit made from the tree it checked (the checks run just before that commit).
 2. The first failing test output from the stubs: assertion failures, not "cannot find module".
 3. The full code of new pure logic (services, `src/lib` functions), plus short snippets for anything the plan flagged.
 4. Side effects outside the repo: pushes, PRs, Docker containers, images, volumes, databases or ports you touched, including the user's own dev environment.
 5. What you could NOT verify.
-6. `code-reviewer` findings. After committing, run `git fetch origin`, write `git diff --stat origin/main...HEAD` and `git diff origin/main...HEAD` to a file outside the repo (your scratchpad), and run the `code-reviewer` subagent with that path. Paste its findings verbatim (do not summarise or re-rank them), then, separately, what you did with each: fixed, or not fixed and why. After fixes, commit and run it again; stop re-running it when it raises only borderline points.
+6. `code-reviewer` findings. After committing, run `git fetch origin`, write `git diff --stat origin/main...HEAD` and `git diff origin/main...HEAD` to a file outside the repo (your scratchpad), and run the `code-reviewer` subagent with that path. Paste its findings verbatim (do not summarise or re-rank them), then, separately, what you did with each: fixed, or not fixed and why. After fixes, commit, run the checks in item 1 again on the fix (for a fix to prose only, `format:check` is enough; for a new rule or safety check, its mutation check too), and run it again; stop re-running it when it raises only borderline points.
+7. `work-reviewer` findings. Once items 1–6 are written (item 1 names the commit each check ran on, item 6 the commit each `code-reviewer` round reviewed), write to your scratchpad: `plan.md` (the user's task line, then the approved plan with any changes the user asked for at approval), `report.md` (the report so far), a fresh `review.diff` (as in item 6) and `commits.txt` (`git log --format='%h %s' origin/main..HEAD`). Start this item with the plan review from the plan stop (its findings verbatim and what you did with each). Run the `work-reviewer` subagent in report mode with the four paths. Paste its findings verbatim, then, separately, what you did with each: fixed, or not fixed and why. A fix that changes any file in the repo is committed, then the checks and `code-reviewer` run again on it, as in item 6. When round one led to any change, wait for that `code-reviewer` round and answer it in item 6, then run `work-reviewer` once more with all four files written again (a fresh `review.diff` and `commits.txt`, and `report.md` including this item from round one), and paste both rounds; when nothing changed, don't. A fix after the last run still re-runs the checks and `code-reviewer`, and item 5 names its commit as not reviewed by `work-reviewer`. A finding still open stays here, marked "not fixed" with the reason.
 
-PR body: the sections of `.github/pull_request_template.md`. Summary; How I checked = the live-check result (when the plan has one), the manual test table (What to test), then items 1–6, with the zoned files; Checklist, ticked only where true. Push and open the PR only when the user says so (CLAUDE.md › Git Workflow).
+PR body: the sections of `.github/pull_request_template.md`. Summary; How I checked = the live-check result (when the plan has one), the manual test table (What to test), then items 1–7, with the zoned files; Checklist, ticked only where true. Push and open the PR only when the user says so (CLAUDE.md › Git Workflow).
 
 For a new rule or safety check, show it can fail (mutation check): break the code on purpose, show the tests fail, undo it with an Edit, then show `git diff` is empty. Never undo with `git checkout` or `git restore`.
 
