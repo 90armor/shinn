@@ -57,10 +57,11 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 
 ## Types
 
-`strict` is on, and ESLint already blocks `any` and `@ts-ignore`. On top of that:
+`strict` is on. ESLint blocks `any` and `@ts-ignore`, and allows `@ts-expect-error` only with a description. On top of that (test files are exempt):
 
-- No `as` cast or `!` on a value from outside the code (form data, URL params, DB string/JSON columns, `JSON.parse`) unless a check right before it proves the type (e.g. `SPLIT_MODES.includes(mode)` then `as SplitMode`). Otherwise parse it with a zod schema. Inside the code, a `!` needs a comment saying why it holds. Test files are exempt.
-- A schema's input/output types are `z.input`/`z.output`/`z.infer` of that schema, never a hand-written copy that can drift from it.
+- A raw value from outside the code (form data, URL params, DB string/JSON columns, `JSON.parse`) that no schema or check has seen yet is narrowed by a zod schema or a type guard such as `isCurrencyCode(value): value is CurrencyCode` (`src/lib/currency.ts`). An `as` cast, `!` or `@ts-expect-error` on it is allowed only right after a check that proves the type (`storedSplit` in `src/features/expense/service.ts`).
+- Any other `!` needs a reason: a comment saying why it holds, or a `Map` lookup on a key the same function put in that map (`src/lib/balance.ts`).
+- A feature's exported input/output types (`*Input`, `*Data` in `schema.ts`) are `z.input`/`z.output`/`z.infer` of its schema, never a hand-written copy that can drift from it.
 
 ## Security
 
