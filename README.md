@@ -1,22 +1,22 @@
 # Shinn
 
-Shinn ဟာ group ထဲက အသုံးစရိတ်တွေကို မျှဝေပြီး ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ (balance) ကို တွက်ပေးတဲ့ web app ဖြစ်ပါတယ်။ Login မလို — group link တစ်ခုနဲ့ share လုပ်ရုံပဲ။ UI က English ပါ။
+Shinn is a web app for sharing a group's expenses; it works out the balances (who has to pay whom, and how much). No login — you just share one group link. The UI is in English.
 
 ## v1 Scope
 
-Public v1 မှာ အောက်ပါ feature (၇) ခုပဲ ပါမယ် — **ဒီထက်မပိုရ**:
+Public v1 has only the following 7 features — **nothing beyond these**:
 
-1. Group ဆောက် / နာမည်ပြင် / ဖျက် (create, rename, delete group)
-2. Member ထည့် / နာမည်ပြင် / ဖယ် (add, rename, remove member)
-3. Expense ထည့် / ပြင် / ဖျက် — ရက်စွဲပါ၊ ခွဲနည်း equal / exact amounts / shares (add, edit, delete expense; date; split modes)
-4. Balance ကြည့်ခြင်း (view balance — ဘယ်သူက ဘယ်သူ့ကို ဘယ်လောက်ပေးရမလဲ + member တစ်ယောက်ချင်း)
-5. Payment မှတ်ခြင်း (mark as paid) + payment history + undo
-6. Group link share + ဒီ device မှာ ဖွင့်ခဲ့တဲ့ recent groups
-7. Activity log (ဘာ၊ ဘယ်တော့ ပြောင်းခဲ့လဲ — login မရှိလို့ "ဘယ်သူ" မပါ)
+1. Create, rename and delete a group
+2. Add, rename and remove a member
+3. Add, edit and delete an expense — with a date; split modes: equal / exact amounts / shares
+4. View balance — who has to pay whom and how much, plus each member's own balance
+5. Record a payment (mark as paid) + payment history + undo
+6. Share the group link + recent groups opened on this device
+7. Activity log (what changed, and when — no "who", because there is no login)
 
-ဒီ feature တွေကို ပြင်ခြင်း/ချောမွေ့အောင်လုပ်ခြင်း (ဖုန်း layout၊ currency ဒဿမ၊ page title၊ 404/error page၊ bug fix) က scope ထဲမှာပါ — feature အသစ်ထပ်ထည့်တာမဟုတ်ပါ။
+Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, bug fixes) is in scope — it is not adding a new feature.
 
-အခြား feature (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, dark mode, partial/manual payment amount, စသည်) ကို ဒီ scope အတွင်း ထည့်မည်မဟုတ်ပါ။ Hosting (deploy, backup, rate limit) ကို သီးသန့် plan နဲ့ လုပ်ပါမယ်။
+Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, dark mode, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
 
 ## Known limitations
 
@@ -24,17 +24,17 @@ Public v1 မှာ အောက်ပါ feature (၇) ခုပဲ ပါမ�
 
 ## Git Workflow
 
-- `main` ပေါ်မှာ **တိုက်ရိုက် commit/push လုပ်ခွင့်မရှိပါ**။
-- အလုပ်တိုင်းကို branch အသစ်ဆောက်ပြီး PR ဖြင့်သာ `main` ထဲ merge လုပ်ပါ (`feat/...`, `fix/...`, `chore/...`)။
-- Merge မလုပ်မီ review လိုအပ်ပါတယ်။
+- **No direct commits or pushes** to `main`.
+- Every task gets a new branch and is merged into `main` only through a PR (`feat/...`, `fix/...`, `chore/...`).
+- A review is required before merging.
 
-## Docker နဲ့ run နည်း
+## Running with Docker
 
-- Dev server စတင်ရန်: `docker compose up --build`
-- ရပ်ရန်: `docker compose down`
-- SQLite data ဖိုင်ကို host ရဲ့ `./data` directory မှာ persist လုပ်ပါတယ် (`./data` → container `/app/data`)
-- `DATABASE_URL` ကို `docker-compose.yml` ရဲ့ `environment:` ထဲမှာ တိုက်ရိုက်သတ်မှတ်ထားပါတယ် (`.env` ကို container ထဲ bind mount ကတစ်ဆင့်မြင်ရပေမယ့် `environment:` တန်ဖိုးက ဦးစားပေးပါတယ်)
-- `package.json` ပြောင်းရင် `docker compose down -v && docker compose up --build` ပြန်run ပါ (node_modules volume ပြန် rebuild ဖို့)
+- Start the dev server: `docker compose up --build`
+- Stop it: `docker compose down`
+- The SQLite data file persists in the host's `./data` directory (`./data` → container `/app/data`)
+- `DATABASE_URL` is set directly under `environment:` in `docker-compose.yml` (the container can see `.env` through the bind mount, but the `environment:` value takes priority)
+- When `package.json` changes, run `docker compose down -v && docker compose up --build` again (to rebuild the node_modules volume)
 
 ## Database
 

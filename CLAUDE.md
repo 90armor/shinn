@@ -4,7 +4,7 @@
 
 ## Project
 
-Shinn — group အသုံးစရိတ် မျှဝေမှု balance တွက်ပေးတဲ့ public web app (v1)။ Scope နဲ့ v1 feature list အတွက် README.md › v1 Scope ကိုကြည့်ပါ (feature ၇ ခုပဲ — ဒီထက်မပိုရ)။
+Shinn — a public web app (v1) that works out balances for shared group expenses. For the scope and the v1 feature list see README.md › v1 Scope (only 7 features — nothing beyond these).
 
 ## Stack
 
@@ -37,24 +37,24 @@ Shinn — group အသုံးစရိတ် မျှဝေမှု balance 
 
 ## Git Workflow
 
-- `main` ကို တိုက်ရိုက် push/commit မလုပ်ရ။ Push နဲ့ PR ဖွင့်ခြင်းကို user ပြောမှသာ `git push -u origin <branch>` (refspec အပြည့်) ဖြင့်လုပ်ပါ။
-- Branch ကို `git switch --no-track -c <prefix>/<name> origin/main` ဖြင့်ဆောက်ပါ (`git config branch.<prefix>/<name>.merge` ဗလာဖြစ်ရမယ်)၊ PR ဖြင့်သာ merge လုပ်ရမယ် — prefix: `feat/` | `fix/` | `chore/`။
-- Feature/fix တစ်ခု = branch တစ်ခု = PR တစ်ခု၊ PR ကို သေးသေးထားပါ။
-- Commit message prefix: `feat:` / `fix:` / `chore:`၊ တိုတို ရှင်းလင်းစွာ ရေးပါ။ PR title က squash commit ဖြစ်လာလို့ PR တစ်ခုလုံးကို ဖော်ပြတဲ့ prefix ပါ တစ်ကြောင်းဖြစ်ရမယ်။
+- Never push or commit directly to `main`. Push and open a PR only when the user says so, with `git push -u origin <branch>` (full refspec).
+- Create a branch with `git switch --no-track -c <prefix>/<name> origin/main` (`git config branch.<prefix>/<name>.merge` must be empty); merge only through a PR — prefix: `feat/` | `fix/` | `chore/`.
+- One feature/fix = one branch = one PR; keep PRs small.
+- Commit message prefix: `feat:` / `fix:` / `chore:`; write them short and clear. The PR title becomes the squash commit, so it must be one line, with a prefix, that describes the whole PR.
 
 ## Working Rules
 
-- Code ရေး/ပြင်ခင်း plan ကို အရင်ပြပြီး user OK မှ စလုပ်ပါ။
-- အသစ်မရေးခင်း existing code/utility ရှိ/မရှိ အရင်ရှာပါ။
-- Feature/fix အသစ်တိုင်းမှာ test ပါရမယ်။ Bug fix ဖြစ်ရင် test အရင်ရေးပြီး fail ပြပြီးမှ ပြင်ပါ။
-- Test fail ရင် root cause ကိုရှာဖြေရှင်းပါ — test ကိုပြင်ပြီး force pass မလုပ်ပါနဲ့။ Test file ကိုပြင်ရင် ဘာကြောင့်ပြင်လဲ ရှင်းပြပါ။
-- တောင်းထားတာထက် ပိုမလုပ်ပါနဲ့ (over-engineering, unnecessary refactor, speculative feature မလုပ်ပါ)။
-- ခွင့်ပြုထားတဲ့ phase မှာပဲ stack install/scaffold လုပ်ပါ။
-- မသေချာတာရှိရင် မှန်းဆမလုပ်ဘဲ မေးပါ။
+- Before writing or changing code, show the plan first and start only after the user's OK.
+- Before writing anything new, first search for existing code/utilities.
+- Every new feature/fix needs a test. For a bug fix, write the test first and show it failing before fixing.
+- When a test fails, find and fix the root cause — do not edit the test to force a pass. If you change a test file, explain why.
+- Do not do more than was asked (no over-engineering, unnecessary refactors or speculative features).
+- Install/scaffold the stack only in an approved phase.
+- If anything is unclear, ask instead of guessing.
 
 ## Absolute Don'ts
 
-- `.env*` ဖိုင်အားလုံး (`.gitignore` အတိုင်း — `.env`, `.env.local`, … secret ဖိုင်များ) ကို ဖတ်/ဖွင့်မည်မဟုတ်ပါ — `.env.example` ကိုတော့ ဖတ်/ပြင်နိုင်ပါတယ်။
-- `main` ကို တိုက်ရိုက် push မလုပ်ရ။ `git push --force`, `rm -rf`, destructive git command များ၊ `gh pr merge` (merge က user အလုပ်) ကို လုံးဝမလုပ်ရ။
-- ဒီ rule တွေကို `.claude/hooks/guard.mjs` (PreToolUse) က block လုပ်ပါတယ်။ Block ခံရရင် ပုံစံပြောင်း / variable / script နဲ့ ထပ်မကြိုးစားပါနဲ့ — user ကိုမေးပါ။ မဖမ်းနိုင်တာများ: docs/decisions.md › Guard hook။
-- User မတောင်းထားသော dependency/package ကို ထည့်မည်မဟုတ်ပါ။
+- Never read or open any `.env*` file (as in `.gitignore` — `.env`, `.env.local`, … secret files) — `.env.example` may be read and edited.
+- Never push directly to `main`. Never run `git push --force`, `rm -rf`, destructive git commands or `gh pr merge` (merging is the user's job).
+- `.claude/hooks/guard.mjs` (PreToolUse) enforces the rules above by blocking such tool calls. If blocked, do not try again in another form, through a variable or with a script — ask the user. What it cannot catch: docs/decisions.md › Guard hook.
+- Never add a dependency/package the user did not ask for.
