@@ -6,13 +6,13 @@ import {
   sumMoney,
   type Money,
 } from "./money";
-import { byCodeUnit, splitEqually } from "./split";
+import { byCodeUnit, splitExpense, type ExpenseSplit } from "./split";
 
-/** One expense as plain data; the group's currency is in `amount`. */
+/** One expense as plain data; the group's currency is in `amount`, who shares it and how in `split`. */
 export type BalanceExpense = Readonly<{
   payerId: string;
   amount: Money;
-  participantIds: readonly string[];
+  split: ExpenseSplit;
 }>;
 
 /** A member's net: positive = is owed money, negative = owes money. */
@@ -27,9 +27,9 @@ export type Transfer = Readonly<{
 
 /**
  * Net per member: the payer is credited the full amount and every participant
- * is debited their `splitEqually` share. A recorded settlement (a payment made,
- * same shape as a `Transfer`) credits `fromId` (who paid) and debits `toId`
- * (who received) by its amount. Every expense and settlement adds as much as
+ * is debited their share from `splitExpense` (equal, exact amounts or
+ * shares). A recorded settlement (a payment made, same shape as a `Transfer`)
+ * credits `fromId` (who paid) and debits `toId` (who received) by its amount. Every expense and settlement adds as much as
  * it takes, so the nets always sum to 0.
  *
  * Returns one entry per id that appears in an expense (payer or participant)
@@ -37,8 +37,9 @@ export type Transfer = Readonly<{
  * Members with neither are not known here; the caller shows them as 0.
  *
  * Throws on mixed currencies (across all expenses and settlements); an empty
- * or duplicate participant list or a negative expense amount throws from
- * `splitEqually`; a negative settlement amount or a settlement from a member
+ * or duplicate participant list, a negative expense amount, exact amounts
+ * that do not sum to the expense amount or a share below 1 throw from
+ * `splitExpense`; a negative settlement amount or a settlement from a member
  * to the same member throws here. Callers pass validated data, so these are
  * programmer bugs, not user input. A zero amount is allowed and moves nothing.
  */
@@ -52,9 +53,9 @@ export function computeNetBalances(
   // Only read inside the loops below, so at least one of the two exists.
   const reference = (expenses[0]?.amount ?? settlements[0]?.amount)!;
 
-  for (const { payerId, amount, participantIds } of expenses) {
+  for (const { payerId, amount, split } of expenses) {
     assertSameCurrency(reference, amount);
-    const shares = splitEqually(amount, participantIds);
+    const shares = splitExpense(amount, split);
     nets.set(payerId, addMoney(netOf(payerId, amount.currency), amount));
     for (const { participantId, share } of shares) {
       nets.set(

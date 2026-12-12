@@ -64,7 +64,11 @@ export function toBalanceView({
       return {
         payerId: expense.payer.id,
         amount: expense.amount,
-        participantIds: expense.participants.map((member) => member.id),
+        // Every stored expense is split equally until the split is stored.
+        split: {
+          mode: "equal",
+          participantIds: expense.participants.map((member) => member.id),
+        },
       };
     });
 

@@ -9,14 +9,44 @@ import {
 import type { CurrencyCode } from "./currency";
 import { AMOUNT_MAX_MINOR_UNITS } from "./limits";
 import { sumMoney, type Money } from "./money";
+import type { ExpenseSplit, SplitPart } from "./split";
 
 const usd = (amount: bigint): Money => ({ amount, currency: "USD" });
 
+/** An equally split expense. */
 const expense = (
   payerId: string,
   amount: Money,
   participantIds: readonly string[],
-): BalanceExpense => ({ payerId, amount, participantIds });
+): BalanceExpense => ({
+  payerId,
+  amount,
+  split: { mode: "equal", participantIds },
+});
+
+/** Parts from [participantId, value] pairs. */
+const partsOf = (
+  entries: readonly (readonly [string, bigint])[],
+): SplitPart[] =>
+  entries.map(([participantId, value]) => ({ participantId, value }));
+
+/** An expense split by exact amounts or by shares. */
+const unequalExpense = (
+  mode: "exact" | "shares",
+  payerId: string,
+  amount: Money,
+  entries: readonly (readonly [string, bigint])[],
+): BalanceExpense => ({
+  payerId,
+  amount,
+  split: { mode, parts: partsOf(entries) },
+});
+
+/** The participant ids of a split, whatever its mode. */
+const idsOfSplit = (split: ExpenseSplit): readonly string[] =>
+  split.mode === "equal"
+    ? split.participantIds
+    : split.parts.map((p) => p.participantId);
 
 /** A recorded settlement: `fromId` paid `toId` `amount`. */
 const settle = (fromId: string, toId: string, amount: Money): Transfer => ({
@@ -213,15 +243,34 @@ function generateGroup(
   const members = [...ids];
 
   const expenseCount = int(9);
-  const expenses = Array.from({ length: expenseCount }, () => {
+  const expenses = Array.from({ length: expenseCount }, (): BalanceExpense => {
     const amount = randomAmount();
     let participantIds = members.filter(() => random() < 0.5);
     if (participantIds.length === 0)
       participantIds = [members[int(members.length)]];
-    return expense(
-      members[int(members.length)],
-      { amount, currency },
-      participantIds,
+    const payerId = members[int(members.length)];
+    const money: Money = { amount, currency };
+    const mode = int(3);
+    if (mode === 0) return expense(payerId, money, participantIds);
+    if (mode === 1) {
+      // Exact: random parts that sum to the amount (the last takes the rest).
+      let rest = amount;
+      const entries = participantIds.map((id, i): [string, bigint] => {
+        const value =
+          i === participantIds.length - 1
+            ? rest
+            : BigInt(Math.floor(random() * (Number(rest) + 1)));
+        rest -= value;
+        return [id, value];
+      });
+      return unequalExpense("exact", payerId, money, entries);
+    }
+    // Shares: 1-100 each.
+    return unequalExpense(
+      "shares",
+      payerId,
+      money,
+      participantIds.map((id) => [id, BigInt(1 + int(100))]),
     );
   });
 
@@ -249,7 +298,7 @@ function expectValidBalances(
 
   // One entry per id that appears in an expense or a settlement, sorted by id (code units).
   const appearing = new Set([
-    ...expenses.flatMap((e) => [e.payerId, ...e.participantIds]),
+    ...expenses.flatMap((e) => [e.payerId, ...idsOfSplit(e.split)]),
     ...settlements.flatMap((s) => [s.fromId, s.toId]),
   ]);
   const ids = nets.map((n) => n.memberId);
@@ -285,10 +334,18 @@ function expectValidBalances(
   // Applying the transfers zeroes every net.
   for (const amount of remaining.values()) expect(amount).toBe(0n);
 
-  // Same result for any order of expenses, participant ids, settlements and nets.
-  const reordered = shuffled(expenses, random).map((e) =>
-    expense(e.payerId, e.amount, shuffled(e.participantIds, random)),
-  );
+  // Same result for any order of expenses, participant ids or parts,
+  // settlements and nets.
+  const reordered = shuffled(expenses, random).map((e): BalanceExpense => ({
+    ...e,
+    split:
+      e.split.mode === "equal"
+        ? {
+            mode: "equal",
+            participantIds: shuffled(idsOfSplit(e.split), random),
+          }
+        : { mode: e.split.mode, parts: shuffled(e.split.parts, random) },
+  }));
   expect(computeNetBalances(reordered, shuffled(settlements, random))).toEqual(
     nets,
   );
@@ -612,6 +669,80 @@ describe("settlements: from is credited, to is debited", () => {
   });
 });
 
+describe("exact amounts and shares", () => {
+  it("exact: a pays 1000 for a 600, b 300, c 100", () => {
+    const nets = computeNetBalances([
+      unequalExpense("exact", "a", usd(1000n), [
+        ["c", 100n],
+        ["a", 600n],
+        ["b", 300n],
+      ]),
+    ]);
+    expect(netPairs(nets)).toEqual([
+      ["a", 400n],
+      ["b", -300n],
+      ["c", -100n],
+    ]);
+    expect(transferTriples(computeTransfers(nets))).toEqual([
+      ["b", "a", 300n],
+      ["c", "a", 100n],
+    ]);
+  });
+
+  it("shares: a pays 1000 split a:2, b:1, c:1 (500, 250, 250)", () => {
+    const nets = computeNetBalances([
+      unequalExpense("shares", "a", usd(1000n), [
+        ["a", 2n],
+        ["b", 1n],
+        ["c", 1n],
+      ]),
+    ]);
+    expect(netPairs(nets)).toEqual([
+      ["a", 500n],
+      ["b", -250n],
+      ["c", -250n],
+    ]);
+  });
+
+  it("all three modes in one group: nets sum to 0 and the transfers settle them", () => {
+    // equal: a pays 300 for a, b, c (100 each)  -> a +200, b -100, c -100
+    // exact: b pays 500 for b 100, c 400        -> b +400, c -400
+    // shares: c pays 10 for a:1, b:2 (3, 7)     -> a -3, b -7, c +10
+    // a +197, b +293, c -490
+    const nets = computeNetBalances([
+      expense("a", usd(300n), ["a", "b", "c"]),
+      unequalExpense("exact", "b", usd(500n), [
+        ["b", 100n],
+        ["c", 400n],
+      ]),
+      unequalExpense("shares", "c", usd(10n), [
+        ["a", 1n],
+        ["b", 2n],
+      ]),
+    ]);
+    expect(netPairs(nets)).toEqual([
+      ["a", 197n],
+      ["b", 293n],
+      ["c", -490n],
+    ]);
+    expect(transferTriples(computeTransfers(nets))).toEqual([
+      ["c", "b", 293n],
+      ["c", "a", 197n],
+    ]);
+  });
+
+  it("an exact expense whose parts don't sum to its amount throws", () => {
+    expect(() =>
+      computeNetBalances([
+        unequalExpense("exact", "a", usd(1000n), [
+          ["a", 600n],
+          ["b", 300n],
+        ]),
+      ]),
+    ).toThrow("Exact amounts sum to 900, not the total 1000");
+  });
+});
+
 describe("invalid input throws", () => {
   it("a settlement in another currency than the expenses", () => {
     expect(() =>
@@ -708,8 +839,9 @@ describe("invalid input throws", () => {
 
 describe("does not mutate its input", () => {
   it("leaves frozen expenses and nets untouched", () => {
+    const equal = expense("a", usd(10001n), Object.freeze(["c", "a", "b"]));
     const expenses = Object.freeze([
-      Object.freeze(expense("a", usd(10001n), Object.freeze(["c", "a", "b"]))),
+      Object.freeze({ ...equal, split: Object.freeze(equal.split) }),
     ]);
     const nets = Object.freeze(
       computeNetBalances(expenses).map((n) => Object.freeze(n)),
@@ -717,7 +849,7 @@ describe("does not mutate its input", () => {
     const before = netPairs(nets);
     computeTransfers(nets);
     expect(netPairs(nets)).toEqual(before);
-    expect(expenses[0].participantIds).toEqual(["c", "a", "b"]);
+    expect(idsOfSplit(expenses[0].split)).toEqual(["c", "a", "b"]);
   });
 
   it("leaves frozen settlements untouched", () => {
