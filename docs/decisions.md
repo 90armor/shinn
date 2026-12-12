@@ -47,5 +47,5 @@ Stale facts found while condensing, each fixed in its own PR (file, entry, what 
 
 - money.md › Integer minor units in a bigint: "≈ 21.4M MMK" is now ≈ 2.1 billion MMK (MMK exponent 0, `src/lib/currency.ts`); "will be Prisma `BigInt`": the columns are `BigInt` (`prisma/schema.prisma`).
 - money.md › parseAmount is strict: "`0.05` accepted" holds for USD only; `AMOUNT_PATTERN` no longer exists (the shared integer part is `INTEGER_PART`, `src/lib/money.ts`).
-- money.md › Formatting without Intl: the examples `MMK 1,234.50`, `MMK -1,234.50` and `-0.00` are USD-shaped; MMK prints `MMK 1,234` / `MMK -1,234` (`src/lib/money.ts`).
+- money.md › Formatting without Intl: `10n ** exponent` is `formatAmount`'s only; `parseAmount` reads the exponent but scales with `padEnd(exponent, "0")` (`src/lib/money.ts`; already so in fix/currency-decimals). The examples `MMK 1,234.50`, `MMK -1,234.50` and `-0.00` are USD-shaped; MMK prints `MMK 1,234` / `MMK -1,234` (`src/lib/money.ts`).
 - money.md › Amount cap and the int64 sum bound: "enforced in the expense schema" is now `positiveAmountSchema(currency)` in `src/lib/validation.ts`, for expense and settlement amounts; "Balances will be computed in JS `bigint`": they are (`computeNetBalances`, `src/lib/balance.ts`).
