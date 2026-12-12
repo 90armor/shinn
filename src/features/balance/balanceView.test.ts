@@ -26,6 +26,7 @@ const OUTSIDER = {
 const usd = (amount: bigint): Money => ({ amount, currency: "USD" });
 
 let expenseCount = 0;
+/** An equally split expense. */
 function expense(
   payer: ExpenseMember,
   amount: Money,
@@ -39,6 +40,33 @@ function expense(
     amount,
     payer,
     participants,
+    split: {
+      mode: "equal",
+      participantIds: participants.map((member) => member.id),
+    },
+  };
+}
+
+/** An expense split by exact amounts or shares: [member, value] per person. */
+function unequalExpense(
+  mode: "exact" | "shares",
+  payer: ExpenseMember,
+  amount: Money,
+  parts: readonly (readonly [ExpenseMember, bigint])[],
+): Expense {
+  return {
+    ...expense(
+      payer,
+      amount,
+      parts.map(([member]) => member),
+    ),
+    split: {
+      mode,
+      parts: parts.map(([member, value]) => ({
+        participantId: member.id,
+        value,
+      })),
+    },
   };
 }
 
@@ -120,6 +148,48 @@ describe("toBalanceView: hand-computed examples from src/lib/balance.test.ts", (
     expect(transferTriples(v)).toEqual([
       ["Chit", "Aung", 3333n],
       ["Bo Bo", "Aung", 1834n],
+    ]);
+  });
+});
+
+describe("toBalanceView: the stored split", () => {
+  it("exact: Aung pays 10.00 for Aung 6.00, Bo Bo 3.00, Chit 1.00", () => {
+    const v = view({
+      expenses: [
+        unequalExpense("exact", AUNG, usd(1000n), [
+          [AUNG, 600n],
+          [BO_BO, 300n],
+          [CHIT, 100n],
+        ]),
+      ],
+    });
+    expect(memberNets(v)).toEqual([
+      ["Aung", 400n],
+      ["Bo Bo", -300n],
+      ["Chit", -100n],
+      ["Daw", 0n],
+    ]);
+  });
+
+  it("shares: Aung pays 10.00 split Aung 2, Bo Bo 1, Chit 1 (5.00, 2.50, 2.50)", () => {
+    const v = view({
+      expenses: [
+        unequalExpense("shares", AUNG, usd(1000n), [
+          [AUNG, 2n],
+          [BO_BO, 1n],
+          [CHIT, 1n],
+        ]),
+      ],
+    });
+    expect(memberNets(v)).toEqual([
+      ["Aung", 500n],
+      ["Bo Bo", -250n],
+      ["Chit", -250n],
+      ["Daw", 0n],
+    ]);
+    expect(transferTriples(v)).toEqual([
+      ["Bo Bo", "Aung", 250n],
+      ["Chit", "Aung", 250n],
     ]);
   });
 });
@@ -276,6 +346,15 @@ describe("toBalanceView: corrupt data returns UNEXPECTED (never throws) and logs
     [
       "an expense in another currency than the group",
       [expense(AUNG, { amount: 1000n, currency: "MMK" }, [AUNG, BO_BO])],
+    ],
+    [
+      "exact amounts that do not add up to the expense (splitExact throws)",
+      [
+        unequalExpense("exact", AUNG, usd(1000n), [
+          [AUNG, 600n],
+          [BO_BO, 300n],
+        ]),
+      ],
     ],
   ])("%s", (_, expenses) => {
     const result = run({ expenses });

@@ -104,6 +104,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
             amount: { amount: 123450n, currency: "USD" },
             payer: aung,
             participants: [aung, mya],
+            split: { mode: "equal", participantIds: [aung.id, mya.id] },
           },
         ],
       });
@@ -481,6 +482,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           amount: { amount: 500000n, currency: "USD" },
           payer: mya,
           participants: [mya, kyaw],
+          split: { mode: "equal", participantIds: [mya.id, kyaw.id] },
         },
       ]);
       expect(await counts()).toEqual({ expenses: 1, participants: 2 });
@@ -505,6 +507,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         amount: { amount: 123450n, currency: "USD" },
         payer: aung,
         participants: [aung, mya],
+        split: { mode: "equal", participantIds: [aung.id, mya.id] },
       });
     });
 
@@ -656,6 +659,302 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const result = await deleteExpense(testDb.db, bad);
       expect(!result.ok && result.error.code).toBe("VALIDATION");
       expect((await list()).map((e) => e.id)).toEqual([id]);
+    });
+  });
+
+  // Exact amounts and shares. The form sends one hidden member id per member
+  // (splitMemberIds) and one value per member; blank means not sharing.
+  describe("split", () => {
+    /** Group A's members in member order, with one value each. */
+    function splitInput(
+      mode: "exact" | "shares",
+      values: readonly string[],
+      overrides: Record<string, unknown> = {},
+    ) {
+      return input({
+        splitMode: mode,
+        participantIds: [],
+        splitMemberIds: [aung.id, mya.id, kyaw.id],
+        [mode === "exact" ? "exactAmounts" : "shareCounts"]: values,
+        ...overrides,
+      });
+    }
+
+    async function storedRows() {
+      return testDb.db.expenseParticipant.findMany({
+        orderBy: { member: { createdAt: "asc" } },
+        select: { memberId: true, value: true },
+      });
+    }
+
+    it("adds an exact split: listExpenses reads back the mode and each amount", async () => {
+      const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
+
+      expect(await list()).toEqual([
+        {
+          id,
+          description: "Dinner",
+          date: "2026-12-11",
+          amount: { amount: 123450n, currency: "USD" },
+          payer: aung,
+          participants: [aung, mya],
+          split: {
+            mode: "exact",
+            parts: [
+              { participantId: aung.id, value: 100000n },
+              { participantId: mya.id, value: 23450n },
+            ],
+          },
+        },
+      ]);
+      expect(await testDb.db.expense.findFirstOrThrow()).toMatchObject({
+        splitMode: "exact",
+      });
+      expect(await storedRows()).toEqual([
+        { memberId: aung.id, value: 100000n },
+        { memberId: mya.id, value: 23450n },
+      ]);
+    });
+
+    it("adds a shares split", async () => {
+      await added(splitInput("shares", ["2", "", "1"]));
+
+      expect((await list())[0]?.split).toEqual({
+        mode: "shares",
+        parts: [
+          { participantId: aung.id, value: 2n },
+          { participantId: kyaw.id, value: 1n },
+        ],
+      });
+      expect((await list())[0]?.participants).toEqual([aung, kyaw]);
+    });
+
+    it("an equal expense stores splitMode equal and no values", async () => {
+      await added();
+
+      expect(await testDb.db.expense.findFirstOrThrow()).toMatchObject({
+        splitMode: "equal",
+      });
+      expect(await storedRows()).toEqual([
+        { memberId: aung.id, value: null },
+        { memberId: mya.id, value: null },
+      ]);
+    });
+
+    // Security: the hidden member ids are untrusted. Another group's member
+    // must look exactly like an id that exists nowhere.
+    it("rejects another group's member in splitMemberIds like a missing id, and inserts nothing", async () => {
+      const otherGroup = await addExpense(
+        testDb.db,
+        splitInput("exact", ["1,000.00", "", "234.50"], {
+          splitMemberIds: [aung.id, mya.id, inB.id],
+        }),
+      );
+      const missing = await addExpense(
+        testDb.db,
+        splitInput("exact", ["1,000.00", "", "234.50"], {
+          splitMemberIds: [aung.id, mya.id, MISSING_ID],
+        }),
+      );
+
+      expect(otherGroup).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { splitMemberIds: "Choose only members of this group" },
+        },
+      });
+      expect(missing).toEqual(otherGroup);
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+    });
+
+    it("checks only the people sharing: a blank row's member id is never looked up", async () => {
+      // MISSING_ID is not sharing (blank), so it does not block the save.
+      const id = await added(
+        splitInput("shares", ["1", "1", ""], {
+          splitMemberIds: [aung.id, mya.id, MISSING_ID],
+        }),
+      );
+      expect((await list())[0]?.id).toBe(id);
+    });
+
+    it("an edit from equal to exact replaces the participants and their values", async () => {
+      const id = await added();
+
+      const result = await updateExpense(testDb.db, {
+        ...splitInput("exact", ["", "1,000.00", "234.50"]),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      expect((await list())[0]).toMatchObject({
+        participants: [mya, kyaw],
+        split: {
+          mode: "exact",
+          parts: [
+            { participantId: mya.id, value: 100000n },
+            { participantId: kyaw.id, value: 23450n },
+          ],
+        },
+      });
+      expect(await storedRows()).toEqual([
+        { memberId: mya.id, value: 100000n },
+        { memberId: kyaw.id, value: 23450n },
+      ]);
+    });
+
+    it("an edit that changes only the values saves them and logs one entry", async () => {
+      const id = await added(splitInput("shares", ["2", "1", ""]));
+      const before = await testDb.db.activity.count();
+
+      await updateExpense(testDb.db, {
+        ...splitInput("shares", ["1", "2", ""]),
+        expenseId: id,
+      });
+
+      expect((await list())[0]?.split).toEqual({
+        mode: "shares",
+        parts: [
+          { participantId: aung.id, value: 1n },
+          { participantId: mya.id, value: 2n },
+        ],
+      });
+      expect(await testDb.db.activity.count()).toBe(before + 1);
+    });
+
+    it("an edit that changes only the mode (same people) saves it", async () => {
+      const id = await added();
+
+      await updateExpense(testDb.db, {
+        ...splitInput("shares", ["1", "1", ""]),
+        expenseId: id,
+      });
+
+      expect((await list())[0]?.split).toEqual({
+        mode: "shares",
+        parts: [
+          { participantId: aung.id, value: 1n },
+          { participantId: mya.id, value: 1n },
+        ],
+      });
+    });
+
+    it.each([
+      [
+        "equal",
+        () => input(),
+        () => input({ participantIds: [aung.id, mya.id, kyaw.id] }),
+      ],
+      [
+        "shares",
+        () => splitInput("shares", ["2", "1", ""]),
+        () => splitInput("shares", ["2", "1", "1"]),
+      ],
+    ])(
+      "an edit that only adds a person (%s) saves it and logs one entry",
+      async (_, before, after) => {
+        const id = await added(before());
+        const entries = await testDb.db.activity.count();
+
+        const result = await updateExpense(testDb.db, {
+          ...after(),
+          expenseId: id,
+        });
+
+        expect(result).toEqual({ ok: true, value: { id } });
+        expect((await list())[0]?.participants.map((p) => p.id)).toEqual([
+          aung.id,
+          mya.id,
+          kyaw.id,
+        ]);
+        expect(await testDb.db.activity.count()).toBe(entries + 1);
+      },
+    );
+
+    it("re-saving the same split, typed differently, writes nothing", async () => {
+      const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
+      const before = await testDb.db.activity.count();
+
+      const result = await updateExpense(testDb.db, {
+        ...splitInput("exact", ["1000", " 234.5 ", "0"]),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      expect(await testDb.db.activity.count()).toBe(before);
+    });
+
+    it("re-saving the same fields over a stored split that does not fit its mode rewrites it", async () => {
+      const id = await added();
+      await testDb.db.expenseParticipant.updateMany({
+        where: { expenseId: id },
+        data: { value: 5n },
+      });
+      expect((await listExpenses(testDb.db, groupA)).ok).toBe(false);
+      const before = await testDb.db.activity.count();
+
+      const result = await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      const rows = await testDb.db.expenseParticipant.findMany({
+        where: { expenseId: id },
+      });
+      expect(rows.map((row) => row.value)).toEqual([null, null]);
+      expect((await list())[0]?.split.mode).toBe("equal");
+      expect(await testDb.db.activity.count()).toBe(before + 1);
+    });
+
+    it("an edit with another group's member in splitMemberIds changes nothing", async () => {
+      const id = await added(splitInput("shares", ["2", "1", ""]));
+      const before = await list();
+
+      const result = await updateExpense(testDb.db, {
+        ...splitInput("shares", ["1", "1", "1"], {
+          splitMemberIds: [aung.id, mya.id, inB.id],
+        }),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { splitMemberIds: "Choose only members of this group" },
+        },
+      });
+      expect(await list()).toEqual(before);
+    });
+
+    describe("listExpenses: a stored split that does not fit its mode", () => {
+      it.each([
+        // A value, so only the mode check can reject it (with null the
+        // exact/shares null check would).
+        ["an unknown mode with values", "percent", 5n],
+        ["exact with a null value", "exact", null],
+        ["shares with a null value", "shares", null],
+        ["equal with a value", "equal", 5n],
+      ])("%s -> UNEXPECTED, logged", async (_, splitMode, value) => {
+        const id = await added();
+        await testDb.db.expense.update({ where: { id }, data: { splitMode } });
+        await testDb.db.expenseParticipant.updateMany({
+          where: { expenseId: id },
+          data: { value },
+        });
+
+        expect(await listExpenses(testDb.db, groupA)).toEqual({
+          ok: false,
+          error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+        });
+        expect(errorSpy).toHaveBeenCalledWith(
+          expect.stringContaining("[expense]"),
+          expect.any(Error),
+        );
+      });
     });
   });
 

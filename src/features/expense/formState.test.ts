@@ -11,9 +11,12 @@ import {
   readAddExpenseForm,
   readDeleteExpenseForm,
   readEditExpenseForm,
+  splitRowField,
+  splitRowValue,
   toAddExpenseFormState,
   toDeleteExpenseFormState,
   toEditExpenseFormState,
+  type AddExpenseField,
   type AddExpenseFormState,
   type AddExpenseFormValues,
   type EditExpenseFormValues,
@@ -36,6 +39,10 @@ const values: AddExpenseFormValues = {
   date: "2026-12-11",
   timeZone: "Asia/Yangon",
   participantIds: ["m-1", "m-2"],
+  splitMode: "equal",
+  splitMemberIds: ["m-1", "m-2", "m-3"],
+  exactAmounts: ["", "", ""],
+  shareCounts: ["", "", ""],
 };
 
 describe("add expense form", () => {
@@ -52,6 +59,10 @@ describe("add expense form", () => {
         date: "",
         timeZone: "",
         participantIds: [],
+        splitMode: "equal",
+        splitMemberIds: [],
+        exactAmounts: [],
+        shareCounts: [],
       },
     });
   });
@@ -69,6 +80,13 @@ describe("add expense form", () => {
           ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
+          ["splitMode", "exact"],
+          ["splitMemberIds", "m-1"],
+          ["exactAmounts", " 600 "],
+          ["shareCounts", ""],
+          ["splitMemberIds", "m-2"],
+          ["exactAmounts", ""],
+          ["shareCounts", "2"],
           ["currency", "USD"],
         ]),
       ),
@@ -80,6 +98,10 @@ describe("add expense form", () => {
       date: "2026-12-11",
       timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
+      splitMode: "exact",
+      splitMemberIds: ["m-1", "m-2"],
+      exactAmounts: [" 600 ", ""],
+      shareCounts: ["", "2"],
     });
   });
 
@@ -89,6 +111,7 @@ describe("add expense form", () => {
         formData([
           ["amount", new Blob(["x"])],
           ["participantIds", new Blob(["x"])],
+          ["exactAmounts", new Blob(["x"])],
         ]),
       ),
     ).toEqual({
@@ -99,6 +122,10 @@ describe("add expense form", () => {
       date: "",
       timeZone: "",
       participantIds: [],
+      splitMode: "",
+      splitMemberIds: [],
+      exactAmounts: [],
+      shareCounts: [],
     });
   });
 
@@ -156,6 +183,84 @@ describe("add expense form", () => {
     expect(addExpenseFormError(state)).toBe("Choose at least one person");
   });
 
+  describe("split", () => {
+    const exactValues: AddExpenseFormValues = {
+      ...values,
+      splitMode: "exact",
+      exactAmounts: ["600", "300", ""],
+    };
+    const stateWith = (fields: Record<string, string>) =>
+      toAddExpenseFormState(
+        appError("VALIDATION", "Invalid input", fields),
+        exactValues,
+      );
+
+    it("keeps the mode and every typed row after an error (React resets the form)", () => {
+      const state = stateWith({
+        exactAmounts: "The amounts add up to MMK 900, not MMK 1,000",
+      });
+      expect(state.values).toEqual(exactValues);
+      // The rows are filled back by member id.
+      expect(splitRowValue(state.values, "exactAmounts", "m-1")).toBe("600");
+      expect(splitRowValue(state.values, "exactAmounts", "m-2")).toBe("300");
+      expect(splitRowValue(state.values, "exactAmounts", "m-3")).toBe("");
+    });
+
+    it.each([
+      ["exactAmounts", "The amounts add up to MMK 900, not MMK 1,000"],
+      ["shareCounts", "Enter a share for at least one person"],
+      ["exactAmounts.2", "Amount cannot be negative"],
+      ["shareCounts.0", "Enter a whole number from 1 to 100"],
+      ["splitMode", "Choose how to split"],
+    ] as const)(
+      "shows %s on its field, not at the top",
+      (field: AddExpenseField, message) => {
+        const state = stateWith({ [field]: message });
+        expect(fieldError<AddExpenseField>(state, field)).toBe(message);
+        expect(addExpenseFormError(state)).toBeUndefined();
+      },
+    );
+
+    it("shows a splitMemberIds error at the top (the field is hidden)", () => {
+      expect(
+        addExpenseFormError(stateWith({ splitMemberIds: "Invalid split" })),
+      ).toBe("Invalid split");
+    });
+
+    it("shows a row error past the rows that were sent at the top", () => {
+      // 3 rows were sent (splitMemberIds); index 999 has no input to show it.
+      expect(
+        addExpenseFormError(
+          stateWith({ "exactAmounts.999": "Amount cannot be negative" }),
+        ),
+      ).toBe("Amount cannot be negative");
+      expect(
+        addExpenseFormError(
+          stateWith({ "shareCounts.3": "Enter a whole number from 1 to 100" }),
+        ),
+      ).toBe("Enter a whole number from 1 to 100");
+    });
+
+    it("splitRowValue: a member who was not sent, or a short list, gives a blank row", () => {
+      expect(splitRowValue(exactValues, "exactAmounts", "m-9")).toBe("");
+      expect(
+        splitRowValue(
+          { ...exactValues, shareCounts: [] },
+          "shareCounts",
+          "m-1",
+        ),
+      ).toBe("");
+    });
+
+    it("splitRowField: the member's index in the sent ids, per list; none when not sent", () => {
+      const sent = { splitMemberIds: ["m-3", "m-1", "m-2"] };
+      expect(splitRowField(sent, "exactAmounts", "m-1")).toBe("exactAmounts.1");
+      expect(splitRowField(sent, "shareCounts", "m-2")).toBe("shareCounts.2");
+      expect(splitRowField(sent, "exactAmounts", "m-3")).toBe("exactAmounts.0");
+      expect(splitRowField(sent, "exactAmounts", "m-9")).toBeUndefined();
+    });
+  });
+
   it.each([
     ["NOT_FOUND", "Group not found"],
     ["UNEXPECTED", "Something went wrong. Please try again."],
@@ -180,6 +285,7 @@ describe("edit expense form", () => {
       { id: "m-1", name: "Aung" },
       { id: "m-2", name: "Bo Bo" },
     ],
+    split: { mode: "equal", participantIds: ["m-1", "m-2"] },
   };
   const editValues: EditExpenseFormValues = {
     ...values,
@@ -200,7 +306,51 @@ describe("edit expense form", () => {
         // Blank: EditExpenseForm sends the browser's time zone.
         timeZone: "",
         participantIds: ["m-1", "m-2"],
+        splitMode: "equal",
+        splitMemberIds: [],
+        exactAmounts: [],
+        shareCounts: [],
       },
+    });
+  });
+
+  it("starts an exact expense from its amounts (plain decimals), matched by member id", () => {
+    const state = initialEditExpenseFormState(GROUP_ID, {
+      ...EXPENSE,
+      split: {
+        mode: "exact",
+        parts: [
+          { participantId: "m-1", value: 63000000n },
+          { participantId: "m-2", value: 119250n },
+        ],
+      },
+    });
+    expect(state.values).toMatchObject({
+      splitMode: "exact",
+      participantIds: ["m-1", "m-2"],
+      splitMemberIds: ["m-1", "m-2"],
+      exactAmounts: ["630000.00", "1192.50"],
+      shareCounts: ["", ""],
+    });
+    expect(splitRowValue(state.values, "exactAmounts", "m-2")).toBe("1192.50");
+  });
+
+  it("starts a shares expense from its share counts", () => {
+    const state = initialEditExpenseFormState(GROUP_ID, {
+      ...EXPENSE,
+      split: {
+        mode: "shares",
+        parts: [
+          { participantId: "m-1", value: 2n },
+          { participantId: "m-2", value: 1n },
+        ],
+      },
+    });
+    expect(state.values).toMatchObject({
+      splitMode: "shares",
+      splitMemberIds: ["m-1", "m-2"],
+      exactAmounts: ["", ""],
+      shareCounts: ["2", "1"],
     });
   });
 
@@ -224,6 +374,10 @@ describe("edit expense form", () => {
           ["timeZone", "Asia/Yangon"],
           ["participantIds", "m-1"],
           ["participantIds", "m-2"],
+          ["splitMode", "shares"],
+          ["splitMemberIds", "m-1"],
+          ["shareCounts", "3"],
+          ["exactAmounts", ""],
           ["extra", "x"],
         ]),
       ),
@@ -236,6 +390,10 @@ describe("edit expense form", () => {
       date: "2026-12-11",
       timeZone: "Asia/Yangon",
       participantIds: ["m-1", "m-2"],
+      splitMode: "shares",
+      splitMemberIds: ["m-1"],
+      exactAmounts: [""],
+      shareCounts: ["3"],
     });
   });
 
@@ -258,6 +416,18 @@ describe("edit expense form", () => {
     );
     expect(fieldError(state, "date")).toBe("Choose a date");
     expect(editExpenseFormError(state)).toBeUndefined();
+  });
+
+  it("shows a row error under its row and one past the sent rows at the top", () => {
+    const rowError = (key: string) =>
+      editExpenseFormError(
+        toEditExpenseFormState(
+          appError("VALIDATION", "Invalid input", { [key]: "Bad row" }),
+          editValues,
+        ),
+      );
+    expect(rowError("shareCounts.2")).toBeUndefined();
+    expect(rowError("shareCounts.3")).toBe("Bad row");
   });
 
   it.each([

@@ -10,7 +10,9 @@ import {
 import type { Expense } from "./service";
 
 // Hidden groupId and timeZone (the browser's, for the date range) + visible
-// payer, amount, description, date and participant checkboxes.
+// payer, amount, description, date and the split: its mode, the equal
+// checkboxes (participantIds), and per member a hidden id (splitMemberIds)
+// with an exact amount and a share count, in the same order.
 export const ADD_EXPENSE_TEXT_FIELDS = [
   "groupId",
   "payerId",
@@ -18,20 +20,79 @@ export const ADD_EXPENSE_TEXT_FIELDS = [
   "description",
   "date",
   "timeZone",
+  "splitMode",
 ] as const;
 type AddExpenseTextField = (typeof ADD_EXPENSE_TEXT_FIELDS)[number];
-export type AddExpenseField = AddExpenseTextField | "participantIds";
+const ADD_EXPENSE_LIST_FIELDS = [
+  "participantIds",
+  "splitMemberIds",
+  "exactAmounts",
+  "shareCounts",
+] as const;
+type AddExpenseListField = (typeof ADD_EXPENSE_LIST_FIELDS)[number];
+/** The two per-member value lists of the exact and shares sections. */
+export type SplitRowList = "exactAmounts" | "shareCounts";
+/** One row's error key, e.g. "exactAmounts.2": the row's index as sent. */
+export type SplitRowField = `${SplitRowList}.${number}`;
+export type AddExpenseField =
+  AddExpenseTextField | AddExpenseListField | SplitRowField;
+// Plus one row key per row that was sent: see visibleFields.
 const ADD_EXPENSE_VISIBLE_FIELDS = [
   "payerId",
   "amount",
   "description",
   "date",
   "participantIds",
+  "splitMode",
+  "exactAmounts",
+  "shareCounts",
 ] as const;
 
-export type AddExpenseFormValues = Record<AddExpenseTextField, string> & {
-  participantIds: string[];
-};
+export type AddExpenseFormValues = Record<AddExpenseTextField, string> &
+  Record<AddExpenseListField, string[]>;
+
+/**
+ * The fields the form shows an error on: the static ones, plus a row key for
+ * every row that was sent (`exactAmounts.<i>` / `shareCounts.<i>`, i below the
+ * number of hidden member ids). Built per call because the rows are the
+ * group's members. A row key past them has no input, so it shows at the top.
+ */
+function visibleFields(
+  values: Pick<AddExpenseFormValues, "splitMemberIds">,
+): AddExpenseField[] {
+  const rows: AddExpenseField[] = [];
+  for (let i = 0; i < values.splitMemberIds.length; i++) {
+    rows.push(`exactAmounts.${i}`, `shareCounts.${i}`);
+  }
+  return [...ADD_EXPENSE_VISIBLE_FIELDS, ...rows];
+}
+
+/**
+ * What a member's row holds, matched by member id (not by position, so a
+ * member list that changed since the values were sent or saved can't put a
+ * value under the wrong name); "" when the member has none.
+ */
+export function splitRowValue(
+  values: Readonly<Record<"splitMemberIds" | SplitRowList, readonly string[]>>,
+  list: SplitRowList,
+  memberId: string,
+): string {
+  const index = values.splitMemberIds.indexOf(memberId);
+  return index === -1 ? "" : (values[list][index] ?? "");
+}
+
+/**
+ * A member's row error key: its index in the hidden ids that were sent, or
+ * undefined.
+ */
+export function splitRowField(
+  values: Readonly<{ splitMemberIds: readonly string[] }>,
+  list: SplitRowList,
+  memberId: string,
+): SplitRowField | undefined {
+  const index = values.splitMemberIds.indexOf(memberId);
+  return index === -1 ? undefined : `${list}.${index}`;
+}
 export type AddExpenseFormState = FormState<
   AddExpenseField,
   AddExpenseFormValues
@@ -54,14 +115,28 @@ export function initialAddExpenseFormState(
       date: "",
       timeZone: "",
       participantIds: [],
+      splitMode: "equal",
+      splitMemberIds: [],
+      exactAmounts: [],
+      shareCounts: [],
     },
   };
+}
+
+function readListFields(
+  formData: FormData,
+): Record<AddExpenseListField, string[]> {
+  const lists = {} as Record<AddExpenseListField, string[]>;
+  for (const field of ADD_EXPENSE_LIST_FIELDS) {
+    lists[field] = readFormList(formData, field);
+  }
+  return lists;
 }
 
 export function readAddExpenseForm(formData: FormData): AddExpenseFormValues {
   return {
     ...readFormFields(formData, ADD_EXPENSE_TEXT_FIELDS),
-    participantIds: readFormList(formData, "participantIds"),
+    ...readListFields(formData),
   };
 }
 
@@ -75,7 +150,7 @@ export function toAddExpenseFormState(
 export function addExpenseFormError(
   state: AddExpenseFormState,
 ): string | undefined {
-  return formError(state, ADD_EXPENSE_VISIBLE_FIELDS);
+  return formError(state, visibleFields(state.values));
 }
 
 // ---- Edit: the add fields plus the hidden expenseId ----
@@ -93,11 +168,30 @@ export type EditExpenseFormState = FormState<
   EditExpenseFormValues
 >;
 
-/** Starts from the saved expense; the amount is a plain number parseAmount reads back. */
+/**
+ * Starts from the saved expense; amounts are plain numbers parseAmount reads
+ * back. An exact or shares split lists its people as the hidden member ids,
+ * with their values in the mode's list (the other list blank). Every mode
+ * keeps the people sharing as participantIds, so switching to Equally starts
+ * from them.
+ */
 export function initialEditExpenseFormState(
   groupId: string,
   expense: Expense,
 ): EditExpenseFormState {
+  const { split } = expense;
+  const parts = split.mode === "equal" ? [] : split.parts;
+  const valuesFor = (mode: "exact" | "shares") =>
+    parts.map((part) =>
+      split.mode !== mode
+        ? ""
+        : mode === "exact"
+          ? toAmountFieldValue({
+              amount: part.value,
+              currency: expense.amount.currency,
+            })
+          : part.value.toString(),
+    );
   return {
     error: null,
     values: {
@@ -110,6 +204,10 @@ export function initialEditExpenseFormState(
       // The browser's; EditExpenseForm sends it, not this state.
       timeZone: "",
       participantIds: expense.participants.map((member) => member.id),
+      splitMode: split.mode,
+      splitMemberIds: parts.map((part) => part.participantId),
+      exactAmounts: valuesFor("exact"),
+      shareCounts: valuesFor("shares"),
     },
   };
 }
@@ -117,7 +215,7 @@ export function initialEditExpenseFormState(
 export function readEditExpenseForm(formData: FormData): EditExpenseFormValues {
   return {
     ...readFormFields(formData, EDIT_EXPENSE_TEXT_FIELDS),
-    participantIds: readFormList(formData, "participantIds"),
+    ...readListFields(formData),
   };
 }
 
@@ -132,7 +230,7 @@ export function toEditExpenseFormState(
 export function editExpenseFormError(
   state: EditExpenseFormState,
 ): string | undefined {
-  return formError(state, ADD_EXPENSE_VISIBLE_FIELDS);
+  return formError(state, visibleFields(state.values));
 }
 
 // ---- Delete: two hidden ids, no visible fields ----

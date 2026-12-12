@@ -41,7 +41,7 @@ model Member {
   @@unique([groupId, nameKey])
 }
 
-/// Equal sharing between participants; no per-person amounts are stored.
+/// How it is shared is `splitMode` plus each participant's `value`.
 model Expense {
   id           String               @id @default(uuid(4))
   groupId      String
@@ -55,6 +55,9 @@ model Expense {
   /// The day it happened, as a calendar date "YYYY-MM-DD" (no time, no time
   /// zone; checked by the expense schema). Text in this form sorts by date.
   date         String
+  /// "equal" | "exact" | "shares" (checked by the expense schema, and on read
+  /// by the expense service). Existing rows are equal.
+  splitMode    String               @default("equal")
   createdAt    DateTime             @default(now())
   participants ExpenseParticipant[]
 
@@ -68,6 +71,9 @@ model ExpenseParticipant {
   expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
   memberId  String
   member    Member  @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  /// By the expense's splitMode: null for equal, the amount in minor units for
+  /// exact, the share count (1-100) for shares.
+  value     BigInt?
 
   @@id([expenseId, memberId])
   @@index([memberId])

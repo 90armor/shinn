@@ -735,6 +735,102 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   );
 });
 
+test("Split by exact amounts, then shares: a wrong sum keeps the dialog open with the typed rows; saves close it and update row and balance", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E split", "MMK");
+  for (const name of ["Aung", "Bo Bo", "Chit"]) await addMember(page, name);
+
+  const dialog = await openAddExpense(page);
+  await dialog.getByLabel("Amount (MMK)").fill("1,000");
+  await dialog.getByLabel("Description (optional)").fill("Hotel");
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+
+  // CSS only: the checked Split radio shows its section and hides the others.
+  const split = dialog.getByRole("radiogroup", { name: "Split" });
+  const sharedBy = dialog.getByRole("group", { name: "Shared by" });
+  const exact = dialog.getByRole("group", { name: "Exact amounts" });
+  const shares = dialog.getByRole("group", { name: "Shares" });
+  await expect(split.getByRole("radio", { name: "Equally" })).toBeChecked();
+  await expect(sharedBy).toBeVisible();
+  await expect(exact).toBeHidden();
+  await expect(shares).toBeHidden();
+  await split.getByRole("radio", { name: "Exact amounts" }).check();
+  await expect(exact).toBeVisible();
+  await expect(sharedBy).toBeHidden();
+  await expect(shares).toBeHidden();
+
+  // Error: 600 + 300 is not 1,000. Stays open; the mode and rows are kept.
+  await exact.getByLabel("Aung", { exact: true }).fill("600");
+  await exact.getByLabel("Bo Bo", { exact: true }).fill("300");
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(
+    exact.getByText("The amounts add up to MMK 900, not MMK 1,000"),
+  ).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(
+    split.getByRole("radio", { name: "Exact amounts" }),
+  ).toBeChecked();
+  await expect(exact.getByLabel("Aung", { exact: true })).toHaveValue("600");
+  await expect(exact.getByLabel("Bo Bo", { exact: true })).toHaveValue("300");
+  await expect(exact.getByLabel("Chit", { exact: true })).toHaveValue("");
+
+  // Success: closes; the row shows each part.
+  await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(expenseRow(page, "Hotel")).toContainText(
+    "Shared by Aung MMK 600, Bo Bo MMK 400",
+  );
+  // splitExact: Aung owes 600 of the 1,000 they paid, Bo Bo 400. Aung +400.
+  const balance = page.getByRole("region", { name: "Balance" });
+  await expect(
+    balance.getByText("Bo Bo pays Aung MMK 400", { exact: true }),
+  ).toBeVisible();
+
+  // Edit to shares 1 : 1 : 2. splitByShares(1,000): S = 4, so 250, 250 and
+  // 500 with no remainder (the ids are random, so a remainder's owner is not
+  // known here). Aung +750; Bo Bo -250; Chit -500.
+  const editDialog = await openDialog(
+    page,
+    expenses(page).getByRole("button", {
+      name: "Edit expense: Hotel, MMK 1,000",
+      exact: true,
+    }),
+    "Edit expense",
+  );
+  const editSplit = editDialog.getByRole("radiogroup", { name: "Split" });
+  const editExact = editDialog.getByRole("group", { name: "Exact amounts" });
+  const editShares = editDialog.getByRole("group", { name: "Shares" });
+  // Starts from the saved split.
+  await expect(
+    editSplit.getByRole("radio", { name: "Exact amounts" }),
+  ).toBeChecked();
+  await expect(editExact.getByLabel("Aung", { exact: true })).toHaveValue(
+    "600",
+  );
+  await editSplit.getByRole("radio", { name: "Shares" }).check();
+  await expect(editShares).toBeVisible();
+  await expect(editExact).toBeHidden();
+  await editShares.getByLabel("Aung", { exact: true }).fill("1");
+  await editShares.getByLabel("Bo Bo", { exact: true }).fill("1");
+  await editShares.getByLabel("Chit", { exact: true }).fill("2");
+  await editDialog.getByRole("button", { name: "Save" }).click();
+  await expect(editDialog).toBeHidden();
+  await expect(expenseRow(page, "Hotel")).toContainText(
+    "Shared by Aung (1 share), Bo Bo (1 share), Chit (2 shares)",
+  );
+  await expect(
+    balance.getByText("Chit pays Aung MMK 500", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    balance.getByText("Bo Bo pays Aung MMK 250", { exact: true }),
+  ).toBeVisible();
+});
+
 test("Delete expense: a rejected delete keeps the confirmation open; a delete closes it, removes only that row, and the other row keeps its own form", async ({
   page,
 }) => {

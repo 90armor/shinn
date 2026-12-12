@@ -4,7 +4,11 @@ import {
   DESCRIPTION_MAX_LENGTH,
   EXPENSE_DATE_MAX_YEARS_BACK,
   PARTICIPANTS_MAX,
+  SHARES_MAX,
+  SPLIT_ROWS_MAX,
 } from "@/lib/limits";
+import { formatMoney, parseAmount, type Money } from "@/lib/money";
+import type { ExpenseSplit, SplitPart } from "@/lib/split";
 import {
   addDays,
   formatCalendarDate,
@@ -147,8 +151,285 @@ function expenseShape(currency: CurrencyCode) {
     description: descriptionSchema,
     date: dateSchema,
     timeZone: timeZoneSchema,
-    participantIds: participantIdsSchema,
+    splitMode: splitModeSchema,
+    // Read by withSplit, according to the mode (each mode reads only its own).
+    participantIds: z.unknown().optional(),
+    splitMemberIds: z.unknown().optional(),
+    exactAmounts: z.unknown().optional(),
+    shareCounts: z.unknown().optional(),
   };
+}
+
+// ---- The split ----
+
+/** How an expense is shared; the values Expense.splitMode can hold. */
+export const SPLIT_MODES = [
+  "equal",
+  "exact",
+  "shares",
+] as const satisfies readonly ExpenseSplit["mode"][];
+export type SplitMode = (typeof SPLIT_MODES)[number];
+
+/**
+ * Missing means equal, for a direct service caller (tests). The form always
+ * sends one; its action reads a missing field as "", which is an error.
+ */
+const splitModeSchema = z
+  .enum(SPLIT_MODES, "Choose how to split")
+  .default("equal");
+
+/**
+ * The fields withSplit reads; the lists stay unknown until the mode picks
+ * them.
+ */
+const SPLIT_FIELDS = [
+  "splitMode",
+  "participantIds",
+  "splitMemberIds",
+  "exactAmounts",
+  "shareCounts",
+] as const;
+
+type SplitFields = {
+  splitMode: SplitMode;
+  participantIds?: unknown;
+  splitMemberIds?: unknown;
+  exactAmounts?: unknown;
+  shareCounts?: unknown;
+};
+
+type SplitIssue = { path: PropertyKey[]; message: string };
+type ReadSplit =
+  | { ok: true; split: ExpenseSplit; participantIds: string[] }
+  | { ok: false; issues: SplitIssue[] };
+
+const SPLIT_FORGED = "Invalid split";
+const SPLIT_TOO_MANY_ROWS = "Too many members in this form";
+const SHARE_FORMAT = `Enter a whole number from 1 to ${SHARES_MAX}`;
+const SHARE_RANGE = `A share must be from 1 to ${SHARES_MAX}`;
+
+function issue(path: PropertyKey[], message: string): ReadSplit {
+  return { ok: false, issues: [{ path, message }] };
+}
+
+/** An exact amount row: a parseAmount Result in minor units (>= 0). */
+function readExactRow(
+  text: string,
+  currency: CurrencyCode,
+): { ok: true; value: bigint } | { ok: false; message: string } {
+  const parsed = parseAmount(text, currency);
+  return parsed.ok
+    ? { ok: true, value: parsed.value.amount }
+    : { ok: false, message: parsed.error.message };
+}
+
+/**
+ * A share row: 1-3 plain digits (so "007" is 7; no sign, exponent or
+ * decimals), at most SHARES_MAX. A small count, unlike an exact amount, which
+ * follows the Amount field's rules (no leading zeros).
+ */
+function readShareRow(
+  text: string,
+): { ok: true; value: bigint } | { ok: false; message: string } {
+  if (!/^\d{1,3}$/.test(text)) return { ok: false, message: SHARE_FORMAT };
+  const value = BigInt(text);
+  return value > BigInt(SHARES_MAX)
+    ? { ok: false, message: SHARE_RANGE }
+    : { ok: true, value };
+}
+
+/**
+ * Exact amounts or shares: one hidden member id per member (splitMemberIds)
+ * and one value per member in the same order. Checks, in order:
+ * 1. size bounds (SPLIT_ROWS_MAX) before any per-row work;
+ * 2. the lists' shape: two lists of strings, same length, valid unique ids
+ *    (our form always sends them so: anything else is forged, shown at the
+ *    top);
+ * 3. each row, trimmed: blank or 0 is "not sharing"; errors keyed
+ *    `<list>.<index>`, under that row's input;
+ * 4. the people sharing (filled rows only): at least 1, at most
+ *    PARTICIPANTS_MAX, on the section.
+ * The exact amounts' sum is checked separately (it needs a valid amount).
+ */
+function readUnequalSplit(
+  mode: "exact" | "shares",
+  fields: SplitFields,
+  currency: CurrencyCode,
+): ReadSplit {
+  const listKey = mode === "exact" ? "exactAmounts" : "shareCounts";
+  const ids = fields.splitMemberIds;
+  const rows = fields[listKey];
+
+  const bounds: SplitIssue[] = [];
+  if (Array.isArray(ids) && ids.length > SPLIT_ROWS_MAX) {
+    bounds.push({ path: ["splitMemberIds"], message: SPLIT_TOO_MANY_ROWS });
+  }
+  if (Array.isArray(rows) && rows.length > SPLIT_ROWS_MAX) {
+    bounds.push({ path: [listKey], message: SPLIT_TOO_MANY_ROWS });
+  }
+  if (bounds.length > 0) return { ok: false, issues: bounds };
+
+  if (
+    !Array.isArray(ids) ||
+    !Array.isArray(rows) ||
+    ids.length !== rows.length ||
+    !ids.every((id) => typeof id === "string") ||
+    !rows.every((row) => typeof row === "string")
+  ) {
+    return issue(["splitMemberIds"], SPLIT_FORGED);
+  }
+  const memberIds: string[] = [];
+  for (const id of ids) {
+    const parsed = idSchema.safeParse(id);
+    if (!parsed.success) return issue(["splitMemberIds"], "Invalid ID");
+    memberIds.push(parsed.data);
+  }
+  if (new Set(memberIds).size !== memberIds.length) {
+    return issue(["splitMemberIds"], SPLIT_FORGED);
+  }
+
+  const rowIssues: SplitIssue[] = [];
+  const parts: SplitPart[] = [];
+  rows.forEach((row: string, i) => {
+    const text = row.trim();
+    if (text === "") return;
+    const read =
+      mode === "exact" ? readExactRow(text, currency) : readShareRow(text);
+    if (!read.ok) {
+      rowIssues.push({ path: [listKey, i], message: read.message });
+    } else if (read.value > 0n) {
+      parts.push({ participantId: memberIds[i], value: read.value });
+    }
+  });
+  if (rowIssues.length > 0) return { ok: false, issues: rowIssues };
+
+  if (parts.length === 0) {
+    return issue(
+      [listKey],
+      mode === "exact"
+        ? "Enter an amount for at least one person"
+        : "Enter a share for at least one person",
+    );
+  }
+  if (parts.length > PARTICIPANTS_MAX) {
+    return issue([listKey], `At most ${PARTICIPANTS_MAX} people per expense`);
+  }
+  return {
+    ok: true,
+    split: { mode, parts },
+    participantIds: parts.map((part) => part.participantId),
+  };
+}
+
+/**
+ * The split the mode asks for; equal reads only participantIds, with its own
+ * messages.
+ */
+function readSplit(fields: SplitFields, currency: CurrencyCode): ReadSplit {
+  if (fields.splitMode !== "equal") {
+    return readUnequalSplit(fields.splitMode, fields, currency);
+  }
+  const parsed = participantIdsSchema.safeParse(fields.participantIds);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map((problem) => ({
+        path: ["participantIds", ...problem.path],
+        message: problem.message,
+      })),
+    };
+  }
+  return {
+    ok: true,
+    split: { mode: "equal", participantIds: parsed.data },
+    participantIds: parsed.data,
+  };
+}
+
+/**
+ * The expense without the raw split fields (the output has `split`
+ * instead).
+ */
+function withoutSplitFields<T extends SplitFields>(
+  value: T,
+): Omit<T, (typeof SPLIT_FIELDS)[number]> {
+  const rest: Partial<T> = { ...value };
+  for (const key of SPLIT_FIELDS) delete rest[key];
+  return rest as Omit<T, (typeof SPLIT_FIELDS)[number]>;
+}
+
+/** True when an issue is at the root (not an object) or on one of `keys`. */
+function hasIssueOn(
+  issues: readonly z.core.$ZodRawIssue[],
+  keys: readonly PropertyKey[],
+): boolean {
+  return issues.some(
+    (problem) =>
+      problem.path === undefined ||
+      problem.path.length === 0 ||
+      keys.includes(problem.path[0]),
+  );
+}
+
+/**
+ * Reads the split, then returns the expense with `split` and `participantIds`
+ * (the people sharing, in every mode) instead of the raw split fields.
+ * - The split checks run even when other fields failed (`when`), so their
+ *   errors show with the others; only a bad mode (or a non-object) skips them.
+ * - The exact amounts must add up to the amount: checked only when the amount
+ *   and the split are valid, so it never reports a sum of rows with errors.
+ * The transform runs only when everything is valid.
+ */
+function withSplit<S extends z.ZodType<SplitFields & { amount: Money }>>(
+  schema: S,
+  currency: CurrencyCode,
+) {
+  return schema
+    .superRefine(
+      (value, ctx) => {
+        const read = readSplit(value, currency);
+        if (read.ok) return;
+        for (const problem of read.issues) {
+          ctx.addIssue({
+            code: "custom",
+            path: problem.path,
+            message: problem.message,
+          });
+        }
+      },
+      { when: (payload) => !hasIssueOn(payload.issues, ["splitMode"]) },
+    )
+    .superRefine(
+      (value, ctx) => {
+        const read = readSplit(value, currency);
+        if (!read.ok || read.split.mode !== "exact") return;
+        const sum = read.split.parts.reduce((a, part) => a + part.value, 0n);
+        if (sum !== value.amount.amount) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["exactAmounts"],
+            message: `The amounts add up to ${formatMoney({ amount: sum, currency })}, not ${formatMoney(value.amount)}`,
+          });
+        }
+      },
+      {
+        when: (payload) =>
+          !hasIssueOn(payload.issues, ["amount", ...SPLIT_FIELDS]),
+      },
+    )
+    .transform((value, ctx) => {
+      const read = readSplit(value, currency);
+      if (!read.ok) {
+        // Unreachable: the first check reported these already.
+        ctx.addIssue({ code: "custom", message: SPLIT_FORGED });
+        return z.NEVER;
+      }
+      return {
+        ...withoutSplitFields(value),
+        participantIds: read.participantIds,
+        split: read.split,
+      };
+    });
 }
 
 /**
@@ -160,7 +441,10 @@ export function addExpenseSchema(
   currency: CurrencyCode,
   range: ExpenseDateRange,
 ) {
-  return withDateRange(z.object(expenseShape(currency)), range);
+  return withSplit(
+    withDateRange(z.object(expenseShape(currency)), range),
+    currency,
+  );
 }
 
 /** What callers may send (untrusted, before parsing). */
@@ -174,9 +458,12 @@ export function updateExpenseSchema(
   currency: CurrencyCode,
   range: ExpenseDateRange,
 ) {
-  return withDateRange(
-    z.object({ ...expenseShape(currency), expenseId: idSchema }),
-    range,
+  return withSplit(
+    withDateRange(
+      z.object({ ...expenseShape(currency), expenseId: idSchema }),
+      range,
+    ),
+    currency,
   );
 }
 
