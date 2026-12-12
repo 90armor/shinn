@@ -103,7 +103,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Add expense
   - [x] View balance
   - [x] Settle
-- [ ] Phase 4 — public v1 features (v1 Scope above)
+- [x] Phase 4 — public v1 features (v1 Scope above)
   - [x] v1 scope (README, CLAUDE.md)
   - [x] Activity log
   - [x] Expense edit/delete
