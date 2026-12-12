@@ -877,7 +877,9 @@ describe("expense service (temp SQLite with migrations applied)", () => {
 
     describe("listExpenses: a stored split that does not fit its mode", () => {
       it.each([
-        ["an unknown mode", "percent", null],
+        // A value, so only the mode check can reject it (with null the
+        // exact/shares null check would).
+        ["an unknown mode with values", "percent", 5n],
         ["exact with a null value", "exact", null],
         ["shares with a null value", "shares", null],
         ["equal with a value", "equal", 5n],
