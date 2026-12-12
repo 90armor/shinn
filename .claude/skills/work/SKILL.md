@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Task: $ARGUMENTS
 
-This file holds only the order and the stop points. The rules live in CLAUDE.md (already in context), `docs/FEATURE_PATTERN.md`, `.github/pull_request_template.md` and `.claude/agents/code-reviewer.md`. Read the last three now, before step 1 changes the working tree. Where a step names a doc section, follow that section. These steps stay in force for the whole task.
+This file holds only the order and the stop points. The rules live in CLAUDE.md (already in context), `docs/FEATURE_PATTERN.md`, `.github/pull_request_template.md`, `.claude/agents/code-reviewer.md` and `.claude/agents/work-reviewer.md`. Read the last four now, before step 1 changes the working tree. Where a step names a doc section, follow that section. These steps stay in force for the whole task.
 
 ## 1. Branch
 
@@ -17,7 +17,7 @@ This file holds only the order and the stop points. The rules live in CLAUDE.md 
 
 ## 2. Plan — STOP
 
-Write the plan per FEATURE_PATTERN › Plan. Change no files. Stop and wait for the user's approval.
+Write the plan per FEATURE_PATTERN › Plan, then run `work-reviewer` per its Plan review paragraph. Change no files in the repo. Show the revised plan and the review. Stop and wait for the user's approval.
 
 ## 3. After approval, in this order
 
@@ -27,7 +27,7 @@ Write the plan per FEATURE_PATTERN › Plan. Change no files. Stop and wait for 
 4. Commit (CLAUDE.md › Git Workflow).
 5. Mutation check for each new rule or safety check, on the committed tree (FEATURE_PATTERN › Final report).
 6. `code-reviewer` per FEATURE_PATTERN › Final report item 6.
-7. Final report 1–6 (FEATURE_PATTERN › Final report). STOP.
+7. Final report items 1–6, then `work-reviewer` per item 7 (FEATURE_PATTERN › Final report). Show the report 1–7. STOP.
 
 ## Push, PR, merge
 
