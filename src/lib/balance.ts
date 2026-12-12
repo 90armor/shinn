@@ -8,7 +8,10 @@ import {
 } from "./money";
 import { byCodeUnit, splitExpense, type ExpenseSplit } from "./split";
 
-/** One expense as plain data; the group's currency is in `amount`, who shares it and how in `split`. */
+/**
+ * One expense as plain data; the group's currency is in `amount`, who shares
+ * it and how in `split`.
+ */
 export type BalanceExpense = Readonly<{
   payerId: string;
   amount: Money;
@@ -29,8 +32,9 @@ export type Transfer = Readonly<{
  * Net per member: the payer is credited the full amount and every participant
  * is debited their share from `splitExpense` (equal, exact amounts or
  * shares). A recorded settlement (a payment made, same shape as a `Transfer`)
- * credits `fromId` (who paid) and debits `toId` (who received) by its amount. Every expense and settlement adds as much as
- * it takes, so the nets always sum to 0.
+ * credits `fromId` (who paid) and debits `toId` (who received) by its amount.
+ * Every expense and settlement adds as much as it takes, so the nets always
+ * sum to 0.
  *
  * Returns one entry per id that appears in an expense (payer or participant)
  * or a settlement, including nets of 0, sorted by id (code-unit order).
@@ -40,8 +44,9 @@ export type Transfer = Readonly<{
  * or duplicate participant list, a negative expense amount, a negative exact
  * amount, exact amounts that do not sum to the expense amount, a share below 1
  * or an unknown split mode throw from `splitExpense`; a negative settlement
- * amount or a settlement from a member to the same member throws here. Callers pass validated data, so these are
- * programmer bugs, not user input. A zero amount is allowed and moves nothing.
+ * amount or a settlement from a member to the same member throws here. Callers
+ * pass validated data, so these are programmer bugs, not user input. A zero
+ * amount is allowed and moves nothing.
  */
 export function computeNetBalances(
   expenses: readonly BalanceExpense[],
