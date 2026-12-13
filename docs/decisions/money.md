@@ -6,7 +6,7 @@ Condensed (chore/condense-money-decisions). Index and where to add entries: [doc
 
 ### Integer minor units in a bigint
 
-Money is stored and computed as integer minor units (1/10^exponent of its currency: 1 kyat or riel, 1/100 dollar) in a `bigint`, typed `Money = Readonly<{ amount: bigint; currency: CurrencyCode }>` (`src/lib/money.ts`); the amount columns are Prisma `BigInt` (int64, `prisma/schema.prisma`). Across JSON/forms, amounts travel as strings. Why: binary floating point cannot represent 0.10 exactly and drifts on sums, and bigint is not JSON-serializable. Rejected: Prisma `Int`, because it is 32-bit (max 2,147,483,647 minor units: ≈ 2.1 billion MMK/KHR, below the 9,999,999,999 cap of one amount; ≈ 21.4M USD), too small for MMK/KHR group totals; Prisma `Decimal`, because SQLite has no true decimal type. (feat/shared-lib; fix/currency-decimals)
+Money is stored and computed as integer minor units (1/10^exponent of its currency: 1 kyat or riel, 1/100 dollar) in a `bigint`, typed `Money = Readonly<{ amount: bigint; currency: CurrencyCode }>` (`src/lib/money.ts`); the amount columns are Prisma `BigInt` (int64, `prisma/schema.prisma`). Across JSON/forms, amounts travel as strings. Why: binary floating point cannot represent 0.10 exactly and drifts on sums, and bigint is not JSON-serializable. Rejected: Prisma `Int`, because it is 32-bit (max 2,147,483,647 minor units: ≈ 2.1 billion MMK/KHR, below the 9,999,999,999 cap of one amount; ≈ 21.5M USD), too small for MMK/KHR group totals; Prisma `Decimal`, because SQLite has no true decimal type. (feat/shared-lib; fix/currency-decimals)
 
 ### Currencies and exponents
 
