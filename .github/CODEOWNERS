@@ -61,3 +61,6 @@
 /docs/FEATURE_PATTERN.md @90armor
 /docs/DESIGN_SYSTEM.md @90armor
 /src/lib/README.md @90armor
+
+# Decisions log: a condensing PR can change a fact, and only review catches it
+/docs/decisions/ @90armor
