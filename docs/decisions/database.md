@@ -10,7 +10,7 @@ The database is SQLite. Why: local dev simplicity (file-based, no external DB se
 
 ### Prisma default names
 
-DB names are the Prisma defaults: models PascalCase singular (`Group`), fields camelCase (`createdAt`), no `@map`/`@@map`, so table and column names equal the Prisma names. Timestamps are `createdAt DateTime @default(now())` (Prisma fills it client-side, millisecond precision). `Group` is an SQL reserved word: any hand-written raw SQL must quote it (`"Group"`). Limit: revisit only if raw SQL becomes common. (feat/db-foundation; feat/create-group)
+DB names are the Prisma defaults: models PascalCase singular (`Group`), fields camelCase (`createdAt`), no `@map`/`@@map`, so table and column names equal the Prisma names. Timestamps are `createdAt DateTime @default(now())` (Prisma fills it client-side, millisecond precision). `Group` is an SQL reserved word: any hand-written raw SQL must quote it (`"Group"`). Limit: revisit only if raw SQL becomes common. (feat/db-foundation)
 
 ### Currency is a plain String
 
@@ -46,8 +46,8 @@ Server-only code lives in `src/server/` (`db.ts`), not `src/lib/`. `getDb()` is 
 
 ### db:reset is run by the user
 
-`db:reset` (`prisma migrate reset --force`) is DEV ONLY: it deletes all data without asking. The agent never runs it, it is not in `.claude/settings.json` allow rules, and Prisma's AI-agent consent guard must not be bypassed with an environment variable — the user runs it. (feat/db-foundation)
+`db:reset` (`prisma migrate reset --force`) is DEV ONLY. The agent never runs it, it is not in `.claude/settings.json` allow rules, and Prisma's AI-agent consent guard must not be bypassed with an environment variable — the user runs it. Why: it deletes all data without asking. (feat/db-foundation)
 
 ### CI and migrations
 
-CI unchanged: it already runs `prisma generate`; tests use temp DBs and `next build` never opens the database, so no migrate step is needed. (feat/db-foundation)
+CI unchanged: it already runs `prisma generate`. Why: tests use temp DBs and `next build` never opens the database, so no migrate step is needed. (feat/db-foundation)
