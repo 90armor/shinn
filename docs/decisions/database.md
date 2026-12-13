@@ -18,7 +18,7 @@ DB names are the Prisma defaults: models PascalCase singular (`Group`), fields c
 
 ### Money columns are BigInt
 
-Every money column is Prisma `BigInt` (int64 minor units), never `Int` or `Float` (`prisma/schema.prisma`). Why: `money.md › Integer minor units in a bigint`. (feat/db-foundation)
+Every money column is Prisma `BigInt` (int64 minor units), never `Int` or `Float` (`prisma/schema.prisma`). Why: binary floating point drifts on sums, and a 32-bit `Int` is too small for MMK/KHR group totals (money.md › Integer minor units in a bigint). (feat/db-foundation)
 
 ### UUID v4 ids
 

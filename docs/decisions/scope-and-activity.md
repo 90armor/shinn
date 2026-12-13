@@ -16,11 +16,11 @@ The `Activity` table holds `groupId`, `kind`, `data` (JSON text) and `createdAt`
 
 ### Written in the same transaction
 
-The services write the entry in the same transaction as the change: `createGroup` uses a nested create; `addMember`, `removeMember`, `addExpense` and `addSettlement` run in `$transaction`. A rejected change (VALIDATION, NOT_FOUND, CONFLICT, FK Restrict) rolls back and leaves no entry; tests check each. `recordActivity` takes a `Prisma.TransactionClient`, never the root client. It takes a typed entry (callers validated their own input), but `activityRow` re-checks it with `activityEntrySchema` and throws on a broken one (FEATURE_PATTERN › Layers notes this exception to "services take `input: unknown`"). Why: so it can't be called outside a transaction by mistake, and a programmer bug rolls the change back as UNEXPECTED instead of storing an unreadable row. (feat/activity-log)
+The services write the entry in the same transaction as the change: `createGroup` uses a nested create; `addMember`, `removeMember`, `addExpense` and `addSettlement` run in `$transaction`. A rejected change (VALIDATION, NOT_FOUND, CONFLICT, FK Restrict) rolls back and leaves no entry; tests check each. `recordActivity` takes a `Prisma.TransactionClient`, never the root client. It takes a typed entry (callers validated their own input), but `activityRow` re-checks it with `activityEntrySchema` and throws on a broken one (FEATURE_PATTERN › Layers notes this exception to "services take `input: unknown`"). Why: `recordActivity` can't be called outside a transaction by mistake, and a programmer bug rolls the change back as UNEXPECTED instead of storing an unreadable row. (feat/activity-log)
 
 ### removeMember reads the name first
 
-`removeMember` reads the member's name (scoped by `groupId`) before the scoped `deleteMany`, for the snapshot. The delete is still scoped and counted, and FK Restrict still decides "in use", so the earlier "one statement, no check-then-delete gap" guarantee (groups-members.md, Members; expenses.md, `removeMember` CONFLICT) holds for what is deleted; the read only adds the name. (feat/activity-log)
+`removeMember` reads the member's name (scoped by `groupId`) before the scoped `deleteMany`. The delete is still scoped and counted, and FK Restrict still decides "in use", so the earlier "one statement, no check-then-delete gap" guarantee (groups-members.md, Members; expenses.md, `removeMember` CONFLICT) holds for what is deleted; the read only adds the name. Why: the snapshot needs the name. (feat/activity-log)
 
 ### Snapshot data, text at render time
 
