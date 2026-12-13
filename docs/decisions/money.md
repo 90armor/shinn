@@ -20,7 +20,7 @@ Supported currencies are MMK, USD and KHR; one currency per group, no FX convers
 
 ### Formatting without Intl
 
-`formatAmount`/`formatMoney` avoid `Intl` entirely: grouping is done by hand on the bigint's string form, and `parseAmount` / `formatAmount` read the exponent, no hard-coded 100 (`formatAmount` scales by `10n ** exponent`; `parseAmount` pads the decimals to `exponent` digits). Format is `MMK 1,234` / `USD 1,234.50` (code, ASCII space, amount; negatives `MMK -1,234` / `USD -1,234.50`, never a negative zero). The settle form's hidden amount is `formatAmount` without commas (`toAmountFieldValue`, `src/features/settlement/formState.ts`). Why: output stays exact for any size (no loss above 2^53) and byte-identical on server and in every browser, so there is no hydration mismatch. (feat/shared-lib; fix/currency-decimals)
+`formatAmount`/`formatMoney` avoid `Intl` entirely: grouping is done by hand on the bigint's string form, and `parseAmount` / `formatAmount` read the exponent, no hard-coded 100 (`formatAmount` scales by `10n ** BigInt(exponent)`; `parseAmount` pads the decimals to `exponent` digits). Format is `MMK 1,234` / `USD 1,234.50` (code, ASCII space, amount; negatives `MMK -1,234` / `USD -1,234.50`, never a negative zero). The settle form's hidden amount is `formatAmount` without commas (`toAmountFieldValue`, `src/features/settlement/formState.ts`). Why: output stays exact for any size (no loss above 2^53) and byte-identical on server and in every browser, so there is no hydration mismatch. (feat/shared-lib; fix/currency-decimals)
 
 ### Amount cap and the int64 sum bound
 
