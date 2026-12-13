@@ -45,5 +45,4 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
 
-- money.md › Formatting without Intl: of `parseAmount` / `formatAmount`, only `formatAmount` uses `10n ** exponent`; `parseAmount` reads the exponent but scales with `padEnd(exponent, "0")` (`src/lib/money.ts`; already so in fix/currency-decimals). The examples `MMK 1,234.50`, `MMK -1,234.50` and `-0.00` are USD-shaped; MMK prints `MMK 1,234` / `MMK -1,234` (`src/lib/money.ts`).
 - money.md › Amount cap and the int64 sum bound: "enforced in the expense schema" is now `positiveAmountSchema(currency)` in `src/lib/validation.ts`, for expense and settlement amounts; "Balances will be computed in JS `bigint`": they are (`computeNetBalances`, `src/lib/balance.ts`).
