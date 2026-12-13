@@ -44,5 +44,3 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 ## Open follow-ups
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
-
-- money.md › Amount cap and the int64 sum bound: "enforced in the expense schema" is now `positiveAmountSchema(currency)` in `src/lib/validation.ts`, for expense and settlement amounts; "Balances will be computed in JS `bigint`": they are (`computeNetBalances`, `src/lib/balance.ts`).
