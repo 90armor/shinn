@@ -36,7 +36,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 - Docker dev database file → docker.md
 - Migration `mmk_khr_whole_units` → money.md; `add_expense_date` → expense-date.md; `add_expense_split` → expense-split.md
 - `src/lib/limits.ts`: int64 sum bound → money.md › Amount cap and the int64 sum bound; split rows and the 1 MB Server Action body → expense-split.md
-- The Money entry (database.md) → money.md › Integer minor units in a bigint; the cap in money.md (expenses.md) and "no int64 overflow, as decided for expenses" (balance-settle.md) → money.md › Amount cap and the int64 sum bound
+- The cap in money.md (expenses.md) and "no int64 overflow, as decided for expenses" (balance-settle.md) → money.md › Amount cap and the int64 sum bound
 - Member removal with settlements (`src/features/member/service.ts`) → balance-settle.md
 - E2E hydration and double submit → e2e.md
 - Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals)
@@ -44,3 +44,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 ## Open follow-ups
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
+
+- database.md › UUID v4 ids: `idSchema = z.uuidv4("Invalid ID")` is now `z.uuidv4("Invalid ID").toLowerCase()` (`src/lib/validation.ts`; groups-members.md › Uppercase ids). "No trim: ids come from URLs/our own redirects": ids also come from hidden form fields and localStorage (recent groups); whitespace is still rejected.
+- database.md › CI and migrations: covers only the `ci` job; the later e2e and docker-smoke jobs migrate their own databases (`db:deploy` in `playwright.config.ts`, `migrate deploy` in `docker-entrypoint.sh`).
+- scope-and-activity.md › v1 scope: 7 features: the README hard limit now reads "nothing beyond these" (`README.md` › v1 Scope), not "ဒီထက်မပိုရ".
