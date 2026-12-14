@@ -108,6 +108,18 @@ describe("eslint import boundaries", () => {
         `import { recordActivity } from "./service";`,
         1,
       ],
+      ["src/features/expense/formState.ts", record, 1],
+      ["src/server/x.ts", record, 1],
+      [
+        ACTIONS,
+        `export { recordActivity } from "@/features/activity/service";`,
+        1,
+      ],
+      [
+        "src/features/expense/formState.ts",
+        `import * as activity from "@/features/activity/service";`,
+        1,
+      ],
       [SERVICE, record, 0],
       [SERVICE_TEST, record, 0],
       [PAGE, `import { listActivity } from "@/features/activity/service";`, 0],
