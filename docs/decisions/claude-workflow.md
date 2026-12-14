@@ -22,7 +22,7 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 
 ### Reviewer reads the import-boundary Limit
 
-`code-reviewer` › Layers points to the Limit in [tooling.md](tooling.md) › Import boundaries in ESLint instead of copying it, so `code-reviewer` reads that one log sentence as a checking rule, an exception to "a log, not a rule the code-reviewer reads" in Human review zones above. Why: a copy in the agent file would drift from the list (user's choice: a pointer). Limit: the pointer reads only that sentence, so a later change to those gaps must edit it in place, not add a new entry below it. (chore/reviewer-lint-gaps)
+`code-reviewer` › Layers points to the Limit in [tooling.md](tooling.md) › Import boundaries in ESLint, and to later entries in that section that change it, instead of copying the list, so `code-reviewer` reads that log text as a checking rule, an exception to "a log, not a rule the code-reviewer reads" in Human review zones above. Why: a copy in the agent file would drift from the list (user's choice: a pointer). (chore/reviewer-lint-gaps)
 
 ## Task skills and push gates
 
