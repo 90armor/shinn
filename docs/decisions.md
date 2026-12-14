@@ -45,5 +45,4 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
 
-- database.md › UUID v4 ids: "no trim because ids come from URLs/our own redirects": ids also come from hidden form fields and localStorage (recent groups); whitespace is still rejected.
 - scope-and-activity.md › v1 scope: 7 features: the README hard limit now reads "nothing beyond these" (`README.md` › v1 Scope), not "ဒီထက်မပိုရ".
