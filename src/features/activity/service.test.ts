@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createTestDb, type TestDb } from "@/server/testDb";
-import {
-  ACTIVITY_LIST_LIMIT,
-  activityRow,
-  listActivity,
-  recordActivity,
-} from "./service";
+import { ACTIVITY_LIST_LIMIT } from "./activityView";
+import { activityRow, listActivity, recordActivity } from "./service";
 
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
 const UNEXPECTED_MESSAGE = "Something went wrong. Please try again.";

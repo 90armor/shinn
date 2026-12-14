@@ -2,6 +2,9 @@ import type { CurrencyCode } from "@/lib/currency";
 import { formatMoney } from "@/lib/money";
 import type { ActivityEntry } from "./schema";
 
+/** How many entries the group page shows (newest first). */
+export const ACTIVITY_LIST_LIMIT = 20;
+
 /** Shown for a stored row the app can no longer read (logged by the service). */
 export const UNREADABLE_ACTIVITY_TEXT = "A change was recorded";
 

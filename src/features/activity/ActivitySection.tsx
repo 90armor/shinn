@@ -1,7 +1,7 @@
 import type { CurrencyCode } from "@/lib/currency";
 import { formatRelativeTime } from "@/lib/time";
-import { describeActivity } from "./activityView";
-import { ACTIVITY_LIST_LIMIT, type Activity } from "./service";
+import { ACTIVITY_LIST_LIMIT, describeActivity } from "./activityView";
+import type { Activity } from "./service";
 
 export const NO_ACTIVITY_TEXT = "No activity yet.";
 export const ACTIVITY_LIMIT_TEXT = `Showing the latest ${ACTIVITY_LIST_LIMIT} changes.`;

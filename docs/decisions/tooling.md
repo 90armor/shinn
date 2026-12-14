@@ -18,6 +18,10 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 - .prettierignore excludes README.md, docs/prompts/, AGENTS.md, and package-lock.json — pre-existing or generated content this PR doesn't own.
 - Imports: use the `@/` alias (`@/server/db`, `@/generated/prisma/client`) when crossing folders; relative imports (`./db`) only within the same folder. `vitest.config.ts` sets `resolve: { tsconfigPaths: true }` (Vite 8 option, off by default) so Vitest resolves `@/` from tsconfig.json instead of a duplicated alias map.
 
+### Import boundaries in ESLint
+
+The layer rules in docs/FEATURE_PATTERN.md › Layers and src/lib/README.md are `no-restricted-imports` errors in `eslint.config.mjs`: `src/lib` stays pure, Prisma only in `src/server/` and services, `@/server/db` only in entry points and `src/server/`, `recordActivity` only in services, a component imports a service only with `import type`, and no `../` import in `src` outside tests. Each kind of file gets exactly one block, because in flat config a later block's options for the same rule replace an earlier block's; `src/eslintRules.test.ts` lints one import per file kind with ESLint's Node API, so a lost rule fails the test. Why: these rules were checked only by review, and a broken layer is cheap to catch at lint time; no new dependency. Rejected: `import/no-restricted-paths` (no type-only exception, so it can't express the component rule; package names still need `no-restricted-imports`; it comes from a plugin `eslint-config-next` loads that is not in `package.json`), and `eslint-plugin-boundaries`, a new dependency. Limit: only static `import`/`export … from` are checked, not `import()` or `require()`; the `@/server/db` rule checks the import, not a page that queries `getDb()` itself; the component rule covers `.tsx` only. (chore/lint-import-boundaries)
+
 ## Dependency pins
 
 - Added root .npmrc (save-exact=true) so every dependency this project installs from now on is pinned exactly.
