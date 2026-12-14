@@ -20,9 +20,11 @@ function parseTokens(css: string): {
   const block = /@theme\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
   const tokens = new Map<string, TokenValues>();
   const invalid: string[] = [];
+  // Any token name (digits, capitals), so none skips the dark-value check.
   for (const [, name, value] of block.matchAll(
-    /--color-([a-z-]+):\s*([^;]+);/g,
+    /--color-([^:\s]+):\s*([^;]+);/g,
   )) {
+    if (name === "*") continue; // `--color-*: initial` resets the palette.
     const match = TOKEN_VALUE.exec(value.trim());
     if (match) tokens.set(name, { light: match[1], dark: match[2] });
     else invalid.push(`${name}: not light-dark(#rrggbb, #rrggbb)`);
