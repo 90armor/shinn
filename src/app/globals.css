@@ -2,35 +2,38 @@
 
 /*
  * Design tokens — the only place raw colors live.
- * Semantic names (not hue names) so a dark theme can be added later.
+ * Semantic names (not hue names), each light-dark(<light>, <dark>). The dark
+ * values equal the light ones until the dark palette lands, and
+ * `color-scheme: light` on :root keeps the light value. Contrast pairs are
+ * checked in both themes by src/app/tokens.test.ts.
  * See docs/DESIGN_SYSTEM.md for usage rules.
  */
 @theme {
   /* Remove Tailwind's default palette so only these tokens exist. */
   --color-*: initial;
 
-  --color-paper: #faf8f4;
-  --color-surface: #ffffff;
-  --color-border: #e4ded4;
-  --color-border-strong: #8c8479;
-  --color-ink: #23201c;
-  --color-muted: #6b645b;
+  --color-paper: light-dark(#faf8f4, #faf8f4);
+  --color-surface: light-dark(#ffffff, #ffffff);
+  --color-border: light-dark(#e4ded4, #e4ded4);
+  --color-border-strong: light-dark(#8c8479, #8c8479);
+  --color-ink: light-dark(#23201c, #23201c);
+  --color-muted: light-dark(#6b645b, #6b645b);
 
-  --color-primary: #2f5d62;
-  --color-primary-hover: #264a4e;
-  --color-on-primary: #ffffff;
+  --color-primary: light-dark(#2f5d62, #2f5d62);
+  --color-primary-hover: light-dark(#264a4e, #264a4e);
+  --color-on-primary: light-dark(#ffffff, #ffffff);
 
-  --color-owe: #a44f39;
-  --color-owe-subtle: #f6e9e4;
-  --color-owed: #487057;
-  --color-owed-subtle: #e8f0ea;
-  --color-warning: #8a5a00;
-  --color-warning-subtle: #fbf0d9;
-  --color-danger: #9b2335;
-  --color-danger-hover: #7f1c2b;
-  --color-danger-subtle: #f8e6e8;
+  --color-owe: light-dark(#a44f39, #a44f39);
+  --color-owe-subtle: light-dark(#f6e9e4, #f6e9e4);
+  --color-owed: light-dark(#487057, #487057);
+  --color-owed-subtle: light-dark(#e8f0ea, #e8f0ea);
+  --color-warning: light-dark(#8a5a00, #8a5a00);
+  --color-warning-subtle: light-dark(#fbf0d9, #fbf0d9);
+  --color-danger: light-dark(#9b2335, #9b2335);
+  --color-danger-hover: light-dark(#7f1c2b, #7f1c2b);
+  --color-danger-subtle: light-dark(#f8e6e8, #f8e6e8);
 
-  --color-focus: #2f5d62;
+  --color-focus: light-dark(#2f5d62, #2f5d62);
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
