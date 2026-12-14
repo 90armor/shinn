@@ -7,6 +7,7 @@ import prettierConfig from "eslint-config-prettier";
 // tested in src/eslintRules.test.ts). In flat config a later block's options
 // for the same rule replace an earlier block's, so each kind of file gets
 // exactly one `no-restricted-imports` block below, and the blocks never overlap.
+// The tests block comes after the others, so test files get only its options.
 
 /** L1: src/lib is pure (src/lib/README.md). */
 const LIB_PURE = {
@@ -33,8 +34,8 @@ const NO_PRISMA = {
 
 /**
  * L3: getDb() comes only from an entry point (page, route, action). Matches
- * every spelling of src/server/db (`@/server/db`, `../../server/db`, and `./db`
- * for src/server tests), because tests may use `../`.
+ * `@/server/db`, `../…/server/db` and `./db` (src/server tests), because tests
+ * may use `../`.
  */
 const NO_GET_DB = {
   patterns: [

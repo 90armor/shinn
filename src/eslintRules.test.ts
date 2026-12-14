@@ -143,6 +143,8 @@ describe("eslint import boundaries", () => {
       ],
       [COMPONENT, `import { getGroup } from "@/features/group/service";`, 1],
       [section, `import type { Activity } from "./service";`, 0],
+      [section, `import { type Activity } from "./service";`, 0],
+      [section, `import { type Activity, listActivity } from "./service";`, 1],
       [PAGE, `import { listActivity } from "@/features/activity/service";`, 0],
     ])("%s: %s → %i", async (file, code, errors) => {
       expect(await restricted(file, code)).toHaveLength(errors);
@@ -167,7 +169,11 @@ describe("eslint import boundaries", () => {
   // empty list fails as an assertion.
   it.each<[file: string, code: string, text: string]>([
     [LIB, `import { getDb } from "@/server/db";`, "src/lib is pure"],
-    [FORM_STATE, `import { Prisma } from "@prisma/client";`, "Prisma"],
+    [
+      FORM_STATE,
+      `import { Prisma } from "@prisma/client";`,
+      "move the query into the feature's service.ts",
+    ],
     [SERVICE, `import { getDb } from "@/server/db";`, "createTestDb()"],
     [
       ACTIONS,
