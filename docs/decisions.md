@@ -44,5 +44,3 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 ## Open follow-ups
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
-
-- scope-and-activity.md › v1 scope: 7 features: the README hard limit now reads "nothing beyond these" (`README.md` › v1 Scope), not "ဒီထက်မပိုရ".
