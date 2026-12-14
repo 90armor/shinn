@@ -11,6 +11,10 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 - Tailwind's default palette is reset with `--color-*: initial` in `@theme`, so classes like `bg-zinc-50` or `text-black` produce nothing. `src/components/noRawColors.test.ts` also fails on raw hex, `bg-[#…]`-style arbitrary colors and default-palette class names in `src/components` and `src/app` (except `globals.css`), so mistakes fail CI instead of silently rendering unstyled.
 - Raw-color scanner (chore/scan-features-for-raw-colors): `src/components/noRawColors.test.ts` now also scans `src/features` (`SCAN_DIRS`), with the same rules and no allowlist. This replaces the "scans `src/components` and `src/app` only" note in Known limitations (balance view) in balance-settle.md. No feature file had a raw or default-palette color, so no code changed.
 
+### Light and dark themes
+
+Shinn will offer a theme choice, System / Light / Dark, kept in localStorage on this device (no database, no login), and each semantic token gets a light and a dark value so components keep their classes; this supersedes "Light mode only for now" above. Planned PRs, in order: tokens + a contrast test → the dark palette → the theme toggle + a no-flash script + E2E → per-component fixes. Why: user's choice, as UI polish to the 7 v1 features (README › v1 Scope), not an 8th feature. (chore/v1-dark-mode-scope)
+
 ## Components
 
 - Modal uses the native `<dialog>` element with `showModal()` — the browser provides focus trapping, Esc to close, top-layer stacking and `::backdrop`, with no new dependency. The open/close effect checks `dialog.open` first so React Strict Mode's double effect run does not throw `InvalidStateError`.

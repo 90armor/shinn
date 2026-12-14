@@ -14,9 +14,9 @@ Public v1 has only the following 7 features — **nothing beyond these**:
 6. Share the group link + recent groups opened on this device
 7. Activity log (what changed, and when — no "who", because there is no login)
 
-Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, bug fixes) is in scope — it is not adding a new feature.
+Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature.
 
-Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, dark mode, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
+Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
 
 ## Known limitations
 
