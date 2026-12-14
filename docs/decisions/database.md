@@ -50,4 +50,4 @@ Server-only code lives in `src/server/` (`db.ts`), not `src/lib/`. `getDb()` is 
 
 ### CI and migrations
 
-The `ci` job runs `prisma generate` and no migrate step. Why: tests use temp DBs and `next build` never opens the database. The `e2e` and `docker-smoke` jobs, added later, migrate their own databases (e2e.md › Setup; docker.md › CI docker-smoke job). (feat/db-foundation)
+The `ci` job runs `prisma generate` and no migrate step. The `e2e` and `docker-smoke` jobs, added later, migrate their own databases (e2e.md › Setup; docker.md › Database in Docker). Why: the `ci` job's tests use temp DBs and `next build` never opens the database. (feat/db-foundation; chore/e2e-playwright; chore/docker-smoke-ci)
