@@ -168,6 +168,52 @@ const importBoundaries = [
   },
 ];
 
+// JSX and E2E rules (tested in src/eslintRules.test.ts). Each rule name below
+// has exactly one block; a later block with the same rule on overlapping files
+// would replace its options, so add to these lists instead.
+const maxLengthMessage =
+  "A literal maxLength drifts from the server's limit (docs/FEATURE_PATTERN.md › Layers). Fix: use the constant from src/lib/limits.ts; name inputs set no maxLength.";
+
+const jsxAndE2eRules = [
+  {
+    name: "shinn/jsx-attributes",
+    files: ["src/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='required']",
+          message:
+            "No HTML `required`: the browser's popup would hide the server's message (docs/FEATURE_PATTERN.md › Layers). Fix: remove it; the service validates and the form shows the error.",
+        },
+        {
+          selector: "JSXAttribute[name.name='maxLength'] > Literal",
+          message: maxLengthMessage,
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='maxLength'] > JSXExpressionContainer > Literal",
+          message: maxLengthMessage,
+        },
+      ],
+    },
+  },
+  {
+    name: "shinn/e2e-no-sleep",
+    files: ["e2e/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          property: "waitForTimeout",
+          message:
+            "No fixed sleeps: they are flaky or slow (docs/FEATURE_PATTERN.md › E2E). Fix: use an auto-waiting action or a web-first expect.",
+        },
+      ],
+    },
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -185,6 +231,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
   ]),
   ...importBoundaries,
+  ...jsxAndE2eRules,
   prettierConfig,
 ]);
 

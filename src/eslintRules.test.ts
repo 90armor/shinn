@@ -1,6 +1,7 @@
-// Tests the import boundaries in eslint.config.mjs (docs/FEATURE_PATTERN.md ›
-// Layers, Import boundaries). It lives under src/ because Vitest only
-// includes src/**/*.test.ts and .claude/hooks/ (vitest.config.ts).
+// Tests the repo's own rules in eslint.config.mjs: the import boundaries
+// (docs/FEATURE_PATTERN.md › Layers), the JSX attribute rules (same section,
+// validation) and the E2E sleep rule (› E2E). It lives under src/ because
+// Vitest only includes src/**/*.test.ts and .claude/hooks/ (vitest.config.ts).
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
@@ -10,6 +11,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const RULES = new Set([
   "no-restricted-imports",
   "@typescript-eslint/no-restricted-imports",
+  "no-restricted-syntax",
+  "no-restricted-properties",
 ]);
 
 let eslint: ESLint;
@@ -21,7 +24,7 @@ beforeAll(async () => {
 }, 30_000);
 
 /**
- * The import-boundary errors (severity 2 only: a "warn" would not fail CI).
+ * The errors from the repo's own rules (severity 2 only: a "warn" would not fail CI).
  * A parse error fails the row, so a "0" row can't pass on a file never linted.
  */
 async function restricted(file: string, code: string) {
@@ -197,6 +200,49 @@ describe("eslint import boundaries", () => {
       ),
     ]);
   });
+});
+
+const EXPENSE_FIELDS = "src/features/expense/ExpenseFields.tsx";
+const E2E_SPEC = "e2e/x.spec.ts";
+
+const jsx = (element: string) => `export const A = () => ${element};`;
+
+describe("eslint JSX attribute rules", () => {
+  it.each<Row>([
+    [EXPENSE_FIELDS, jsx(`<input required />`), 1],
+    [COMPONENT, jsx(`<Input required={true} />`), 1],
+    [PAGE, jsx(`<select required />`), 1],
+    [EXPENSE_FIELDS, jsx(`<input maxLength={40} />`), 1],
+    [EXPENSE_FIELDS, jsx(`<input maxLength="40" />`), 1],
+    [COMPONENT, jsx(`<input aria-required="true" />`), 0],
+    [EXPENSE_FIELDS, jsx(`<Input maxLength={DESCRIPTION_MAX_LENGTH} />`), 0],
+  ])("%s: %s → %i", async (file, code, errors) => {
+    expect(await restricted(file, code)).toHaveLength(errors);
+  });
+});
+
+describe("eslint E2E rules: no waitForTimeout", () => {
+  it.each<Row>([
+    [E2E_SPEC, `await page.waitForTimeout(500);`, 1],
+    [E2E_SPEC, `await page["waitForTimeout"](500);`, 1],
+    ["e2e/helpers.ts", `const { waitForTimeout } = page;`, 1],
+    [E2E_SPEC, `await expect(locator).toBeVisible();`, 0],
+  ])("%s: %s → %i", async (file, code, errors) => {
+    expect(await restricted(file, code)).toHaveLength(errors);
+  });
+});
+
+it.each<[file: string, code: string, text: string]>([
+  [EXPENSE_FIELDS, jsx(`<input required />`), "server's message"],
+  [EXPENSE_FIELDS, jsx(`<input maxLength={40} />`), "src/lib/limits.ts"],
+  [E2E_SPEC, `await page.waitForTimeout(500);`, "web-first"],
+])("message for %s: %s", async (file, code, text) => {
+  const messages = await restricted(file, code);
+  expect(messages.map((m) => m.message)).toEqual([
+    expect.stringMatching(
+      new RegExp(`^(?=[\\s\\S]*${escape(text)})(?=[\\s\\S]*Fix: )`),
+    ),
+  ]);
 });
 
 function escape(text: string): string {
