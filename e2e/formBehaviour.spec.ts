@@ -938,6 +938,85 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   );
 });
 
+test("Edit expense: an error that arrives late shows on its own view", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E late errors");
+  await addMember(page, "Aung");
+  await addExpense(page, "10", "Taxi", "Aung");
+  const groupUrl = page.url();
+
+  // Holds the next Server Action's POST until release() (a gate, no sleep).
+  const holdAction = async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const held = { count: 0 };
+    await page.route(groupUrl, async (route) => {
+      if (route.request().headers()["next-action"]) {
+        held.count += 1;
+        await gate;
+      }
+      await route.continue();
+    });
+    return { held, release };
+  };
+
+  const openEdit = () =>
+    openDialog(
+      page,
+      expenses(page).getByRole("button", {
+        name: "Edit expense: Taxi, USD 10.00",
+        exact: true,
+      }),
+      "Edit expense",
+    );
+
+  // A delete that fails after Esc: the dialog reopens on the delete view.
+  const dialog = await openEdit();
+  await dialog.getByRole("button", { name: "Delete…" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete expense?" });
+  // A missing id, as a stale page would send (no role or label: by name).
+  await confirm
+    .locator('input[name="expenseId"]')
+    .evaluate((input: HTMLInputElement) => {
+      input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+    });
+  const deleteGate = await holdAction();
+  await confirm.getByRole("button", { name: "Delete expense" }).click();
+  await expect(
+    confirm.getByRole("button", { name: "Deleting…" }),
+  ).toBeDisabled();
+  // Back would leave the view the error is about to land on. Soft: a run
+  // without the fix also reaches the hidden-alert check below.
+  await expect
+    .soft(confirm.getByRole("button", { name: "Back" }))
+    .toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  deleteGate.release();
+  await expect(confirm.getByRole("alert")).toHaveText(
+    "Error: Expense not found",
+  );
+  expect(deleteGate.held.count).toBe(1);
+  await page.unroute(groupUrl);
+  await confirm.getByRole("button", { name: "Close" }).click();
+  await expect(confirm).toBeHidden();
+
+  // A save that fails after "Delete…": the dialog goes back to the edit view.
+  await openEdit();
+  await dialog.getByLabel("Amount (USD)").fill("0");
+  const saveGate = await holdAction();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Delete…" }).click();
+  await expect(confirm).toBeVisible();
+  saveGate.release();
+  await expect(dialog.getByText("Amount must be more than 0")).toBeVisible();
+  await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("0");
+  expect(saveGate.held.count).toBe(1);
+  await page.unroute(groupUrl);
+});
+
 test("Edit expense starts from the latest saved expense, even after another tab changed it", async ({
   page,
   context,

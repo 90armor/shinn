@@ -65,16 +65,20 @@ export function EditExpenseForm({
   );
 
   // A finished submit is the only source of a new state object (see
-  // AddExpenseForm): no error -> close, error -> (re)open on the same view.
+  // AddExpenseForm): no error -> close, error -> (re)open on the view that
+  // shows it, since Close or Delete… may have switched views meanwhile (Back is
+  // disabled while a delete is pending).
   const [seenEdit, setSeenEdit] = useState(editState);
   if (editState !== seenEdit) {
     setSeenEdit(editState);
     setOpen(editState.error !== null);
+    if (editState.error !== null) setView("edit");
   }
   const [seenDelete, setSeenDelete] = useState(deleteState);
   if (deleteState !== seenDelete) {
     setSeenDelete(deleteState);
     setOpen(deleteState.error !== null);
+    if (deleteState.error !== null) setView("delete");
   }
 
   // The states the user closed the Modal on keep their errors hidden on reopen.
@@ -157,6 +161,7 @@ export function EditExpenseForm({
               <Button
                 key="switch-view"
                 variant="secondary"
+                disabled={deletePending}
                 onClick={() => setView("edit")}
               >
                 Back
