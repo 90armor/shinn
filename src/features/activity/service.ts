@@ -2,10 +2,8 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
+import { ACTIVITY_LIST_LIMIT } from "./activityView";
 import { activityEntrySchema, type ActivityEntry } from "./schema";
-
-/** How many entries the group page shows (newest first). */
-export const ACTIVITY_LIST_LIMIT = 20;
 
 /** One log entry for the UI; `entry` is null when the stored row can't be read. */
 export type Activity = Readonly<{

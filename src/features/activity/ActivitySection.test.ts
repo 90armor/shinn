@@ -7,7 +7,8 @@ import {
   NO_ACTIVITY_TEXT,
   type ActivitySectionProps,
 } from "./ActivitySection";
-import { ACTIVITY_LIST_LIMIT, type Activity } from "./service";
+import { ACTIVITY_LIST_LIMIT } from "./activityView";
+import type { Activity } from "./service";
 
 const NOW = new Date("2026-11-30T10:00:00.000Z");
 
