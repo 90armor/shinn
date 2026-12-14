@@ -92,6 +92,20 @@ describe("color tokens", () => {
     expect(tokens.size).toBeGreaterThan(0);
   });
 
+  it("are all declared in the @theme block", () => {
+    // A --color-* declared anywhere else (`@theme inline`, `:root`) would
+    // skip the dark-value and contrast checks.
+    const declared = [...css.matchAll(/--color-([^:\s]+):/g)]
+      .map(([, name]) => name)
+      .filter((name) => name !== "*")
+      .sort();
+    const parsed = [
+      ...tokens.keys(),
+      ...invalid.map((entry) => entry.split(":")[0]),
+    ].sort();
+    expect(declared).toEqual(parsed);
+  });
+
   it("include every token a contrast pair names", () => {
     const named = [...new Set(PAIRS.flatMap(([fg, bg]) => [fg, bg]))];
     expect(named.filter((name) => !tokens.has(name))).toEqual([]);
