@@ -20,14 +20,17 @@ beforeAll(async () => {
   await eslint.lintText("", { filePath: path.join(ROOT, "src/lib/warmup.ts") });
 }, 30_000);
 
-/** The import-boundary errors (severity 2 only: a "warn" would not fail CI). */
+/**
+ * The import-boundary errors (severity 2 only: a "warn" would not fail CI).
+ * A parse error fails the row, so a "0" row can't pass on a file never linted.
+ */
 async function restricted(file: string, code: string) {
   const results = await eslint.lintText(code, {
     filePath: path.join(ROOT, file),
   });
-  return results
-    .flatMap((result) => result.messages)
-    .filter((m) => m.severity === 2 && RULES.has(m.ruleId ?? ""));
+  const messages = results.flatMap((result) => result.messages);
+  expect(messages.filter((m) => m.fatal)).toEqual([]);
+  return messages.filter((m) => m.severity === 2 && RULES.has(m.ruleId ?? ""));
 }
 
 type Row = [file: string, code: string, errors: number];
