@@ -31,11 +31,15 @@ const NO_PRISMA = {
   ],
 };
 
-/** L3: getDb() comes only from an entry point (page, route, action). */
+/**
+ * L3: getDb() comes only from an entry point (page, route, action). Matches
+ * every spelling of src/server/db (`@/server/db`, `../../server/db`, and `./db`
+ * for src/server tests), because tests may use `../`.
+ */
 const NO_GET_DB = {
-  paths: [
+  patterns: [
     {
-      name: "@/server/db",
+      regex: "(^|/)server/db$|^\\./db$",
       message:
         "Only entry points (page.tsx, route.ts, actions.ts) import getDb() and pass it to a service (docs/FEATURE_PATTERN.md › Layers). Fix: take `db: PrismaClient` as a parameter; in a test use createTestDb().",
     },

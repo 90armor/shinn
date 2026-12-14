@@ -89,10 +89,14 @@ describe("eslint import boundaries", () => {
       [FORM_STATE, db, 1],
       [SERVICE_TEST, db, 1],
       ["src/server/x.test.ts", db, 1],
+      // Tests may use ../, so the relative spellings must be caught too.
+      [SERVICE_TEST, `import { getDb } from "../../server/db";`, 1],
+      ["src/server/x.test.ts", `import { getDb } from "./db";`, 1],
       [PAGE, db, 0],
       [ROUTE, db, 0],
       [ACTIONS, db, 0],
       ["src/server/testDb.ts", db, 0],
+      ["src/server/testDb.ts", `import { createDbClient } from "./db";`, 0],
     ])("%s: %s → %i", async (file, code, errors) => {
       expect(await restricted(file, code)).toHaveLength(errors);
     });
