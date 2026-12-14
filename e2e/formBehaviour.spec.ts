@@ -986,7 +986,8 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
   await expect(
     confirm.getByRole("button", { name: "Deleting…" }),
   ).toBeDisabled();
-  // Back would leave the view the error is about to land on.
+  // Back would leave the view the error is about to land on. Soft: a run
+  // without the fix also reaches the hidden-alert check below.
   await expect
     .soft(confirm.getByRole("button", { name: "Back" }))
     .toBeDisabled();

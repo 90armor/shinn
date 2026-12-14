@@ -66,7 +66,8 @@ export function EditExpenseForm({
 
   // A finished submit is the only source of a new state object (see
   // AddExpenseForm): no error -> close, error -> (re)open on the view that
-  // shows it, since Close, Back or Delete… may have switched views meanwhile.
+  // shows it, since Close or Delete… may have switched views meanwhile (Back is
+  // disabled while a delete is pending).
   const [seenEdit, setSeenEdit] = useState(editState);
   if (editState !== seenEdit) {
     setSeenEdit(editState);
