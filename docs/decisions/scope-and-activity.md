@@ -12,7 +12,7 @@ In Phase 4 Shinn moves from a practice MVP (5 features) to a public hosted app. 
 
 ### Activity table
 
-The `Activity` table holds `groupId`, `kind`, `data` (JSON text) and `createdAt`; uuid v4 id; FK Restrict to Group; index `(groupId, createdAt)`. Kinds: `activityEntrySchema` (`src/features/activity/schema.ts`); later v1 PRs add a kind for each new mutation. No "who". Why: there is no login. (feat/activity-log)
+The `Activity` table holds `groupId`, `kind`, `data` (JSON text) and `createdAt`; uuid v4 id; FK Restrict to Group; index `(groupId, createdAt)`. Kinds: `activityEntrySchema` (`src/features/activity/schema.ts`); each mutation adds a kind, except delete group, whose log goes with the group (groups-members.md › Rename and delete, Delete group). No "who". Why: there is no login. (feat/activity-log; feat/delete-group)
 
 ### Written in the same transaction
 

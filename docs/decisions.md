@@ -45,7 +45,5 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 
 Stale facts found while condensing, each fixed in its own PR (file, entry, what is stale).
 
-- database.md › UUID v4 ids: `idSchema = z.uuidv4("Invalid ID")` is now `z.uuidv4("Invalid ID").toLowerCase()` (`src/lib/validation.ts`; groups-members.md › Uppercase ids). "No trim: ids come from URLs/our own redirects": ids also come from hidden form fields and localStorage (recent groups); whitespace is still rejected.
-- database.md › CI and migrations: covers only the `ci` job; the e2e and docker-smoke jobs (added after feat/db-foundation) migrate their own databases (`db:deploy` in `playwright.config.ts`, `migrate deploy` in `docker-entrypoint.sh`).
-- scope-and-activity.md › Activity table: "later v1 PRs add a kind for each new mutation": delete group adds no kind; it deletes the group's entries ("No activity entry: the log goes with the group", `src/features/group/service.ts`).
+- database.md › UUID v4 ids: "no trim because ids come from URLs/our own redirects": ids also come from hidden form fields and localStorage (recent groups); whitespace is still rejected.
 - scope-and-activity.md › v1 scope: 7 features: the README hard limit now reads "nothing beyond these" (`README.md` › v1 Scope), not "ဒီထက်မပိုရ".
