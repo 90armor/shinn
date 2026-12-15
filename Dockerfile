@@ -20,6 +20,10 @@ RUN npm ci
 FROM deps AS dev
 WORKDIR /app
 ENV NODE_ENV=development
+# git for .claude/hooks/guard.test.ts (it builds throwaway repos); dev only,
+# the runner never has it (docs/decisions/docker.md).
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
