@@ -418,6 +418,13 @@ const LINT_ROWS: LintRow[] = [
     ),
   },
   {
+    label: "lints a plain JavaScript (.mjs) file too",
+    file: "lint/m.mjs",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: report("lint/m.mjs", `1:1 ${VAR}`),
+  },
+  {
     label: "formats and says nothing without an ESLint config",
     file: "lint/nocfg.ts",
     content: "var a=1;\n",
