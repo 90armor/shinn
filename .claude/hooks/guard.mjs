@@ -384,7 +384,7 @@ const NO_COMMAND = new Set(["for", "case", "select"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 // Ways to change folder, or to point git elsewhere, that are not followed.
 const UNFOLLOWED_MOVES = new Set(["popd", "eval", "source", "."]);
-const GIT_LOCATION = /^GIT_(DIR|WORK_TREE|COMMON_DIR)=/;
+const MOVING_ASSIGNMENT = /^(GIT_(DIR|WORK_TREE|COMMON_DIR)|CDPATH)=/;
 const SHELLS = /^(sh|bash|zsh|dash|ksh)$/;
 const INTERPRETERS =
   /^(node|nodejs|deno|bun|tsx|ts-node|python[0-9.]*|ruby|perl|php|osascript|lua)$/;
@@ -786,9 +786,11 @@ function checkScript(script, ctx, depth) {
   for (const [index, command] of commands.entries()) {
     const { words } = command;
     for (const word of [...words, ...command.redirects]) checkEnvWord(word);
-    if (words.some((word) => GIT_LOCATION.test(word))) chain = [...maybe];
-    // env -C and sudo -D start the command in another folder.
-    const wrapped = words.some((w) => /^(env|sudo)$/.test(path.basename(w)));
+    if (words.some((word) => MOVING_ASSIGNMENT.test(word))) chain = [...maybe];
+    // env -C, sudo -D and find -execdir/-okdir start it in another folder.
+    const wrapped = words.some(
+      (w) => /^(env|sudo)$/.test(path.basename(w)) || /^-(exec|ok)dir$/.test(w),
+    );
     const session = [...maybe];
     let dirs = command.chained ? chain : session;
     if (wrapped) dirs = [...new Set([...dirs, ...session])];

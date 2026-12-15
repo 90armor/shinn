@@ -229,6 +229,9 @@ const BLOCK: Row[] = [
   bash("cd ../wt && git --work-tree ../main commit -m x", "main"),
   bash("cd ../wt && env -C ../main git commit -m x", "main"),
   bash("cd ../wt && sudo -D ../main git commit -m x", "main"),
+  bash("cd ../wt && find ../main/a.txt -execdir git commit -m x \\;", "main"),
+  bash("cd ../wt && find ../main/a.txt -okdir git commit -m x \\;", "main"),
+  bash("cd ../wt && CDPATH=../main cd . && git commit -m x", "main"),
   bash("pushd ../main && git commit -m x", "wt"),
 
   // gh pr merge, any form
