@@ -540,10 +540,13 @@ const hasLong = (args, ...names) =>
 
 /**
  * The folder `cd <target>` or `git -C <target>` moves to from `from`, or null
- * when it is not a folder as written (a variable, `-`, not created yet).
+ * when it is not a folder as written (`-`, not created yet) or the shell would
+ * expand part of it (`$VAR`, `$()`, a glob, `~-`): path.resolve would let a
+ * following `..` cancel that part and name a folder the shell never goes to.
  * @param {string} from @param {string} target
  */
 function resolveDir(from, target) {
+  if (/[$*?[{]|^~[^/]/.test(target)) return null;
   const dir = path.resolve(from, target.replace(/^~(?=$|\/)/, homedir()));
   return statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? dir : null;
 }

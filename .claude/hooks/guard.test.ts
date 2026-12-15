@@ -232,6 +232,15 @@ const BLOCK: Row[] = [
   bash("cd ../wt && find ../main/a.txt -execdir git commit -m x \\;", "main"),
   bash("cd ../wt && find ../main/a.txt -okdir git commit -m x \\;", "main"),
   bash("cd ../wt && CDPATH=../main cd . && git commit -m x", "main"),
+  // ".." must not cancel out a part the guard cannot expand
+  bash(
+    'cd ../wt && cd "$(git rev-parse --git-common-dir)/.." && git commit -m x',
+    "main",
+  ),
+  bash('cd ../wt && git -C "$REPO/.." commit -m x', "main"),
+  bash("cd ../wt && cd `pwd`/.. && git commit -m x", "main"),
+  bash("cd ../wt && cd ~-/.. && git commit -m x", "main"),
+  bash("cd ../wt && cd ../m*/.. && git commit -m x", "main"),
   bash("pushd ../main && git commit -m x", "wt"),
 
   // gh pr merge, any form
