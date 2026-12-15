@@ -10,7 +10,11 @@ import { homedir } from "node:os";
 import path from "node:path";
 
 /** @typedef {{ words: string[], redirects: string[], heredocs: string[], hereStrings: string[], chained: boolean }} Command */
-/** @typedef {{ dirs: string[] }} Context the folders a command may run in */
+/**
+ * `dirs`: the folders a command may run in. `session`: every folder the shell
+ * may have been in, checked too when the guard cannot follow a move.
+ * @typedef {{ dirs: string[], session: string[] }} Context
+ */
 
 const EXIT_BLOCK = 2;
 const MAX_DEPTH = 5;
@@ -378,6 +382,9 @@ const RESERVED = new Set([
 ]);
 const NO_COMMAND = new Set(["for", "case", "select"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+// Ways to change folder, or to point git elsewhere, that are not followed.
+const UNFOLLOWED_MOVES = new Set(["popd", "eval", "source", "."]);
+const GIT_LOCATION = /^GIT_(DIR|WORK_TREE|COMMON_DIR)=/;
 const SHELLS = /^(sh|bash|zsh|dash|ksh)$/;
 const INTERPRETERS =
   /^(node|nodejs|deno|bun|tsx|ts-node|python[0-9.]*|ruby|perl|php|osascript|lua)$/;
@@ -541,6 +548,10 @@ function resolveDir(from, target) {
   return statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? dir : null;
 }
 
+/** True when the shell may look `cd <target>` up in CDPATH first. @param {string} target */
+const usesCdPath = (target) =>
+  Boolean(process.env.CDPATH) && !/^(\/|~|\.\.?(\/|$))/.test(target);
+
 /** @param {string} dir @param {string[]} args */
 function gitOut(dir, args) {
   try {
@@ -651,17 +662,23 @@ function checkCheckout(args, dirs) {
     throw discard();
 }
 
-/** @param {string[]} argv @param {string[]} from */
-function checkGit(argv, from) {
-  let dirs = from;
+/** @param {string[]} argv @param {Context} ctx */
+function checkGit(argv, ctx) {
+  let { dirs } = ctx;
   let i = 1;
   while (i < argv.length && argv[i].startsWith("-")) {
     const a = argv[i];
     if (a === "-C") {
       const target = argv[i + 1] ?? "";
-      dirs = dirs.map((dir) => resolveDir(dir, target) ?? dir);
+      dirs = dirs.flatMap((dir) => {
+        const found = resolveDir(dir, target);
+        return found ? [found] : [dir, ...ctx.session];
+      });
       i += 2;
-    } else if (
+      continue;
+    }
+    if (/^--(git-dir|work-tree)(=|$)/.test(a)) dirs = [...dirs, ...ctx.session];
+    if (
       [
         "-c",
         "--git-dir",
@@ -745,7 +762,7 @@ function checkArgv(argv, command, ctx, depth) {
       if (ENV_IN_CODE.test(text))
         throw new Block(`${name} code that names an env file; ${ENV_HINT}`);
   } else if (name === "rm") checkRm(argv);
-  else if (name === "git") checkGit(argv, ctx.dirs);
+  else if (name === "git") checkGit(argv, ctx);
   else if (name === "gh") checkGh(argv);
 }
 
@@ -765,29 +782,36 @@ function checkScript(script, ctx, depth) {
   // `chain`: where a chained command runs. `maybe`: every folder the shell can
   // be in for any other command, since a cd may have failed or been skipped.
   let chain = ctx.dirs;
-  const maybe = new Set(ctx.dirs);
+  const maybe = new Set([...ctx.session, ...ctx.dirs]);
   for (const [index, command] of commands.entries()) {
-    for (const word of [...command.words, ...command.redirects])
-      checkEnvWord(word);
-    const here = { dirs: command.chained ? chain : [...maybe] };
-    const { argvs, scripts } = unwrap(command.words);
+    const { words } = command;
+    for (const word of [...words, ...command.redirects]) checkEnvWord(word);
+    if (words.some((word) => GIT_LOCATION.test(word))) chain = [...maybe];
+    // env -C and sudo -D start the command in another folder.
+    const wrapped = words.some((w) => /^(env|sudo)$/.test(path.basename(w)));
+    const session = [...maybe];
+    let dirs = command.chained ? chain : session;
+    if (wrapped) dirs = [...new Set([...dirs, ...session])];
+    const here = { dirs, session };
+    const { argvs, scripts } = unwrap(words);
     for (const script of scripts) checkScript(script, here, depth + 1);
     for (const argv of argvs) checkArgv(argv, command, here, depth);
 
     for (const argv of argvs) {
-      if (argv[0] !== "cd") continue;
+      if (UNFOLLOWED_MOVES.has(argv[0])) chain = [...maybe];
+      if (!["cd", "chdir", "pushd"].includes(argv[0])) continue;
       const [target, extra] = skipOptions(argv.slice(1));
-      if (target === undefined || extra !== undefined) continue;
-      const found = here.dirs.map((dir) => resolveDir(dir, target));
-      for (const dir of found) if (dir) maybe.add(dir);
+      const found =
+        target === undefined || extra !== undefined || usesCdPath(target)
+          ? [null]
+          : here.dirs.map((dir) => resolveDir(dir, target));
+      const resolved = found.filter((dir) => dir !== null);
+      for (const dir of resolved) maybe.add(dir);
       // Only a leading `cd` replaces the folder; a later one adds to it.
-      const leading = index === 0 && command.words[0] === "cd";
-      if (leading && command.chained)
-        chain = here.dirs.map((dir, i) => found[i] ?? dir);
-      else
-        chain = [
-          ...new Set([...chain, ...found.filter((dir) => dir !== null)]),
-        ];
+      const leading = index === 0 && words[0] === "cd" && command.chained;
+      if (resolved.length < found.length)
+        chain = [...new Set([...chain, ...maybe])];
+      else chain = leading ? resolved : [...new Set([...chain, ...resolved])];
     }
   }
 }
@@ -813,8 +837,10 @@ function check(input) {
       return envBlock(ti.pattern);
     case "Bash":
     case "Monitor":
-      if (typeof ti.command === "string")
-        checkScript(ti.command, { dirs: [input.cwd || process.cwd()] }, 0);
+      if (typeof ti.command === "string") {
+        const dirs = [input.cwd || process.cwd()];
+        checkScript(ti.command, { dirs, session: dirs }, 0);
+      }
   }
 }
 

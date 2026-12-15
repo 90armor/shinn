@@ -88,17 +88,17 @@ const tool = (name: string, toolInput: Record<string, unknown>): Row => ({
   repo: "feat",
 });
 
-function runHook(stdin: string) {
+function runHook(stdin: string, env: Record<string, string> = {}) {
   const result = spawnSync(process.execPath, [HOOK], {
     input: stdin,
-    env: { ...process.env, HOME: base },
+    env: { ...process.env, CDPATH: "", HOME: base, ...env },
     encoding: "utf8",
     timeout: 10_000,
   });
   return { status: result.status, stderr: result.stderr };
 }
 
-function run(row: Row) {
+function run(row: Row, env?: Record<string, string>) {
   return runHook(
     JSON.stringify({
       session_id: "guard-test",
@@ -110,6 +110,7 @@ function run(row: Row) {
       tool_input: row.toolInput,
       tool_use_id: "toolu_guard_test",
     }),
+    env,
   );
 }
 
@@ -209,6 +210,26 @@ const BLOCK: Row[] = [
   bash('git -C "$PWD" commit -m x', "main"),
   bash('cd "$PWD" && git commit -m x', "main"),
   bash("git -C ../missing commit -m x", "main"),
+
+  // a later move the guard cannot follow brings the session folder back
+  bash("cd ../wt && npm test && cd - && git commit -m x", "main"),
+  bash("cd ../wt && cd - && git push", "main"),
+  bash('cd ../wt && cd "$OLDPWD" && git commit -m x', "main"),
+  bash("cd ../wt && cd && git commit -m x", "main"),
+  bash("cd ../wt && cd . main && git commit -m x", "main"),
+  bash("cd ../wt && popd && git commit -m x", "main"),
+  bash("cd ../wt && eval 'cd ../main' && git commit -m x", "main"),
+  bash("cd ../wt && source back.sh && git commit -m x", "main"),
+  bash("cd ../wt && . ./back.sh && git commit -m x", "main"),
+  bash("cd ../wt && bash -c 'cd - && git commit -m x'", "main"),
+  bash('cd ../wt && git -C "$OLDPWD" commit -m x', "main"),
+  bash("cd ../wt && GIT_DIR=../main/.git git commit -m x", "main"),
+  bash("cd ../wt && export GIT_DIR=../main/.git && git commit -m x", "main"),
+  bash("cd ../wt && git --git-dir=../main/.git commit -m x", "main"),
+  bash("cd ../wt && git --work-tree ../main commit -m x", "main"),
+  bash("cd ../wt && env -C ../main git commit -m x", "main"),
+  bash("cd ../wt && sudo -D ../main git commit -m x", "main"),
+  bash("pushd ../main && git commit -m x", "wt"),
 
   // gh pr merge, any form
   bash("gh pr merge 41 --squash"),
@@ -336,6 +357,8 @@ const ALLOW: Row[] = [
   bash("cd ../wt && git add . && git commit -m x", "main"),
   bash("cd ../wt &&\ngit commit -m x", "main"),
   bash("cd ../wt && git merge main", "main"),
+  bash("cd ../wt && cd . && git commit -m x", "main"),
+  bash("cd ../wt && bash -c 'cd . && git commit -m x'", "main"),
   bash("cd ../wt && git push", "main"),
   bash("cd ../wt && bash -c 'git commit -m x'", "main"),
   bash("cd ../wt && (git add .) && git commit -m x", "main"),
@@ -380,6 +403,17 @@ describe("guard hook allows with exit 0 and no output", () => {
     const { status, stderr } = run(row);
     expect(stderr).toBe("");
     expect(status).toBe(0);
+  });
+});
+
+// With CDPATH set, `cd wt` may go somewhere else than ./wt.
+describe("guard hook and CDPATH", () => {
+  it("does not trust a bare folder name", () => {
+    git(repos.main, "worktree", "add", "-q", "-b", "wt/in", "in");
+    const nested = bash("cd in && git commit -m x", "main");
+
+    expect(run(nested).status).toBe(0);
+    expect(run(nested, { CDPATH: base }).status).toBe(2);
   });
 });
 
