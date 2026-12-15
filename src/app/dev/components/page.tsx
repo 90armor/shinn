@@ -6,6 +6,7 @@ import { Card } from "@/components/Card";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
+import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
 import { Table } from "@/components/Table";
 import { CURRENCY_CODES } from "@/lib/currency";
@@ -89,6 +90,15 @@ export default function ComponentsPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Logo">
+        <div className="flex flex-wrap items-end gap-8">
+          <Logo height={64} />
+          <Logo height={48} />
+          <Logo />
+          <Logo height={24} />
+        </div>
       </Section>
 
       <Section title="Button">
