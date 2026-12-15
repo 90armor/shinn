@@ -1,7 +1,8 @@
 // Runs the PostToolUse format hook the way Claude Code does: the hook JSON
 // (code.claude.com/docs/en/hooks › PostToolUse input) on stdin, with
-// CLAUDE_PROJECT_DIR set. The hook must always exit 0 with no output; the file
-// on disk shows whether Prettier ran.
+// CLAUDE_PROJECT_DIR set. The hook must always exit 0 with nothing on stderr;
+// the file on disk shows whether Prettier ran. Its only output is the JSON that
+// reports ESLint errors (the second describe).
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
@@ -32,6 +33,7 @@ const BROKEN = "const a = {\n";
 // plain: like root but with no ignore files either (root has no .git), so a
 // walk up the folders stops only by reaching root itself, whichever marker
 // file (.git now, .prettierignore before) the hook looks for.
+// Only root and its nested checkout root/wt have an ESLint config.
 const dirs = { root: "", bare: "", other: "", sibling: "", plain: "" };
 
 beforeAll(() => {
@@ -72,6 +74,23 @@ beforeAll(() => {
   mkdirSync(path.join(dirs.root, "wt"));
   writeFileSync(path.join(dirs.root, "wt/.git"), "gitdir: elsewhere\n");
   writeFileSync(path.join(dirs.root, "wt/.prettierignore"), "/anchored.ts\n");
+  // Configs with no imports. wt's rules differ from root's, so the report shows
+  // which one ran; neither reports anything on UGLY but a warning.
+  writeFileSync(
+    path.join(dirs.root, "eslint.config.mjs"),
+    `export default [
+  {
+    files: ["**/*.{ts,tsx,js,mjs,xyz}"],
+    rules: { "no-var": "error", "no-unused-vars": "warn" },
+  },
+  { ignores: ["eslintignored/**"] },
+];
+`,
+  );
+  writeFileSync(
+    path.join(dirs.root, "wt/eslint.config.mjs"),
+    'export default [{ files: ["**/*.ts"], rules: { "no-console": "error" } }];\n',
+  );
   // A dependency that ships its own .prettierignore: not a checkout, so root's
   // rules (and Prettier's node_modules skip) still apply.
   mkdirSync(path.join(dirs.root, "lib/node_modules/pkg"), { recursive: true });
@@ -272,7 +291,7 @@ const ROWS: Row[] = [
   },
 ];
 
-describe("format hook always exits 0 with no output", () => {
+describe("format hook exits 0 with no output when there is no lint error", () => {
   it.each(ROWS.map((row) => [row.label, row] as const))("%s", (_, row) => {
     const rel = row.file || path.join("..", path.basename(dirs.other), "f.ts");
     // Unnormalized on purpose for the traversal row (`<root>/../…`).
@@ -313,5 +332,133 @@ describe("format hook always exits 0 with no output", () => {
   it("exits 0 when tool_input has no file_path", () => {
     const stdin = JSON.stringify({ tool_name: "Edit", tool_input: {} });
     expect(runHook(stdin)).toEqual({ status: 0, stdout: "", stderr: "" });
+  });
+});
+
+const VAR = "Unexpected var, use let or const instead. (no-var)";
+
+const report = (file: string, ...lines: string[]) =>
+  [
+    `ESLint errors in ${file} (non-blocking; if a later edit fixes them, ignore this):`,
+    ...lines,
+  ].join("\n");
+
+type LintRow = {
+  label: string;
+  file: string;
+  content: string;
+  expected: string;
+  // The additionalContext sent to Claude; null = no output at all.
+  context: string | null;
+  root?: keyof typeof dirs;
+};
+
+const LINT_ROWS: LintRow[] = [
+  {
+    label: "reports an ESLint error as additionalContext",
+    file: "lint/a.ts",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: report("lint/a.ts", `1:1 ${VAR}`),
+  },
+  {
+    label: "reports line numbers as they are after Prettier",
+    file: "lint/b.ts",
+    content: "var a=1;var b=2;\n",
+    expected: "var a = 1;\nvar b = 2;\n",
+    context: report("lint/b.ts", `1:1 ${VAR}`, `2:1 ${VAR}`),
+  },
+  {
+    label: "says nothing about a warning",
+    file: "lint/warn.ts",
+    content: "const unused = 1;\n",
+    expected: "const unused = 1;\n",
+    context: null,
+  },
+  {
+    label: "says nothing about a file ESLint ignores",
+    file: "eslintignored/i.ts",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: null,
+  },
+  {
+    label: "lints only JS and TS files, whatever the config matches",
+    file: "lint/v.xyz",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: null,
+  },
+  {
+    label: "uses a nested checkout's own config",
+    file: "wt/src/n.ts",
+    content: "var x = 1;\nconsole.log(x);\n",
+    expected: "var x = 1;\nconsole.log(x);\n",
+    context: report(
+      "wt/src/n.ts",
+      "2:1 Unexpected console statement. (no-console)",
+    ),
+  },
+  {
+    label: "lints a path with glob characters ([id])",
+    file: "src/app/[id]/lint.tsx",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: report("src/app/[id]/lint.tsx", `1:1 ${VAR}`),
+  },
+  {
+    label: "lists 10 errors and counts the rest",
+    file: "lint/many.ts",
+    content: Array.from({ length: 12 }, (_, i) => `var a${i} = 1;\n`).join(""),
+    expected: Array.from({ length: 12 }, (_, i) => `var a${i} = 1;\n`).join(""),
+    context: report(
+      "lint/many.ts",
+      ...Array.from({ length: 10 }, (_, i) => `${i + 1}:1 ${VAR}`),
+      "+2 more",
+    ),
+  },
+  {
+    label: "formats and says nothing without an ESLint config",
+    file: "lint/nocfg.ts",
+    content: "var a=1;\n",
+    expected: "var a = 1;\n",
+    context: null,
+    root: "plain",
+  },
+  {
+    label: "lints a file whose name starts with a dash",
+    file: "-x.ts",
+    content: "var a = 1;\n",
+    expected: "var a = 1;\n",
+    context: report("-x.ts", `1:1 ${VAR}`),
+  },
+];
+
+describe("format hook reports ESLint errors", () => {
+  it.each(LINT_ROWS.map((row) => [row.label, row] as const))("%s", (_, row) => {
+    const root = dirs[row.root ?? "root"];
+    const file = path.join(root, row.file);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, row.content);
+    const { status, stdout, stderr } = runHook(
+      JSON.stringify({
+        hook_event_name: "PostToolUse",
+        tool_name: "Write",
+        tool_input: { file_path: file, content: row.content },
+      }),
+      root,
+    );
+    expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
+    expect(stdout === "" ? null : JSON.parse(stdout)).toEqual(
+      row.context === null
+        ? null
+        : {
+            hookSpecificOutput: {
+              hookEventName: "PostToolUse",
+              additionalContext: row.context,
+            },
+          },
+    );
+    expect(readFileSync(file, "utf8")).toBe(row.expected);
   });
 });
