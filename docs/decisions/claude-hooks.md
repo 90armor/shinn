@@ -67,3 +67,7 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
   5. A kill during Prettier's own write (at 8 s or 10 s) could leave a partial file. Prettier formats in memory and then writes once; this was not observed.
   6. When the hook fails, only the transcript records it. Nothing tells the agent that formatting did not happen; `format:check` remains the check.
   7. Not measured in an interactive session; the user runs the live check.
+
+### Format hook test on Windows
+
+`format.test.ts` links `node_modules` with `symlinkSync(…, "junction")`, and `afterAll` unlinks those links before its recursive remove. Why: on Windows a directory symlink needs admin rights or Developer Mode, so `beforeAll` threw EPERM and all 19 tests failed; other platforms ignore the type. Rejected: requiring Developer Mode or an elevated shell, because a default Windows setup should run `npm run test`. Measured (Node 26.14.0, Windows 11, 2026-12-15): before, EPERM and 19 skipped; after, 19 passed and `node_modules` was intact. A scratch canary first showed that a junction's target survives both a recursive `rmSync` of its parent and `unlinkSync`. (fix/windows-test-paths)

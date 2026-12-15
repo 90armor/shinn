@@ -5,11 +5,13 @@
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,8 +26,8 @@ const UGLY = "const a = {b:1,c:'x'}\n";
 const PRETTY = 'const a = { b: 1, c: "x" };\n';
 const BROKEN = "const a = {\n";
 
-// root: a fake project using the repo's Prettier (node_modules symlink) and
-// config. bare: a project without node_modules. other: outside any root.
+// root: a fake project using the repo's Prettier (node_modules link, a junction
+// on Windows) and config. bare: a project without node_modules. other: outside any root.
 // sibling: `<root>-other`, which a plain startsWith(root) would treat as inside.
 // plain: like root but with no ignore files either (root has no .git), so a
 // walk up the folders stops only by reaching root itself, whichever marker
@@ -39,10 +41,13 @@ beforeAll(() => {
   dirs.plain = mkdtempSync(path.join(tmpdir(), "format-hook-plain-"));
   dirs.sibling = `${dirs.root}-other`;
   mkdirSync(dirs.sibling);
+  // "junction": a directory symlink on Windows needs admin rights or Developer
+  // Mode (EPERM); other platforms ignore the type.
   for (const root of [dirs.root, dirs.plain]) {
     symlinkSync(
       path.join(REPO, "node_modules"),
       path.join(root, "node_modules"),
+      "junction",
     );
   }
   copyFileSync(
@@ -77,6 +82,12 @@ beforeAll(() => {
 });
 
 afterAll(() => {
+  // Drop the links first, so the recursive remove below never walks into the
+  // repo's real node_modules.
+  for (const root of [dirs.root, dirs.plain]) {
+    const link = path.join(root, "node_modules");
+    if (root && existsSync(link)) unlinkSync(link);
+  }
   for (const dir of Object.values(dirs)) {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
