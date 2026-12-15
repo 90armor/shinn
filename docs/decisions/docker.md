@@ -19,7 +19,7 @@ The `dev` stage installs Debian's `git` (`--no-install-recommends`, before `COPY
 
 ### split.test.ts timeout resolved
 
-The `src/lib/split.test.ts` timeout in the Limit of "git in the dev image" above is resolved: the invariant tests now assert once, and the shares test took 475–613 ms in 3 full-suite container runs (was 3,460 ms), see [expense-split.md](expense-split.md) › Invariant tests assert once. (fix/split-invariant-tests-fast)
+The `src/lib/split.test.ts` timeout in the Limit of "git in the dev image" above is resolved: the invariant tests now assert once, and the shares test took 475–613 ms in 3 full-suite container runs (was 3,460 ms), see [expense-split.md](expense-split.md) › Invariant tests assert once. Why: per-case `expect` calls were ~90% of the loop time; measured 2026-12-15, versions in expense-split.md. (fix/split-invariant-tests-fast)
 
 ## Database in Docker
 
