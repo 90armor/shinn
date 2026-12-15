@@ -38,28 +38,79 @@ function permutations<T>(items: readonly T[]): T[][] {
   );
 }
 
+/*
+ * The invariant loops below check tens of thousands of cases. Each case is
+ * checked in plain code and returns its broken rules as text; the test then
+ * asserts once. One `expect` per case cost ~4 µs and was ~90% of the loops'
+ * time, enough to hit Vitest's 5 s timeout under full-suite load
+ * (docs/decisions/expense-split.md › Invariant tests assert once).
+ */
+
+/**
+ * Asserts once that no case failed. Each failure line starts with its case's
+ * inputs; the count and the first 20 are shown, so a broad break does not
+ * print every case.
+ */
+function expectNoFailures(failures: readonly string[]): void {
+  expect({ failing: failures.length, first: failures.slice(0, 20) }).toEqual({
+    failing: 0,
+    first: [],
+  });
+}
+
+/** Runs `check`; a throw becomes a problem, so one bad case hides no other. */
+function problemsOf(check: () => string[]): string[] {
+  try {
+    return check();
+  } catch (error) {
+    return [`threw: ${error instanceof Error ? error.message : String(error)}`];
+  }
+}
+
+const sameList = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
+
 /** Rule invariants for one split; `sortedIds` must already be ascending. */
-function expectValidSplit(total: Money, sortedIds: readonly string[]): void {
-  const shares = splitEqually(total, sortedIds);
-  expect(shares).toHaveLength(sortedIds.length);
-  expect(shares.map((s) => s.participantId)).toEqual(sortedIds);
-  expect(
-    sumMoney(
+function equalSplitProblems(
+  total: Money,
+  sortedIds: readonly string[],
+): string[] {
+  return problemsOf(() => {
+    const problems: string[] = [];
+    const shares = splitEqually(total, sortedIds);
+    if (shares.length !== sortedIds.length) {
+      problems.push(`length ${shares.length} != ${sortedIds.length}`);
+    }
+    const ids = shares.map((s) => s.participantId);
+    if (!sameList(ids, sortedIds)) {
+      problems.push(`ids ${ids.join(",")} != ${sortedIds.join(",")}`);
+    }
+    // sumMoney also throws on a currency mismatch.
+    const sum = sumMoney(
       shares.map((s) => s.share),
       total.currency,
-    ),
-  ).toEqual(total);
+    );
+    if (sum.amount !== total.amount || sum.currency !== total.currency) {
+      problems.push(`sum ${sum.amount} ${sum.currency} != the total`);
+    }
 
-  const amounts = shares.map((s) => s.share.amount);
-  const max = amounts.reduce((a, b) => (a > b ? a : b));
-  const min = amounts.reduce((a, b) => (a < b ? a : b));
-  expect(max - min <= 1n).toBe(true);
+    const amounts = shares.map((s) => s.share.amount);
+    if (amounts.length > 0) {
+      const max = amounts.reduce((a, b) => (a > b ? a : b));
+      const min = amounts.reduce((a, b) => (a < b ? a : b));
+      if (max - min > 1n) problems.push(`spread ${max - min} > 1`);
+    }
 
-  const n = BigInt(sortedIds.length);
-  const q = total.amount / n;
-  const r = total.amount % n;
-  // Exactly the first r ids get q + 1, the rest get q.
-  expect(amounts).toEqual(amounts.map((_, i) => (BigInt(i) < r ? q + 1n : q)));
+    const n = BigInt(sortedIds.length);
+    const q = total.amount / n;
+    const r = total.amount % n;
+    // Exactly the first r ids get q + 1, the rest get q.
+    const expected = sortedIds.map((_, i) => (BigInt(i) < r ? q + 1n : q));
+    if (!sameList(amounts, expected)) {
+      problems.push(`amounts ${amounts.join(",")} != ${expected.join(",")}`);
+    }
+    return problems;
+  });
 }
 
 describe("splitEqually: the decided example", () => {
@@ -74,13 +125,17 @@ describe("splitEqually: the decided example", () => {
 
 describe("splitEqually: invariants", () => {
   it("sums to the total, spread <= 1, remainder to the lowest ids (totals 0..500 x 1..12 people)", () => {
+    const failures: string[] = [];
     let checked = 0;
     for (let total = 0n; total <= 500n; total++) {
       for (let n = 1; n <= 12; n++) {
-        expectValidSplit(mmk(total), idsOf(n));
+        for (const problem of equalSplitProblems(mmk(total), idsOf(n))) {
+          failures.push(`total ${total}, ${n} people: ${problem}`);
+        }
         checked++;
       }
     }
+    expectNoFailures(failures);
     // Guards against the loop silently running zero times.
     expect(checked).toBe(501 * 12);
   });
@@ -88,9 +143,13 @@ describe("splitEqually: invariants", () => {
   it.each([1_000_003n, 2n ** 53n + 1n, AMOUNT_MAX_MINOR_UNITS])(
     "holds for large total %s",
     (total) => {
+      const failures: string[] = [];
       for (const n of [2, 3, 7, 13, 100]) {
-        expectValidSplit(mmk(total), idsOf(n));
+        for (const problem of equalSplitProblems(mmk(total), idsOf(n))) {
+          failures.push(`total ${total}, ${n} people: ${problem}`);
+        }
       }
+      expectNoFailures(failures);
     },
   );
 });
@@ -615,53 +674,96 @@ function vectors(values: readonly bigint[], length: number): bigint[][] {
 }
 
 /** Rule invariants for one shares split. */
-function expectValidSharesSplit(total: Money, shares: readonly bigint[]): void {
-  // Ids in descending order, so the input order is never the result order.
-  const ids = idsOf(shares.length).reverse();
-  const parts = ids.map((participantId, i) => ({
-    participantId,
-    value: shares[i],
-  }));
-  const result = splitByShares(total, parts);
-  expect(result.map((r) => r.participantId)).toEqual([...ids].reverse());
-  expect(
-    sumMoney(
+function sharesSplitProblems(
+  total: Money,
+  shares: readonly bigint[],
+): string[] {
+  return problemsOf(() => {
+    const problems: string[] = [];
+    // Ids in descending order, so the input order is never the result order.
+    const ids = idsOf(shares.length).reverse();
+    const parts = ids.map((participantId, i) => ({
+      participantId,
+      value: shares[i],
+    }));
+    const result = splitByShares(total, parts);
+    const resultIds = result.map((r) => r.participantId);
+    const sortedIds = [...ids].reverse();
+    if (!sameList(resultIds, sortedIds)) {
+      problems.push(`ids ${resultIds.join(",")} != ${sortedIds.join(",")}`);
+    }
+    // sumMoney also throws on a currency mismatch.
+    const summed = sumMoney(
       result.map((r) => r.share),
       total.currency,
-    ),
-  ).toEqual(total);
+    );
+    if (summed.amount !== total.amount || summed.currency !== total.currency) {
+      problems.push(`sum ${summed.amount} ${summed.currency} != the total`);
+    }
 
-  const sum = shares.reduce((a, b) => a + b, 0n);
-  const valueOf = new Map(parts.map((p) => [p.participantId, p.value]));
-  const extra: bigint[] = [];
-  const base: bigint[] = [];
-  for (const { participantId, share } of result) {
-    const exact = total.amount * valueOf.get(participantId)!;
-    const floor = exact / sum;
-    // Within 1 of the exact value: the floor, or the floor + 1.
-    expect(share.amount === floor || share.amount === floor + 1n).toBe(true);
-    (share.amount === floor ? base : extra).push(exact % sum);
-  }
-  // Largest remainder: everyone who got the extra unit has a remainder at
-  // least as large as everyone who did not.
-  if (extra.length > 0 && base.length > 0) {
-    const minExtra = extra.reduce((a, b) => (a < b ? a : b));
-    const maxBase = base.reduce((a, b) => (a > b ? a : b));
-    expect(minExtra >= maxBase).toBe(true);
-  }
+    const sum = shares.reduce((a, b) => a + b, 0n);
+    const valueOf = new Map(parts.map((p) => [p.participantId, p.value]));
+    const extra: bigint[] = [];
+    const base: bigint[] = [];
+    for (const { participantId, share } of result) {
+      const exact = total.amount * valueOf.get(participantId)!;
+      const floor = exact / sum;
+      // Within 1 of the exact value: the floor, or the floor + 1.
+      if (share.amount !== floor && share.amount !== floor + 1n) {
+        problems.push(`${participantId} got ${share.amount}, floor ${floor}`);
+      }
+      (share.amount === floor ? base : extra).push(exact % sum);
+    }
+    // Largest remainder: everyone who got the extra unit has a remainder at
+    // least as large as everyone who did not.
+    if (extra.length > 0 && base.length > 0) {
+      const minExtra = extra.reduce((a, b) => (a < b ? a : b));
+      const maxBase = base.reduce((a, b) => (a > b ? a : b));
+      if (minExtra < maxBase) {
+        problems.push(
+          `extra unit on remainder ${minExtra}, none on remainder ${maxBase}`,
+        );
+      }
+    }
+    return problems;
+  });
 }
+
+const sharesText = (shares: readonly ParticipantShare[]) =>
+  shares
+    .map((s) => `${s.participantId}:${s.share.amount} ${s.share.currency}`)
+    .join(",");
+
+/** Same length, ids, amounts and currencies: every field of the results. */
+const sameShares = (
+  a: readonly ParticipantShare[],
+  b: readonly ParticipantShare[],
+) =>
+  a.length === b.length &&
+  a.every(
+    (s, i) =>
+      s.participantId === b[i].participantId &&
+      s.share.amount === b[i].share.amount &&
+      s.share.currency === b[i].share.currency,
+  );
 
 describe("splitByShares: invariants", () => {
   it("sums to the total, each share within 1 of exact, extra units by largest remainder (totals 0..60 x every 1-4 person mix of 1, 2, 3, 7, 100)", () => {
+    const failures: string[] = [];
     let checked = 0;
     for (let length = 1; length <= 4; length++) {
       for (const shares of vectors([1n, 2n, 3n, 7n, 100n], length)) {
         for (let total = 0n; total <= 60n; total++) {
-          expectValidSharesSplit(mmk(total), shares);
+          for (const problem of sharesSplitProblems(mmk(total), shares)) {
+            failures.push(
+              `total ${total}, shares ${shares.join(",")}: ${problem}`,
+            );
+          }
           checked++;
         }
       }
     }
+    expectNoFailures(failures);
     // Guards against the loop silently running zero times.
     expect(checked).toBe((5 + 25 + 125 + 625) * 61);
   });
@@ -669,22 +771,26 @@ describe("splitByShares: invariants", () => {
   it.each([1_000_003n, 2n ** 53n + 1n, AMOUNT_MAX_MINOR_UNITS])(
     "holds for large total %s",
     (total) => {
+      const failures: string[] = [];
       for (const shares of [
         [1n, 2n],
         [100n, 1n, 1n],
         [3n, 7n, 11n, 13n],
         [1n],
-      ]) {
-        expectValidSharesSplit(mmk(total), shares);
-      }
-      expectValidSharesSplit(
-        mmk(total),
         idsOf(100).map((_, i) => BigInt((i % 100) + 1)),
-      );
+      ]) {
+        for (const problem of sharesSplitProblems(mmk(total), shares)) {
+          failures.push(
+            `total ${total}, shares ${shares.join(",")}: ${problem}`,
+          );
+        }
+      }
+      expectNoFailures(failures);
     },
   );
 
   it("equal shares give the same result as splitEqually (totals 0..300 x 1..12 people x shares 1, 2, 7, 100)", () => {
+    const failures: string[] = [];
     let checked = 0;
     for (let n = 1; n <= 12; n++) {
       const ids = idsOf(n).reverse();
@@ -694,13 +800,20 @@ describe("splitByShares: invariants", () => {
           value: share,
         }));
         for (let total = 0n; total <= 300n; total++) {
-          expect(splitByShares(mmk(total), parts)).toEqual(
-            splitEqually(mmk(total), ids),
-          );
+          const label = `total ${total}, ${n} people, share ${share}`;
+          const problems = problemsOf(() => {
+            const byShares = splitByShares(mmk(total), parts);
+            const equally = splitEqually(mmk(total), ids);
+            return sameShares(byShares, equally)
+              ? []
+              : [`${sharesText(byShares)} != ${sharesText(equally)}`];
+          });
+          for (const problem of problems) failures.push(`${label}: ${problem}`);
           checked++;
         }
       }
     }
+    expectNoFailures(failures);
     expect(checked).toBe(12 * 4 * 301);
   });
 });
