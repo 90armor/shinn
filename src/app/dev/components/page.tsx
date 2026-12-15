@@ -39,6 +39,7 @@ const swatches = [
   ["danger-hover", "bg-danger-hover"],
   ["danger-subtle", "bg-danger-subtle"],
   ["focus", "bg-focus"],
+  ["scrim", "bg-scrim"],
 ] as const;
 
 const memberOptions = [
