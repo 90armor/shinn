@@ -12,6 +12,7 @@ import { Table } from "@/components/Table";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { formatMoney, type Money } from "@/lib/money";
 import { ModalDemo } from "./ModalDemo";
+import { ThemePreview } from "./ThemePreview";
 
 export const metadata: Metadata = {
   title: "Components (dev)",
@@ -77,6 +78,11 @@ export default function ComponentsPage() {
           Dev-only preview of design tokens and base components.
         </p>
       </header>
+
+      {/* A direct child of <main>, so it stays in view next to every section. */}
+      <div className="sticky top-0 z-10 -my-6 bg-paper py-3">
+        <ThemePreview />
+      </div>
 
       <Section title="Color tokens">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
