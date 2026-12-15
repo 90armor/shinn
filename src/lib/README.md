@@ -1,6 +1,6 @@
 # src/lib
 
-Shared, framework-free helpers. Pure TypeScript — no Next.js, React or Prisma imports. Tests live next to each file as `*.test.ts`. Check this index before writing a new helper.
+Shared, framework-free helpers. Pure TypeScript — no Next.js, React or Prisma imports, nothing from the app's other folders (`@/generated`, `@/server`, `@/features`, `@/components`, `@/app`) and no `../` imports; enforced by `eslint.config.mjs` (tests exempt). Tests live next to each file as `*.test.ts`. Check this index before writing a new helper.
 
 - `currency.ts` — supported currency codes (`MMK`, `USD`, `KHR`), `CurrencyCode` type, `CURRENCY_EXPONENT` (decimal places: MMK and KHR 0, whole units; USD 2), `isCurrencyCode` guard.
 - `money.ts` — `Money` (bigint minor units of the currency + currency), `parseAmount` (rejects any decimal point for MMK/KHR), `formatAmount` / `formatMoney` (no Intl; "1,234" MMK/KHR, "1,234.50" USD), `addMoney`, `subtractMoney`, `sumMoney`, `negate`, `isZero`, `assertSameCurrency` (throws on mixed currencies).
