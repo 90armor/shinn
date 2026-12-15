@@ -4,8 +4,10 @@
  * Design tokens — the only place raw colors live.
  * Semantic names (not hue names), each light-dark(<light>, <dark>); shadow
  * colors too. The theme is chosen only by the color-scheme rules on :root
- * below: light by default, dark with data-theme="dark" on <html>. Contrast
- * pairs are checked in both themes by src/app/tokens.test.ts.
+ * below: System by default (`light dark` follows the OS, no script), Light or
+ * Dark with data-theme on <html> (set by the theme control in the footer and
+ * the inline script in src/app/layout.tsx). Contrast pairs are checked in both
+ * themes by src/app/tokens.test.ts.
  * See docs/DESIGN_SYSTEM.md for usage rules.
  */
 @theme {
@@ -54,7 +56,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 :root[data-theme="light"] {
