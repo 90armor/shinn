@@ -340,7 +340,6 @@ function parseScript(src) {
       } else if (c === "(") {
         endCommand();
         parenDepth++;
-        afterAnd = false;
         pos++;
       } else if (c === ")") {
         endCommand();

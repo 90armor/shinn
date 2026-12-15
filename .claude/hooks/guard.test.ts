@@ -196,6 +196,8 @@ const BLOCK: Row[] = [
   bash("cd ../wt || git commit -m x", "main"),
   bash("cd ../wt | git commit -m x", "main"),
   bash("cd ../wt && true; git commit -m x", "main"),
+  bash("cd ../wt && git add .\ngit commit -m x", "main"),
+  bash("git status && cd ../wt && git commit -m x", "main"),
   bash("cd ../wt && sleep 1 & git commit -m x", "main"),
   bash("cd ../wt && (true); git commit -m x", "main"),
   bash("(cd ../wt && true) && git commit -m x", "main"),
