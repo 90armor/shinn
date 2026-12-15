@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Every color token in globals.css is light-dark(<light>, <dark>). This test
 // checks WCAG 2.x contrast for the pairs the design system relies on, in both
-// themes (docs/DESIGN_SYSTEM.md, docs/decisions/ui.md › Design tokens).
+// themes (docs/DESIGN_SYSTEM.md, docs/decisions/ui.md › Design tokens), and
+// that every `backdrop:bg-<token>` dims the page in both themes.
 
 type Theme = "light" | "dark";
 type TokenValues = Record<Theme, string>;
@@ -144,14 +145,71 @@ describe("themes", () => {
     expect(lum("ink", "light")).toBeLessThan(lum("surface", "light"));
   });
 
-  it("dark: paper is the darkest token, surface a step lighter, ink lighter than both", () => {
+  it("dark: paper is the darkest token except the scrim, surface a step lighter, ink lighter than both", () => {
+    // The scrim is an overlay, not a ground: it must be darker than paper to
+    // dim the page (the backdrop test below).
     const darker = all
+      .filter(([name]) => name !== "scrim")
       .filter(([, v]) => luminance(v.dark) < lum("paper", "dark"))
       .map(([name]) => name);
     expect(darker).toEqual([]);
     expect(lum("surface", "dark")).toBeGreaterThan(lum("paper", "dark"));
     expect(lum("ink", "dark")).toBeGreaterThan(lum("paper", "dark"));
     expect(lum("ink", "dark")).toBeGreaterThan(lum("surface", "dark"));
+  });
+});
+
+// A modal's backdrop must dim the page in both themes, so the token a
+// `backdrop:bg-<token>[/<alpha>]` class uses is darker than paper and surface
+// (docs/decisions/ui.md › Modal backdrop scrim). Scans the same files as
+// src/components/noRawColors.test.ts.
+const BACKDROP_CLASS = /\bbackdrop:bg-([a-z][a-z0-9-]*)(?:\/\d+)?/g;
+const BACKDROP_SCAN_DIRS = ["src/components", "src/app", "src/features"];
+
+function listSourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return listSourceFiles(path);
+    return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+describe("backdrop", () => {
+  const root = process.cwd();
+  const uses = BACKDROP_SCAN_DIRS.flatMap((dir) =>
+    listSourceFiles(join(root, dir)),
+  )
+    .map((file) => relative(root, file).replaceAll("\\", "/"))
+    .filter(
+      (file) => file !== "src/app/globals.css" && !file.endsWith(".test.ts"),
+    )
+    .flatMap((file) =>
+      [...readFileSync(join(root, file), "utf8").matchAll(BACKDROP_CLASS)].map(
+        ([, token]) => ({ file, token }),
+      ),
+    );
+
+  it("classes exist", () => {
+    expect(uses.length).toBeGreaterThan(0);
+  });
+
+  it("use a token darker than paper and surface in both themes", () => {
+    const problems = uses.flatMap(({ file, token }) => {
+      const value = tokens.get(token);
+      if (!value) return [`${file}: ${token} is not a token`];
+      return (["light", "dark"] as const).flatMap((theme) =>
+        ["paper", "surface"].flatMap((ground) => {
+          const back = tokens.get(ground)?.[theme];
+          if (!back) return [`${ground} token missing`];
+          return luminance(value[theme]) < luminance(back)
+            ? []
+            : [
+                `${file}: ${token} (${theme}) ${value[theme]} is not darker than ${ground} ${back}`,
+              ];
+        }),
+      );
+    });
+    expect(problems).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 - `owe` is for money, `danger` is for destructive actions and errors. Don't swap them.
 - `border` is decorative (cards, table rows). Form controls use `border-strong` (≥ 3:1).
 - Touch targets are at least 44px (`min-h-11`). Every interactive element shows a focus ring: `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`.
-- Light and dark themes: each semantic color token (and each shadow color) is `light-dark(<light>, <dark>)` in `globals.css`, so components keep the same classes. The theme is switched only by the `color-scheme` rules on `:root`: light by default, dark with `data-theme="dark"` on `<html>`. Users see light until the theme toggle lands (System / Light / Dark); preview dark with the switch on `/dev/components`. `src/app/tokens.test.ts` checks the contrast pairs in both themes and fails on a token with no dark value. In dark, `on-primary` is dark text on the light `primary` and `danger` buttons.
+- Light and dark themes: each semantic color token (and each shadow color) is `light-dark(<light>, <dark>)` in `globals.css`, so components keep the same classes. The theme is switched only by the `color-scheme` rules on `:root`: light by default, dark with `data-theme="dark"` on `<html>`. Users see light until the theme toggle lands (System / Light / Dark); preview dark with the switch on `/dev/components`. `src/app/tokens.test.ts` checks the contrast pairs in both themes and fails on a token with no dark value. In dark, `on-primary` is dark text on the light `primary` and `danger` buttons. Dim with `scrim` (`backdrop:bg-scrim/40`), never `ink`: ink is light in dark.
 - Join classes with `cx` from `src/lib/cx.ts`.
 - Long text (a description can be 100 characters with no spaces; new names are capped at 40/60, but older rows can still hold 100) goes in a `min-w-0 break-words` element. A `<fieldset>` also needs `min-w-0`: its browser default is `min-inline-size: min-content`, and `break-words` does not lower min-content.
 
@@ -36,5 +36,6 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 | `danger-hover`   | `#7f1c2b` | `#ec95a3` | Hover for danger                     |
 | `danger-subtle`  | `#f8e6e8` | `#3d2027` | Background behind `danger` text      |
 | `focus`          | `#2f5d62` | `#86bcc1` | Focus ring                           |
+| `scrim`          | `#23201c` | `#000000` | Overlay behind modals; never text    |
 
 Other tokens: `rounded-sm` / `rounded-md` / `rounded-lg`, `shadow-card`, `shadow-modal` (warm ink in light, stronger black in dark), `font-sans` (Geist), `font-mono` (Geist Mono).
