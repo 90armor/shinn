@@ -8,11 +8,14 @@ import { describe, expect, it } from "vitest";
 
 // A `//` comment, but not a `//` inside a quoted string.
 const COMMENT = /^((?:[^"/]|"(?:[^"\\]|\\.)*"|\/(?!\/))*)\/\/.*$/gm;
+const STRING = /"(?:[^"\\\n]|\\.)*"/g;
 const MODEL = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
 
 /** One message per id that breaks the rule; an empty list when none does. */
 function idProblems(schema: string): string[] {
-  const models = [...schema.replace(COMMENT, "$1").matchAll(MODEL)];
+  // Strings are emptied, so text inside one can't pass for an attribute.
+  const code = schema.replace(COMMENT, "$1").replace(STRING, '""');
+  const models = [...code.matchAll(MODEL)];
   const problems: string[] = [];
   if (models.length === 0) problems.push("no model found in the schema");
   for (const [, name, body] of models) {
@@ -98,6 +101,11 @@ describe("idProblems", () => {
     [
       "uuid(4) only in a comment",
       model("M", "id String @id // @default(uuid(4))"),
+      notUuid4,
+    ],
+    [
+      "uuid(4) only inside a string",
+      model("M", 'id String @id(map: "@default(uuid(4))") @default(cuid())'),
       notUuid4,
     ],
     [
