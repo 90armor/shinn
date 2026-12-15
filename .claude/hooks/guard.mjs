@@ -5,11 +5,12 @@
 // guard also exits 2 (fail closed). What it matches and what it cannot catch:
 // docs/decisions.md › Guard hook. Tests: guard.test.ts next to this file.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 
-/** @typedef {{ words: string[], redirects: string[], heredocs: string[], hereStrings: string[] }} Command */
-/** @typedef {{ cwd: string }} Context */
+/** @typedef {{ words: string[], redirects: string[], heredocs: string[], hereStrings: string[], chained: boolean }} Command */
+/** @typedef {{ dirs: string[] }} Context the folders a command may run in */
 
 const EXIT_BLOCK = 2;
 const MAX_DEPTH = 5;
@@ -110,8 +111,9 @@ function checkEnvWord(word) {
 
 /**
  * Splits a script into simple commands, with quotes removed. Commands inside
- * $(...), `...` and <(...) are added to the same list. Unterminated quotes or
- * heredocs throw a ParseError.
+ * $(...), `...` and <(...) are added to the same list. `chained` is true for a
+ * command outside every (...) and $(...) with only && between it and the start
+ * of the script. Unterminated quotes or heredocs throw a ParseError.
  * @param {string} src
  */
 function parseScript(src) {
@@ -120,6 +122,8 @@ function parseScript(src) {
   /** @type {{ delimiter: string, stripTabs: boolean, command: Command }[]} */
   const heredocQueue = [];
   let pos = 0;
+  let chainBroken = false;
+  let afterAnd = false; // so a newline here only continues the line
 
   function readHeredocBodies() {
     for (let h = heredocQueue.shift(); h; h = heredocQueue.shift()) {
@@ -224,6 +228,7 @@ function parseScript(src) {
       redirects: [],
       heredocs: [],
       hereStrings: [],
+      chained: false,
     });
     let command = newCommand();
     /** @type {string | null} */
@@ -254,11 +259,22 @@ function parseScript(src) {
         redirects.length ||
         heredocs.length ||
         hereStrings.length
-      )
+      ) {
+        command.chained = !terminator && parenDepth === 0 && !chainBroken;
         commands.push(command);
+        afterAnd = false;
+      }
       // A heredoc registered for this command still fills it later.
       command = newCommand();
       pending = null;
+    };
+    /** @param {string} separator */
+    const separate = (separator) => {
+      endCommand();
+      if (terminator || parenDepth > 0) return;
+      if (separator === "\n" && afterAnd) return;
+      afterAnd = separator === "&&";
+      if (!afterAnd) chainBroken = true;
     };
     /** @param {string} text */
     const append = (text) => {
@@ -281,7 +297,7 @@ function parseScript(src) {
         endWord();
         pos++;
       } else if (c === "\n") {
-        endCommand();
+        separate("\n");
         pos++;
         readHeredocBodies();
       } else if (c === "#" && word === null) {
@@ -318,15 +334,17 @@ function parseScript(src) {
           pending = { heredoc: op === "<<-" };
         else pending = "redirect";
       } else if (c === ";" || c === "|" || c === "&") {
-        endCommand();
-        pos += ["&&", "||", "|&", ";;"].includes(two) ? 2 : 1;
+        const length = ["&&", "||", "|&", ";;"].includes(two) ? 2 : 1;
+        separate(src.slice(pos, pos + length));
+        pos += length;
       } else if (c === "(") {
-        parenDepth++;
         endCommand();
+        parenDepth++;
+        afterAnd = false;
         pos++;
       } else if (c === ")") {
-        if (parenDepth > 0) parenDepth--;
         endCommand();
+        if (parenDepth > 0) parenDepth--;
         pos++;
       } else {
         append(c);
@@ -514,6 +532,16 @@ const isLong = (arg, name) => {
 const hasLong = (args, ...names) =>
   args.some((a) => names.some((n) => isLong(a, n)));
 
+/**
+ * The folder `cd <target>` or `git -C <target>` moves to from `from`, or null
+ * when it is not a folder as written (a variable, `-`, not created yet).
+ * @param {string} from @param {string} target
+ */
+function resolveDir(from, target) {
+  const dir = path.resolve(from, target.replace(/^~(?=$|\/)/, homedir()));
+  return statSync(dir, { throwIfNoEntry: false })?.isDirectory() ? dir : null;
+}
+
 /** @param {string} dir @param {string[]} args */
 function gitOut(dir, args) {
   try {
@@ -529,6 +557,8 @@ function gitOut(dir, args) {
 /** @param {string} dir */
 const currentBranch = (dir) =>
   gitOut(dir, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+/** @param {string[]} dirs */
+const mayBeOnMain = (dirs) => dirs.some((dir) => currentBranch(dir) === "main");
 
 /** @param {string} dir @param {string} name */
 function isCommit(dir, name) {
@@ -558,8 +588,8 @@ function checkRm(argv) {
     throw new Block(`rm with recursive + force flags (${argv.join(" ")})`);
 }
 
-/** @param {string[]} args @param {string} dir */
-function checkPush(args, dir) {
+/** @param {string[]} args @param {string[]} dirs */
+function checkPush(args, dirs) {
   if (
     hasLong(
       args,
@@ -585,19 +615,19 @@ function checkPush(args, dir) {
     else if (!args[i].startsWith("-")) positionals.push(args[i]);
   }
   const refspecs = positionals.slice(1);
-  if (refspecs.length === 0 && currentBranch(dir) === "main")
+  if (refspecs.length === 0 && mayBeOnMain(dirs))
     throw new Block("push while on main (a bare push goes to main)");
   for (const spec of refspecs) {
     if (spec.startsWith("+")) throw new Block(`force push (refspec ${spec})`);
     let dest = spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec;
-    if (dest === "HEAD" || dest === "@") dest = currentBranch(dir) ?? "";
+    if ((dest === "HEAD" || dest === "@") && mayBeOnMain(dirs)) dest = "main";
     if (dest.replace(/^refs\/heads\//, "") === "main")
       throw new Block(`push to main (refspec ${spec})`);
   }
 }
 
-/** @param {string[]} args @param {string} dir */
-function checkCheckout(args, dir) {
+/** @param {string[]} args @param {string[]} dirs */
+function checkCheckout(args, dirs) {
   const discard = () =>
     new Block(
       "git checkout that would overwrite files (paths, . or -f); to change branch, use git switch",
@@ -617,19 +647,20 @@ function checkCheckout(args, dir) {
   if (
     positionals.length > 1 ||
     positionals[0] === "." ||
-    !isCommit(dir, positionals[0])
+    !dirs.every((dir) => isCommit(dir, positionals[0]))
   )
     throw discard();
 }
 
-/** @param {string[]} argv @param {string} cwd */
-function checkGit(argv, cwd) {
-  let dir = cwd;
+/** @param {string[]} argv @param {string[]} from */
+function checkGit(argv, from) {
+  let dirs = from;
   let i = 1;
   while (i < argv.length && argv[i].startsWith("-")) {
     const a = argv[i];
     if (a === "-C") {
-      dir = path.resolve(dir, argv[i + 1] ?? "");
+      const target = argv[i + 1] ?? "";
+      dirs = dirs.map((dir) => resolveDir(dir, target) ?? dir);
       i += 2;
     } else if (
       [
@@ -647,17 +678,17 @@ function checkGit(argv, cwd) {
   const args = argv.slice(i + 1);
   switch (sub) {
     case "push":
-      return checkPush(args, dir);
+      return checkPush(args, dirs);
     case "commit":
     case "merge":
-      if (currentBranch(dir) === "main")
+      if (mayBeOnMain(dirs))
         throw new Block(`git ${sub} while on main; create a branch first`);
       return;
     case "reset":
       if (hasLong(args, "--hard")) throw new Block("git reset --hard");
       return;
     case "checkout":
-      return checkCheckout(args, dir);
+      return checkCheckout(args, dirs);
     case "switch":
       if (hasLong(args, "--force", "--discard-changes") || hasShort(args, "f"))
         throw new Block("git switch that discards local changes");
@@ -715,7 +746,7 @@ function checkArgv(argv, command, ctx, depth) {
       if (ENV_IN_CODE.test(text))
         throw new Block(`${name} code that names an env file; ${ENV_HINT}`);
   } else if (name === "rm") checkRm(argv);
-  else if (name === "git") checkGit(argv, ctx.cwd);
+  else if (name === "git") checkGit(argv, ctx.dirs);
   else if (name === "gh") checkGh(argv);
 }
 
@@ -732,12 +763,33 @@ function checkScript(script, ctx, depth) {
       );
     throw error;
   }
-  for (const command of commands) {
+  // `chain`: where a chained command runs. `maybe`: every folder the shell can
+  // be in for any other command, since a cd may have failed or been skipped.
+  let chain = ctx.dirs;
+  const maybe = new Set(ctx.dirs);
+  for (const [index, command] of commands.entries()) {
     for (const word of [...command.words, ...command.redirects])
       checkEnvWord(word);
+    const here = { dirs: command.chained ? chain : [...maybe] };
     const { argvs, scripts } = unwrap(command.words);
-    for (const script of scripts) checkScript(script, ctx, depth + 1);
-    for (const argv of argvs) checkArgv(argv, command, ctx, depth);
+    for (const script of scripts) checkScript(script, here, depth + 1);
+    for (const argv of argvs) checkArgv(argv, command, here, depth);
+
+    for (const argv of argvs) {
+      if (argv[0] !== "cd") continue;
+      const [target, extra] = skipOptions(argv.slice(1));
+      if (target === undefined || extra !== undefined) continue;
+      const found = here.dirs.map((dir) => resolveDir(dir, target));
+      for (const dir of found) if (dir) maybe.add(dir);
+      // Only a leading `cd` replaces the folder; a later one adds to it.
+      const leading = index === 0 && command.words[0] === "cd";
+      if (leading && command.chained)
+        chain = here.dirs.map((dir, i) => found[i] ?? dir);
+      else
+        chain = [
+          ...new Set([...chain, ...found.filter((dir) => dir !== null)]),
+        ];
+    }
   }
 }
 
@@ -763,7 +815,7 @@ function check(input) {
     case "Bash":
     case "Monitor":
       if (typeof ti.command === "string")
-        checkScript(ti.command, { cwd: input.cwd || process.cwd() }, 0);
+        checkScript(ti.command, { dirs: [input.cwd || process.cwd()] }, 0);
   }
 }
 
