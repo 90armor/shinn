@@ -126,3 +126,96 @@ describe("color tokens", () => {
     });
   });
 });
+
+describe("themes", () => {
+  const all = [...tokens.entries()];
+  const lum = (name: string, theme: Theme): number => {
+    const value = tokens.get(name)?.[theme];
+    if (!value) throw new Error(`token ${name} missing`);
+    return luminance(value);
+  };
+
+  it("light: surface is the lightest token and ink darker than the grounds", () => {
+    const lighter = all
+      .filter(([, v]) => luminance(v.light) > lum("surface", "light"))
+      .map(([name]) => name);
+    expect(lighter).toEqual([]);
+    expect(lum("ink", "light")).toBeLessThan(lum("paper", "light"));
+    expect(lum("ink", "light")).toBeLessThan(lum("surface", "light"));
+  });
+
+  it("dark: paper is the darkest token, surface a step lighter, ink lighter than both", () => {
+    const darker = all
+      .filter(([, v]) => luminance(v.dark) < lum("paper", "dark"))
+      .map(([name]) => name);
+    expect(darker).toEqual([]);
+    expect(lum("surface", "dark")).toBeGreaterThan(lum("paper", "dark"));
+    expect(lum("ink", "dark")).toBeGreaterThan(lum("paper", "dark"));
+    expect(lum("ink", "dark")).toBeGreaterThan(lum("surface", "dark"));
+  });
+});
+
+// Split on commas outside brackets: `a light-dark(rgb(1 2 3), rgb(4 5 6)), b`
+// has two layers.
+function shadowLayers(value: string): string[] {
+  const layers: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "(") depth++;
+    else if (value[i] === ")") depth--;
+    else if (value[i] === "," && depth === 0) {
+      layers.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  layers.push(value.slice(start).trim());
+  return layers;
+}
+
+const LAYER_COLOR = /light-dark\(\s*rgb\([^()]*\)\s*,\s*rgb\([^()]*\)\s*\)/g;
+
+describe("shadow tokens", () => {
+  const block = /@theme\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+  const shadows = [...block.matchAll(/--shadow-([^:\s]+):\s*([^;]+);/g)];
+
+  it("exist", () => {
+    expect(shadows.length).toBeGreaterThan(0);
+  });
+
+  it("give every layer one light-dark(rgb(), rgb()) color and no other color", () => {
+    const broken = shadows.flatMap(([, name, value]) =>
+      shadowLayers(value)
+        .filter((layer) => {
+          const colors = layer.match(LAYER_COLOR) ?? [];
+          const rest = layer.replace(LAYER_COLOR, "");
+          return colors.length !== 1 || /rgb\(|#|light-dark\(/.test(rest);
+        })
+        .map((layer) => `${name}: ${layer}`),
+    );
+    expect(broken).toEqual([]);
+  });
+});
+
+// Lightning CSS lowers light-dark() into helper variables that a compiled
+// color-scheme rule sets, and the tokens resolve once at :root, so the theme
+// may be switched only by these :root rules (docs/decisions/ui.md › Dark
+// palette). The toggle PR changes this list when it adds System
+// (`color-scheme: light dark`).
+describe("color-scheme", () => {
+  it("is set only on :root: light by default, or by data-theme", () => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...code.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(
+      ([, selector, body]) =>
+        [...body.matchAll(/color-scheme\s*:\s*([^;]+?)\s*(?:;|$)/g)].map(
+          ([, value]) => `${selector.trim()} → ${value}`,
+        ),
+    );
+    expect(rules).toEqual([
+      ":root → light",
+      ':root[data-theme="light"] → light',
+      ':root[data-theme="dark"] → dark',
+    ]);
+    expect(code.match(/color-scheme\s*:/g)).toHaveLength(3);
+  });
+});
