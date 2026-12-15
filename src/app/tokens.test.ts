@@ -255,25 +255,54 @@ describe("shadow tokens", () => {
   });
 });
 
+// Every `color-scheme` declaration as "<selector> → <value>", where the
+// selector is the text between the previous `{`, `}` or `;` and the rule's
+// opening `{`. The lookbehind skips `prefers-color-scheme:` in a media query,
+// which is not a declaration.
+function colorSchemeDeclarations(source: string): string[] {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [
+    ...code.matchAll(/(?<![\w-])color-scheme\s*:\s*([^;}]+?)\s*(?=[;}])/g),
+  ].map((match) => {
+    const open = code.lastIndexOf("{", match.index);
+    const head = code.slice(0, open);
+    const start = Math.max(
+      head.lastIndexOf("{"),
+      head.lastIndexOf("}"),
+      head.lastIndexOf(";"),
+    );
+    return `${head.slice(start + 1).trim()} → ${match[1]}`;
+  });
+}
+
 // Lightning CSS lowers light-dark() into helper variables that a compiled
 // color-scheme rule sets, and the tokens resolve once at :root, so the theme
-// may be switched only by these :root rules (docs/decisions/ui.md › Dark
-// palette). The toggle PR changes this list when it adds System
-// (`color-scheme: light dark`).
+// may be switched only by these :root rules: System (`light dark`, which
+// compiles to a prefers-color-scheme block) by default, Light or Dark by the
+// data-theme the theme control and the inline script set (docs/decisions/ui.md
+// › Dark palette, › Theme choice).
 describe("color-scheme", () => {
-  it("is set only on :root: light by default, or by data-theme", () => {
-    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    const rules = [...code.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(
-      ([, selector, body]) =>
-        [...body.matchAll(/color-scheme\s*:\s*([^;]+?)\s*(?:;|$)/g)].map(
-          ([, value]) => `${selector.trim()} → ${value}`,
-        ),
-    );
-    expect(rules).toEqual([
-      ":root → light",
+  it("is set only on :root: System (light dark) by default, or by data-theme", () => {
+    expect(colorSchemeDeclarations(css)).toEqual([
+      ":root → light dark",
       ':root[data-theme="light"] → light',
       ':root[data-theme="dark"] → dark',
     ]);
-    expect(code.match(/color-scheme\s*:/g)).toHaveLength(3);
+  });
+
+  it("does not count prefers-color-scheme in a media query", () => {
+    expect(
+      colorSchemeDeclarations(
+        "@media (prefers-color-scheme: dark) { body { color: red } }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("still sees a declaration inside a media query", () => {
+    expect(
+      colorSchemeDeclarations(
+        "@media (prefers-color-scheme: dark) { :root { color-scheme: dark } }",
+      ),
+    ).toEqual([":root → dark"]);
   });
 });

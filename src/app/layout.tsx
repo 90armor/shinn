@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { THEME_SCRIPT } from "@/features/theme/theme";
+import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,13 +20,27 @@ export const metadata: Metadata = {
   description: "Split group expenses and see who owes whom.",
 };
 
+// The inline script sets data-theme on <html> from this device's stored
+// choice before first paint (preventing-flash-before-hydration.md › Themes).
+// It reads only localStorage, so this layout stays static. React's tree has
+// no data-theme, hence suppressHydrationWarning, which covers only <html>'s
+// own attributes (docs/decisions/ui.md › Theme choice).
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <footer className="flex justify-center px-4 py-4 sm:justify-end">
+          <ThemeChoice />
+        </footer>
+      </body>
     </html>
   );
 }
