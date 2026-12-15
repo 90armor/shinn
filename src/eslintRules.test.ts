@@ -232,17 +232,19 @@ describe("eslint E2E rules: no waitForTimeout", () => {
   });
 });
 
-it.each<[file: string, code: string, text: string]>([
-  [EXPENSE_FIELDS, jsx(`<input required />`), "server's message"],
-  [EXPENSE_FIELDS, jsx(`<input maxLength={40} />`), "src/lib/limits.ts"],
-  [E2E_SPEC, `await page.waitForTimeout(500);`, "web-first"],
-])("message for %s: %s", async (file, code, text) => {
-  const messages = await restricted(file, code);
-  expect(messages.map((m) => m.message)).toEqual([
-    expect.stringMatching(
-      new RegExp(`^(?=[\\s\\S]*${escape(text)})(?=[\\s\\S]*Fix: )`),
-    ),
-  ]);
+describe("eslint JSX and E2E rule messages", () => {
+  it.each<[file: string, code: string, text: string]>([
+    [EXPENSE_FIELDS, jsx(`<input required />`), "server's message"],
+    [EXPENSE_FIELDS, jsx(`<input maxLength={40} />`), "src/lib/limits.ts"],
+    [E2E_SPEC, `await page.waitForTimeout(500);`, "web-first"],
+  ])("message for %s: %s", async (file, code, text) => {
+    const messages = await restricted(file, code);
+    expect(messages.map((m) => m.message)).toEqual([
+      expect.stringMatching(
+        new RegExp(`^(?=[\\s\\S]*${escape(text)})(?=[\\s\\S]*Fix: )`),
+      ),
+    ]);
+  });
 });
 
 function escape(text: string): string {
