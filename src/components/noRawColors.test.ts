@@ -18,6 +18,12 @@ const ROOT = process.cwd();
 const SCAN_DIRS = ["src/components", "src/app", "src/features"];
 const SKIP_FILES = ["src/app/globals.css"];
 
+// relative() gives "src\app\globals.css" on Windows; SKIP_FILES uses "/".
+function isSkipped(file: string): boolean {
+  const posix = file.replaceAll("\\", "/");
+  return SKIP_FILES.includes(posix) || posix.endsWith(".test.ts");
+}
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -55,13 +61,23 @@ describe("findColorViolations", () => {
   });
 });
 
+describe("isSkipped", () => {
+  it("skips globals.css with either path separator", () => {
+    expect(isSkipped("src/app/globals.css")).toBe(true);
+    expect(isSkipped("src\\app\\globals.css")).toBe(true);
+  });
+
+  it("skips test files and nothing else", () => {
+    expect(isSkipped("src\\components\\Foo.test.ts")).toBe(true);
+    expect(isSkipped("src\\app\\page.tsx")).toBe(false);
+  });
+});
+
 describe("source files", () => {
   it("use design tokens only (no raw or default-palette colors)", () => {
     const violations = SCAN_DIRS.flatMap((dir) => listFiles(join(ROOT, dir)))
       .map((file) => relative(ROOT, file))
-      .filter(
-        (file) => !SKIP_FILES.includes(file) && !file.endsWith(".test.ts"),
-      )
+      .filter((file) => !isSkipped(file))
       .flatMap((file) =>
         readFileSync(join(ROOT, file), "utf8")
           .split("\n")
