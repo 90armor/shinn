@@ -83,7 +83,8 @@ beforeAll(() => {
 
 afterAll(() => {
   // Drop the links first, so the recursive remove below never walks into the
-  // repo's real node_modules.
+  // repo's real node_modules (a guard for Node versions not measured:
+  // docs/decisions/claude-hooks.md › Format hook test on Windows).
   for (const root of [dirs.root, dirs.plain]) {
     const link = path.join(root, "node_modules");
     if (root && existsSync(link)) unlinkSync(link);
