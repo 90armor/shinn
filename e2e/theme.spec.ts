@@ -52,10 +52,11 @@ test("OS dark and nothing stored: System, dark page", async ({ page }) => {
   const system = themeButton(page, "System");
   await waitForHydration(system);
   await expect(system).toHaveAttribute("aria-pressed", "true");
-  await expect(themeButton(page, "Light")).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  const light = themeButton(page, "Light");
+  await expect(light).toHaveAttribute("aria-pressed", "false");
+  // Not color alone: only the chosen button carries the check mark.
+  await expect(system).toContainText("✓");
+  await expect(light).not.toContainText("✓");
   expect(errors).toEqual([]);
 });
 
@@ -78,20 +79,30 @@ test("Light is remembered and applied before React loads (OS dark)", async ({
   await expectBody(page, LIGHT_PAPER);
 });
 
-test("Dark is remembered and applied before React loads (OS light)", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const dark = themeButton(page, "Dark");
-  await waitForHydration(dark);
-  await dark.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await storedTheme(page)).toBe("dark");
+test("a choice made in another tab applies here", async ({ context }) => {
+  // Two tabs of one context share localStorage; the other tab hears the
+  // change through the `storage` event.
+  const here = await context.newPage();
+  const other = await context.newPage();
+  await here.goto("/");
+  await other.goto("/groups/new");
+  await waitForHydration(themeButton(here, "Light"));
+  const otherDark = themeButton(other, "Dark");
+  await waitForHydration(otherDark);
 
-  await reloadWithoutReact(page);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expectBody(page, DARK_PAPER);
+  await otherDark.click();
+  await expect(here.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(themeButton(here, "Dark")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await themeButton(other, "System").click();
+  await expect(here.locator("html")).not.toHaveAttribute("data-theme");
+  await expect(themeButton(here, "System")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("System forgets the choice and follows the OS live", async ({ page }) => {

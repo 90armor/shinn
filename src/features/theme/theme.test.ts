@@ -6,6 +6,7 @@ import {
   applyTheme,
   parseStoredTheme,
   readThemeChoice,
+  restoreStoredTheme,
   saveThemeChoice,
   themeFromAttribute,
   type ThemeStorage,
@@ -146,6 +147,26 @@ describe("applyTheme", () => {
     attributes.set("lang", "en");
     applyTheme(root, "system");
     expect([...attributes]).toEqual([["lang", "en"]]);
+  });
+});
+
+describe("restoreStoredTheme", () => {
+  it.each(["light", "dark"] as const)("puts a stored %s back", (value) => {
+    const { root, attributes } = fakeElement();
+    restoreStoredTheme(() => fakeStorage(value).storage, root);
+    expect([...attributes]).toEqual([["data-theme", value]]);
+  });
+
+  it.each([
+    ["nothing stored", () => fakeStorage().storage],
+    ["a bad value", () => fakeStorage("blue").storage],
+    ["blocked storage", blocked],
+    ["throwing getItem", () => throwingStorage],
+  ] as const)("keeps the page's choice with %s", (_, getStorage) => {
+    const { root, attributes } = fakeElement();
+    attributes.set("data-theme", "dark");
+    restoreStoredTheme(getStorage, root);
+    expect([...attributes]).toEqual([["data-theme", "dark"]]);
   });
 });
 

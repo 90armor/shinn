@@ -7,6 +7,7 @@ import {
   THEMES,
   applyTheme,
   readThemeChoice,
+  restoreStoredTheme,
   saveThemeChoice,
   themeFromAttribute,
   themeStorage,
@@ -49,9 +50,10 @@ export function ThemeChoice() {
 
   // In dev, Strict Mode's remount clears <html> attributes React doesn't
   // manage (preventing-flash-before-hydration.md › Re-applying attributes in
-  // development); put the stored choice back. A no-op in production.
+  // development); put a stored choice back. Never removes one: with storage
+  // blocked, a choice made on this page must survive a new copy mounting.
   useLayoutEffect(() => {
-    applyTheme(document.documentElement, readThemeChoice(themeStorage));
+    restoreStoredTheme(themeStorage, document.documentElement);
   }, []);
 
   function choose(choice: Theme) {

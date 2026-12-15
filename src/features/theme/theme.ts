@@ -65,6 +65,19 @@ export function applyTheme(
 }
 
 /**
+ * Puts a stored Light/Dark back on <html> (React's dev remount clears it).
+ * Nothing stored, a bad value or blocked storage changes nothing, so a choice
+ * made on this page while storage is blocked is kept.
+ */
+export function restoreStoredTheme(
+  getStorage: () => ThemeStorage,
+  root: Pick<Element, "setAttribute" | "removeAttribute">,
+): void {
+  const stored = readThemeChoice(getStorage);
+  if (stored !== "system") applyTheme(root, stored);
+}
+
+/**
  * Runs in <head> before first paint (src/app/layout.tsx), so a stored choice
  * never shows a frame of the other theme. Holds no data but the key; any error
  * (blocked storage) leaves System.
