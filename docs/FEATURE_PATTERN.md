@@ -55,7 +55,7 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - Add or extend an E2E test (Playwright, `e2e/*.spec.ts`) only for a user flow that crosses pages, Server Actions and browser-only behaviour (Modals, hydration, `refresh()`). One happy path per flow; edge cases stay in unit tests.
 - Exception to the line above: every Modal form gets E2E checks for both transitions after a submit, close on success and stay open on error. Node unit tests (`environment: "node"`) cannot see them. If an error is unreachable or impractical to reach through user input, force a server rejection in the test (e.g. set a hidden field to an invalid value before submit) and say why in a test comment.
 - Selectors are what a user sees: role, label, text. Add a test id only when no accessible selector exists, and say why.
-- No fixed sleeps (`waitForTimeout`): use auto-waiting actions and web-first `expect` (`waitForTimeout` is an `eslint.config.mjs` error).
+- No fixed sleeps (`waitForTimeout`): use auto-waiting actions and web-first `expect` (`waitForTimeout` is an `eslint.config.mjs` error; lint misses other sleeps: docs/decisions/tooling.md › JSX and E2E lint rules).
 - Each test creates its own group, so tests never depend on each other or on old rows.
 - Expected amounts are derived from the lib rules (`splitEqually`, `computeTransfers`), written next to the assertion.
 - The E2E server uses its own port (3100) and `./data/e2e.db`; never dev.db or docker.db.
