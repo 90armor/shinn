@@ -104,6 +104,11 @@ describe("idProblems", () => {
       notUuid4,
     ],
     [
+      "an @id only in a comment",
+      model("M", "code String // @id @default(uuid(4))"),
+      noId("M"),
+    ],
+    [
       "uuid(4) only inside a string",
       model("M", 'id String @id(map: "@default(uuid(4))") @default(cuid())'),
       notUuid4,
