@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/Button";
 
 const THEMES = [
@@ -14,6 +14,7 @@ type Theme = (typeof THEMES)[number][0];
 // globals.css switch on. Nothing is stored; leaving the page removes it.
 export function ThemePreview() {
   const [theme, setTheme] = useState<Theme>("light");
+  const labelId = useId();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -26,10 +27,12 @@ export function ThemePreview() {
   return (
     <div
       role="group"
-      aria-label="Preview theme"
+      aria-labelledby={labelId}
       className="flex items-center gap-2"
     >
-      <span className="text-sm text-muted">Preview theme</span>
+      <span id={labelId} className="text-sm text-muted">
+        Preview theme
+      </span>
       {THEMES.map(([value, label]) => (
         <Button
           key={value}
