@@ -52,10 +52,16 @@ export function splitEqually(
  */
 export type SplitPart = Readonly<{ participantId: string; value: bigint }>;
 
+/**
+ * An exact part with its optional note: what the person had ("Latte").
+ * Missing or null means no note. Not used by the balance.
+ */
+export type ExactPart = SplitPart & Readonly<{ note?: string | null }>;
+
 /** How an expense is shared between its participants. */
 export type ExpenseSplit =
   | Readonly<{ mode: "equal"; participantIds: readonly string[] }>
-  | Readonly<{ mode: "exact"; parts: readonly SplitPart[] }>
+  | Readonly<{ mode: "exact"; parts: readonly ExactPart[] }>
   | Readonly<{ mode: "shares"; parts: readonly SplitPart[] }>;
 
 /** The parts sorted by id; throws on an empty list or a duplicate id. */

@@ -24,6 +24,7 @@ const DEFAULTS = {
   splitMode: "exact",
   splitMemberIds: ["m-3", "m-1", "m-2"],
   exactAmounts: ["", "600", "-1"],
+  exactNotes: ["", "Latte", ""],
   shareCounts: ["x", "", ""],
 };
 
@@ -81,6 +82,42 @@ describe("ExpenseFields split rows", () => {
     );
   });
 
+  it("gives each exact row a note field beside the amount, named for the person", () => {
+    const row = rowsOf(render(), "Exact amounts").get("Aung")!;
+    const inputs = row.match(/<input[^>]*>/g) ?? [];
+    expect(inputs.map((input) => input.match(/name="([^"]*)"/)![1])).toEqual([
+      "exactNotes",
+      "exactAmounts",
+    ]);
+    expect(inputs[0]).toContain('aria-label="What Aung had (optional)"');
+    expect(inputs[0]).toContain('placeholder="What? (optional)"');
+    expect(inputs[0]).toContain('maxLength="40"');
+    // The name labels the amount, as before.
+    const amountId = inputs[1].match(/id="([^"]*)"/)![1];
+    expect(row).toContain(`for="${amountId}"`);
+    // Shares rows have no note.
+    expect(rowsOf(render(), "Shares").get("Aung")).not.toContain("exactNotes");
+  });
+
+  it("shows a note error under its row, tied to the note field", () => {
+    const html = renderToStaticMarkup(
+      createElement(ExpenseFields, {
+        currency: "MMK",
+        members: MEMBERS,
+        defaults: DEFAULTS,
+        error: (field) =>
+          field === "exactNotes.1"
+            ? "A note must be at most 40 characters"
+            : undefined,
+      }),
+    );
+    const row = rowsOf(html, "Exact amounts").get("Aung")!;
+    const errorId = row.match(/<p id="([^"]+)"[^>]*>Error: A note/)![1];
+    const note = row.match(/<input[^>]*name="exactNotes"[^>]*>/)![0];
+    expect(note).toContain(`aria-describedby="${errorId}"`);
+    expect(note).toContain('aria-invalid="true"');
+  });
+
   it("keeps each section's row errors in its own section", () => {
     const shares = rowsOf(render(), "Shares");
     const withError = [...shares].filter(([, row]) => row.includes("Error:"));
@@ -99,14 +136,15 @@ describe("ExpenseFields split rows", () => {
   it("refills each row by member id and shows the section error once", () => {
     const html = render();
     const exact = rowsOf(html, "Exact amounts");
-    const valueOf = (name: string) =>
-      exact.get(name)!.match(/<input[^>]*\svalue="([^"]*)"/)![1];
-    expect(["Aung", "Bo Bo", "Chit", "Daw"].map(valueOf)).toEqual([
-      "600",
-      "-1",
-      "",
-      "",
-    ]);
+    const valueOf = (list: string) => (name: string) =>
+      exact
+        .get(name)!
+        .match(
+          new RegExp(`<input[^>]*name="${list}"[^>]*\\svalue="([^"]*)"`),
+        )![1];
+    const names = ["Aung", "Bo Bo", "Chit", "Daw"];
+    expect(names.map(valueOf("exactAmounts"))).toEqual(["600", "-1", "", ""]);
+    expect(names.map(valueOf("exactNotes"))).toEqual(["Latte", "", "", ""]);
     expect(
       html.split("Error: The amounts add up to MMK 599, not MMK 1,000"),
     ).toHaveLength(2);

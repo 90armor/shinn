@@ -11,22 +11,26 @@ export const ADD_MEMBER_FIRST_TEXT =
 
 /**
  * Who shares an expense, in member order: names only for an equal split,
- * each person's amount for exact ("Aung MMK 600"), each person's share count
- * for shares ("Aung (2 shares)").
+ * each person's amount for exact ("Aung MMK 600", or "Aung · Latte · MMK 600"
+ * with a note), each person's share count for shares ("Aung (2 shares)").
  */
 function sharedBy({ participants, split, amount }: Expense): string {
   if (split.mode === "equal") {
     return participants.map((member) => member.name).join(", ");
   }
-  const valueOf = new Map(
-    split.parts.map((part) => [part.participantId, part.value]),
-  );
+  const partOf = new Map(split.parts.map((part) => [part.participantId, part]));
   return participants
     .map((member) => {
-      const value = valueOf.get(member.id) ?? 0n;
-      return split.mode === "exact"
-        ? `${member.name} ${formatMoney({ amount: value, currency: amount.currency })}`
-        : `${member.name} (${value} ${value === 1n ? "share" : "shares"})`;
+      const part = partOf.get(member.id);
+      const value = part?.value ?? 0n;
+      if (split.mode !== "exact") {
+        return `${member.name} (${value} ${value === 1n ? "share" : "shares"})`;
+      }
+      const money = formatMoney({ amount: value, currency: amount.currency });
+      const note = part && "note" in part ? part.note : null;
+      return note
+        ? `${member.name} · ${note} · ${money}`
+        : `${member.name} ${money}`;
     })
     .join(", ");
 }

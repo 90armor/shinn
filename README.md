@@ -125,6 +125,6 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Group page hero + tabs
   - [x] Phone layout
   - [x] Dark colours
-  - [ ] Per-person note (exact amounts)
+  - [x] Per-person note (exact amounts)
   - [ ] Share summary
   - [ ] Repeat an expense

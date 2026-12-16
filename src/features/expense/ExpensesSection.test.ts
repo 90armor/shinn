@@ -144,6 +144,48 @@ describe("ExpensesSection", () => {
     );
   });
 
+  it("shows an exact person's note between their name and amount (name · note · amount)", () => {
+    const [item] = listItems(
+      render({
+        expenses: [
+          {
+            ...DINNER,
+            split: {
+              mode: "exact",
+              parts: [
+                { participantId: AUNG.id, value: 834n, note: "Latte" },
+                { participantId: BO_BO.id, value: 400n, note: null },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    expect(item).toContain(
+      " · Paid by Aung · Shared by Aung · Latte · MMK 834, Bo Bo MMK 400<",
+    );
+  });
+
+  it("escapes a note's HTML", () => {
+    const [item] = listItems(
+      render({
+        expenses: [
+          {
+            ...DINNER,
+            split: {
+              mode: "exact",
+              parts: [
+                { participantId: AUNG.id, value: 834n, note: "<b>Tea</b>" },
+                { participantId: BO_BO.id, value: 400n },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    expect(item).toContain("Aung · &lt;b&gt;Tea&lt;/b&gt; · MMK 834");
+  });
+
   // 100 characters with no spaces (a description, or a name saved before the
   // 40/60 limits) must wrap inside the card, and the amount must stay on one
   // line next to it. Class check only: the real layout is measured in a
