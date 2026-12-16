@@ -1439,6 +1439,9 @@ test.describe("date picker on a phone", () => {
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
       true,
     );
+    // The body has no role, label or text of its own (it is only the
+    // scrolling box), so it is found as the parent of the Add expense form,
+    // which the Modal renders as its direct child.
     const body = dialog.locator("form").locator("..");
     expect(await body.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(
       true,

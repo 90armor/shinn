@@ -162,11 +162,26 @@ test.describe("phone layout", () => {
   });
 });
 
-test("from sm up the Modal is still a centred dialog", async ({ page }) => {
+// From sm up: a centred dialog, and dragging its title does nothing (the
+// swipe is phone-only, where the dialog is a sheet).
+test("from sm up the Modal is a centred dialog that a drag doesn't close", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await createGroupWithMembers(page, "E2E desktop dialog");
   const dialog = await openAddExpense(page);
-  const box = (await dialog.boundingBox())!;
-  expect(box.width).toBeLessThan(1280);
-  expect(box.y + box.height).toBeLessThan(800);
+  const before = (await dialog.boundingBox())!;
+  // Centred: equal space on each side and above and below.
+  expect(before.x).toBeCloseTo(1280 - before.x - before.width, 0);
+  expect(before.y).toBeCloseTo(800 - before.y - before.height, 0);
+
+  const title = (await dialog
+    .getByRole("heading", { name: "Add expense" })
+    .boundingBox())!;
+  await page.mouse.move(title.x + 10, title.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(title.x + 10, title.y + 400, { steps: 10 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  expect(await dialog.boundingBox()).toEqual(before);
 });

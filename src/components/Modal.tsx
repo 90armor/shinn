@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
-import { shouldCloseSheet } from "@/lib/sheetSwipe";
+import {
+  moveSheetDrag,
+  releaseSheetDrag,
+  startSheetDrag,
+  type SheetDragState,
+} from "@/lib/sheetSwipe";
 import { Button } from "./Button";
 
 export type ModalProps = {
@@ -23,18 +28,6 @@ export type ModalProps = {
 // Below Tailwind's sm breakpoint the Modal is a bottom sheet (mockup D-Sheet).
 const PHONE_QUERY = "(max-width: 639.98px)";
 
-/** A release this long after the last move is a stop, not a flick (ms). */
-const STALE_MOVE_MS = 100;
-
-type Drag = {
-  pointerId: number;
-  startY: number;
-  dragY: number;
-  lastY: number;
-  lastTime: number;
-  velocity: number;
-};
-
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
  *
@@ -47,7 +40,7 @@ type Drag = {
  */
 export function Modal({ open, onClose, title, children, actions }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const drag = useRef<Drag | null>(null);
+  const drag = useRef<SheetDragState | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -61,6 +54,11 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
+    // Closed mid-drag (Esc, or the page closed it): never reopen half moved.
+    if (!open) {
+      drag.current = null;
+      dialog.style.transform = "";
+    }
   }, [open]);
 
   function moveSheet(dragY: number) {
@@ -72,42 +70,38 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || !window.matchMedia(PHONE_QUERY).matches) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      dragY: 0,
-      lastY: event.clientY,
-      lastTime: event.timeStamp,
-      velocity: 0,
-    };
+    drag.current = startSheetDrag(
+      event.pointerId,
+      event.clientY,
+      event.timeStamp,
+    );
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
-    const current = drag.current;
-    if (!current || current.pointerId !== event.pointerId) return;
-    const elapsed = event.timeStamp - current.lastTime;
-    if (elapsed > 0) {
-      current.velocity = (event.clientY - current.lastY) / elapsed;
-    }
-    current.lastY = event.clientY;
-    current.lastTime = event.timeStamp;
-    current.dragY = event.clientY - current.startY;
-    moveSheet(current.dragY);
+    if (!drag.current) return;
+    drag.current = moveSheetDrag(
+      drag.current,
+      event.pointerId,
+      event.clientY,
+      event.timeStamp,
+    );
+    moveSheet(drag.current.dragY);
   }
 
+  // pointerup, pointercancel and lostpointercapture (the browser took the
+  // gesture, or the dialog closed under the finger) all end here.
   function endDrag(event: PointerEvent<HTMLDivElement>) {
-    const current = drag.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!drag.current) return;
+    const outcome = releaseSheetDrag(drag.current, {
+      pointerId: event.pointerId,
+      time: event.timeStamp,
+      height: dialogRef.current?.offsetHeight ?? 0,
+      cancelled: event.type !== "pointerup",
+    });
+    if (outcome === "ignore") return;
     drag.current = null;
     moveSheet(0);
-    if (event.type === "pointercancel") return;
-    const stale = event.timeStamp - current.lastTime > STALE_MOVE_MS;
-    const close = shouldCloseSheet({
-      dragY: current.dragY,
-      height: dialogRef.current?.offsetHeight ?? 0,
-      velocity: stale ? 0 : current.velocity,
-    });
-    if (close) onClose();
+    if (outcome === "close") onClose();
   }
 
   return (
@@ -134,6 +128,7 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           className="flex flex-col px-(--modal-padding) pt-(--modal-padding) max-sm:touch-none max-sm:pt-2"
         >
           <span
