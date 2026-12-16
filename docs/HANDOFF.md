@@ -1,0 +1,79 @@
+# Handoff
+
+Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
+
+Last updated: 2026-12-16, after #69 (group page hero + tabs).
+
+**Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
+
+## Where things are
+
+| What                                       | Where                                                                                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1 scope (9 features)                      | `README.md` › v1 Scope                                                                                                                                                                                                 |
+| Phase checklist (what is done)             | `README.md` › Phase Checklist › Phase 5                                                                                                                                                                                |
+| Why things are the way they are            | `docs/decisions.md` and `docs/decisions/*.md`                                                                                                                                                                          |
+| UI rules, tokens                           | `docs/DESIGN_SYSTEM.md`, preview at `/dev/components` (dev only)                                                                                                                                                       |
+| How to build a feature, plan, final report | `docs/FEATURE_PATTERN.md`, `/work` and `/open-pr` skills in `.claude/skills/`                                                                                                                                          |
+| Reviewers                                  | `.claude/agents/code-reviewer.md`, `.claude/agents/work-reviewer.md`                                                                                                                                                   |
+| UI mockups                                 | https://claude.ai/artifact/V8PJWHvpWP8imRdTHd5PMz (row B is the chosen direction; row D is phone). This artifact belongs to the 90Armor Claude account. Another account can open it only if the owner shares the link. |
+
+## How the user likes to work
+
+- Talk to the user in Burmese, short and simple. PR bodies follow the repo template (Burmese headings).
+- Order for every PR: plan → user's OK → code → checks → ask before push → ask before opening the PR. Merging is always the user's job.
+- One implementation PR per thread. Keep design talk in its own thread.
+- Warn the user before the context fills: say so when usage passes about 70%, or when the next task (a full `/work` PR with E2E and reviewers is roughly 100–150k tokens) could push past auto-compact. Suggest a fresh thread then.
+- When working remotely on the user's Mac, keep it awake for the whole task.
+- If another Claude session may be working in the `shinn` folder, ask first, then work in a git worktree at `../shinn-<name>` (`git worktree add --no-track -b <prefix>/<name> ../shinn-<name> origin/main`). A new worktree needs `npm ci` and `npm run db:generate`, and has no `.env` (the user copies it; never read it). `test:e2e` always uses port 3100, so never run E2E in two folders at once.
+
+## UI redesign (Phase 5)
+
+Started 2026-12-15 because the user did not like the old UI. Process: discuss → mockups → confirm → code, in small PRs, each with a plan the user approves first. Do not re-ask these decisions.
+
+### Confirmed decisions
+
+1. Sidebar: logo, "+ New group", this device's group list. On phones it becomes a Menu drawer.
+2. Fields: no border, soft fill, settings-style rows (label and hint on the left). Currency is a segmented control.
+3. Create group: name, currency and members (chips) in one form; members are saved with the group.
+4. New group shows a "Get started" card with 2 steps only: members, then Add expense. No Copy-link step.
+5. The Get started card disappears after the first expense; the "who pays whom" card replaces it. While Get started shows, the tabs still show under it with the Members tab open first.
+6. Group page: "who pays whom" hero with Mark paid, one main "Add expense"; the rest in tabs Expenses (by date) / Members / Payments (history + undo) / Activity. Header: Share summary, Copy link, Settings.
+7. Settings: rename and delete group; currency shown read-only.
+8. Share summary (new feature): plain-text template ("This expense" / "Who pays whom") with a "Split with Shinn · link" footer and a Copy text button. Lines are generic, `name · note · amount`, so they work for equal splits too. The user's case: a daily office coffee run, one person pays, exact-amount split, paste the text into Viber or Messenger.
+9. Per-person note (new feature): an optional "What?" note per person, **only in Exact amounts** splits.
+10. Repeat (new feature): one "Repeat…" button on the group page lists past expenses, one row per description (if several share a name, the newest wins). Picking one opens Add expense prefilled, with the date set to today. Not auto-recurring. The mockup still says "Repeat last"; the build follows this rule, not the mockup.
+11. Phone UI is in scope: sidebar → menu, dialogs → bottom sheets, full-width main actions (mockup row D). A native app maybe later.
+12. Dark mode is part of the redesign. Light stays warm. Dark is a near-neutral, barely cool grey: paper `#17191a`, surface `#1f2223`, field `#292d2e`, border `#343839`, ink `#e8eaea`, muted `#a0a6a7`. Selected segment `#41494b` with an outline and bold text. Teal, clay and sage accents unchanged. All text at least 4.8:1 contrast. Rejected: warm brown (muddy), teal-grey `#1f2527` (too green). Light tokens: field fill `#f1ede6`, selected segment `#ffffff`.
+13. Order: redesign PRs first, then Per-person note, Share summary and Repeat.
+
+### Merged PRs
+
+| PR  | What                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------- |
+| #63 | v1 scope grows to 9 features (Share summary, Repeat, per-person note)                                    |
+| #64 | Sidebar with this device's groups, Menu drawer on phones                                                 |
+| #65 | Borderless field styles, field and segment tokens, cool-grey dark palette, SegmentedControl for currency |
+| #66 | Create group as settings-style rows with member chips; members saved with the group                      |
+| #67 | Get started card on a new group, member count in the header                                              |
+| #68 | Fix: Balance shows the debt a payment leaves after its expense is deleted                                |
+| #69 | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                          |
+
+### Next
+
+Follow `README.md` › Phase 5, in this order:
+
+1. **Phone layout** (next). Known issue: the tab row scrolls sideways and Activity is cut off at 375px wide.
+2. Dark colours (per-component fixes).
+3. Per-person note (exact amounts only).
+4. Share summary.
+5. Repeat an expense.
+
+Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
+
+## Things learned the hard way
+
+- After a token change in `globals.css`, move `.next/cache/turbopack` aside before `build`, or E2E and screenshots use the old CSS.
+- Next 16 `cacheComponents` keeps left pages mounted in `<Activity>`, so component state survives Back.
+- Running `next dev` with a SQLite file inside the repo causes a reload loop (the file watcher sees DB writes).
+- `/work` and `/open-pr` can only be started by the user typing them.

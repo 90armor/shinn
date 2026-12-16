@@ -6,6 +6,8 @@
 
 Shinn — a public web app (v1) that works out balances for shared group expenses. For the scope and the v1 feature list see README.md › v1 Scope (only 9 features — nothing beyond these).
 
+New account, project or thread: read docs/HANDOFF.md first (chat decisions, work in progress, how the user works).
+
 ## Stack
 
 - Next.js + TypeScript + zod (validation)
@@ -51,6 +53,7 @@ Shinn — a public web app (v1) that works out balances for shared group expense
 - Do not do more than was asked (no over-engineering, unnecessary refactors or speculative features).
 - Install/scaffold the stack only in an approved phase.
 - If anything is unclear, ask instead of guessing.
+- When a feature/fix is finished, update docs/HANDOFF.md in the same PR (merged PRs, what's next, new decisions or lessons), so work can move between Claude accounts.
 
 ## Absolute Don'ts
 
