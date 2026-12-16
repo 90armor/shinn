@@ -47,7 +47,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss â†
 12. Dark mode is part of the redesign. Light stays warm. Dark is a near-neutral, barely cool grey: paper `#17191a`, surface `#1f2223`, field `#292d2e`, border `#343839`, ink `#e8eaea`, muted `#a0a6a7`. Selected segment `#41494b` with an outline and bold text. Teal, clay and sage accents unchanged. All text at least 4.8:1 contrast. Rejected: warm brown (muddy), teal-grey `#1f2527` (too green). Light tokens: field fill `#f1ede6`, selected segment `#ffffff`.
 13. Order: redesign PRs first, then Per-person note, Share summary and Repeat.
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
-15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline.
+15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
 
 ### Merged PRs
 

@@ -57,7 +57,7 @@ export function SegmentedControl({
             "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
             // Selected: fill, outline and bold, so it never relies on the
             // fill alone (white on the light field is only 1.17:1).
-            "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-border-strong",
+            "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-segment-edge",
             // Forced colors drop fills and box-shadow rings; an outline stays.
             "forced-colors:has-checked:outline-2",
             "has-disabled:cursor-not-allowed has-disabled:opacity-60",

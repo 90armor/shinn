@@ -131,7 +131,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 "not-aria-selected:hover:text-ink",
                 // Open: fill, outline and ink, as SegmentedControl's selected
                 // segment (the fill alone is too faint on the light field).
-                "aria-selected:bg-segment aria-selected:text-ink aria-selected:shadow-card aria-selected:inset-ring aria-selected:inset-ring-border-strong",
+                "aria-selected:bg-segment aria-selected:text-ink aria-selected:shadow-card aria-selected:inset-ring aria-selected:inset-ring-segment-edge",
                 // Forced colors drop fills and box-shadow rings; an outline stays.
                 "forced-colors:aria-selected:outline-2",
               )}

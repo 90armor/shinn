@@ -70,7 +70,7 @@ describe("SegmentedControl", () => {
     expect(classes(label)).toEqual(
       expect.arrayContaining([
         "has-checked:bg-segment",
-        "has-checked:inset-ring-border-strong",
+        "has-checked:inset-ring-segment-edge",
         "has-checked:font-semibold",
       ]),
     );
