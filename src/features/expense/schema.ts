@@ -5,10 +5,11 @@ import {
   EXPENSE_DATE_MAX_YEARS_BACK,
   PARTICIPANTS_MAX,
   SHARES_MAX,
+  SPLIT_NOTE_MAX_LENGTH,
   SPLIT_ROWS_MAX,
 } from "@/lib/limits";
 import { formatMoney, parseAmount, type Money } from "@/lib/money";
-import type { ExpenseSplit, SplitPart } from "@/lib/split";
+import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import {
   addDays,
   formatCalendarDate,
@@ -156,6 +157,7 @@ function expenseShape(currency: CurrencyCode) {
     participantIds: z.unknown().optional(),
     splitMemberIds: z.unknown().optional(),
     exactAmounts: z.unknown().optional(),
+    exactNotes: z.unknown().optional(),
     shareCounts: z.unknown().optional(),
   };
 }
@@ -187,6 +189,7 @@ const SPLIT_FIELDS = [
   "participantIds",
   "splitMemberIds",
   "exactAmounts",
+  "exactNotes",
   "shareCounts",
 ] as const;
 
@@ -195,6 +198,7 @@ type SplitFields = {
   participantIds?: unknown;
   splitMemberIds?: unknown;
   exactAmounts?: unknown;
+  exactNotes?: unknown;
   shareCounts?: unknown;
 };
 
@@ -207,6 +211,8 @@ const SPLIT_FORGED = "Invalid split";
 const SPLIT_TOO_MANY_ROWS = "Too many members in this form";
 const SHARE_FORMAT = `Enter a whole number from 1 to ${SHARES_MAX}`;
 const SHARE_RANGE = `A share must be from 1 to ${SHARES_MAX}`;
+const NOTE_TOO_LONG = `A note must be at most ${SPLIT_NOTE_MAX_LENGTH} characters`;
+const NOTE_WITHOUT_AMOUNT = "Enter an amount, or clear the note";
 
 function issue(path: PropertyKey[], message: string): ReadSplit {
   return { ok: false, issues: [{ path, message }] };
@@ -240,13 +246,16 @@ function readShareRow(
 
 /**
  * Exact amounts or shares: one hidden member id per member (splitMemberIds)
- * and one value per member in the same order. Checks, in order:
+ * and one value per member in the same order; exact also reads one optional
+ * note per member (exactNotes, same order). Checks, in order:
  * 1. size bounds (SPLIT_ROWS_MAX) before any per-row work;
- * 2. the lists' shape: two lists of strings, same length, valid unique ids
+ * 2. the lists' shape: lists of strings, same length, valid unique ids
  *    (our form always sends them so: anything else is forged, shown at the
- *    top);
+ *    top). Missing notes (a direct service caller) read as all blank;
  * 3. each row, trimmed: blank or 0 is "not sharing"; errors keyed
- *    `<list>.<index>`, under that row's input;
+ *    `<list>.<index>`, under that row's input. A note is at most
+ *    SPLIT_NOTE_MAX_LENGTH, and a note on a row that is not sharing is an
+ *    error on its amount (so the note is never dropped unseen);
  * 4. the people sharing (filled rows only): at least 1, at most
  *    PARTICIPANTS_MAX, on the section.
  * The exact amounts' sum is checked separately (it needs a valid amount).
@@ -259,6 +268,7 @@ function readUnequalSplit(
   const listKey = mode === "exact" ? "exactAmounts" : "shareCounts";
   const ids = fields.splitMemberIds;
   const rows = fields[listKey];
+  const notes = mode === "exact" ? fields.exactNotes : undefined;
 
   const bounds: SplitIssue[] = [];
   if (Array.isArray(ids) && ids.length > SPLIT_ROWS_MAX) {
@@ -266,6 +276,9 @@ function readUnequalSplit(
   }
   if (Array.isArray(rows) && rows.length > SPLIT_ROWS_MAX) {
     bounds.push({ path: [listKey], message: SPLIT_TOO_MANY_ROWS });
+  }
+  if (Array.isArray(notes) && notes.length > SPLIT_ROWS_MAX) {
+    bounds.push({ path: ["exactNotes"], message: SPLIT_TOO_MANY_ROWS });
   }
   if (bounds.length > 0) return { ok: false, issues: bounds };
 
@@ -278,6 +291,16 @@ function readUnequalSplit(
   ) {
     return issue(["splitMemberIds"], SPLIT_FORGED);
   }
+  if (
+    notes !== undefined &&
+    (!Array.isArray(notes) ||
+      notes.length !== ids.length ||
+      !notes.every((note) => typeof note === "string"))
+  ) {
+    return issue(["splitMemberIds"], SPLIT_FORGED);
+  }
+  // Checked just above: undefined or strings, one per member.
+  const noteRows = notes as readonly string[] | undefined;
   const memberIds: string[] = [];
   for (const id of ids) {
     const parsed = idSchema.safeParse(id);
@@ -289,15 +312,34 @@ function readUnequalSplit(
   }
 
   const rowIssues: SplitIssue[] = [];
-  const parts: SplitPart[] = [];
+  const parts: ExactPart[] = [];
   rows.forEach((row: string, i) => {
     const text = row.trim();
-    if (text === "") return;
+    const note = noteRows?.[i].trim() ?? "";
+    if (note.length > SPLIT_NOTE_MAX_LENGTH) {
+      rowIssues.push({ path: ["exactNotes", i], message: NOTE_TOO_LONG });
+    }
+    if (text === "") {
+      if (note !== "") {
+        rowIssues.push({ path: [listKey, i], message: NOTE_WITHOUT_AMOUNT });
+      }
+      return;
+    }
     const read =
       mode === "exact" ? readExactRow(text, currency) : readShareRow(text);
     if (!read.ok) {
       rowIssues.push({ path: [listKey, i], message: read.message });
-    } else if (read.value > 0n) {
+    } else if (read.value === 0n) {
+      if (note !== "") {
+        rowIssues.push({ path: [listKey, i], message: NOTE_WITHOUT_AMOUNT });
+      }
+    } else if (mode === "exact") {
+      parts.push({
+        participantId: memberIds[i],
+        value: read.value,
+        note: note === "" ? null : note,
+      });
+    } else {
       parts.push({ participantId: memberIds[i], value: read.value });
     }
   });

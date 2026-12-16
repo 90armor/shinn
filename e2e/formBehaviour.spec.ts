@@ -739,7 +739,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   );
 });
 
-test("Split by exact amounts, then shares: a wrong sum keeps the dialog open with the typed rows; saves close it and update row and balance", async ({
+test("Split by exact amounts with notes, then shares: a wrong sum keeps the dialog open with the typed rows; saves close it and update row and balance", async ({
   page,
 }) => {
   await createGroup(page, "E2E split", "MMK");
@@ -767,9 +767,23 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   await expect(sharedBy).toBeHidden();
   await expect(shares).toBeHidden();
 
-  // Error: 600 + 300 is not 1,000. Stays open; the mode and rows are kept.
+  // Errors: Chit has a note but no amount (on Chit's amount, so the sum
+  // is not checked yet). Stays open; the mode, rows and notes are kept.
+  const note = (scope: Locator, name: string) =>
+    scope.getByLabel(`What ${name} had (optional)`);
   await exact.getByLabel("Aung", { exact: true }).fill("600");
+  await note(exact, "Aung").fill("Latte");
   await exact.getByLabel("Bo Bo", { exact: true }).fill("300");
+  await note(exact, "Chit").fill("Tea");
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(
+    exact.getByLabel("Chit", { exact: true }),
+  ).toHaveAccessibleDescription("Error: Enter an amount, or clear the note");
+  await expect(note(exact, "Aung")).toHaveValue("Latte");
+  await expect(note(exact, "Chit")).toHaveValue("Tea");
+
+  // Error: 600 + 300 is not 1,000. Stays open; the mode and rows are kept.
+  await note(exact, "Chit").fill("");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(
     exact.getByText("The amounts add up to MMK 900, not MMK 1,000"),
@@ -782,12 +796,12 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   await expect(exact.getByLabel("Bo Bo", { exact: true })).toHaveValue("300");
   await expect(exact.getByLabel("Chit", { exact: true })).toHaveValue("");
 
-  // Success: closes; the row shows each part.
+  // Success: closes; the row shows each part, with Aung's note.
   await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(await expenseRow(page, "Hotel")).toContainText(
-    "Shared by Aung MMK 600, Bo Bo MMK 400",
+    "Shared by Aung · Latte · MMK 600, Bo Bo MMK 400",
   );
   // splitExact: Aung owes 600 of the 1,000 they paid, Bo Bo 400. Aung +400.
   const balance = page.getByRole("region", { name: "Who pays whom" });
@@ -816,6 +830,7 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   await expect(editExact.getByLabel("Aung", { exact: true })).toHaveValue(
     "600",
   );
+  await expect(note(editExact, "Aung")).toHaveValue("Latte");
   await editSplit.getByRole("radio", { name: "Shares" }).check();
   await expect(editShares).toBeVisible();
   await expect(editExact).toBeHidden();

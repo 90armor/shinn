@@ -12,7 +12,7 @@ import type { Expense } from "./service";
 // Hidden groupId and timeZone (the browser's, for the date range) + visible
 // payer, amount, description, date and the split: its mode, the equal
 // checkboxes (participantIds), and per member a hidden id (splitMemberIds)
-// with an exact amount and a share count, in the same order.
+// with an exact amount, an exact note and a share count, in the same order.
 export const ADD_EXPENSE_TEXT_FIELDS = [
   "groupId",
   "payerId",
@@ -27,11 +27,12 @@ const ADD_EXPENSE_LIST_FIELDS = [
   "participantIds",
   "splitMemberIds",
   "exactAmounts",
+  "exactNotes",
   "shareCounts",
 ] as const;
 type AddExpenseListField = (typeof ADD_EXPENSE_LIST_FIELDS)[number];
-/** The two per-member value lists of the exact and shares sections. */
-export type SplitRowList = "exactAmounts" | "shareCounts";
+/** The per-member lists of the exact (amount, note) and shares sections. */
+export type SplitRowList = "exactAmounts" | "exactNotes" | "shareCounts";
 /** One row's error key, e.g. "exactAmounts.2": the row's index as sent. */
 export type SplitRowField = `${SplitRowList}.${number}`;
 export type AddExpenseField =
@@ -45,6 +46,7 @@ const ADD_EXPENSE_VISIBLE_FIELDS = [
   "participantIds",
   "splitMode",
   "exactAmounts",
+  "exactNotes",
   "shareCounts",
 ] as const;
 
@@ -62,7 +64,7 @@ function visibleFields(
 ): AddExpenseField[] {
   const rows: AddExpenseField[] = [];
   for (let i = 0; i < values.splitMemberIds.length; i++) {
-    rows.push(`exactAmounts.${i}`, `shareCounts.${i}`);
+    rows.push(`exactAmounts.${i}`, `exactNotes.${i}`, `shareCounts.${i}`);
   }
   return [...ADD_EXPENSE_VISIBLE_FIELDS, ...rows];
 }
@@ -118,6 +120,7 @@ export function initialAddExpenseFormState(
       splitMode: "equal",
       splitMemberIds: [],
       exactAmounts: [],
+      exactNotes: [],
       shareCounts: [],
     },
   };
@@ -171,7 +174,8 @@ export type EditExpenseFormState = FormState<
 /**
  * Starts from the saved expense; amounts are plain numbers parseAmount reads
  * back. An exact or shares split lists its people as the hidden member ids,
- * with their values in the mode's list (the other list blank). Every mode
+ * with their values in the mode's list (the other lists blank); exact also
+ * fills each person's note. Every mode
  * keeps the people sharing as participantIds, so switching to Equally starts
  * from them.
  */
@@ -207,6 +211,10 @@ export function initialEditExpenseFormState(
       splitMode: split.mode,
       splitMemberIds: parts.map((part) => part.participantId),
       exactAmounts: valuesFor("exact"),
+      exactNotes:
+        split.mode === "exact"
+          ? split.parts.map((part) => part.note ?? "")
+          : parts.map(() => ""),
       shareCounts: valuesFor("shares"),
     },
   };

@@ -21,6 +21,9 @@ export const NAME_MAX_CODE_UNITS_PER_CHAR = 4;
 /** Optional expense description, in UTF-16 code units (an input's maxLength). */
 export const DESCRIPTION_MAX_LENGTH = 100;
 
+/** Optional per-person note of an exact split, in UTF-16 code units (an input's maxLength). */
+export const SPLIT_NOTE_MAX_LENGTH = 40;
+
 /** Integer digits an amount may have: at most 9,999,999,999 in any currency. */
 const AMOUNT_MAX_INTEGER_DIGITS = 10n;
 

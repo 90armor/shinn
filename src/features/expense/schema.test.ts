@@ -4,6 +4,7 @@ import {
   AMOUNT_MAX_MINOR_UNITS,
   DESCRIPTION_MAX_LENGTH,
   PARTICIPANTS_MAX,
+  SPLIT_NOTE_MAX_LENGTH,
   SPLIT_ROWS_MAX,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
@@ -412,8 +413,8 @@ describe("split: exact amounts", () => {
     expect(result.ok && result.value.split).toEqual({
       mode: "exact",
       parts: [
-        { participantId: PAYER, value: 600n },
-        { participantId: OTHER, value: 400n },
+        { participantId: PAYER, value: 600n, note: null },
+        { participantId: OTHER, value: 400n, note: null },
       ],
     });
     expect(result.ok && result.value.participantIds).toEqual([PAYER, OTHER]);
@@ -422,7 +423,7 @@ describe("split: exact amounts", () => {
   it("drops blank, whitespace-only and 0 rows (not sharing) and trims the rest", () => {
     expect(splitOf(exact([" 1,000 ", "0", "   "]))).toEqual({
       mode: "exact",
-      parts: [{ participantId: PAYER, value: 1000n }],
+      parts: [{ participantId: PAYER, value: 1000n, note: null }],
     });
   });
 
@@ -433,7 +434,7 @@ describe("split: exact amounts", () => {
     );
     expect(splitOf(result)).toEqual({
       mode: "exact",
-      parts: [{ participantId: PAYER, value: 100000n }],
+      parts: [{ participantId: PAYER, value: 100000n, note: null }],
     });
   });
 
@@ -504,6 +505,94 @@ describe("split: exact amounts", () => {
       expect(exact(["1,000", "", ""], { participantIds }).ok).toBe(true);
     },
   );
+});
+
+describe("split: exact notes", () => {
+  const exact = (rows: unknown[], notes: unknown) =>
+    parseSplit({ splitMode: "exact", exactAmounts: rows, exactNotes: notes });
+  const NOTE_TOO_LONG = `A note must be at most ${SPLIT_NOTE_MAX_LENGTH} characters`;
+  const NOTE_WITHOUT_AMOUNT = "Enter an amount, or clear the note";
+
+  it("keeps each person's note, trimmed; a blank one is null", () => {
+    expect(splitOf(exact(["600", "400", ""], [" Latte ", "  ", ""]))).toEqual({
+      mode: "exact",
+      parts: [
+        { participantId: PAYER, value: 600n, note: "Latte" },
+        { participantId: OTHER, value: 400n, note: null },
+      ],
+    });
+  });
+
+  it(`allows a note of ${SPLIT_NOTE_MAX_LENGTH} characters, not one more`, () => {
+    const max = "a".repeat(SPLIT_NOTE_MAX_LENGTH);
+    expect(exact(["1,000", "", ""], [max, "", ""]).ok).toBe(true);
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        exactAmounts: ["1,000", "", ""],
+        exactNotes: [`${max}a`, "", ""],
+      }),
+    ).toEqual({ "exactNotes.0": NOTE_TOO_LONG });
+  });
+
+  it.each(["", " ", "0"])(
+    "a note on a row whose amount is %j is an error on that amount",
+    (row) => {
+      expect(
+        splitErrors({
+          splitMode: "exact",
+          exactAmounts: ["1,000", row, ""],
+          exactNotes: ["", "Latte", ""],
+        }),
+      ).toEqual({ "exactAmounts.1": NOTE_WITHOUT_AMOUNT });
+    },
+  );
+
+  it("missing notes (a direct caller) read as no notes", () => {
+    expect(splitOf(exact(["1,000", "", ""], undefined))).toEqual({
+      mode: "exact",
+      parts: [{ participantId: PAYER, value: 1000n, note: null }],
+    });
+  });
+
+  it.each([
+    ["not a list", "Latte"],
+    ["a shorter list", ["Latte"]],
+    ["a non-string note", [1, "", ""]],
+  ])("%s is a forged list", (_, notes) => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        exactAmounts: ["1,000", "", ""],
+        exactNotes: notes,
+      }),
+    ).toEqual({ splitMemberIds: SPLIT_MESSAGES.forged });
+  });
+
+  it("too many notes: the size bound, before any other check", () => {
+    expect(
+      splitErrors({
+        splitMode: "exact",
+        exactAmounts: ["1,000", "", ""],
+        exactNotes: Array(SPLIT_ROWS_MAX + 1).fill(""),
+      }),
+    ).toEqual({ exactNotes: SPLIT_MESSAGES.tooManyRows });
+  });
+
+  it("ignores notes outside exact (shares keeps no note)", () => {
+    expect(
+      splitOf(
+        parseSplit({
+          splitMode: "shares",
+          shareCounts: ["1", "", ""],
+          exactNotes: ["Latte", "Tea", 3],
+        }),
+      ),
+    ).toEqual({
+      mode: "shares",
+      parts: [{ participantId: PAYER, value: 1n }],
+    });
+  });
 });
 
 describe("split: shares", () => {
@@ -669,7 +758,7 @@ describe("split: forged lists", () => {
       ),
     ).toEqual({
       mode: "exact",
-      parts: [{ participantId: PAYER, value: 1000n }],
+      parts: [{ participantId: PAYER, value: 1000n, note: null }],
     });
   });
 });

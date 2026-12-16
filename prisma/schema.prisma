@@ -74,6 +74,9 @@ model ExpenseParticipant {
   /// By the expense's splitMode: null for equal, the amount in minor units for
   /// exact, the share count (1-100) for shares.
   value     BigInt?
+  /// Exact only: what this person had ("Latte"), trimmed; blank is null.
+  /// Always null for equal and shares.
+  note      String?
 
   @@id([expenseId, memberId])
   @@index([memberId])

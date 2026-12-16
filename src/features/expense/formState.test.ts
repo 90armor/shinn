@@ -42,6 +42,7 @@ const values: AddExpenseFormValues = {
   splitMode: "equal",
   splitMemberIds: ["m-1", "m-2", "m-3"],
   exactAmounts: ["", "", ""],
+  exactNotes: ["", "", ""],
   shareCounts: ["", "", ""],
 };
 
@@ -62,6 +63,7 @@ describe("add expense form", () => {
         splitMode: "equal",
         splitMemberIds: [],
         exactAmounts: [],
+        exactNotes: [],
         shareCounts: [],
       },
     });
@@ -83,9 +85,11 @@ describe("add expense form", () => {
           ["splitMode", "exact"],
           ["splitMemberIds", "m-1"],
           ["exactAmounts", " 600 "],
+          ["exactNotes", " Latte "],
           ["shareCounts", ""],
           ["splitMemberIds", "m-2"],
           ["exactAmounts", ""],
+          ["exactNotes", ""],
           ["shareCounts", "2"],
           ["currency", "USD"],
         ]),
@@ -101,6 +105,7 @@ describe("add expense form", () => {
       splitMode: "exact",
       splitMemberIds: ["m-1", "m-2"],
       exactAmounts: [" 600 ", ""],
+      exactNotes: [" Latte ", ""],
       shareCounts: ["", "2"],
     });
   });
@@ -112,6 +117,7 @@ describe("add expense form", () => {
           ["amount", new Blob(["x"])],
           ["participantIds", new Blob(["x"])],
           ["exactAmounts", new Blob(["x"])],
+          ["exactNotes", new Blob(["x"])],
         ]),
       ),
     ).toEqual({
@@ -125,6 +131,7 @@ describe("add expense form", () => {
       splitMode: "",
       splitMemberIds: [],
       exactAmounts: [],
+      exactNotes: [],
       shareCounts: [],
     });
   });
@@ -309,6 +316,7 @@ describe("edit expense form", () => {
         splitMode: "equal",
         splitMemberIds: [],
         exactAmounts: [],
+        exactNotes: [],
         shareCounts: [],
       },
     });
@@ -320,8 +328,8 @@ describe("edit expense form", () => {
       split: {
         mode: "exact",
         parts: [
-          { participantId: "m-1", value: 63000000n },
-          { participantId: "m-2", value: 119250n },
+          { participantId: "m-1", value: 63000000n, note: "Latte" },
+          { participantId: "m-2", value: 119250n, note: null },
         ],
       },
     });
@@ -330,9 +338,11 @@ describe("edit expense form", () => {
       participantIds: ["m-1", "m-2"],
       splitMemberIds: ["m-1", "m-2"],
       exactAmounts: ["630000.00", "1192.50"],
+      exactNotes: ["Latte", ""],
       shareCounts: ["", ""],
     });
     expect(splitRowValue(state.values, "exactAmounts", "m-2")).toBe("1192.50");
+    expect(splitRowValue(state.values, "exactNotes", "m-1")).toBe("Latte");
   });
 
   it("starts a shares expense from its share counts", () => {
@@ -350,6 +360,7 @@ describe("edit expense form", () => {
       splitMode: "shares",
       splitMemberIds: ["m-1", "m-2"],
       exactAmounts: ["", ""],
+      exactNotes: ["", ""],
       shareCounts: ["2", "1"],
     });
   });
@@ -393,6 +404,7 @@ describe("edit expense form", () => {
       splitMode: "shares",
       splitMemberIds: ["m-1"],
       exactAmounts: [""],
+      exactNotes: [],
       shareCounts: ["3"],
     });
   });

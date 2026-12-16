@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { fieldInputClassName } from "./Input";
+
+describe("fieldInputClassName", () => {
+  it("is the borderless field look: 44px, soft fill, focus ring, forced-colors edge", () => {
+    const classes = fieldInputClassName().split(" ");
+    for (const name of [
+      "min-h-11",
+      "bg-field",
+      "focus-visible:bg-surface",
+      "focus-visible:outline-focus",
+      "forced-colors:border",
+    ]) {
+      expect(classes).toContain(name);
+    }
+    expect(classes).not.toContain("inset-ring-danger");
+  });
+
+  it("adds the error ring inside the field only with an error", () => {
+    expect(fieldInputClassName(true).split(" ")).toContain("inset-ring-danger");
+    expect(fieldInputClassName(false).split(" ")).not.toContain(
+      "inset-ring-danger",
+    );
+  });
+});

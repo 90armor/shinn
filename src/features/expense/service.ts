@@ -4,7 +4,7 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
-import type { ExpenseSplit } from "@/lib/split";
+import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
 import {
   addExpenseGroupSchema,
@@ -134,19 +134,33 @@ function sharingIds(split: ExpenseSplit): string[] {
     : split.parts.map((part) => part.participantId);
 }
 
-/** One ExpenseParticipant row per person sharing; `value` is null for equal. */
+/**
+ * One ExpenseParticipant row per person sharing; `value` is null for equal,
+ * `note` is null except in exact.
+ */
 function participantRows(expenseId: string, split: ExpenseSplit) {
-  return split.mode === "equal"
-    ? split.participantIds.map((memberId) => ({
-        expenseId,
-        memberId,
-        value: null,
-      }))
-    : split.parts.map((part) => ({
-        expenseId,
-        memberId: part.participantId,
-        value: part.value,
-      }));
+  if (split.mode === "equal") {
+    return split.participantIds.map((memberId) => ({
+      expenseId,
+      memberId,
+      value: null,
+      note: null,
+    }));
+  }
+  if (split.mode === "exact") {
+    return split.parts.map((part) => ({
+      expenseId,
+      memberId: part.participantId,
+      value: part.value,
+      note: part.note ?? null,
+    }));
+  }
+  return split.parts.map((part) => ({
+    expenseId,
+    memberId: part.participantId,
+    value: part.value,
+    note: null,
+  }));
 }
 
 /**
@@ -227,7 +241,11 @@ export async function listExpenses(
         payer: { select: memberSelect },
         participants: {
           orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
-          select: { value: true, member: { select: memberSelect } },
+          select: {
+            value: true,
+            note: true,
+            member: { select: memberSelect },
+          },
         },
       },
     });
@@ -268,17 +286,25 @@ export async function listExpenses(
 
 /**
  * The split as stored, or null when the row does not fit its mode: an
- * unknown mode, a value on an equal participant, or a missing one on an
- * exact/shares participant. The schema never writes such a row; the caller
- * logs it as corrupt data. Amounts that do not add up are left to the
- * balance (toBalanceView), which checks them with the split rules.
+ * unknown mode, a value on an equal participant, a missing one on an
+ * exact/shares participant, or a note outside exact. The schema never writes
+ * such a row; the caller logs it as corrupt data. Amounts that do not add up
+ * are left to the balance (toBalanceView), which checks them with the split
+ * rules.
  */
 function storedSplit(
   splitMode: string,
-  participants: readonly { value: bigint | null; member: { id: string } }[],
+  participants: readonly {
+    value: bigint | null;
+    note: string | null;
+    member: { id: string };
+  }[],
 ): ExpenseSplit | null {
   if (!(SPLIT_MODES as readonly string[]).includes(splitMode)) return null;
   const mode = splitMode as SplitMode;
+  if (mode !== "exact" && participants.some((p) => p.note !== null)) {
+    return null;
+  }
   if (mode === "equal") {
     if (participants.some((p) => p.value !== null)) return null;
     return {
@@ -286,22 +312,37 @@ function storedSplit(
       participantIds: participants.map((p) => p.member.id),
     };
   }
-  const parts = [];
-  for (const { value, member } of participants) {
+  const parts: ExactPart[] = [];
+  for (const { value, note, member } of participants) {
     if (value === null) return null;
-    parts.push({ participantId: member.id, value });
+    parts.push({ participantId: member.id, value, note });
   }
-  return { mode, parts };
+  if (mode === "exact") return { mode, parts };
+  return {
+    mode,
+    parts: parts.map(({ participantId, value }) => ({ participantId, value })),
+  };
 }
 
-/** Same split: same mode and the same value per person (order ignored). */
+/**
+ * Same split: same mode and the same value (and, for exact, note) per person
+ * (order ignored).
+ */
 function sameSplit(a: ExpenseSplit, b: ExpenseSplit): boolean {
   if (a.mode !== b.mode) return false;
   const valuesOf = (split: ExpenseSplit) =>
-    new Map<string, bigint | null>(
+    new Map<string, string>(
       split.mode === "equal"
-        ? split.participantIds.map((id) => [id, null])
-        : split.parts.map((part) => [part.participantId, part.value]),
+        ? split.participantIds.map((id) => [id, ""])
+        : split.mode === "exact"
+          ? split.parts.map((part) => [
+              part.participantId,
+              JSON.stringify([part.value.toString(), part.note ?? null]),
+            ])
+          : split.parts.map((part) => [
+              part.participantId,
+              part.value.toString(),
+            ]),
     );
   const left = valuesOf(a);
   const right = valuesOf(b);
@@ -352,7 +393,11 @@ export async function updateExpense(
             date: true,
             splitMode: true,
             participants: {
-              select: { value: true, member: { select: { id: true } } },
+              select: {
+                value: true,
+                note: true,
+                member: { select: { id: true } },
+              },
             },
           },
         });

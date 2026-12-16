@@ -701,8 +701,8 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           split: {
             mode: "exact",
             parts: [
-              { participantId: aung.id, value: 100000n },
-              { participantId: mya.id, value: 23450n },
+              { participantId: aung.id, value: 100000n, note: null },
+              { participantId: mya.id, value: 23450n, note: null },
             ],
           },
         },
@@ -714,6 +714,87 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         { memberId: aung.id, value: 100000n },
         { memberId: mya.id, value: 23450n },
       ]);
+    });
+
+    it("adds an exact split with notes: stored trimmed, read back, blank as null", async () => {
+      await added(
+        splitInput("exact", ["1,000.00", "234.50", ""], {
+          exactNotes: [" Latte ", "", ""],
+        }),
+      );
+
+      expect((await list())[0]?.split).toEqual({
+        mode: "exact",
+        parts: [
+          { participantId: aung.id, value: 100000n, note: "Latte" },
+          { participantId: mya.id, value: 23450n, note: null },
+        ],
+      });
+      expect(
+        await testDb.db.expenseParticipant.findMany({
+          orderBy: { member: { createdAt: "asc" } },
+          select: { note: true },
+        }),
+      ).toEqual([{ note: "Latte" }, { note: null }]);
+    });
+
+    it("an edit that changes only a note saves it and logs one entry", async () => {
+      const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
+      const before = await testDb.db.activity.count();
+
+      const result = await updateExpense(testDb.db, {
+        ...splitInput("exact", ["1,000.00", "234.50", ""], {
+          exactNotes: ["", "Tea", ""],
+        }),
+        expenseId: id,
+      });
+
+      expect(result).toEqual({ ok: true, value: { id } });
+      expect((await list())[0]?.split).toEqual({
+        mode: "exact",
+        parts: [
+          { participantId: aung.id, value: 100000n, note: null },
+          { participantId: mya.id, value: 23450n, note: "Tea" },
+        ],
+      });
+      expect(await testDb.db.activity.count()).toBe(before + 1);
+    });
+
+    it("re-saving the same notes, typed differently, writes nothing", async () => {
+      const notes = { exactNotes: ["Latte", "", ""] };
+      const id = await added(
+        splitInput("exact", ["1,000.00", "234.50", ""], notes),
+      );
+      const before = await testDb.db.activity.count();
+
+      await updateExpense(testDb.db, {
+        ...splitInput("exact", ["1,000.00", "234.50", ""], {
+          exactNotes: [" Latte ", " ", ""],
+        }),
+        expenseId: id,
+      });
+
+      expect(await testDb.db.activity.count()).toBe(before);
+    });
+
+    it("an edit from exact to shares drops the notes", async () => {
+      const id = await added(
+        splitInput("exact", ["1,000.00", "234.50", ""], {
+          exactNotes: ["Latte", "Tea", ""],
+        }),
+      );
+
+      await updateExpense(testDb.db, {
+        ...splitInput("shares", ["1", "1", ""], {
+          exactNotes: ["Latte", "Tea", ""],
+        }),
+        expenseId: id,
+      });
+
+      expect(
+        await testDb.db.expenseParticipant.findMany({ select: { note: true } }),
+      ).toEqual([{ note: null }, { note: null }]);
+      expect((await list())[0]?.split.mode).toBe("shares");
     });
 
     it("adds a shares split", async () => {
@@ -793,8 +874,8 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         split: {
           mode: "exact",
           parts: [
-            { participantId: mya.id, value: 100000n },
-            { participantId: kyaw.id, value: 23450n },
+            { participantId: mya.id, value: 100000n, note: null },
+            { participantId: kyaw.id, value: 23450n, note: null },
           ],
         },
       });
@@ -955,6 +1036,26 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           expect.any(Error),
         );
       });
+
+      it.each(["equal", "shares"])(
+        "%s with a note -> UNEXPECTED, logged",
+        async (splitMode) => {
+          const id = await added(
+            splitMode === "equal"
+              ? input()
+              : splitInput("shares", ["1", "1", ""]),
+          );
+          await testDb.db.expenseParticipant.updateMany({
+            where: { expenseId: id },
+            data: { note: "Latte" },
+          });
+
+          expect(await listExpenses(testDb.db, groupA)).toEqual({
+            ok: false,
+            error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+          });
+        },
+      );
     });
   });
 

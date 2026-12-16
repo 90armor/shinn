@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
-import { Input } from "@/components/Input";
+import { fieldInputClassName, Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
 import { CURRENCY_EXPONENT, type CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
@@ -10,6 +10,7 @@ import {
   DESCRIPTION_MAX_LENGTH,
   EXPENSE_DATE_MAX_YEARS_BACK,
   SHARES_MAX,
+  SPLIT_NOTE_MAX_LENGTH,
 } from "@/lib/limits";
 import { formatAmount } from "@/lib/money";
 import type { ExpenseSplit } from "@/lib/split";
@@ -60,6 +61,7 @@ type Props = {
     /** The rows as sent or saved: matched to members by id (splitRowValue). */
     splitMemberIds: readonly string[];
     exactAmounts: readonly string[];
+    exactNotes: readonly string[];
     shareCounts: readonly string[];
   };
   /** The field's error, or undefined (already hidden after a dismissed Modal). */
@@ -167,7 +169,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         <SplitRows
           list="exactAmounts"
           legend="Exact amounts"
-          hint={`Each person's amount in ${currency}. Leave blank for anyone not sharing. The amounts must add up to the total.`}
+          hint={`Each person's amount in ${currency}, and what they had if you like (up to ${SPLIT_NOTE_MAX_LENGTH} characters). Leave blank for anyone not sharing. The amounts must add up to the total.`}
           inputMode={wholeUnits ? "numeric" : "decimal"}
           className={SHOWN_WHEN.exact}
           members={members}
@@ -190,7 +192,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
 }
 
 type SplitRowsProps = Pick<Props, "members" | "defaults" | "error"> & {
-  list: SplitRowList;
+  list: Exclude<SplitRowList, "exactNotes">;
   legend: string;
   hint: string;
   inputMode: "numeric" | "decimal";
@@ -199,7 +201,8 @@ type SplitRowsProps = Pick<Props, "members" | "defaults" | "error"> & {
 
 /**
  * One input per member for exact amounts or shares, labelled with the
- * member's name; the legend tells the two sections' inputs apart. Each row's
+ * member's name; the legend tells the two sections' inputs apart. Exact rows
+ * also have an optional "What?" note beside the amount (ExactRow). Each row's
  * value and error are found by member id in what was sent or saved. The
  * section's own error (none filled, too many people, a wrong sum) shows below.
  */
@@ -232,6 +235,17 @@ function SplitRows({
         {hint}
       </p>
       {members.map((member) => {
+        if (list === "exactAmounts") {
+          return (
+            <ExactRow
+              key={member.id}
+              member={member}
+              inputMode={inputMode}
+              defaults={defaults}
+              error={error}
+            />
+          );
+        }
         const rowField = splitRowField(defaults, list, member.id);
         return (
           // break-words is inherited: a long name wraps in Input's label.
@@ -253,5 +267,75 @@ function SplitRows({
         </p>
       )}
     </fieldset>
+  );
+}
+
+type ExactRowProps = Pick<Props, "defaults" | "error"> & {
+  member: { id: string; name: string };
+  inputMode: "numeric" | "decimal";
+};
+
+/**
+ * One exact row, as in the mockup: the member's name (the amount's label),
+ * then the optional note and the amount side by side. The note posts in
+ * exactNotes, in member order like the amounts.
+ */
+function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
+  const id = useId();
+  const amountId = `${id}-amount`;
+  const amountField = splitRowField(defaults, "exactAmounts", member.id);
+  const noteField = splitRowField(defaults, "exactNotes", member.id);
+  const amountError = amountField ? error(amountField) : undefined;
+  const noteError = noteField ? error(noteField) : undefined;
+  const amountErrorId = amountError ? `${id}-amount-error` : undefined;
+  const noteErrorId = noteError ? `${id}-note-error` : undefined;
+  return (
+    // break-words is inherited: a long name wraps in the label.
+    <div className="min-w-0 break-words">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={amountId} className="text-sm font-medium text-ink">
+          {member.name}
+        </label>
+        <div className="flex gap-2">
+          <input
+            name="exactNotes"
+            aria-label={`What ${member.name} had (optional)`}
+            placeholder="What? (optional)"
+            autoComplete="off"
+            maxLength={SPLIT_NOTE_MAX_LENGTH}
+            defaultValue={splitRowValue(defaults, "exactNotes", member.id)}
+            aria-describedby={noteErrorId}
+            aria-invalid={noteError ? true : undefined}
+            className={cx(
+              fieldInputClassName(Boolean(noteError)),
+              "min-w-0 flex-1",
+            )}
+          />
+          <input
+            id={amountId}
+            name="exactAmounts"
+            inputMode={inputMode}
+            autoComplete="off"
+            defaultValue={splitRowValue(defaults, "exactAmounts", member.id)}
+            aria-describedby={amountErrorId}
+            aria-invalid={amountError ? true : undefined}
+            className={cx(
+              fieldInputClassName(Boolean(amountError)),
+              "w-28 min-w-0",
+            )}
+          />
+        </div>
+        {noteError && (
+          <p id={noteErrorId} className="text-sm font-medium text-danger">
+            Error: {noteError}
+          </p>
+        )}
+        {amountError && (
+          <p id={amountErrorId} className="text-sm font-medium text-danger">
+            Error: {amountError}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

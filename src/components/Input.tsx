@@ -10,6 +10,22 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   layout?: "stacked" | "row";
 };
 
+/**
+ * The borderless field look of Input's <input>, for a custom row that needs
+ * two inputs side by side (an exact split row: note and amount).
+ */
+export function fieldInputClassName(error?: boolean): string {
+  return cx(
+    // Borderless: a soft fill at rest, surface while focused; an error
+    // is a ring inside the field, so nothing moves.
+    "min-h-11 rounded-md bg-field px-3 text-base text-ink placeholder:text-muted",
+    "focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+    // forced-colors: the fill is dropped there, so draw an edge.
+    "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 forced-colors:border",
+    error && "inset-ring-2 inset-ring-danger",
+  );
+}
+
 export function Input({
   label,
   hint,
@@ -39,16 +55,7 @@ export function Input({
       id={inputId}
       aria-describedby={describedBy}
       aria-invalid={error ? true : undefined}
-      className={cx(
-        // Borderless: a soft fill at rest, surface while focused; an error
-        // is a ring inside the field, so nothing moves.
-        "min-h-11 rounded-md bg-field px-3 text-base text-ink placeholder:text-muted",
-        "focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        // forced-colors: the fill is dropped there, so draw an edge.
-        "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 forced-colors:border",
-        error && "inset-ring-2 inset-ring-danger",
-        className,
-      )}
+      className={cx(fieldInputClassName(Boolean(error)), className)}
       {...props}
     />
   );

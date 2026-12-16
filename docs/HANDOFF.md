@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-16, dark colours PR (feat/dark-colours).
+Last updated: 2026-12-16, per-person note PR (feat/per-person-note).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -48,6 +48,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 13. Order: redesign PRs first, then Per-person note, Share summary and Repeat.
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
 15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
+16. Per-person note (2026-12-16): a note on a row with no amount is an error ("Enter an amount, or clear the note"), not dropped. Up to 40 characters. The Expenses list shows `name · note · amount`.
 
 ### Merged PRs
 
@@ -61,15 +62,17 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #68 | Fix: Balance shows the debt a payment leaves after its expense is deleted                                |
 | #69 | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                          |
 | #71 | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions            |
+| #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
+| #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
 
 ### Next
 
 Follow `README.md` › Phase 5, in this order:
 
 1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
-2. Dark colours: done in feat/dark-colours (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
-3. **Per-person note** (next; exact amounts only).
-4. Share summary.
+2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
+3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
+4. **Share summary** (next). Show each exact person's note in its lines (`name · note · amount`).
 5. Repeat an expense.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
