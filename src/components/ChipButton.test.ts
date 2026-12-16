@@ -44,3 +44,11 @@ describe("ChipButton long names", () => {
     );
   });
 });
+
+describe("ChipButton width", () => {
+  it("is at least 44px wide, so a one-letter name keeps a 44px hit area", () => {
+    const html = render({ children: "A" });
+    expect(html).toContain("min-w-11");
+    expect(html).toContain("justify-center");
+  });
+});

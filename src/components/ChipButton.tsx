@@ -9,7 +9,7 @@ export type ChipButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 /**
  * A pill-shaped button for a row of chips (Get started's member names).
  * It looks 32px tall, but a `before:` layer stretches its hit area to 44px
- * (6px above and below), so wrap chips in a container with at least `gap-3`
+ * (6px above and below) and it is at least 44px wide, so wrap chips in a container with at least `gap-3`
  * between rows or the hit areas overlap (docs/DESIGN_SYSTEM.md › Rules, touch targets).
  * Defaults to `type="button"`.
  */
@@ -24,7 +24,7 @@ export function ChipButton({
     <button
       type={type}
       className={cx(
-        "relative inline-flex min-h-8 max-w-full items-center rounded-full px-3 text-sm break-words transition-colors",
+        "relative inline-flex min-h-8 min-w-11 max-w-full items-center justify-center rounded-full px-3 text-sm break-words transition-colors",
         "before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         "disabled:cursor-not-allowed disabled:opacity-50",
