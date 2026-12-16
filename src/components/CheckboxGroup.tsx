@@ -50,9 +50,9 @@ export function CheckboxGroup({
           <label
             key={option.value}
             className={cx(
-              "flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-md bg-surface px-3 text-base break-words text-ink",
-              "has-checked:font-medium has-disabled:cursor-not-allowed has-disabled:bg-paper has-disabled:text-muted",
-              error ? "border-2 border-danger" : "border border-border-strong",
+              "flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-md bg-field px-3 text-base break-words text-ink",
+              "has-checked:font-medium has-focus-visible:bg-surface has-disabled:cursor-not-allowed has-disabled:text-muted has-disabled:opacity-60 forced-colors:border",
+              error && "inset-ring-2 inset-ring-danger",
             )}
           >
             <input

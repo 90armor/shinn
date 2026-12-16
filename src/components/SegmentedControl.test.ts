@@ -1,0 +1,102 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  SegmentedControl,
+  type SegmentedControlProps,
+} from "./SegmentedControl";
+
+// Server-render to an HTML string: runs in the node test environment, no jsdom.
+function render(props: Partial<SegmentedControlProps> = {}): string {
+  return renderToStaticMarkup(
+    createElement(SegmentedControl, {
+      label: "Currency",
+      name: "currency",
+      options: [
+        { value: "MMK", label: "MMK" },
+        { value: "USD", label: "USD" },
+        { value: "KHR", label: "KHR" },
+      ],
+      ...props,
+    }),
+  );
+}
+
+function radios(html: string): string[] {
+  return html.match(/<input[^>]*>/g) ?? [];
+}
+
+function attr(html: string, name: string): string | undefined {
+  return html.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+}
+
+function classes(tag: string): string[] {
+  return attr(tag, "class")?.split(/\s+/) ?? [];
+}
+
+describe("SegmentedControl", () => {
+  it("is a radiogroup named by its legend", () => {
+    const html = render();
+    expect(html).toMatch(/^<fieldset[^>]*role="radiogroup"/);
+    const legendId = html.match(/<legend id="([^"]+)"[^>]*>Currency</)?.[1];
+    expect(legendId).toBeTruthy();
+    expect(attr(html, "aria-labelledby")).toBe(legendId);
+  });
+
+  it("renders one native radio per option, sharing the name", () => {
+    const inputs = radios(render());
+    expect(inputs.map((input) => attr(input, "value"))).toEqual([
+      "MMK",
+      "USD",
+      "KHR",
+    ]);
+    for (const input of inputs) {
+      expect(input).toContain('type="radio"');
+      expect(input).toContain('name="currency"');
+    }
+  });
+
+  it("checks only the defaultValue option", () => {
+    const checked = radios(render({ defaultValue: "MMK" })).filter((input) =>
+      input.includes('checked=""'),
+    );
+    expect(checked).toHaveLength(1);
+    expect(attr(checked[0], "value")).toBe("MMK");
+  });
+
+  // Node can only check classes; the look is checked in the browser.
+  it("marks the selected segment by fill, outline and weight, and shows focus", () => {
+    const label = render().match(/<label[^>]*>/)?.[0] ?? "";
+    expect(classes(label)).toEqual(
+      expect.arrayContaining([
+        "has-checked:bg-segment",
+        "has-checked:inset-ring-border-strong",
+        "has-checked:font-semibold",
+      ]),
+    );
+    expect(classes(radios(render())[0])).toEqual(
+      expect.arrayContaining([
+        "focus-visible:outline-2",
+        "focus-visible:outline-focus",
+      ]),
+    );
+  });
+
+  it("wires hint and error to the group and marks it invalid", () => {
+    const html = render({
+      hint: "One currency per group.",
+      error: "Unsupported currency",
+    });
+    const describedBy = attr(html, "aria-describedby")?.split(" ") ?? [];
+    expect(describedBy).toHaveLength(2);
+    for (const id of describedBy) expect(html).toContain(`id="${id}"`);
+    expect(html).toContain("Error: Unsupported currency");
+    expect(html).toMatch(/^<fieldset[^>]*aria-invalid="true"/);
+  });
+
+  it("has no error text or aria-invalid without an error", () => {
+    const html = render();
+    expect(html).not.toContain("Error:");
+    expect(html).not.toContain("aria-invalid");
+  });
+});

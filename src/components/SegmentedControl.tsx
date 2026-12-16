@@ -1,0 +1,93 @@
+import { useId } from "react";
+import { cx } from "@/lib/cx";
+import type { RadioOption } from "./RadioGroup";
+
+export type SegmentedControlProps = {
+  /** Shown as the fieldset legend. */
+  label: string;
+  name: string;
+  /** 2–4 short, exclusive options (e.g. currency codes), in equal columns. */
+  options: readonly RadioOption[];
+  /** Uncontrolled: the option checked on render (and after a form reset). */
+  defaultValue?: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+};
+
+/**
+ * Radio buttons drawn as one segmented bar. Each segment is a native radio
+ * stretched over its label with no appearance, so clicks, arrow keys, form
+ * posts and reset all stay the browser's.
+ */
+export function SegmentedControl({
+  label,
+  name,
+  options,
+  defaultValue,
+  hint,
+  error,
+  disabled,
+}: SegmentedControlProps) {
+  const id = useId();
+  const legendId = `${id}-legend`;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <fieldset
+      role="radiogroup"
+      aria-labelledby={legendId}
+      aria-describedby={describedBy}
+      aria-invalid={error ? true : undefined}
+      disabled={disabled}
+      // min-w-0: a fieldset defaults to min-inline-size: min-content.
+      className="flex min-w-0 flex-col gap-1.5"
+    >
+      <legend id={legendId} className="mb-1.5 text-sm font-medium text-ink">
+        {label}
+      </legend>
+      <div
+        className={cx(
+          "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
+          error && "inset-ring-2 inset-ring-danger",
+        )}
+      >
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={cx(
+              "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
+              // Selected: fill, outline and bold, so it never relies on the
+              // fill alone (white on the light field is only 1.17:1).
+              "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-border-strong",
+              // Forced colors drop fills and box-shadow rings; an outline stays.
+              "forced-colors:has-checked:outline-2",
+              "has-disabled:cursor-not-allowed has-disabled:opacity-60",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              defaultChecked={option.value === defaultValue}
+              className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
+            />
+            <span className="min-w-0 break-words">{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className="text-sm font-medium text-danger">
+          Error: {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}

@@ -11,7 +11,7 @@ test.use({ colorScheme: "dark" });
 const THEME_KEY = "shinn.theme";
 // Computed body background = the paper token (docs/DESIGN_SYSTEM.md).
 const LIGHT_PAPER = "rgb(250, 248, 244)";
-const DARK_PAPER = "rgb(27, 25, 22)";
+const DARK_PAPER = "rgb(23, 25, 26)"; // #17191a
 
 function themeButton(page: Page, name: string) {
   return page

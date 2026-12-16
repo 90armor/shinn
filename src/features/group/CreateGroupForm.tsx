@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
-import { RadioGroup } from "@/components/RadioGroup";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { createGroupAction } from "./actions";
@@ -46,7 +46,7 @@ export function CreateGroupForm() {
         defaultValue={state.values.name}
         error={fieldError(state, "name")}
       />
-      <RadioGroup
+      <SegmentedControl
         label="Currency"
         name="currency"
         options={currencyOptions}

@@ -31,10 +31,13 @@ export function Input({
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         className={cx(
-          "min-h-11 rounded-md bg-surface px-3 text-base text-ink placeholder:text-muted",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          "disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted",
-          error ? "border-2 border-danger" : "border border-border-strong",
+          // Borderless: a soft fill at rest, surface while focused; an error
+          // is a ring inside the field, so nothing moves.
+          "min-h-11 rounded-md bg-field px-3 text-base text-ink placeholder:text-muted",
+          "focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          // forced-colors: the fill is dropped there, so draw an edge.
+          "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 forced-colors:border",
+          error && "inset-ring-2 inset-ring-danger",
           className,
         )}
         {...props}

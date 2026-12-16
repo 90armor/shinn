@@ -14,26 +14,29 @@
   /* Remove Tailwind's default palette so only these tokens exist. */
   --color-*: initial;
 
-  --color-paper: light-dark(#faf8f4, #1b1916);
-  --color-surface: light-dark(#ffffff, #25221e);
-  --color-border: light-dark(#e4ded4, #3b3630);
-  --color-border-strong: light-dark(#8c8479, #8a8276);
-  --color-ink: light-dark(#23201c, #eee9e1);
-  --color-muted: light-dark(#6b645b, #aaa195);
+  --color-paper: light-dark(#faf8f4, #17191a);
+  --color-surface: light-dark(#ffffff, #1f2223);
+  /* Soft fill of a borderless field; segment is the selected segment. */
+  --color-field: light-dark(#f1ede6, #292d2e);
+  --color-segment: light-dark(#ffffff, #41494b);
+  --color-border: light-dark(#e4ded4, #343839);
+  --color-border-strong: light-dark(#8c8479, #7b8486);
+  --color-ink: light-dark(#23201c, #e8eaea);
+  --color-muted: light-dark(#6b645b, #a0a6a7);
 
   --color-primary: light-dark(#2f5d62, #86bcc1);
   --color-primary-hover: light-dark(#264a4e, #a6d0d4);
-  --color-on-primary: light-dark(#ffffff, #1b1916);
+  --color-on-primary: light-dark(#ffffff, #17191a);
 
   --color-owe: light-dark(#a44f39, #eaa287);
   --color-owe-subtle: light-dark(#f6e9e4, #3b2720);
   --color-owed: light-dark(#487057, #94c4a4);
-  --color-owed-subtle: light-dark(#e8f0ea, #213029);
+  --color-owed-subtle: light-dark(#e8f0ea, #1e2b25);
   --color-warning: light-dark(#8a5a00, #e2b45c);
   --color-warning-subtle: light-dark(#fbf0d9, #352b17);
   --color-danger: light-dark(#9b2335, #e47788);
   --color-danger-hover: light-dark(#7f1c2b, #ec95a3);
-  --color-danger-subtle: light-dark(#f8e6e8, #3d2027);
+  --color-danger-subtle: light-dark(#f8e6e8, #3a2429);
 
   --color-focus: light-dark(#2f5d62, #86bcc1);
 

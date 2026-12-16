@@ -68,11 +68,20 @@ const PAIRS: [string, string, number][] = [
   ["on-primary", "primary-hover", TEXT],
   ["on-primary", "danger", TEXT],
   ["on-primary", "danger-hover", TEXT],
-  // Control borders and the focus ring (WCAG 1.4.11).
+  // Text in and under a borderless field, and the selected segment.
+  ["ink", "field", TEXT],
+  ["muted", "field", TEXT],
+  ["primary", "field", TEXT],
+  ["danger", "field", TEXT],
+  ["ink", "segment", TEXT],
+  // Control borders and the focus ring (WCAG 1.4.11). The selected segment's
+  // border-strong outline sits on the field fill.
+  ["border-strong", "field", NON_TEXT],
   ["border-strong", "surface", NON_TEXT],
   ["border-strong", "paper", NON_TEXT],
   ["focus", "paper", NON_TEXT],
   ["focus", "surface", NON_TEXT],
+  ["focus", "field", NON_TEXT],
 ];
 
 const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");

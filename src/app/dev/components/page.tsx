@@ -8,6 +8,7 @@ import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
 import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { Table } from "@/components/Table";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { CURRENCY_CODES } from "@/lib/currency";
@@ -23,6 +24,8 @@ export const metadata: Metadata = {
 const swatches = [
   ["paper", "bg-paper"],
   ["surface", "bg-surface"],
+  ["field", "bg-field"],
+  ["segment", "bg-segment"],
   ["border", "bg-border"],
   ["border-strong", "bg-border-strong"],
   ["ink", "bg-ink"],
@@ -174,6 +177,31 @@ export default function ComponentsPage() {
             defaultValue=""
             today="2026-03-10"
             error="Choose a date"
+          />
+        </div>
+      </Section>
+
+      <Section title="SegmentedControl">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <SegmentedControl
+            label="Currency"
+            name="demo-segment"
+            options={currencyOptions}
+            defaultValue="MMK"
+            hint="All amounts in this group use this currency."
+          />
+          <SegmentedControl
+            label="Currency"
+            name="demo-segment-error"
+            options={currencyOptions}
+            error="Unsupported currency"
+          />
+          <SegmentedControl
+            label="Currency"
+            name="demo-segment-disabled"
+            options={currencyOptions}
+            defaultValue="USD"
+            disabled
           />
         </div>
       </Section>
