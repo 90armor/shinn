@@ -99,11 +99,12 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
   return (
     <div className="flex flex-col gap-4">
       {/* Below sm one row of equal columns across the full width, so every
-          tab shows on a phone (mockup D); from sm a row as wide as its tabs. */}
+          tab shows on a phone (mockup D); from sm a row as wide as its tabs,
+          scrolling sideways if they ever don't fit. */}
       <div
         role="tablist"
         aria-label={label}
-        className="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-field p-1 sm:flex sm:self-start forced-colors:border"
+        className="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-field p-1 sm:flex sm:max-w-full sm:self-start sm:overflow-x-auto forced-colors:border"
       >
         {tabs.map((tab, index) => {
           const open = tab.id === openId;

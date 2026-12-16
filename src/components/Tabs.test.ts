@@ -47,7 +47,8 @@ describe("Tabs", () => {
     expect(classes?.split(" ")).toEqual(
       expect.arrayContaining(["grid", "grid-flow-col", "auto-cols-fr"]),
     );
-    expect(classes).not.toMatch(/overflow-x-auto/);
+    // Sideways scroll only from sm up (a fallback there), never on a phone.
+    expect(classes?.split(" ")).not.toContain("overflow-x-auto");
   });
 
   it("shows the count after the label, and no count when none is given", () => {

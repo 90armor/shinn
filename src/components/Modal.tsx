@@ -26,7 +26,8 @@ export type ModalProps = {
 };
 
 // Below Tailwind's sm breakpoint the Modal is a bottom sheet (mockup D-Sheet).
-const PHONE_QUERY = "(max-width: 639.98px)";
+// The same 40rem as the `max-sm:` classes, so layout and swipe switch together.
+const PHONE_QUERY = "(width < 40rem)";
 
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
@@ -68,7 +69,13 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || !window.matchMedia(PHONE_QUERY).matches) return;
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      !window.matchMedia(PHONE_QUERY).matches
+    ) {
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = startSheetDrag(
       event.pointerId,

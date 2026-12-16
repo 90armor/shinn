@@ -175,12 +175,16 @@ test("from sm up the Modal is a centred dialog that a drag doesn't close", async
   expect(before.x).toBeCloseTo(1280 - before.x - before.width, 0);
   expect(before.y).toBeCloseTo(800 - before.y - before.height, 0);
 
-  const title = (await dialog
-    .getByRole("heading", { name: "Add expense" })
-    .boundingBox())!;
+  // The dialog is taller than its content box and starts scrolled to Close
+  // (initial focus), so bring the title into view first.
+  const heading = dialog.getByRole("heading", { name: "Add expense" });
+  await heading.scrollIntoViewIfNeeded();
+  const title = (await heading.boundingBox())!;
   await page.mouse.move(title.x + 10, title.y + 5);
   await page.mouse.down();
   await page.mouse.move(title.x + 10, title.y + 400, { steps: 10 });
+  // Mid-drag the dialog has not moved.
+  expect(await dialog.boundingBox()).toEqual(before);
   await page.mouse.up();
   await expect(dialog).toBeVisible();
   expect(await dialog.boundingBox()).toEqual(before);
