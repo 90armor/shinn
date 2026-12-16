@@ -38,10 +38,10 @@ describe("MembersSection", () => {
     });
     const items = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
     expect(items[0]).toMatch(
-      /<span class="[^"]*text-owed[^"]*">is owed \+USD 5\.00<\/span>/,
+      /<span class="(?:[^"]* )?text-owed(?: [^"]*)?">is owed \+USD 5\.00<\/span>/,
     );
     expect(items[1]).toMatch(
-      /<span class="[^"]*text-owe[^"]*">owes −USD 5\.00<\/span>/,
+      /<span class="(?:[^"]* )?text-owe(?: [^"]*)?">owes −USD 5\.00<\/span>/,
     );
   });
 

@@ -168,4 +168,16 @@ describe("WhoPaysWhomCard", () => {
       html.match(/<li class="([^"]*)"><span class="[^"]*">Bo Bo pays/)?.[1],
     ).toContain("flex-wrap");
   });
+
+  it("never offers Add expense with no members (the service would reject it)", () => {
+    const html = outsideDialogs(render(ALL_SETTLED, []));
+    expect(html).not.toMatch(/>Add expense<\/button>/);
+    expect(html).not.toContain("<dialog");
+  });
+
+  it("keeps an edge in forced-colors mode, where its shadow is dropped", () => {
+    expect(render(EXAMPLE_1)).toMatch(
+      /^<section [^>]*class="[^"]*forced-colors:border[^"]*"/,
+    );
+  });
 });

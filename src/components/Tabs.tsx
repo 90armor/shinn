@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -34,11 +35,40 @@ export type TabsProps = {
  * Every panel stays rendered and the closed ones are `hidden`, so a Modal form
  * inside a panel keeps its state across a tab switch, and the open tab stays
  * open across a Server Action's refresh() (client state is kept).
+ *
+ * A Modal that opens inside a closed panel (a form that reopens on an error
+ * that came back after the user switched tabs) would be drawn nowhere while
+ * showModal() makes the rest of the page inert, so its tab is opened then.
  */
 export function Tabs({ label, tabs, defaultTab }: TabsProps) {
   const id = useId();
   const [picked, setPicked] = useState(defaultTab);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const panels = useRef<(HTMLDivElement | null)[]>([]);
+  const tabIds = tabs.map((tab) => tab.id).join("\n");
+
+  useEffect(() => {
+    const ids = tabIds.split("\n");
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (!(target instanceof HTMLDialogElement) || !target.open) continue;
+        const index = panels.current.findIndex((panel) =>
+          panel?.contains(target),
+        );
+        if (index !== -1) setPicked(ids[index]);
+      }
+    });
+    for (const panel of panels.current) {
+      if (panel) {
+        observer.observe(panel, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["open"],
+        });
+      }
+    }
+    return () => observer.disconnect();
+  }, [tabIds]);
   const openId = tabs.some((tab) => tab.id === picked) ? picked : tabs[0]?.id;
 
   const tabId = (index: number) => `${id}-tab-${index}`;
@@ -112,6 +142,9 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
       {tabs.map((tab, index) => (
         <div
           key={tab.id}
+          ref={(element) => {
+            panels.current[index] = element;
+          }}
           role="tabpanel"
           id={panelId(index)}
           aria-labelledby={tabId(index)}

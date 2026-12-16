@@ -202,9 +202,13 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
   await expect(tab("Activity")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(tab("Expenses")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tab("Expenses")).toBeFocused();
+  await expect(tab("Expenses")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowLeft");
   await expect(tab("Activity")).toHaveAttribute("aria-selected", "true");
 
+  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
   // Mark as paid refreshes the page; Activity stays the open tab and shows it.
   const settleDialog = await openDialog(
     page,
@@ -226,4 +230,55 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
       .getByRole("tabpanel", { name: "Activity" })
       .getByText("Recorded a payment: Bo Bo paid Aung USD 5.00"),
   ).toBeVisible();
+});
+
+test("group tabs: an error that comes back after a tab switch opens its Modal's tab again", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E tab late error");
+  await page.getByRole("radio", { name: "USD" }).check();
+  await box.fill("Aung");
+  await box.press("Enter");
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+
+  // Holds the Server Action's POST until release() (a gate, no sleep).
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
+  await page.route(/\/groups\/[0-9a-f-]{36}/, async (route) => {
+    if (route.request().headers()["next-action"]) {
+      held += 1;
+      await gate;
+    }
+    await route.fallback();
+  });
+
+  // A duplicate name (CONFLICT) sent from the Members tab, then Esc and a
+  // switch to Activity while the action is pending.
+  const members = await openTab(page, "Members");
+  const dialog = await openDialog(
+    page,
+    members.getByRole("button", { name: "Add member" }),
+    "Add member",
+  );
+  await dialog.getByLabel("Member name").fill("aung");
+  await dialog.getByRole("button", { name: "Add member" }).click();
+  await expect.poll(() => held).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await openTab(page, "Activity");
+
+  // The error reopens the Modal; its tab opens with it, so it is drawn and
+  // the page is not left inert behind an invisible dialog.
+  release();
+  await expect(page.getByRole("tab", { name: "Members" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toBeVisible();
 });

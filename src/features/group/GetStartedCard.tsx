@@ -73,7 +73,7 @@ export function GetStartedCard({
   return (
     <section
       aria-labelledby="get-started-heading"
-      className="flex flex-col gap-1 rounded-lg bg-surface p-6 shadow-card"
+      className="flex flex-col gap-1 rounded-lg bg-surface p-6 shadow-card forced-colors:border"
     >
       <h2 id="get-started-heading" className="text-lg font-semibold">
         Get started
