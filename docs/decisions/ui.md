@@ -60,7 +60,7 @@ Fields have no border: a soft `field` fill (`#f1ede6` light, `#292d2e` dark), `s
 
 ### Phone layout: bottom sheet and tab grid
 
-Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body scrolling between title row and footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label; from `sm` up the tab row is unchanged. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: at 375px the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones (user: same tabs as on the web). Limit: iOS Safari (keyboard over the sheet, `100dvh`) not tested. (feat/phone-layout)
+Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body scrolling between title row and footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label; from `sm` up the tab row looks the same. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: at 375px the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones (user: same tabs as on the web). Limit: iOS Safari (keyboard over the sheet, `100dvh`) not tested. (feat/phone-layout)
 
 ### Sheet closes on a swipe down
 
