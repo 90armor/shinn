@@ -10,7 +10,9 @@ function render(props: Parameters<typeof ChipButton>[0]): string {
 describe("ChipButton", () => {
   it("renders a type=button pill with its label", () => {
     const html = render({ children: "Aung" });
-    expect(html).toMatch(/^<button type="button"[^>]*>Aung<\/button>$/);
+    expect(html).toMatch(
+      /^<button type="button"[^>]*><span class="min-w-0 break-words">Aung<\/span><\/button>$/,
+    );
     expect(html).toContain("rounded-full");
     expect(html).toContain("bg-field");
   });
@@ -32,5 +34,13 @@ describe("ChipButton", () => {
   it("passes other props through", () => {
     const html = render({ children: "Aung", "aria-label": "Rename Aung" });
     expect(html).toContain('aria-label="Rename Aung"');
+  });
+});
+
+describe("ChipButton long names", () => {
+  it("puts the label in a min-w-0 break-words span so it can wrap", () => {
+    expect(render({ children: "A".repeat(100) })).toContain(
+      `<span class="min-w-0 break-words">${"A".repeat(100)}</span>`,
+    );
   });
 });

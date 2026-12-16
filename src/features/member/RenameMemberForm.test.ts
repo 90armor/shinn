@@ -104,7 +104,7 @@ describe("RenameMemberForm trigger", () => {
     );
     const [beforeDialog] = html.split("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"(?=[^>]*aria-label="Rename Aung")(?=[^>]*rounded-full)[^>]*>Aung<\/button>/,
+      /<button type="button"(?=[^>]*aria-label="Rename Aung")(?=[^>]*rounded-full)[^>]*><span[^>]*>Aung<\/span><\/button>/,
     );
   });
 });

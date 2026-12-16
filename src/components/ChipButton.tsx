@@ -10,13 +10,14 @@ export type ChipButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * A pill-shaped button for a row of chips (Get started's member names).
  * It looks 32px tall, but a `before:` layer stretches its hit area to 44px
  * (6px above and below), so wrap chips in a container with at least `gap-3`
- * between rows or the hit areas overlap (docs/DESIGN_SYSTEM.md › Chips).
+ * between rows or the hit areas overlap (docs/DESIGN_SYSTEM.md › Rules, touch targets).
  * Defaults to `type="button"`.
  */
 export function ChipButton({
   dashed = false,
   type = "button",
   className,
+  children,
   ...props
 }: ChipButtonProps) {
   return (
@@ -33,6 +34,11 @@ export function ChipButton({
         className,
       )}
       {...props}
-    />
+    >
+      {/* A span, not bare text: an anonymous flex item can't shrink below
+          its longest word, so a long name would overflow (ui.md › Option
+          groups overflow). */}
+      <span className="min-w-0 break-words">{children}</span>
+    </button>
   );
 }

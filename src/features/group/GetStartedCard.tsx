@@ -46,14 +46,18 @@ function Step({
   action?: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border py-4">
+    // The marker stays beside the text on a phone; only the action wraps
+    // below the text.
+    <li className="flex items-start gap-4 border-b border-border py-4">
       {marker}
-      <div className="flex min-w-0 flex-[1_1_15rem] flex-col gap-0.5">
-        <span className="font-medium">{title}</span>
-        <span className="text-sm text-muted">{hint}</span>
-        {children}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-[1_1_15rem] flex-col gap-0.5">
+          <span className="font-medium">{title}</span>
+          <span className="text-sm text-muted">{hint}</span>
+          {children}
+        </div>
+        {action}
       </div>
-      {action}
     </li>
   );
 }

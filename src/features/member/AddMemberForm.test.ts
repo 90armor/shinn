@@ -85,7 +85,7 @@ describe("AddMemberForm trigger", () => {
     );
     const [beforeDialog] = html.split("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"(?=[^>]*aria-label="Add member")(?=[^>]*border-dashed)[^>]*>\+ Add member<\/button>/,
+      /<button type="button"(?=[^>]*aria-label="Add member")(?=[^>]*border-dashed)[^>]*><span[^>]*>\+ Add member<\/span><\/button>/,
     );
   });
 });

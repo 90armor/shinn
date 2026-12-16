@@ -50,7 +50,9 @@ describe("GetStartedCard", () => {
     const html = render([]);
     expect(step(html, 1)).toMatch(/aria-hidden="true"[^>]*>1<\/span>/);
     expect(step(html, 1)).not.toContain("Done");
-    expect(step(html, 1)).toMatch(/<button[^>]*>\+ Add member<\/button>/);
+    expect(step(html, 1)).toMatch(
+      /<button[^>]*><span[^>]*>\+ Add member<\/span><\/button>/,
+    );
     expect(step(html, 2)).toContain("Add a member first.");
     expect(outsideDialogs(html)).not.toMatch(/>Add expense<\/button>/);
   });
@@ -61,13 +63,17 @@ describe("GetStartedCard", () => {
     expect(first).toContain("✓");
     expect(first).toMatch(/class="sr-only">Done<\/span>/);
     const chips = [
-      ...first.matchAll(/aria-label="Rename ([^"]+)"[^>]*>([^<]+)<\/button>/g),
+      ...first.matchAll(
+        /aria-label="Rename ([^"]+)"[^>]*><span[^>]*>([^<]+)<\/span><\/button>/g,
+      ),
     ];
     expect(chips.map((m) => [m[1], m[2]])).toEqual([
       ["Aung", "Aung"],
       ["ဘိုဘို", "ဘိုဘို"],
     ]);
-    expect(first).toMatch(/<button[^>]*>\+ Add member<\/button>/);
+    expect(first).toMatch(
+      /<button[^>]*><span[^>]*>\+ Add member<\/span><\/button>/,
+    );
   });
 
   it("with members: step 2 is numbered 2 and has the Add expense button", () => {
