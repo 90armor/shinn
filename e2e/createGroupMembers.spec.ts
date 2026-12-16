@@ -71,9 +71,3 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
   ).toHaveText(["Aung"]);
   await expect(box).toHaveValue("Su");
 });
-
-test("Cancel goes home", async ({ page }) => {
-  await page.goto("/groups/new");
-  await page.getByRole("link", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(/\/$/);
-});

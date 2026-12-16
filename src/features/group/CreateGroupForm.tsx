@@ -63,6 +63,11 @@ export function CreateGroupForm() {
         <MemberChipsInput
           label="Who's in it?"
           name="members"
+          // Read only on mount (useState), so a hydrated form keeps its live
+          // chips; a submit sent before hydration gets them back from state.
+          defaultValue={state.values.members
+            .map((member) => member.trim())
+            .filter(Boolean)}
           hint="Type a name, press Enter. You can add more later."
           error={fieldError(state, "members")}
         />

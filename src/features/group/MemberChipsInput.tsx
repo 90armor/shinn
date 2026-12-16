@@ -2,8 +2,8 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { FieldRow, fieldRowLabelClassName } from "@/components/FieldRow";
-import { memberNameKey } from "@/features/member/nameKey";
 import { cx } from "@/lib/cx";
+import { addChip } from "./memberChips";
 
 export type MemberChipsInputProps = {
   label: string;
@@ -44,16 +44,10 @@ export function MemberChipsInput({
     .join(" ");
 
   function add(): void {
-    const value = draft.trim();
-    if (value === "") return;
-    const key = memberNameKey(value);
-    if (chips.some((chip) => memberNameKey(chip) === key)) {
-      setNote(`“${value}” is already added`);
-      return;
-    }
-    setChips([...chips, value]);
-    setDraft("");
-    setNote("");
+    const next = addChip(chips, draft);
+    setChips(next.chips);
+    setDraft(next.draft);
+    setNote(next.note);
   }
 
   function remove(index: number): void {
@@ -102,9 +96,11 @@ export function MemberChipsInput({
         )}
       >
         {chips.length > 0 && (
-          <ul aria-label="Added names" className="contents">
+          // display: contents can drop list roles in WebKit, so they are set.
+          <ul role="list" aria-label="Added names" className="contents">
             {chips.map((chip, index) => (
               <li
+                role="listitem"
                 key={`${index}-${chip}`}
                 className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-surface pr-1 pl-3 text-sm text-ink shadow-card"
               >
@@ -114,7 +110,7 @@ export function MemberChipsInput({
                   type="button"
                   aria-label={`Remove ${chip}`}
                   onClick={() => remove(index)}
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-field hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                  className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted before:absolute before:-inset-2.5 before:content-[''] hover:bg-field hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
                 >
                   <svg
                     aria-hidden="true"
