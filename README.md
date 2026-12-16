@@ -123,7 +123,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Create group with members
   - [x] Get started
   - [x] Group page hero + tabs
-  - [ ] Phone layout
+  - [x] Phone layout
   - [ ] Dark colours
   - [ ] Per-person note (exact amounts)
   - [ ] Share summary
