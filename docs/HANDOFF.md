@@ -63,6 +63,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #69 | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                          |
 | #71 | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions            |
 | #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
+| #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
 
 ### Next
 
@@ -70,7 +71,7 @@ Follow `README.md` › Phase 5, in this order:
 
 1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
 2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
-3. Per-person note: done in feat/per-person-note (exact amounts only; docs/decisions/expense-split.md › Per-person note).
+3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. **Share summary** (next). Show each exact person's note in its lines (`name · note · amount`).
 5. Repeat an expense.
 
