@@ -78,7 +78,12 @@ test.describe("desktop sidebar", () => {
 
     await nav.getByRole("link", { name: "New group" }).click();
     await expect(page).toHaveURL("/groups/new");
-    await expect(nav.locator("[aria-current]")).toHaveCount(0);
+    await expect(
+      nav.getByRole("link", { name: "E2E nav second" }),
+    ).not.toHaveAttribute("aria-current");
+    await expect(
+      nav.getByRole("link", { name: "E2E nav renamed" }),
+    ).not.toHaveAttribute("aria-current");
 
     await nav.getByRole("link", { name: "Shinn home" }).click();
     await expect(page).toHaveURL("/");
@@ -114,7 +119,7 @@ test.describe("desktop sidebar", () => {
 test.describe("phone menu", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("Menu opens the nav in a drawer; Esc, a link or reaching desktop width closes it", async ({
+  test("Menu opens the nav in a drawer; Esc, Close, the backdrop, a link or reaching desktop width closes it", async ({
     page,
   }) => {
     const id = await createGroup(page, "E2E nav phone");
@@ -133,6 +138,19 @@ test.describe("phone menu", () => {
     await expect(drawer).toBeHidden();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
+
+    // Close closes it; so does a tap on the backdrop (right of the 300px
+    // panel), but a tap inside the panel does not.
+    await openMenu();
+    await drawer.getByRole("button", { name: "Close" }).click();
+    await expect(drawer).toBeHidden();
+    await openMenu();
+    const panel = await drawer.boundingBox();
+    if (!panel) throw new Error("drawer has no box");
+    await page.mouse.click(panel.x + 8, panel.y + panel.height - 8);
+    await expect(drawer).toBeVisible();
+    await page.mouse.click(panel.x + panel.width + 20, 400);
+    await expect(drawer).toBeHidden();
 
     // Following a link closes it.
     await openMenu();
