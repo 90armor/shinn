@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-16, phone layout PR (feat/phone-layout).
+Last updated: 2026-12-16, phone layout PR #71 (feat/phone-layout).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -59,12 +59,13 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #67 | Get started card on a new group, member count in the header                                              |
 | #68 | Fix: Balance shows the debt a payment leaves after its expense is deleted                                |
 | #69 | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                          |
+| #71 | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions            |
 
 ### Next
 
 Follow `README.md` › Phase 5, in this order:
 
-1. Phone layout: done in feat/phone-layout (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
+1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
 2. **Dark colours** (next; per-component fixes).
 3. Per-person note (exact amounts only).
 4. Share summary.
