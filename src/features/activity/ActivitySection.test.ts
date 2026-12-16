@@ -35,10 +35,9 @@ function render(props: Partial<ActivitySectionProps> = {}) {
 }
 
 describe("ActivitySection", () => {
-  it("is a region named by its Activity heading", () => {
-    const html = render();
-    expect(html).toMatch(
-      /<section aria-labelledby="activity-heading"[^>]*>[\s\S]*<h2 id="activity-heading"[^>]*>Activity<\/h2>/,
+  it("has no heading of its own (its tab names it)", () => {
+    expect(render().replace(/<dialog[\s\S]*?<\/dialog>/g, "")).not.toContain(
+      "<h2",
     );
   });
 

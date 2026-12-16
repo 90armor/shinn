@@ -21,10 +21,32 @@ function render(props: Partial<MembersSectionProps> = {}): string {
 const OPENER = /<button type="button"[^>]*>Add member<\/button>/;
 
 describe("MembersSection", () => {
-  it("renders a Members heading and the Add member button", () => {
+  it("has no heading of its own (its tab names it) and the Add member button after the list", () => {
     const html = render();
-    expect(html).toMatch(/<h2[^>]*>Members<\/h2>/);
+    expect(html.replace(/<dialog[\s\S]*?<\/dialog>/g, "")).not.toContain("<h2");
     expect(html).toMatch(OPENER);
+    expect(html.search(OPENER)).toBeGreaterThan(html.lastIndexOf("</li>"));
+  });
+
+  it("with nets: shows each member's status next to the name, in the money colours", () => {
+    const usd = (amount: bigint) => ({ amount, currency: "USD" as const });
+    const html = render({
+      nets: [
+        { ...AUNG, net: usd(500n) },
+        { ...BO_BO, net: usd(-500n) },
+      ],
+    });
+    const items = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
+    expect(items[0]).toMatch(
+      /<span class="[^"]*text-owed[^"]*">is owed \+USD 5\.00<\/span>/,
+    );
+    expect(items[1]).toMatch(
+      /<span class="[^"]*text-owe[^"]*">owes −USD 5\.00<\/span>/,
+    );
+  });
+
+  it("without nets: no status text", () => {
+    expect(render()).not.toMatch(/is owed|owes|settled up/);
   });
 
   it("with no members: shows the empty text and the Add member button", () => {

@@ -114,3 +114,11 @@ export function toBalanceView({
     );
   }
 }
+
+/** The who-pays-whom card's heading for `count` payments still to make. */
+export function settleHeading(count: number): string {
+  if (count === 0) return "Everyone is settled up";
+  return count === 1
+    ? "1 payment settles everything"
+    : `${count} payments settle everything`;
+}

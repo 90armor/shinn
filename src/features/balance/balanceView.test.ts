@@ -3,6 +3,7 @@ import type { Expense, ExpenseMember } from "@/features/expense/service";
 import type { Settlement } from "@/features/settlement/service";
 import type { Money } from "@/lib/money";
 import {
+  settleHeading,
   toBalanceView,
   type BalanceView,
   type BalanceViewInput,
@@ -399,5 +400,14 @@ describe("toBalanceView: corrupt data returns UNEXPECTED (never throws) and logs
       expect.stringMatching(/^\[balance\] .*group 6f1c2b3a-/),
       expect.any(Error),
     );
+  });
+});
+
+describe("settleHeading", () => {
+  it("names how many payments settle everything, or that nobody needs to pay", () => {
+    expect(settleHeading(0)).toBe("Everyone is settled up");
+    expect(settleHeading(1)).toBe("1 payment settles everything");
+    expect(settleHeading(2)).toBe("2 payments settle everything");
+    expect(settleHeading(12)).toBe("12 payments settle everything");
   });
 });

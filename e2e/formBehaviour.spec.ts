@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  addExpenseOpener,
   countServerActions,
   MINUS,
   openDialog,
+  openTab,
   waitForHydration,
 } from "./helpers";
 
@@ -23,28 +25,24 @@ async function createGroup(page: Page, name: string, currency = "USD") {
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
 }
 
-function members(page: Page) {
-  return page.getByRole("region", { name: "Members" });
+async function members(page: Page) {
+  return openTab(page, "Members");
 }
 
-function expenses(page: Page) {
-  return page.getByRole("region", { name: "Expenses" });
+async function expenses(page: Page) {
+  return openTab(page, "Expenses");
 }
 
 async function openAddMember(page: Page) {
   return openDialog(
     page,
-    members(page).getByRole("button", { name: "Add member" }),
+    (await members(page)).getByRole("button", { name: "Add member" }),
     "Add member",
   );
 }
 
 async function openAddExpense(page: Page) {
-  return openDialog(
-    page,
-    expenses(page).getByRole("button", { name: "Add expense" }),
-    "Add expense",
-  );
+  return openDialog(page, addExpenseOpener(page), "Add expense");
 }
 
 async function addMember(page: Page, name: string) {
@@ -52,7 +50,9 @@ async function addMember(page: Page, name: string) {
   await dialog.getByLabel("Member name").fill(name);
   await dialog.getByRole("button", { name: "Add member" }).click();
   await expect(dialog).toBeHidden();
-  await expect(members(page).getByText(name, { exact: true })).toBeVisible();
+  await expect(
+    (await members(page)).getByText(name, { exact: true }),
+  ).toBeVisible();
 }
 
 test("member Modals: a remove closes on success; a duplicate name and an in-use member keep the dialog open", async ({
@@ -84,7 +84,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   );
   await expect(addDialog).toBeVisible();
   await expect(addDialog.getByLabel("Member name")).toHaveValue("aung");
-  await expect(members(page).getByRole("listitem")).toHaveCount(2);
+  await expect((await members(page)).getByRole("listitem")).toHaveCount(2);
   // Close + reopen: the old alert is gone, the typed name is kept.
   await addDialog.getByRole("button", { name: "Close" }).click();
   await expect(addDialog).toBeHidden();
@@ -101,7 +101,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   // Remove a member who pays for an expense (CONFLICT): stays open.
   const removeAung = await openDialog(
     page,
-    members(page).getByRole("button", { name: "Remove Aung" }),
+    (await members(page)).getByRole("button", { name: "Remove Aung" }),
     "Remove member?",
   );
   await removeAung.getByRole("button", { name: "Remove member" }).click();
@@ -109,13 +109,15 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
     "Error: This member paid for or shares an expense and can't be removed.",
   );
   await expect(removeAung).toBeVisible();
-  await expect(members(page).getByText("Aung", { exact: true })).toBeVisible();
+  await expect(
+    (await members(page)).getByText("Aung", { exact: true }),
+  ).toBeVisible();
   // Close + reopen: the old alert is gone.
   await removeAung.getByRole("button", { name: "Close" }).click();
   await expect(removeAung).toBeHidden();
   await openDialog(
     page,
-    members(page).getByRole("button", { name: "Remove Aung" }),
+    (await members(page)).getByRole("button", { name: "Remove Aung" }),
     "Remove member?",
   );
   await expect(removeAung.getByRole("alert")).toHaveCount(0);
@@ -129,17 +131,17 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   // Remove a member with no expenses: the dialog closes and the row goes.
   const removeBoBo = await openDialog(
     page,
-    members(page).getByRole("button", { name: "Remove Bo Bo" }),
+    (await members(page)).getByRole("button", { name: "Remove Bo Bo" }),
     "Remove member?",
   );
   await removeBoBo.getByRole("button", { name: "Remove member" }).click();
   await expect(
     page.getByRole("dialog", { name: "Remove member?" }),
   ).toHaveCount(0);
-  await expect(members(page).getByText("Bo Bo", { exact: true })).toHaveCount(
-    0,
-  );
-  await expect(members(page).getByRole("listitem")).toHaveCount(1);
+  await expect(
+    (await members(page)).getByText("Bo Bo", { exact: true }),
+  ).toHaveCount(0);
+  await expect((await members(page)).getByRole("listitem")).toHaveCount(1);
 });
 
 test("Add expense keeps a draft across Close and Esc and is empty after a success", async ({
@@ -186,7 +188,7 @@ test("Add expense keeps a draft across Close and Esc and is empty after a succes
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    expenses(page).getByRole("listitem").filter({ hasText: "Taxi" }),
+    (await expenses(page)).getByRole("listitem").filter({ hasText: "Taxi" }),
   ).toContainText("USD 12.34");
 
   // After a success: empty fields, no payer, everyone shares again.
@@ -240,7 +242,9 @@ test("keyboard: focus starts on Close, Tab never reaches the page behind, Esc cl
   await dialog.getByLabel("Member name").fill("Bo Bo");
   await dialog.getByLabel("Member name").press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(members(page).getByText("Bo Bo", { exact: true })).toBeVisible();
+  await expect(
+    (await members(page)).getByText("Bo Bo", { exact: true }),
+  ).toBeVisible();
 });
 
 test("a double-click on a submit button sends one action", async ({ page }) => {
@@ -279,7 +283,7 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
       await dialog.getByRole("button", { name: "Add member" }).dblclick();
       await expect(dialog).toBeHidden();
       await expect(
-        members(page).getByText(name, { exact: true }),
+        (await members(page)).getByText(name, { exact: true }),
       ).toBeVisible();
     });
   }
@@ -294,13 +298,13 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
   await once(async () => {
     await expenseDialog.getByRole("button", { name: "Add expense" }).dblclick();
     await expect(expenseDialog).toBeHidden();
-    await expect(expenses(page).getByText("USD 10.00")).toBeVisible();
+    await expect((await expenses(page)).getByText("USD 10.00")).toBeVisible();
   });
 
   // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
   // id order. Nets: Aung +5.00, Bo Bo -5.00 -> one line. A second settlement
   // would flip it to "Aung pays Bo Bo USD 5.00".
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const settleDialog = await openDialog(
     page,
     balance.getByRole("button", {
@@ -313,18 +317,14 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
     await settleDialog
       .getByRole("button", { name: "Mark as paid", exact: true })
       .dblclick();
-    await expect(
-      balance.getByText("Everyone is settled up. No payments needed."),
-    ).toBeVisible();
+    await expect(balance.getByText("Everyone is settled up")).toBeVisible();
   });
 
   // Read back from the DB: one expense, two members, still settled.
   await page.reload();
-  await expect(expenses(page).getByRole("listitem")).toHaveCount(1); // one expense
-  await expect(members(page).getByRole("listitem")).toHaveCount(2);
-  await expect(
-    balance.getByText("Everyone is settled up. No payments needed."),
-  ).toBeVisible();
+  await expect((await expenses(page)).getByRole("listitem")).toHaveCount(1); // one expense
+  await expect((await members(page)).getByRole("listitem")).toHaveCount(2);
+  await expect(balance.getByText("Everyone is settled up")).toBeVisible();
   expect(actions.count).toBe(5);
 });
 
@@ -390,7 +390,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
+    (await expenses(page)).getByRole("listitem").filter({ hasText: "Cap" }),
   ).toContainText("MMK 9,999,999,999");
 
   // splitEqually(9_999_999_999n, [Bo Bo]): n = 1, q = 9,999,999,999,
@@ -399,19 +399,22 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   // computeTransfers: one line, Bo Bo -> Aung 9,999,999,999.
   // This line appeared through refresh(), so SettleForm was rendered in the
   // browser from the RSC payload (bigint "$n…"), not hydrated from SSR HTML.
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const lines = balance.getByRole("list", { name: "Who pays whom" });
-  const perMember = balance.getByRole("list", { name: "Per member" });
-  const memberRow = (name: string) =>
-    perMember
+  const perMember = async () =>
+    (await openTab(page, "Members")).getByRole("list");
+  const memberRow = async (name: string) =>
+    (await perMember())
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) });
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(
     lines.getByText("Bo Bo pays Aung MMK 9,999,999,999", { exact: true }),
   ).toBeVisible();
-  await expect(memberRow("Aung")).toContainText("is owed +MMK 9,999,999,999");
-  await expect(memberRow("Bo Bo")).toContainText(
+  await expect(await memberRow("Aung")).toContainText(
+    "is owed +MMK 9,999,999,999",
+  );
+  await expect(await memberRow("Bo Bo")).toContainText(
     `owes ${MINUS}MMK 9,999,999,999`,
   );
 
@@ -432,13 +435,11 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     0,
   );
   const settled = async () => {
+    await expect(balance.getByText("Everyone is settled up")).toBeVisible();
+    await expect(await memberRow("Aung")).toContainText("settled up MMK 0");
+    await expect(await memberRow("Bo Bo")).toContainText("settled up MMK 0");
     await expect(
-      balance.getByText("Everyone is settled up. No payments needed."),
-    ).toBeVisible();
-    await expect(memberRow("Aung")).toContainText("settled up MMK 0");
-    await expect(memberRow("Bo Bo")).toContainText("settled up MMK 0");
-    await expect(
-      expenses(page).getByRole("listitem").filter({ hasText: "Cap" }),
+      (await expenses(page)).getByRole("listitem").filter({ hasText: "Cap" }),
     ).toContainText("MMK 9,999,999,999");
   };
   await settled();
@@ -478,9 +479,10 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   await addExpense("6", "Daw Mya", "Bo Bo");
   await addExpense("3", "Chit", "Bo Bo");
 
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const lines = balance.getByRole("list", { name: "Who pays whom" });
-  const perMember = balance.getByRole("list", { name: "Per member" });
+  const perMember = async () =>
+    (await openTab(page, "Members")).getByRole("list");
   const expectLines = async (expected: string[]) => {
     await expect(lines.getByRole("listitem")).toHaveCount(expected.length);
     await expect(lines.getByRole("listitem")).toContainText(expected);
@@ -488,7 +490,7 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   const expectNets = async (expected: Record<string, string>) => {
     for (const [name, status] of Object.entries(expected)) {
       await expect(
-        perMember
+        (await perMember())
           .getByRole("listitem")
           .filter({ has: page.getByText(name, { exact: true }) }),
       ).toContainText(status);
@@ -574,11 +576,12 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
 
   // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
   // id order. Nets: Aung +5.00, Bo Bo -5.00 -> one line.
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const lines = balance.getByRole("list", { name: "Who pays whom" });
-  const perMember = balance.getByRole("list", { name: "Per member" });
-  const memberRow = (name: string) =>
-    perMember
+  const perMember = async () =>
+    (await openTab(page, "Members")).getByRole("list");
+  const memberRow = async (name: string) =>
+    (await perMember())
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) });
   const unchanged = async () => {
@@ -586,8 +589,10 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
     await expect(
       lines.getByText("Bo Bo pays Aung USD 5.00", { exact: true }),
     ).toBeVisible();
-    await expect(memberRow("Aung")).toContainText("is owed +USD 5.00");
-    await expect(memberRow("Bo Bo")).toContainText(`owes ${MINUS}USD 5.00`);
+    await expect(await memberRow("Aung")).toContainText("is owed +USD 5.00");
+    await expect(await memberRow("Bo Bo")).toContainText(
+      `owes ${MINUS}USD 5.00`,
+    );
   };
   await unchanged();
 
@@ -671,8 +676,10 @@ async function addExpense(
   await expect(dialog).toBeHidden();
 }
 
-function expenseRow(page: Page, description: string) {
-  return expenses(page).getByRole("listitem").filter({ hasText: description });
+async function expenseRow(page: Page, description: string) {
+  return (await expenses(page))
+    .getByRole("listitem")
+    .filter({ hasText: description });
 }
 
 test("Edit expense: a save closes the dialog and updates row, balance and activity; an invalid amount keeps it open", async ({
@@ -683,7 +690,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
 
-  const opener = expenses(page).getByRole("button", {
+  const opener = (await expenses(page)).getByRole("button", {
     name: "Edit expense: Taxi, USD 10.00",
     exact: true,
   });
@@ -705,7 +712,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await expect(dialog).toBeVisible();
   // The failed save keeps what was typed (React resets fields after an action).
   await expect(amount).toHaveValue("0");
-  await expect(expenseRow(page, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(page, "Taxi")).toContainText("USD 10.00");
 
   // Close discards an edit that was typed but never submitted.
   await amount.fill("99");
@@ -718,18 +725,15 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await amount.fill("30");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(expenseRow(page, "Taxi")).toContainText("USD 30.00");
+  await expect(await expenseRow(page, "Taxi")).toContainText("USD 30.00");
   // splitEqually(3000, 2): q = 1500, r = 0, so both shares are USD 15.00.
   await expect(
     page
-      .getByRole("region", { name: "Balance" })
+      .getByRole("region", { name: "Who pays whom" })
       .getByText("Bo Bo pays Aung USD 15.00", { exact: true }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("region", { name: "Activity" })
-      .getByRole("listitem")
-      .first(),
+    (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText(
     "Edited expense “Taxi”: USD 10.00 → USD 30.00 — paid by Aung, shared by 2",
   );
@@ -782,11 +786,11 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
-  await expect(expenseRow(page, "Hotel")).toContainText(
+  await expect(await expenseRow(page, "Hotel")).toContainText(
     "Shared by Aung MMK 600, Bo Bo MMK 400",
   );
   // splitExact: Aung owes 600 of the 1,000 they paid, Bo Bo 400. Aung +400.
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   await expect(
     balance.getByText("Bo Bo pays Aung MMK 400", { exact: true }),
   ).toBeVisible();
@@ -796,7 +800,7 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   // known here). Aung +750; Bo Bo -250; Chit -500.
   const editDialog = await openDialog(
     page,
-    expenses(page).getByRole("button", {
+    (await expenses(page)).getByRole("button", {
       name: "Edit expense: Hotel, MMK 1,000",
       exact: true,
     }),
@@ -820,7 +824,7 @@ test("Split by exact amounts, then shares: a wrong sum keeps the dialog open wit
   await editShares.getByLabel("Chit", { exact: true }).fill("2");
   await editDialog.getByRole("button", { name: "Save" }).click();
   await expect(editDialog).toBeHidden();
-  await expect(expenseRow(page, "Hotel")).toContainText(
+  await expect(await expenseRow(page, "Hotel")).toContainText(
     "Shared by Aung (1 share), Bo Bo (1 share), Chit (2 shares)",
   );
   await expect(
@@ -841,7 +845,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   // Leave Taxi's form (then the only row) with a failed save and its draft.
   const editTaxiFirst = await openDialog(
     page,
-    expenses(page).getByRole("button", {
+    (await expenses(page)).getByRole("button", {
       name: "Edit expense: Taxi, USD 10.00",
       exact: true,
     }),
@@ -859,7 +863,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
 
   const editLunch = await openDialog(
     page,
-    expenses(page).getByRole("button", {
+    (await expenses(page)).getByRole("button", {
       name: "Edit expense: Lunch, USD 20.00",
       exact: true,
     }),
@@ -903,7 +907,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   const alert = confirm.getByRole("alert");
   await expect(alert).toHaveText("Error: Expense not found");
   await expect(confirm).toBeVisible();
-  await expect(expenseRow(page, "Lunch")).toHaveCount(1);
+  await expect(await expenseRow(page, "Lunch")).toHaveCount(1);
 
   // Success: closes, and only Lunch is gone.
   await hiddenId.evaluate((input: HTMLInputElement, id: string) => {
@@ -911,13 +915,10 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   }, realId);
   await confirm.getByRole("button", { name: "Delete expense" }).click();
   await expect(confirm).toBeHidden();
-  await expect(expenseRow(page, "Lunch")).toHaveCount(0);
-  await expect(expenseRow(page, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(page, "Lunch")).toHaveCount(0);
+  await expect(await expenseRow(page, "Taxi")).toContainText("USD 10.00");
   await expect(
-    page
-      .getByRole("region", { name: "Activity" })
-      .getByRole("listitem")
-      .first(),
+    (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText(
     "Deleted expense “Lunch” USD 20.00 — paid by Bo Bo, shared by 2",
   );
@@ -926,7 +927,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   // the failed draft ("0"), and Lunch's deleted form is not reused.
   const editTaxi = await openDialog(
     page,
-    expenses(page).getByRole("button", {
+    (await expenses(page)).getByRole("button", {
       name: "Edit expense: Taxi, USD 10.00",
       exact: true,
     }),
@@ -961,10 +962,10 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
     return { held, release };
   };
 
-  const openEdit = () =>
+  const openEdit = async () =>
     openDialog(
       page,
-      expenses(page).getByRole("button", {
+      (await expenses(page)).getByRole("button", {
         name: "Edit expense: Taxi, USD 10.00",
         exact: true,
       }),
@@ -1029,12 +1030,12 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   // A second tab on the same group, loaded while the expense is USD 10.00.
   const other = await context.newPage();
   await other.goto(page.url());
-  await expect(expenseRow(other, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(other, "Taxi")).toContainText("USD 10.00");
 
   // The first tab changes it to USD 30.00.
   const dialog = await openDialog(
     page,
-    expenses(page).getByRole("button", {
+    (await expenses(page)).getByRole("button", {
       name: "Edit expense: Taxi, USD 10.00",
       exact: true,
     }),
@@ -1046,13 +1047,13 @@ test("Edit expense starts from the latest saved expense, even after another tab 
 
   // The second tab gets the new row through its own action's refresh().
   await addMember(other, "Chit");
-  await expect(expenseRow(other, "Taxi")).toContainText("USD 30.00");
+  await expect(await expenseRow(other, "Taxi")).toContainText("USD 30.00");
 
   // Its Edit form must start from USD 30.00: a form that kept 10.00 would
   // silently undo the first tab's change on the next save.
   const stale = await openDialog(
     other,
-    expenses(other).getByRole("button", {
+    (await expenses(other)).getByRole("button", {
       name: "Edit expense: Taxi, USD 30.00",
       exact: true,
     }),
@@ -1071,7 +1072,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
 
   // splitEqually(1000, 2): both shares USD 5.00, so Bo Bo pays Aung 5.00.
   const lines = page
-    .getByRole("region", { name: "Balance" })
+    .getByRole("region", { name: "Who pays whom" })
     .getByRole("list", { name: "Who pays whom" });
   const settle = await openDialog(
     page,
@@ -1087,7 +1088,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   await expect(settle).toBeHidden();
   await expect(lines).toHaveCount(0);
 
-  const payments = page.getByRole("region", { name: "Payments" });
+  const payments = await openTab(page, "Payments");
   await expect(payments.getByRole("listitem")).toHaveCount(1);
   await expect(payments.getByRole("listitem")).toContainText(
     "Bo Bo paid Aung USD 5.00",
@@ -1131,10 +1132,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
     lines.getByText("Bo Bo pays Aung USD 5.00", { exact: true }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("region", { name: "Activity" })
-      .getByRole("listitem")
-      .first(),
+    (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
 });
 
@@ -1240,7 +1238,7 @@ test.describe("expense date", () => {
     // both name the same zone and the server accepts both.
     await expect(dialog.locator('input[name="timeZone"]')).toHaveValue(YANGON);
     await addExpense(page, "10", "Taxi", "Aung");
-    await expect(expenseRow(page, "Taxi")).toContainText(dayText(today));
+    await expect(await expenseRow(page, "Taxi")).toContainText(dayText(today));
 
     // After the success the form starts on today again.
     dialog = await openAddExpense(page);
@@ -1258,7 +1256,7 @@ test.describe("expense date", () => {
     await pickDate(dialog, utcDay(-4));
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
-    await expect(expenses(page).getByRole("listitem")).toHaveText([
+    await expect((await expenses(page)).getByRole("listitem")).toHaveText([
       new RegExp(`Taxi[\\s\\S]*${dayText(today)}`),
       new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
     ]);
@@ -1275,7 +1273,7 @@ test.describe("expense date", () => {
     // Edit starts from the saved date; an earlier date moves the row down.
     const edit = await openDialog(
       page,
-      expenses(page).getByRole("button", {
+      (await expenses(page)).getByRole("button", {
         name: "Edit expense: Taxi, USD 10.00",
         exact: true,
       }),
@@ -1288,7 +1286,7 @@ test.describe("expense date", () => {
     await pickDate(edit, utcDay(-6));
     await edit.getByRole("button", { name: "Save" }).click();
     await expect(edit).toBeHidden();
-    await expect(expenses(page).getByRole("listitem")).toHaveText([
+    await expect((await expenses(page)).getByRole("listitem")).toHaveText([
       new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
       new RegExp(`Taxi[\\s\\S]*${dayText(utcDay(-6))}`),
     ]);
@@ -1390,7 +1388,9 @@ test.describe("date picker keyboard", () => {
 
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
-    await expect(expenseRow(page, "Snack")).toContainText(dayText(picked));
+    await expect(await expenseRow(page, "Snack")).toContainText(
+      dayText(picked),
+    );
   });
 });
 
@@ -1480,9 +1480,9 @@ test("Edit group: a rename closes the dialog and updates title, tab, activity an
   ).toBeVisible();
   await expect(page).toHaveTitle("ပုဂံ ခရီးစဉ် · Shinn");
   await expect(
-    page
-      .getByRole("region", { name: "Activity" })
-      .getByText("Renamed the group “E2E rename group” → “ပုဂံ ခရီးစဉ်”"),
+    (await openTab(page, "Activity")).getByText(
+      "Renamed the group “E2E rename group” → “ပုဂံ ခရီးစဉ်”",
+    ),
   ).toBeVisible();
   // Reopen: starts from the saved name.
   await openEditGroup();
@@ -1513,10 +1513,10 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
     .check();
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
   await expect(expenseDialog).toBeHidden();
-  const openRenameBoBo = () =>
+  const openRenameBoBo = async () =>
     openDialog(
       page,
-      members(page).getByRole("button", { name: "Rename Bo Bo" }),
+      (await members(page)).getByRole("button", { name: "Rename Bo Bo" }),
       "Rename member",
     );
 
@@ -1544,26 +1544,28 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expect(page.getByRole("dialog", { name: "Rename member" })).toHaveCount(
     0,
   );
-  await expect(members(page).getByText("Chit", { exact: true })).toBeVisible();
-  await expect(members(page).getByText("Bo Bo", { exact: true })).toHaveCount(
-    0,
-  );
-  await expect(expenses(page).getByText(/Shared by .*Chit/)).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Balance" }).getByRole("button", {
+    (await members(page)).getByText("Chit", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    (await members(page)).getByText("Bo Bo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    (await expenses(page)).getByText(/Shared by .*Chit/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Who pays whom" }).getByRole("button", {
       name: "Mark as paid: Chit pays Aung USD 5.00",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("region", { name: "Activity" })
-      .getByText("Renamed member Bo Bo → Chit"),
+    (await openTab(page, "Activity")).getByText("Renamed member Bo Bo → Chit"),
   ).toBeVisible();
   // Reopen (the row's form, now named Chit): starts from the saved name.
   const renameChit = await openDialog(
     page,
-    members(page).getByRole("button", { name: "Rename Chit" }),
+    (await members(page)).getByRole("button", { name: "Rename Chit" }),
     "Rename member",
   );
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
@@ -1587,7 +1589,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
   await expect(expenseDialog).toBeHidden();
   // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const settle = await openDialog(
     page,
     balance.getByRole("button", {
@@ -1599,9 +1601,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await settle
     .getByRole("button", { name: "Mark as paid", exact: true })
     .click();
-  await expect(
-    balance.getByText("Everyone is settled up. No payments needed."),
-  ).toBeVisible();
+  await expect(balance.getByText("Everyone is settled up")).toBeVisible();
   // RememberGroup listed it on this device.
   const recentIds = () =>
     page.evaluate(() =>

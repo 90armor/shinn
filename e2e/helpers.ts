@@ -58,3 +58,28 @@ export async function waitForHydration(element: Locator): Promise<void> {
     )
     .toBe(true);
 }
+
+export type GroupTab = "Expenses" | "Members" | "Payments" | "Activity";
+
+/**
+ * Opens a group page tab (unless it is open) and returns its panel. Closed
+ * panels are `hidden`, so a test opens the tab before using what is in it.
+ * Retried like openDialog: a click before React hydrates does nothing.
+ */
+export async function openTab(page: Page, name: GroupTab): Promise<Locator> {
+  const tab = page.getByRole("tab", { name });
+  await expect(async () => {
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
+    await expect(tab).toHaveAttribute("aria-selected", "true", {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
+  return page.getByRole("tabpanel", { name });
+}
+
+/** The page's one main "Add expense" button (who-pays-whom or Get started card). */
+export function addExpenseOpener(page: Page): Locator {
+  return page.getByRole("button", { name: "Add expense", exact: true });
+}

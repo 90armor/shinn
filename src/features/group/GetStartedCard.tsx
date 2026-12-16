@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
-import { AddMemberForm } from "@/features/member/AddMemberForm";
-import { RenameMemberForm } from "@/features/member/RenameMemberForm";
 import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
@@ -36,13 +34,11 @@ function Step({
   marker,
   title,
   hint,
-  children,
   action,
 }: {
   marker: ReactNode;
   title: string;
   hint: string;
-  children?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -54,7 +50,6 @@ function Step({
         <div className="flex min-w-0 flex-[1_1_15rem] flex-col gap-0.5">
           <span className="font-medium">{title}</span>
           <span className="text-sm text-muted">{hint}</span>
-          {children}
         </div>
         {action}
       </div>
@@ -64,10 +59,10 @@ function Step({
 
 /**
  * Get started, on a group with no expenses and no payments (the page decides,
- * via showGetStarted): 1. who is in the group, as chips (tap to rename, then
- * "+ Add member"), 2. the first expense. Each chip and button opens the same
- * Modal form the sections below use. After the first expense the page's
- * refresh() renders the Balance in its place.
+ * via showGetStarted): 1. who is in the group (done once there is a member;
+ * people are added, renamed and removed in the Members tab below, open first
+ * then), 2. the first expense, with the group's one Add expense. After the
+ * first expense the page's refresh() renders the who-pays-whom card instead.
  */
 export function GetStartedCard({
   groupId,
@@ -90,23 +85,8 @@ export function GetStartedCard({
         <Step
           marker={<StepMarker done={hasMembers} number={1} />}
           title="Who is in the group"
-          hint="You can add or rename anytime. Tap a name to rename."
-        >
-          {/* gap-3: each chip's 44px hit area reaches 6px past it (ChipButton). */}
-          <div className="mt-2 flex flex-wrap gap-3">
-            {members.map((member) => (
-              // Keyed by id: RenameMemberForm's Modal state stays with its member.
-              <RenameMemberForm
-                key={member.id}
-                trigger="chip"
-                groupId={groupId}
-                memberId={member.id}
-                memberName={member.name}
-              />
-            ))}
-            <AddMemberForm trigger="chip" groupId={groupId} />
-          </div>
-        </Step>
+          hint="Add, rename or remove people in Members below."
+        />
         <Step
           marker={<StepMarker done={false} number={2} />}
           title="Add the first expense"

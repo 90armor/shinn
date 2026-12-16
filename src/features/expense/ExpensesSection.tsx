@@ -2,14 +2,12 @@ import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatMoney } from "@/lib/money";
 import { formatCalendarDate } from "@/lib/time";
-import { AddExpenseForm } from "./AddExpenseForm";
 import { EditExpenseForm } from "./EditExpenseForm";
 import type { Expense } from "./service";
 
-// Says "below": it depends on Members being rendered below Expenses on the
-// group page. Change it together with the page order.
+// Names the group page's Members tab; change it together with that tab.
 export const ADD_MEMBER_FIRST_TEXT =
-  "Add a member below before adding an expense.";
+  "Add a member in Members before adding an expense.";
 
 /**
  * Who shares an expense, in member order: names only for an equal split,
@@ -41,8 +39,9 @@ export type ExpensesSectionProps = {
 };
 
 /**
- * Expenses (by date, newest first) with the "Add expense" button + Modal in the heading
- * row. One list for every width, not a table: four columns scrolled sideways on
+ * Expenses (by date, newest first), the group page's Expenses tab: no heading
+ * (the tab names it) and no "Add expense" (the page's one is above the tabs,
+ * in the who-pays-whom or Get started card). One list for every width, not a table: four columns scrolled sideways on
  * a phone (docs/decisions.md › Phone layout for expenses). Each item: the
  * description (opens its Edit Modal) and the amount, then its date and who
  * paid and shared it. Keyed by expense id, so each Edit form's state stays with its expense.
@@ -54,20 +53,7 @@ export function ExpensesSection({
   expenses,
 }: ExpensesSectionProps) {
   return (
-    <section aria-labelledby="expenses-heading" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="expenses-heading" className="text-lg font-semibold">
-          Expenses
-        </h2>
-        {/* No members: the service would reject any expense (the payer must be a member). */}
-        {members.length > 0 && (
-          <AddExpenseForm
-            groupId={groupId}
-            currency={currency}
-            members={members}
-          />
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
       {members.length === 0 ? (
         <p className="text-muted">{ADD_MEMBER_FIRST_TEXT}</p>
       ) : expenses.length === 0 ? (
@@ -105,6 +91,6 @@ export function ExpensesSection({
           </ul>
         </div>
       )}
-    </section>
+    </div>
   );
 }

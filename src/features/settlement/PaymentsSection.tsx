@@ -34,10 +34,8 @@ export function PaymentsSection({
   const name = (id: string) => names.get(id) ?? "Unknown member";
 
   return (
-    <section aria-labelledby="payments-heading" className="flex flex-col gap-4">
-      <h2 id="payments-heading" className="text-lg font-semibold">
-        Payments
-      </h2>
+    // No heading: the group page's Payments tab names this panel.
+    <div className="flex flex-col gap-4">
       {settlements.length === 0 ? (
         <p className="text-muted">{NO_PAYMENTS_TEXT}</p>
       ) : (
@@ -70,6 +68,6 @@ export function PaymentsSection({
           })}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

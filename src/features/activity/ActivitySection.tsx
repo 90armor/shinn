@@ -24,10 +24,8 @@ export function ActivitySection({
   now,
 }: ActivitySectionProps) {
   return (
-    <section aria-labelledby="activity-heading" className="flex flex-col gap-4">
-      <h2 id="activity-heading" className="text-lg font-semibold">
-        Activity
-      </h2>
+    // No heading: the group page's Activity tab names this panel.
+    <div className="flex flex-col gap-4">
       {activities.length === 0 ? (
         <p className="text-muted">{NO_ACTIVITY_TEXT}</p>
       ) : (
@@ -59,6 +57,6 @@ export function ActivitySection({
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }

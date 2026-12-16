@@ -42,9 +42,9 @@ function render(props: Partial<PaymentsSectionProps> = {}): string {
 }
 
 describe("PaymentsSection", () => {
-  it("is a region named by its Payments heading", () => {
-    expect(render()).toMatch(
-      /<section aria-labelledby="payments-heading"[^>]*>[\s\S]*<h2 id="payments-heading"[^>]*>Payments<\/h2>/,
+  it("has no heading of its own (its tab names it)", () => {
+    expect(render().replace(/<dialog[\s\S]*?<\/dialog>/g, "")).not.toContain(
+      "<h2",
     );
   });
 
