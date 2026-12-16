@@ -54,7 +54,9 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Add expense</Button>
+      <Button className="w-full sm:w-auto" onClick={() => setOpen(true)}>
+        Add expense
+      </Button>
       <Modal
         open={open}
         onClose={() => {

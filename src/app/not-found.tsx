@@ -8,7 +8,7 @@ import { ForgetMissingGroup } from "@/features/group/ForgetMissingGroup";
 // the status is 200 + noindex (docs/FEATURE_PATTERN.md › Pages that read the DB).
 export default function NotFound() {
   return (
-    <main className="flex flex-1 items-start justify-center px-4 py-16">
+    <main className="flex flex-1 items-start justify-center px-4 py-6 sm:py-16">
       <Card className="flex w-full max-w-md flex-col gap-4">
         <h1 className="text-2xl font-semibold">Page not found</h1>
         <p className="text-muted">

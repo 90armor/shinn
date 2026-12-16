@@ -29,7 +29,7 @@ export function WhoPaysWhomCard({
   return (
     <section
       aria-label="Who pays whom"
-      className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card forced-colors:border"
+      className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card sm:p-6 forced-colors:border"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">

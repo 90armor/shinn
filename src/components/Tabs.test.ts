@@ -40,6 +40,16 @@ describe("Tabs", () => {
     }
   });
 
+  // Guards the markup only; e2e/phoneLayout.spec.ts proves the layout at
+  // 375px and 320px (one row, equal widths, no text spilling over).
+  it("lays the tab row out as equal columns that never scroll sideways", () => {
+    const classes = attr(elementsWithRole(render(), "tablist")[0], "class");
+    expect(classes?.split(" ")).toEqual(
+      expect.arrayContaining(["grid", "grid-flow-col", "auto-cols-fr"]),
+    );
+    expect(classes).not.toMatch(/overflow-x-auto/);
+  });
+
   it("shows the count after the label, and no count when none is given", () => {
     const html = render();
     const texts = [

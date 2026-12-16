@@ -210,7 +210,8 @@ export function DatePicker({
             // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
             // calendar spans it (--modal-padding; no margin outside a Modal,
             // the rest still applies) with no side border, keeping 4px for
-            // the days' focus rings (the <dialog> clips its overflow).
+            // the days' focus rings (the bottom sheet's scrolling body, which
+            // carries the padding, clips its overflow).
             "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-1",
           )}
         >
