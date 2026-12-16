@@ -121,7 +121,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Sidebar
   - [x] Field styles and tokens
   - [x] Create group with members
-  - [ ] Get started
+  - [x] Get started
   - [ ] Group page hero + tabs
   - [ ] Phone layout
   - [ ] Dark colours

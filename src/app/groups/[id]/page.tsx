@@ -10,6 +10,11 @@ import { toBalanceView } from "@/features/balance/balanceView";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
 import { EditGroupForm } from "@/features/group/EditGroupForm";
+import { GetStartedCard } from "@/features/group/GetStartedCard";
+import {
+  groupSummaryLine,
+  showGetStarted,
+} from "@/features/group/groupSummary";
 import { groupTitle } from "@/features/group/groupTitle";
 import { RememberGroup } from "@/features/group/RememberGroup";
 import { getGroup } from "@/features/group/service";
@@ -113,8 +118,10 @@ async function GroupDetails({
   await connection();
   const now = new Date();
 
-  // Order: Balance (the answer), Expenses (the list), Payments, then Members;
-  // ExpensesSection's empty text says "below" (keep in sync).
+  // Order: Get started or Balance (the answer), Expenses (the list), Payments,
+  // then Members; ExpensesSection's empty text says "below" (keep in sync).
+  // Get started stands in for Balance while there are no expenses and no
+  // payments; the first expense's refresh() brings the Balance back.
   return (
     <Card className="flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-4">
@@ -124,14 +131,24 @@ async function GroupDetails({
           </h1>
           <EditGroupForm groupId={group.id} name={group.name} />
         </div>
-        <dl className="flex gap-2">
-          <dt className="text-muted">Currency</dt>
-          <dd className="font-medium">{group.currency}</dd>
-        </dl>
+        <p className="text-sm text-muted">
+          {groupSummaryLine(group.currency, members.value.length)}
+        </p>
         <ShareGroup groupId={group.id} justCreated={justCreated} />
         <RememberGroup id={group.id} name={group.name} />
       </div>
-      <BalanceSection groupId={group.id} view={balance.value} />
+      {showGetStarted({
+        expenses: expenses.value,
+        settlements: settlements.value,
+      }) ? (
+        <GetStartedCard
+          groupId={group.id}
+          currency={group.currency}
+          members={members.value}
+        />
+      ) : (
+        <BalanceSection groupId={group.id} view={balance.value} />
+      )}
       <ExpensesSection
         groupId={group.id}
         currency={group.currency}

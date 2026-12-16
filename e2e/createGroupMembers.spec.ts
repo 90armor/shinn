@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { waitForHydration } from "./helpers";
+import { openDialog, waitForHydration } from "./helpers";
 
 test("create a group with members typed as chips", async ({ page }) => {
   await page.goto("/groups/new");
@@ -70,4 +70,61 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
     page.getByRole("list", { name: "Added names" }).getByRole("listitem"),
   ).toHaveText(["Aung"]);
   await expect(box).toHaveValue("Su");
+});
+
+test("Get started on a new group: rename from a chip, then the first expense swaps it for the Balance", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E get started");
+  await page.getByRole("radio", { name: "USD" }).check();
+  for (const name of ["Aung", "Bo Bo"]) {
+    await box.fill(name);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+
+  await expect(page.getByText("USD · 2 members")).toBeVisible();
+  const card = page.getByRole("region", { name: "Get started" });
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("region", { name: "Balance" })).toHaveCount(0);
+
+  // A chip opens the same Rename member Modal; Save closes it and the chip
+  // shows the new name.
+  const renameDialog = await openDialog(
+    page,
+    card.getByRole("button", { name: "Rename Bo Bo" }),
+    "Rename member",
+  );
+  await renameDialog.getByLabel("Member name").fill("Chit");
+  await renameDialog.getByRole("button", { name: "Save" }).click();
+  await expect(renameDialog).toBeHidden();
+  await expect(card.getByRole("button", { name: "Rename Chit" })).toHaveText(
+    "Chit",
+  );
+
+  // The first expense from the card: USD 10.00 paid by Aung, shared by both.
+  const expenseDialog = await openDialog(
+    page,
+    card.getByRole("button", { name: "Add expense" }),
+    "Add expense",
+  );
+  await expenseDialog.getByLabel("Amount (USD)").fill("10");
+  await expenseDialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await expenseDialog.getByRole("button", { name: "Add expense" }).click();
+
+  // splitEqually(1000, 2) = 500 each: Chit pays Aung USD 5.00.
+  await expect(card).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Balance" }).getByRole("button", {
+      name: "Mark as paid: Chit pays Aung USD 5.00",
+      exact: true,
+    }),
+  ).toBeVisible();
 });
