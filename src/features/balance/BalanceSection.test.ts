@@ -170,6 +170,26 @@ describe("BalanceSection", () => {
     expect(html).not.toContain(NO_MEMBERS_TEXT);
   });
 
+  it("no expenses but a payment is left (its expense was deleted): shows the debt, not the empty text", () => {
+    // Bo Bo marked 10.00 to Aung as paid, then the expense was deleted.
+    const html = render({
+      hasExpenses: false,
+      members: [
+        { ...AUNG, net: usd(-1000n) },
+        { ...BO_BO, net: usd(1000n) },
+      ],
+      transfers: [{ from: AUNG, to: BO_BO, amount: usd(1000n) }],
+    });
+    expect(html).not.toContain(NO_EXPENSES_TEXT);
+    expect(listItems(html, "balance-transfers-heading")).toEqual([
+      "Aung pays Bo Bo USD 10.00",
+    ]);
+    expect(listItems(html, "balance-members-heading")).toEqual([
+      `Aungowes ${MINUS}USD 10.00`,
+      "Bo Bois owed +USD 10.00",
+    ]);
+  });
+
   it("no members: one line, no lists", () => {
     const html = render(NO_MEMBERS);
     expect(html).toContain(NO_MEMBERS_TEXT);
