@@ -189,9 +189,10 @@ export function DatePicker({
         onClick={() => (open ? close() : openCalendar())}
         onKeyDown={open ? onPanelKeyDown : undefined}
         className={cx(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-surface px-3 text-left text-base text-ink",
+          // Same borderless field as Input.
+          "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-field px-3 text-left text-base text-ink focus-visible:bg-surface forced-colors:border",
           FOCUS_RING,
-          error ? "border-2 border-danger" : "border border-border-strong",
+          error && "inset-ring-2 inset-ring-danger",
         )}
       >
         <span id={valueId} className={cx(!value && "text-muted")}>

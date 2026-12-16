@@ -7,7 +7,7 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 - Use token classes (`bg-surface`, `text-ink`, `border-border-strong`, …) and `src/components`. No raw colors, no `bg-[#…]`, no Tailwind default palette — the default palette is reset (`--color-*: initial`) and `src/components/noRawColors.test.ts` fails the build on violations.
 - Never use color as the only signal. Pair `owe` / `owed` / `warning` / `danger` with text ("You owe", "Error:") or a sign (`−` / `+`).
 - `owe` is for money, `danger` is for destructive actions and errors. Don't swap them.
-- `border` is decorative (cards, table rows). Form controls use `border-strong` (≥ 3:1).
+- `border` is decorative (cards, table rows). Fields (Input, DatePicker, RadioGroup and CheckboxGroup options) have no border: a `bg-field` fill, `bg-surface` while focused, `opacity-60` and `text-muted` when disabled, a 1px edge only in forced-colors mode (`forced-colors:border`), and an error is `inset-ring-2 inset-ring-danger` (no layout shift). `border-strong` (≥ 3:1) is for control outlines: the selected segment of a SegmentedControl and the secondary button. Use SegmentedControl for 2–4 short exclusive options (currency).
 - Touch targets are at least 44px (`min-h-11`). Every interactive element shows a focus ring: `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`.
 - Light and dark themes: each semantic color token (and each shadow color) is `light-dark(<light>, <dark>)` in `globals.css`, so components keep the same classes. The theme is switched only by the `color-scheme` rules on `:root`: System by default (`color-scheme: light dark` follows the OS with no script), Light or Dark with `data-theme="light"` / `"dark"` on `<html>`, set by the theme control in the footer (`src/features/theme/ThemeChoice.tsx`, also on `/dev/components`) and, before first paint, by the inline script in `src/app/layout.tsx`. Never set the theme any other way (an inline style or `style.colorScheme` would not switch the lowered tokens). `src/app/tokens.test.ts` checks the contrast pairs in both themes and fails on a token with no dark value. In dark, `on-primary` is dark text on the light `primary` and `danger` buttons. Dim with `scrim` (`backdrop:bg-scrim/40`), never `ink`: ink is light in dark.
 - Join classes with `cx` from `src/lib/cx.ts`.
@@ -17,24 +17,26 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 
 | Token            | Light     | Dark      | Use                                  |
 | ---------------- | --------- | --------- | ------------------------------------ |
-| `paper`          | `#faf8f4` | `#1b1916` | Page background                      |
-| `surface`        | `#ffffff` | `#25221e` | Cards, inputs, modals, tables        |
-| `border`         | `#e4ded4` | `#3b3630` | Decorative dividers and outlines     |
-| `border-strong`  | `#8c8479` | `#8a8276` | Input and control borders            |
-| `ink`            | `#23201c` | `#eee9e1` | Main text                            |
-| `muted`          | `#6b645b` | `#aaa195` | Secondary text, hints, table headers |
+| `paper`          | `#faf8f4` | `#17191a` | Page background                      |
+| `surface`        | `#ffffff` | `#1f2223` | Cards, modals, tables; focused field |
+| `field`          | `#f1ede6` | `#292d2e` | Fill of a borderless field           |
+| `segment`        | `#ffffff` | `#41494b` | Selected segment (SegmentedControl)  |
+| `border`         | `#e4ded4` | `#343839` | Decorative dividers and outlines     |
+| `border-strong`  | `#8c8479` | `#7b8486` | Control outlines (selected segment)  |
+| `ink`            | `#23201c` | `#e8eaea` | Main text                            |
+| `muted`          | `#6b645b` | `#a0a6a7` | Secondary text, hints, table headers |
 | `primary`        | `#2f5d62` | `#86bcc1` | Primary actions, links (slate-teal)  |
 | `primary-hover`  | `#264a4e` | `#a6d0d4` | Hover for primary                    |
-| `on-primary`     | `#ffffff` | `#1b1916` | Text on `primary` and `danger`       |
+| `on-primary`     | `#ffffff` | `#17191a` | Text on `primary` and `danger`       |
 | `owe`            | `#a44f39` | `#eaa287` | Money you owe (clay)                 |
 | `owe-subtle`     | `#f6e9e4` | `#3b2720` | Background behind `owe` text         |
 | `owed`           | `#487057` | `#94c4a4` | Money owed to you (sage)             |
-| `owed-subtle`    | `#e8f0ea` | `#213029` | Background behind `owed` text        |
+| `owed-subtle`    | `#e8f0ea` | `#1e2b25` | Background behind `owed` text        |
 | `warning`        | `#8a5a00` | `#e2b45c` | Warnings (amber)                     |
 | `warning-subtle` | `#fbf0d9` | `#352b17` | Background behind `warning` text     |
 | `danger`         | `#9b2335` | `#e47788` | Destructive actions, errors (wine)   |
 | `danger-hover`   | `#7f1c2b` | `#ec95a3` | Hover for danger                     |
-| `danger-subtle`  | `#f8e6e8` | `#3d2027` | Background behind `danger` text      |
+| `danger-subtle`  | `#f8e6e8` | `#3a2429` | Background behind `danger` text      |
 | `focus`          | `#2f5d62` | `#86bcc1` | Focus ring                           |
 | `scrim`          | `#23201c` | `#000000` | Overlay behind modals; never text    |
 

@@ -69,7 +69,7 @@ describe("DatePicker", () => {
     const button = trigger(render());
     expect(attr(button, "class")).toMatch(/\bmin-h-11\b/);
     expect(attr(button, "class")).toMatch(/\bfocus-visible:outline-focus\b/);
-    expect(attr(button, "class")).toMatch(/\bborder-border-strong\b/);
+    expect(attr(button, "class")).toMatch(/\bbg-field\b/);
   });
 
   it("ties the hint and the error to the button, and marks the error", () => {
@@ -85,7 +85,7 @@ describe("DatePicker", () => {
     expect(html).toMatch(
       new RegExp(`<p id="${ids[1]}"[^>]*>Error: Choose a date</p>`),
     );
-    expect(attr(button, "class")).toMatch(/\bborder-danger\b/);
+    expect(attr(button, "class")).toMatch(/\binset-ring-danger\b/);
   });
 
   it("has no aria-describedby without a hint or an error", () => {
