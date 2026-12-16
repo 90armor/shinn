@@ -35,6 +35,17 @@ describe("buttonClassName", () => {
     },
   );
 
+  // Mockup C-Kit: secondary is a soft field fill with no border, so a row of
+  // Rename / Remove / Mark as paid does not draw bright outlines in dark.
+  it("draws secondary as a field fill with an edge only in forced colors", () => {
+    const value = classes(buttonClassName({ variant: "secondary" }));
+    expect(value).toContain("bg-field");
+    expect(value).toContain("not-disabled:hover:bg-border");
+    expect(value).toContain("forced-colors:border");
+    expect(value).not.toContain("border");
+    expect(value).not.toContain("border-border-strong");
+  });
+
   it("appends an extra className last", () => {
     expect(buttonClassName({ className: "w-full" }).endsWith(" w-full")).toBe(
       true,

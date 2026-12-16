@@ -12,7 +12,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<Variant, string> = {
   primary: "bg-primary text-on-primary not-disabled:hover:bg-primary-hover",
   secondary:
-    "border border-border-strong bg-surface text-ink not-disabled:hover:bg-paper",
+    "bg-field text-ink not-disabled:hover:bg-border forced-colors:border",
   ghost: "text-primary underline-offset-4 not-disabled:hover:underline",
   danger: "bg-danger text-on-primary not-disabled:hover:bg-danger-hover",
 };

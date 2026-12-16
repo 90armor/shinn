@@ -19,6 +19,10 @@
   /* Soft fill of a borderless field; segment is the selected segment. */
   --color-field: light-dark(#f1ede6, #292d2e);
   --color-segment: light-dark(#ffffff, #41494b);
+  /* Outline of the selected segment / open tab. Dark is the mockup's softer
+     edge (2.36:1 on field, below 3:1: the user's choice); the fill and the
+     text (bold segment, ink tab) also mark the selection. */
+  --color-segment-edge: light-dark(#8c8479, #5d6668);
   --color-border: light-dark(#e4ded4, #343839);
   --color-border-strong: light-dark(#8c8479, #7b8486);
   --color-ink: light-dark(#23201c, #e8eaea);

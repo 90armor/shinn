@@ -27,6 +27,7 @@ const swatches = [
   ["surface", "bg-surface"],
   ["field", "bg-field"],
   ["segment", "bg-segment"],
+  ["segment-edge", "bg-segment-edge"],
   ["border", "bg-border"],
   ["border-strong", "bg-border-strong"],
   ["ink", "bg-ink"],

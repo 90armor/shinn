@@ -100,6 +100,18 @@ describe("Tabs", () => {
     ]);
   });
 
+  // Same selected look as SegmentedControl: segment fill, segment-edge outline.
+  it("marks the open tab by fill and the segment-edge outline", () => {
+    const tab = elementsWithRole(render(), "tab")[0];
+    const value = (attr(tab, "class") ?? "").split(" ");
+    expect(value).toEqual(
+      expect.arrayContaining([
+        "aria-selected:bg-segment",
+        "aria-selected:inset-ring-segment-edge",
+      ]),
+    );
+  });
+
   it("falls back to the first tab for an unknown defaultTab", () => {
     const tabs = elementsWithRole(render({ defaultTab: "nope" }), "tab");
     expect(attr(tabs[0], "aria-selected")).toBe("true");
