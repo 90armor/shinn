@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { deviceStorage, forgetGroup, updateRecentGroups } from "./recentGroups";
+import {
+  announceRecentGroupsChange,
+  deviceStorage,
+  forgetGroup,
+  updateRecentGroups,
+} from "./recentGroups";
 
 /**
  * Mounted by EditGroupForm only after its group was deleted. Drops the group
@@ -15,6 +20,7 @@ export function LeaveDeletedGroup({ groupId }: { groupId: string }) {
   const router = useRouter();
   useEffect(() => {
     updateRecentGroups(deviceStorage, (list) => forgetGroup(list, groupId));
+    announceRecentGroupsChange(window);
     router.replace("/");
   }, [groupId, router]);
   return null;

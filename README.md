@@ -118,7 +118,7 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Rename group/member, delete group
 - [ ] Phase 5 — UI redesign and 2 new features (v1 Scope above)
   - [ ] v1 scope (README, CLAUDE.md, code-reviewer)
-  - [ ] Sidebar
+  - [x] Sidebar
   - [ ] Field styles and tokens
   - [ ] Create group + Get started
   - [ ] Group page hero + tabs

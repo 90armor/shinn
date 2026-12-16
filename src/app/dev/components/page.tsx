@@ -12,6 +12,7 @@ import { Table } from "@/components/Table";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { formatMoney, type Money } from "@/lib/money";
+import { DrawerDemo } from "./DrawerDemo";
 import { ModalDemo } from "./ModalDemo";
 
 export const metadata: Metadata = {
@@ -283,6 +284,10 @@ export default function ComponentsPage() {
         <div>
           <ModalDemo />
         </div>
+      </Section>
+
+      <Section title="Drawer">
+        <DrawerDemo />
       </Section>
     </main>
   );

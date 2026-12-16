@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import {
+  announceRecentGroupsChange,
   deviceStorage,
   rememberGroup,
   updateRecentGroups,
@@ -13,6 +14,8 @@ export function RememberGroup({ id, name }: { id: string; name: string }) {
     updateRecentGroups(deviceStorage, (list) =>
       rememberGroup(list, { id, name }),
     );
+    // The sidebar stays mounted across pages: tell it (storage fires only in other tabs).
+    announceRecentGroupsChange(window);
   }, [id, name]);
   return null;
 }

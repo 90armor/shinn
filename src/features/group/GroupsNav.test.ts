@@ -1,0 +1,71 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { NavContent, type NavContentProps } from "./GroupsNav";
+
+const TRIP = {
+  id: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+  name: "Trip to Bagan",
+};
+const HOUSE = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "အိမ်စရိတ်" };
+
+// Only the pure part: GroupsNav itself reads localStorage and the pathname
+// (hooks), which E2E covers.
+function render(props: Partial<NavContentProps> = {}): string {
+  return renderToStaticMarkup(
+    createElement(NavContent, { groups: [], currentId: null, ...props }),
+  );
+}
+
+/** Every <a> as [href, aria-current or null, its text with tags stripped]. */
+function links(html: string): [string, string | null, string][] {
+  return [...html.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map((m) => [
+    /href="([^"]+)"/.exec(m[1])?.[1] ?? "",
+    /aria-current="([^"]+)"/.exec(m[1])?.[1] ?? null,
+    m[2].replace(/<[^>]+>/g, ""),
+  ]);
+}
+
+describe("NavContent", () => {
+  it("is a nav named Groups with the logo link home and a New group link", () => {
+    const html = render();
+    expect(html).toMatch(/^<nav[^>]* aria-label="Groups"/);
+    // Attribute order is next/link's, so each attribute is matched on its own.
+    const home = html.match(/<a [^>]*href="\/"[^>]*>/)?.[0] ?? "";
+    expect(home).toContain('aria-label="Shinn home"');
+    expect(links(html)).toContainEqual(["/groups/new", null, "+New group"]);
+    // The "+" is decoration: the link's accessible name is "New group".
+    expect(html).toMatch(/<span aria-hidden="true">\+<\/span>/);
+  });
+
+  it("lists the groups as links to their pages, in order, under Your groups", () => {
+    const html = render({ groups: [TRIP, HOUSE] });
+    expect(html).toMatch(/<h2[^>]*>Your groups<\/h2>/);
+    const groupLinks = links(html).filter(([href]) =>
+      /^\/groups\/[0-9a-f-]{36}$/.test(href),
+    );
+    expect(groupLinks.map(([href, , text]) => [href, text])).toEqual([
+      [`/groups/${TRIP.id}`, TRIP.name],
+      [`/groups/${HOUSE.id}`, HOUSE.name],
+    ]);
+    // Long names wrap (docs/DESIGN_SYSTEM.md › Rules).
+    expect(html).toContain(
+      `<span class="min-w-0 break-words">${TRIP.name}</span>`,
+    );
+  });
+
+  it("marks only the open group as the current page", () => {
+    const html = render({ groups: [TRIP, HOUSE], currentId: HOUSE.id });
+    const current = links(html).filter(([, ariaCurrent]) => ariaCurrent);
+    expect(current).toEqual([[`/groups/${HOUSE.id}`, "page", HOUSE.name]]);
+  });
+
+  it("leaves out the heading and list when there are no groups, but keeps the note", () => {
+    const html = render();
+    expect(html).not.toContain("Your groups");
+    expect(html).not.toContain("<ul");
+    expect(html).toContain(
+      "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.",
+    );
+  });
+});

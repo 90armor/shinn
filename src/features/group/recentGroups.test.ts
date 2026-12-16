@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   RECENT_GROUPS_KEY,
+  RECENT_GROUPS_EVENT,
   RECENT_GROUPS_MAX,
+  announceRecentGroupsChange,
   forgetGroup,
   groupIdFromPath,
   parseRecentGroups,
   readRecentGroupsRaw,
   rememberGroup,
+  subscribeRecentGroups,
   updateRecentGroups,
   type RecentGroup,
   type RecentGroupsStorage,
@@ -208,5 +211,36 @@ describe("groupIdFromPath", () => {
     `/other/${groupId(1)}`,
   ])("is null for %s", (pathname) => {
     expect(groupIdFromPath(pathname)).toBeNull();
+  });
+});
+
+describe("subscribeRecentGroups", () => {
+  it("calls onChange for this tab's announce and for another tab's storage event, until unsubscribed", () => {
+    const target = new EventTarget();
+    let calls = 0;
+    const unsubscribe = subscribeRecentGroups(target, () => {
+      calls += 1;
+    });
+
+    announceRecentGroupsChange(target);
+    expect(calls).toBe(1);
+    // Node has no StorageEvent; the listener only needs the event type.
+    target.dispatchEvent(new Event("storage"));
+    expect(calls).toBe(2);
+
+    unsubscribe();
+    announceRecentGroupsChange(target);
+    target.dispatchEvent(new Event("storage"));
+    expect(calls).toBe(2);
+  });
+
+  it("announces with the shared event name", () => {
+    const target = new EventTarget();
+    const seen: string[] = [];
+    target.addEventListener(RECENT_GROUPS_EVENT, (event) => {
+      seen.push(event.type);
+    });
+    announceRecentGroupsChange(target);
+    expect(seen).toEqual([RECENT_GROUPS_EVENT]);
   });
 });

@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { Button } from "./Button";
+
+export type DrawerProps = {
+  /** For the opener's `aria-controls`. */
+  id?: string;
+  open: boolean;
+  onClose: () => void;
+  /** The dialog's accessible name (it has no visible title). */
+  label: string;
+  children: ReactNode;
+};
+
+/**
+ * A full-height panel from the left edge on native <dialog>, like Modal:
+ * focus trap, Esc and top layer come from the browser. Closes on Esc, the
+ * Close button or a click on the backdrop.
+ */
+export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // Guards keep this safe when Strict Mode runs the effect twice.
+    if (open && !dialog.open) {
+      // As in Modal: Close gets initial focus (React's autoFocus never writes
+      // the attribute that showModal() looks for).
+      dialog
+        .querySelector("[data-drawer-close]")
+        ?.setAttribute("autofocus", "");
+      dialog.showModal();
+    }
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // The dialog has no padding and its panel fills it, so a click whose
+  // target is the dialog itself landed on the ::backdrop.
+  function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === event.currentTarget) onClose();
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      id={id}
+      aria-label={label}
+      // Esc fires "cancel", then "close"; "close" covers both paths.
+      onClose={onClose}
+      onClick={closeOnBackdrop}
+      className="m-0 h-dvh max-h-none w-[300px] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
+    >
+      <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose} data-drawer-close="">
+            Close
+          </Button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}

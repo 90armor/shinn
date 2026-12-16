@@ -6,14 +6,13 @@ import {
   deviceStorage,
   parseRecentGroups,
   readRecentGroupsRaw,
+  subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
 
-/** Another tab changed the list. */
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
+/** The list changed in another tab or this one; module-level, so the reference is stable. */
+const subscribe = (onChange: () => void) =>
+  subscribeRecentGroups(window, onChange);
 
 /**
  * "Recent groups on this device" on the home page. The stored string is the

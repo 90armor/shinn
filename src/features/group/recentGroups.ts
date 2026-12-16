@@ -104,3 +104,24 @@ export function groupIdFromPath(pathname: string | null): string | null {
 
 /** The browser's localStorage; a getter, since even reaching it can throw. */
 export const deviceStorage = (): RecentGroupsStorage => window.localStorage;
+
+/** Fired on the window when this tab changes the list (`storage` fires only in other tabs). */
+export const RECENT_GROUPS_EVENT = "shinn:recent-groups";
+
+/** Calls `onChange` when the list changes, in another tab or this one; returns the unsubscribe. */
+export function subscribeRecentGroups(
+  target: EventTarget,
+  onChange: () => void,
+): () => void {
+  target.addEventListener("storage", onChange);
+  target.addEventListener(RECENT_GROUPS_EVENT, onChange);
+  return () => {
+    target.removeEventListener("storage", onChange);
+    target.removeEventListener(RECENT_GROUPS_EVENT, onChange);
+  };
+}
+
+/** Tells this tab's lists (sidebar, home page) that the stored list changed. */
+export function announceRecentGroupsChange(target: EventTarget): void {
+  target.dispatchEvent(new Event(RECENT_GROUPS_EVENT));
+}
