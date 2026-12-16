@@ -4,7 +4,7 @@
 
 ## Project
 
-Shinn — a public web app (v1) that works out balances for shared group expenses. For the scope and the v1 feature list see README.md › v1 Scope (only 7 features — nothing beyond these).
+Shinn — a public web app (v1) that works out balances for shared group expenses. For the scope and the v1 feature list see README.md › v1 Scope (only 9 features — nothing beyond these).
 
 ## Stack
 
