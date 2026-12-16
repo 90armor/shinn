@@ -14,7 +14,7 @@ export default function ErrorPage({
   retry: () => void;
 }) {
   return (
-    <main className="flex flex-1 items-start justify-center px-4 py-16">
+    <main className="flex flex-1 items-start justify-center px-4 py-6 sm:py-16">
       <Card className="flex w-full max-w-md flex-col gap-4">
         <h1 className="text-2xl font-semibold">Something went wrong</h1>
         <p className="text-muted">

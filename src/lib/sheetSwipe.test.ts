@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import {
+  FLICK_MIN_DRAG,
+  FLICK_VELOCITY,
+  moveSheetDrag,
+  releaseSheetDrag,
+  shouldCloseSheet,
+  startSheetDrag,
+  STALE_MOVE_MS,
+  type SheetDragState,
+  type SheetRelease,
+} from "./sheetSwipe";
+
+describe("shouldCloseSheet", () => {
+  const height = 600;
+
+  it("closes once the sheet was dragged down a quarter of its height", () => {
+    expect(shouldCloseSheet({ dragY: 150, height, velocity: 0 })).toBe(true);
+    expect(shouldCloseSheet({ dragY: 400, height, velocity: 0 })).toBe(true);
+  });
+
+  it("springs back from a slow drag shorter than a quarter", () => {
+    expect(shouldCloseSheet({ dragY: 149, height, velocity: 0 })).toBe(false);
+    expect(shouldCloseSheet({ dragY: 0, height, velocity: 0 })).toBe(false);
+  });
+
+  it("closes on a quick downward flick past the minimum drag", () => {
+    expect(
+      shouldCloseSheet({
+        dragY: FLICK_MIN_DRAG,
+        height,
+        velocity: FLICK_VELOCITY,
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores a flick shorter than the minimum drag (a tap or a wobble)", () => {
+    expect(
+      shouldCloseSheet({
+        dragY: FLICK_MIN_DRAG - 1,
+        height,
+        velocity: FLICK_VELOCITY * 2,
+      }),
+    ).toBe(false);
+  });
+
+  it("springs back when the finger was moving up at release, even past a quarter", () => {
+    expect(shouldCloseSheet({ dragY: 200, height, velocity: -0.3 })).toBe(
+      false,
+    );
+  });
+
+  it("never closes on an upward drag", () => {
+    expect(shouldCloseSheet({ dragY: -300, height, velocity: 2 })).toBe(false);
+  });
+
+  it("uses the drag alone when the height is unknown (0)", () => {
+    expect(shouldCloseSheet({ dragY: 10, height: 0, velocity: 0 })).toBe(false);
+    expect(
+      shouldCloseSheet({ dragY: 200, height: 0, velocity: FLICK_VELOCITY }),
+    ).toBe(true);
+  });
+});
+
+describe("sheet drag tracking", () => {
+  const height = 600;
+  const release = (state: SheetDragState, over: Partial<SheetRelease> = {}) =>
+    releaseSheetDrag(state, {
+      pointerId: 1,
+      time: state.lastTime,
+      height,
+      cancelled: false,
+      ...over,
+    });
+
+  it("tracks the drag distance and the speed of the last move", () => {
+    let drag = startSheetDrag(1, 100, 1000);
+    expect(drag.dragY).toBe(0);
+    drag = moveSheetDrag(drag, 1, 150, 1050);
+    drag = moveSheetDrag(drag, 1, 250, 1100);
+    expect(drag.dragY).toBe(150);
+    expect(drag.velocity).toBe(2);
+  });
+
+  it("ignores moves and releases of another pointer (a second finger)", () => {
+    const drag = moveSheetDrag(startSheetDrag(1, 100, 0), 1, 300, 10);
+    expect(moveSheetDrag(drag, 2, 900, 20)).toEqual(drag);
+    expect(release(drag, { pointerId: 2 })).toBe("ignore");
+  });
+
+  it("closes on release past a quarter of the height", () => {
+    const drag = moveSheetDrag(startSheetDrag(1, 0, 0), 1, 200, 500);
+    expect(release(drag)).toBe("close");
+  });
+
+  it("springs back when the browser cancels the gesture, however far it went", () => {
+    const drag = moveSheetDrag(startSheetDrag(1, 0, 0), 1, 400, 100);
+    expect(release(drag, { cancelled: true })).toBe("stay");
+  });
+
+  it("drops the flick speed when the finger stopped before release", () => {
+    // 60px fast: a flick if released at once, a stop after STALE_MOVE_MS.
+    const drag = moveSheetDrag(startSheetDrag(1, 0, 0), 1, 60, 30);
+    expect(release(drag, { time: 30 })).toBe("close");
+    expect(release(drag, { time: 30 + STALE_MOVE_MS + 1 })).toBe("stay");
+  });
+});

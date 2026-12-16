@@ -56,6 +56,16 @@ Fields have no border: a soft `field` fill (`#f1ede6` light, `#292d2e` dark), `s
 - `Tabs` keeps every panel rendered and hides the closed ones (`hidden`), so a Modal form in a closed panel keeps its state, and E2E opens a tab before using its panel (`openTab` in `e2e/helpers.ts`, retried like `openDialog` since a click before hydration does nothing). Sections lost their `h2`: the tab names the panel (`role="tabpanel"` + `aria-labelledby`). Automatic activation (arrow keys open the tab), as in the WAI-ARIA APG tabs example; panels have `tabIndex={0}` because some start with plain text.
 - Not in this PR: header Share summary / Settings, Repeat…, "spent" total, expense day headings, "Mark paid" wording, phone bottom sheets.
 
+## Phone layout
+
+### Phone layout: bottom sheet and tab grid
+
+Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body scrolling between title row and footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label; from `sm` up the tab row looks the same. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: at 375px the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones (user: same tabs as on the web). Limit: iOS Safari (keyboard over the sheet, `100dvh`) not tested. (feat/phone-layout)
+
+### Sheet closes on a swipe down
+
+Dragging the sheet's handle or title down with the main button closes it past a quarter of its height or on a quick flick (`src/lib/sheetSwipe.ts`), the same as Close; otherwise it springs back. Close stays, and the mockup's top "Cancel" is not added. Why: the user chose a working handle over a visual-only one, and a swipe alone fails WCAG 2.5.1. Limit: no backdrop close, no slide-up animation (user: later); the reset when the sheet closes mid-drag has no test (in Chromium pointerup resets it anyway). (feat/phone-layout)
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

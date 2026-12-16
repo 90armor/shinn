@@ -72,7 +72,7 @@ export function CreateGroupForm() {
           error={fieldError(state, "members")}
         />
       </div>
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2 *:grow sm:*:grow-0">
         <Link href="/" className={buttonClassName({ variant: "secondary" })}>
           Cancel
         </Link>

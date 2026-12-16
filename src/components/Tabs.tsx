@@ -98,11 +98,13 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Scrolls sideways on a narrow phone rather than wrapping the row. */}
+      {/* Below sm one row of equal columns across the full width, so every
+          tab shows on a phone (mockup D); from sm a row as wide as its tabs,
+          scrolling sideways if they ever don't fit. */}
       <div
         role="tablist"
         aria-label={label}
-        className="flex max-w-full gap-1 self-start overflow-x-auto rounded-lg bg-field p-1 forced-colors:border"
+        className="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-field p-1 sm:flex sm:max-w-full sm:self-start sm:overflow-x-auto forced-colors:border"
       >
         {tabs.map((tab, index) => {
           const open = tab.id === openId;
@@ -121,7 +123,10 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
               onClick={() => setPicked(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cx(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3.5 text-sm font-medium whitespace-nowrap text-muted",
+                // Below sm: smaller text, and a count too long for the
+                // column wraps under the label instead of spilling over.
+                "inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-1 rounded-md px-1 py-1 text-[13px] leading-tight font-medium text-muted",
+                "sm:shrink-0 sm:flex-nowrap sm:gap-x-1.5 sm:px-3.5 sm:py-0 sm:text-sm sm:whitespace-nowrap",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                 "not-aria-selected:hover:text-ink",
                 // Open: fill, outline and ink, as SegmentedControl's selected

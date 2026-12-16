@@ -51,7 +51,7 @@ export default function GroupPage({
   searchParams,
 }: PageProps<"/groups/[id]">) {
   return (
-    <main className="flex flex-1 items-start justify-center px-4 py-16">
+    <main className="flex flex-1 items-start justify-center px-4 py-6 sm:py-16">
       <Suspense
         fallback={
           <Card className="w-full max-w-2xl">

@@ -1396,7 +1396,9 @@ test.describe("date picker keyboard", () => {
 
 // DESIGN_SYSTEM: touch targets are at least 44px. 7 days of 44px don't fit
 // inside the Modal's padding on a phone, so the calendar uses that padding
-// there (code-reviewer finding; user's choice). 360px: a common small Android
+// there (code-reviewer finding; user's choice). On a phone the Modal is a
+// bottom sheet whose body scrolls; the body carries the padding, so it clips
+// nothing that spans it. 360px: a common small Android
 // width (at 320px 7 × 44px can't fit in the Modal at all).
 test.describe("date picker on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 } });
@@ -1411,8 +1413,9 @@ test.describe("date picker on a phone", () => {
     const calendar = dialog.getByRole("grid");
     await expect(calendar).toBeVisible();
 
-    // The dialog clips its content at its padding box (`overflow: auto`), so
-    // each day's focus ring (2px offset + 2px outline) must fit inside it.
+    // The sheet and its scrolling body clip their content at their padding
+    // box, so each day's focus ring (2px offset + 2px outline) must fit
+    // inside the dialog.
     const inner = await dialog.evaluate((d) => {
       const r = d.getBoundingClientRect();
       const left = r.left + d.clientLeft;
@@ -1432,8 +1435,15 @@ test.describe("date picker on a phone", () => {
     }
 
     // No sideways scroll, in the dialog (a fixed top-layer box scrolls by
-    // itself) or the page.
+    // itself), the sheet's scrolling body (the form's parent) or the page.
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
+      true,
+    );
+    // The body has no role, label or text of its own (it is only the
+    // scrolling box), so it is found as the parent of the Add expense form,
+    // which the Modal renders as its direct child.
+    const body = dialog.locator("form").locator("..");
+    expect(await body.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(
       true,
     );
     const scrollWidth = await page.evaluate(
