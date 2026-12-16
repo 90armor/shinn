@@ -119,8 +119,9 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
 - [ ] Phase 5 — UI redesign and 2 new features (v1 Scope above)
   - [ ] v1 scope (README, CLAUDE.md, code-reviewer)
   - [x] Sidebar
-  - [ ] Field styles and tokens
-  - [ ] Create group + Get started
+  - [x] Field styles and tokens
+  - [x] Create group with members
+  - [ ] Get started
   - [ ] Group page hero + tabs
   - [ ] Phone layout
   - [ ] Dark colours

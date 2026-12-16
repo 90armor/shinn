@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CURRENCY_CODES } from "@/lib/currency";
 import {
   GROUP_NAME_MAX_LENGTH as MAX,
+  MEMBER_NAME_MAX_LENGTH,
   NAME_MAX_CODE_UNITS_PER_CHAR,
+  PARTICIPANTS_MAX,
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
 import {
@@ -110,6 +112,70 @@ describe("createGroupSchema", () => {
       "currency",
       "name",
     ]);
+  });
+
+  describe("members", () => {
+    const parse = (members: unknown) =>
+      parseWith(createGroupSchema, { name: "Trip", currency: "MMK", members });
+    const membersError = (members: unknown) => {
+      const result = parse(members);
+      return result.ok ? undefined : result.error.fields?.members;
+    };
+
+    it("is optional: no members key parses with no members", () => {
+      const result = parseWith(createGroupSchema, {
+        name: "Trip",
+        currency: "MMK",
+      });
+      expect(result.ok && result.value.members).toBeUndefined();
+    });
+
+    it("trims names, drops blank entries and keeps the order", () => {
+      expect(parse([" Su ", "", "Aung", "   "])).toEqual({
+        ok: true,
+        value: { name: "Trip", currency: "MMK", members: ["Su", "Aung"] },
+      });
+    });
+
+    it("accepts Burmese names unchanged", () => {
+      const result = parse(["အောင်အောင်", "စု"]);
+      expect(result.ok && result.value.members).toEqual(["အောင်အောင်", "စု"]);
+    });
+
+    it("rejects the same name twice by member key (case, spaces)", () => {
+      expect(membersError(["Aung", "Su", " aung  "])).toBe(
+        "“aung” is in the list twice",
+      );
+      expect(membersError(["Su Su", "su  su"])).toBe(
+        "“su  su” is in the list twice",
+      );
+    });
+
+    it("rejects a name over the member limit, naming it (cut to 20 characters)", () => {
+      const long = "a".repeat(MEMBER_NAME_MAX_LENGTH + 1);
+      expect(membersError(["Aung", long])).toBe(
+        `“${"a".repeat(20)}…”: Name must be at most ${MEMBER_NAME_MAX_LENGTH} characters`,
+      );
+      expect(parse(["a".repeat(MEMBER_NAME_MAX_LENGTH)]).ok).toBe(true);
+    });
+
+    it("allows PARTICIPANTS_MAX members plus one blank, and no more", () => {
+      const names = Array.from({ length: PARTICIPANTS_MAX }, (_, i) => `m${i}`);
+      expect(parse([...names, ""]).ok).toBe(true);
+      expect(membersError([...names, "extra"])).toBe(
+        `At most ${PARTICIPANTS_MAX} members`,
+      );
+      expect(membersError([...names, "x", "y"])).toBe(
+        `At most ${PARTICIPANTS_MAX} members`,
+      );
+    });
+
+    it.each([["Aung"], [[1, 2]], [null]])(
+      "rejects a non-list or non-text entries %j",
+      (members) => {
+        expect(parse(members).ok).toBe(false);
+      },
+    );
   });
 });
 

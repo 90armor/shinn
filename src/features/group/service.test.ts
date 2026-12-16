@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
+import {
+  GROUP_NAME_MAX_LENGTH,
+  MEMBER_NAME_MAX_LENGTH,
+  PARTICIPANTS_MAX,
+} from "@/lib/limits";
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { listActivity } from "@/features/activity/service";
+import { listMembers } from "@/features/member/service";
 import { createGroup, deleteGroup, getGroup, renameGroup } from "./service";
 
 /** Valid-looking UUID v4 that is never inserted. */
@@ -95,6 +100,72 @@ describe("group service (temp SQLite with migrations applied)", () => {
         expectedFields,
       );
       expect(await testDb.db.group.count()).toBe(0);
+    });
+
+    it("creates the members with the group, in the order typed", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+        members: ["Su", " Aung ", ""],
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      const members = await listMembers(testDb.db, created.value.id);
+      expect(members.ok && members.value.map((m) => m.name)).toEqual([
+        "Su",
+        "Aung",
+      ]);
+      const rows = await testDb.db.member.findMany({
+        orderBy: { name: "asc" },
+      });
+      expect(rows.map((row) => row.nameKey)).toEqual(["aung", "su"]);
+    });
+
+    it("logs group.created, then member.added per member in order", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+        members: ["Su", "Aung"],
+      });
+      if (!created.ok) throw new Error("expected ok");
+
+      const activity = await listActivity(testDb.db, created.value.id);
+      if (!activity.ok) throw new Error("expected ok");
+      // Newest first.
+      expect(activity.value.map((a) => a.entry)).toEqual([
+        { kind: "member.added", data: { name: "Aung" } },
+        { kind: "member.added", data: { name: "Su" } },
+        { kind: "group.created", data: { name: "Trip" } },
+      ]);
+    });
+
+    it("creates no members when the list is empty or missing", async () => {
+      await createGroup(testDb.db, { name: "A", currency: "MMK", members: [] });
+      await createGroup(testDb.db, { name: "B", currency: "MMK" });
+      expect(await testDb.db.member.count()).toBe(0);
+      expect(await testDb.db.group.count()).toBe(2);
+    });
+
+    it.each([
+      ["a name twice", ["Aung", "aung"]],
+      ["a too-long name", ["Su", "a".repeat(MEMBER_NAME_MAX_LENGTH + 1)]],
+      [
+        "too many",
+        Array.from({ length: PARTICIPANTS_MAX + 1 }, (_, i) => `m${i}`),
+      ],
+    ])("rejects %s and writes nothing", async (_, members) => {
+      const result = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+        members,
+      });
+      expect(result.ok).toBe(false);
+      expect(!result.ok && Object.keys(result.error.fields ?? {})).toEqual([
+        "members",
+      ]);
+      expect(await testDb.db.group.count()).toBe(0);
+      expect(await testDb.db.member.count()).toBe(0);
+      expect(await testDb.db.activity.count()).toBe(0);
     });
 
     it.each([[null], ["nope"], [42]])(
