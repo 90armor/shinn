@@ -91,20 +91,3 @@ describe("RenameMemberForm", () => {
     expect(render()).not.toContain('role="alert"');
   });
 });
-
-describe("RenameMemberForm trigger", () => {
-  it('trigger="chip" shows the name as a chip named "Rename <name>"', () => {
-    const html = renderToStaticMarkup(
-      createElement(RenameMemberForm, {
-        groupId: GROUP_ID,
-        memberId: MEMBER_ID,
-        memberName: "Aung",
-        trigger: "chip",
-      }),
-    );
-    const [beforeDialog] = html.split("<dialog");
-    expect(beforeDialog).toMatch(
-      /<button type="button"(?=[^>]*aria-label="Rename Aung")(?=[^>]*rounded-full)[^>]*><span[^>]*>Aung<\/span><\/button>/,
-    );
-  });
-});

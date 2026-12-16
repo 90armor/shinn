@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { MINUS, openDialog } from "./helpers";
+import { addExpenseOpener, MINUS, openDialog, openTab } from "./helpers";
 
 test("create a group, add members and an expense, then mark a line as paid", async ({
   page,
@@ -15,8 +15,8 @@ test("create a group, add members and an expense, then mark a line as paid", asy
     page.getByRole("heading", { level: 1, name: "E2E trip" }),
   ).toBeVisible();
 
-  // Add 3 members
-  const members = page.getByRole("region", { name: "Members" });
+  // Add 3 members (a new group opens on the Members tab)
+  const members = await openTab(page, "Members");
   for (const name of ["Aung", "Bo Bo", "Chit"]) {
     const dialog = await openDialog(
       page,
@@ -30,10 +30,9 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   }
 
   // Add one expense: USD 90.00 paid by Aung, shared by all 3 (the default)
-  const expenses = page.getByRole("region", { name: "Expenses" });
   const expenseDialog = await openDialog(
     page,
-    expenses.getByRole("button", { name: "Add expense" }),
+    addExpenseOpener(page),
     "Add expense",
   );
   await expenseDialog.getByLabel("Amount (USD)").fill("90");
@@ -56,11 +55,12 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   // USD 30.00 whatever the (random) id order. Nets: Aung +60.00, Bo Bo and
   // Chit -30.00. Both debtors pay Aung 30.00; the line order depends on the
   // ids, so the lines are checked as a set.
-  const balance = page.getByRole("region", { name: "Balance" });
+  const balance = page.getByRole("region", { name: "Who pays whom" });
   const lines = balance.getByRole("list", { name: "Who pays whom" });
-  const perMember = balance.getByRole("list", { name: "Per member" });
-  const memberRow = (name: string) =>
-    perMember
+  const perMember = async () =>
+    (await openTab(page, "Members")).getByRole("list");
+  const memberRow = async (name: string) =>
+    (await perMember())
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) });
   const boBoLine = lines.getByRole("button", {
@@ -72,6 +72,9 @@ test("create a group, add members and an expense, then mark a line as paid", asy
     exact: true,
   });
 
+  await expect(
+    balance.getByRole("heading", { name: "2 payments settle everything" }),
+  ).toBeVisible();
   await expect(lines.getByRole("listitem")).toHaveCount(2);
   await expect(
     lines.getByText("Bo Bo pays Aung USD 30.00", { exact: true }),
@@ -81,9 +84,11 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   ).toBeVisible();
   await expect(boBoLine).toBeVisible();
   await expect(chitLine).toBeVisible();
-  await expect(memberRow("Aung")).toContainText("is owed +USD 60.00");
-  await expect(memberRow("Bo Bo")).toContainText(`owes ${MINUS}USD 30.00`);
-  await expect(memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
+  await expect(await memberRow("Aung")).toContainText("is owed +USD 60.00");
+  await expect(await memberRow("Bo Bo")).toContainText(
+    `owes ${MINUS}USD 30.00`,
+  );
+  await expect(await memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
 
   // Mark Bo Bo's line as paid: Bo Bo 0, Aung +30.00, one line left.
   const settleDialog = await openDialog(page, boBoLine, "Mark as paid?");
@@ -102,15 +107,13 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(boBoLine).toHaveCount(0);
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(chitLine).toBeVisible();
-  await expect(memberRow("Aung")).toContainText("is owed +USD 30.00");
-  await expect(memberRow("Bo Bo")).toContainText("settled up USD 0.00");
-  await expect(memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
+  await expect(await memberRow("Aung")).toContainText("is owed +USD 30.00");
+  await expect(await memberRow("Bo Bo")).toContainText("settled up USD 0.00");
+  await expect(await memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
 
   // Activity log: every change above, newest first, written by the same
   // Server Actions and shown after each refresh().
-  const activity = page
-    .getByRole("region", { name: "Activity" })
-    .getByRole("listitem");
+  const activity = (await openTab(page, "Activity")).getByRole("listitem");
   await expect(activity).toHaveCount(6);
   await expect(activity).toContainText([
     "Recorded a payment: Bo Bo paid Aung USD 30.00",

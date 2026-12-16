@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { ChipButton } from "@/components/ChipButton";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
@@ -11,6 +10,7 @@ import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { Table } from "@/components/Table";
+import { Tabs } from "@/components/Tabs";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { formatMoney, type Money } from "@/lib/money";
@@ -114,16 +114,26 @@ export default function ComponentsPage() {
         </div>
       </Section>
 
-      <Section title="ChipButton">
-        {/* gap-3: the 44px hit areas reach 6px past each 32px chip. */}
-        <div className="flex flex-wrap gap-3">
-          <ChipButton aria-label="Rename Aung">Aung</ChipButton>
-          <ChipButton aria-label="Rename ဘိုဘို">ဘိုဘို</ChipButton>
-          <ChipButton dashed aria-label="Add member">
-            + Add member
-          </ChipButton>
-          <ChipButton disabled>Disabled</ChipButton>
-        </div>
+      <Section title="Tabs">
+        <Tabs
+          label="Example tabs"
+          tabs={[
+            {
+              id: "a",
+              label: "Expenses",
+              count: 3,
+              panel: <p>Expenses panel</p>,
+            },
+            {
+              id: "b",
+              label: "Members",
+              count: 4,
+              panel: <p>Members panel</p>,
+            },
+            { id: "c", label: "Payments", panel: <p>Payments panel</p> },
+            { id: "d", label: "Activity", panel: <p>Activity panel</p> },
+          ]}
+        />
       </Section>
 
       <Section title="Button">

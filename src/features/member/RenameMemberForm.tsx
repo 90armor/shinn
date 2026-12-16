@@ -2,7 +2,6 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { ChipButton } from "@/components/ChipButton";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { fieldError } from "@/lib/formState";
@@ -14,26 +13,15 @@ import {
   type RenameMemberFormState,
 } from "./formState";
 
-type Props = {
-  groupId: string;
-  memberId: string;
-  memberName: string;
-  trigger?: "button" | "chip";
-};
+type Props = { groupId: string; memberId: string; memberName: string };
 
 /**
  * Rename button + "Rename member" Modal. Save: success closes the Modal and
  * the page refreshes; an error keeps it open. Same seen/dismissed pattern as
  * EditGroupForm. MembersSection keys rows by member id, so this state stays
- * with its row. `trigger="chip"` draws the opener as a chip showing the name
- * (Get started card), still named "Rename <name>"; key those by member id too.
+ * with its row.
  */
-export function RenameMemberForm({
-  groupId,
-  memberId,
-  memberName,
-  trigger = "button",
-}: Props) {
+export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
   const [open, setOpen] = useState(false);
   // Bumped on every open: the <form> remounts, so a name typed but never
   // submitted is dropped (the <dialog> stays mounted while closed) and the
@@ -58,26 +46,19 @@ export function RenameMemberForm({
   );
   const showErrors = state !== dismissed;
   const topError = showErrors ? renameMemberFormError(state) : undefined;
-  const openModal = () => {
-    setOpened((count) => count + 1);
-    setOpen(true);
-  };
 
   return (
     <>
-      {trigger === "chip" ? (
-        <ChipButton aria-label={`Rename ${memberName}`} onClick={openModal}>
-          {memberName}
-        </ChipButton>
-      ) : (
-        <Button
-          variant="secondary"
-          aria-label={`Rename ${memberName}`}
-          onClick={openModal}
-        >
-          Rename
-        </Button>
-      )}
+      <Button
+        variant="secondary"
+        aria-label={`Rename ${memberName}`}
+        onClick={() => {
+          setOpened((count) => count + 1);
+          setOpen(true);
+        }}
+      >
+        Rename
+      </Button>
       <Modal
         open={open}
         onClose={() => {

@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { Card } from "@/components/Card";
+import { Tabs } from "@/components/Tabs";
 import { ActivitySection } from "@/features/activity/ActivitySection";
 import { listActivity } from "@/features/activity/service";
-import { BalanceSection } from "@/features/balance/BalanceSection";
 import { toBalanceView } from "@/features/balance/balanceView";
+import { WhoPaysWhomCard } from "@/features/balance/WhoPaysWhomCard";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
 import { EditGroupForm } from "@/features/group/EditGroupForm";
@@ -118,12 +119,17 @@ async function GroupDetails({
   await connection();
   const now = new Date();
 
-  // Order: Get started or Balance (the answer), Expenses (the list), Payments,
-  // then Members; ExpensesSection's empty text says "below" (keep in sync).
-  // Get started stands in for Balance while there are no expenses and no
-  // payments; the first expense's refresh() brings the Balance back.
+  // Header, then the answer: Get started (no expenses and no payments yet) or
+  // the who-pays-whom card, each holding the page's one Add expense; then the
+  // tabs. Get started opens on Members (who is in the group is its step 1);
+  // the key remounts the tabs when the first expense swaps the cards, so they
+  // open on Expenses then.
+  const gettingStarted = showGetStarted({
+    expenses: expenses.value,
+    settlements: settlements.value,
+  });
   return (
-    <Card className="flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex w-full max-w-2xl flex-col gap-7">
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <h1 className="min-w-0 text-2xl font-semibold break-words">
@@ -137,36 +143,77 @@ async function GroupDetails({
         <ShareGroup groupId={group.id} justCreated={justCreated} />
         <RememberGroup id={group.id} name={group.name} />
       </div>
-      {showGetStarted({
-        expenses: expenses.value,
-        settlements: settlements.value,
-      }) ? (
+      {gettingStarted ? (
         <GetStartedCard
           groupId={group.id}
           currency={group.currency}
           members={members.value}
         />
       ) : (
-        <BalanceSection groupId={group.id} view={balance.value} />
+        <WhoPaysWhomCard
+          groupId={group.id}
+          currency={group.currency}
+          members={members.value}
+          view={balance.value}
+        />
       )}
-      <ExpensesSection
-        groupId={group.id}
-        currency={group.currency}
-        members={members.value}
-        expenses={expenses.value}
+      <Tabs
+        key={gettingStarted ? "getting-started" : "group"}
+        label="Group details"
+        defaultTab={gettingStarted ? "members" : "expenses"}
+        tabs={[
+          {
+            id: "expenses",
+            label: "Expenses",
+            count: expenses.value.length,
+            panel: (
+              <ExpensesSection
+                groupId={group.id}
+                currency={group.currency}
+                members={members.value}
+                expenses={expenses.value}
+              />
+            ),
+          },
+          {
+            id: "members",
+            label: "Members",
+            count: members.value.length,
+            panel: (
+              <MembersSection
+                groupId={group.id}
+                members={members.value}
+                // Every net is 0 before the first expense or payment: no
+                // "settled up" noise under each name then.
+                nets={gettingStarted ? undefined : balance.value.members}
+              />
+            ),
+          },
+          {
+            id: "payments",
+            label: "Payments",
+            panel: (
+              <PaymentsSection
+                groupId={group.id}
+                members={members.value}
+                settlements={settlements.value}
+                now={now}
+              />
+            ),
+          },
+          {
+            id: "activity",
+            label: "Activity",
+            panel: (
+              <ActivitySection
+                activities={activity.value}
+                currency={group.currency}
+                now={now}
+              />
+            ),
+          },
+        ]}
       />
-      <PaymentsSection
-        groupId={group.id}
-        members={members.value}
-        settlements={settlements.value}
-        now={now}
-      />
-      <MembersSection groupId={group.id} members={members.value} />
-      <ActivitySection
-        activities={activity.value}
-        currency={group.currency}
-        now={now}
-      />
-    </Card>
+    </div>
   );
 }

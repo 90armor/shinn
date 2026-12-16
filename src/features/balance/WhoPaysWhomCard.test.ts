@@ -1,0 +1,183 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Money } from "@/lib/money";
+import type { BalanceView } from "./balanceView";
+import { WhoPaysWhomCard } from "./WhoPaysWhomCard";
+
+const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
+const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
+const CHIT = { id: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f", name: "Chit" };
+const DAW = { id: "4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f8a", name: "Daw" };
+
+const usd = (amount: bigint): Money => ({ amount, currency: "USD" });
+
+// Example 1 of src/lib/balance.test.ts, plus Daw with no expenses.
+const EXAMPLE_1: BalanceView = {
+  hasExpenses: true,
+  members: [
+    { ...AUNG, net: usd(6667n) },
+    { ...BO_BO, net: usd(-3334n) },
+    { ...CHIT, net: usd(-3333n) },
+    { ...DAW, net: usd(0n) },
+  ],
+  transfers: [
+    { from: BO_BO, to: AUNG, amount: usd(3334n) },
+    { from: CHIT, to: AUNG, amount: usd(3333n) },
+  ],
+};
+
+const ALL_SETTLED: BalanceView = {
+  hasExpenses: true,
+  members: [
+    { ...AUNG, net: usd(0n) },
+    { ...BO_BO, net: usd(0n) },
+  ],
+  transfers: [],
+};
+
+const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const MEMBERS = [AUNG, BO_BO, CHIT, DAW];
+
+// Server-render to an HTML string: runs in the node test environment, no jsdom.
+const render = (view: BalanceView, members = MEMBERS): string =>
+  renderToStaticMarkup(
+    createElement(WhoPaysWhomCard, {
+      groupId: GROUP_ID,
+      currency: "USD",
+      members,
+      view,
+    }),
+  );
+
+/** Markup outside every <dialog>: the openers, not the Modal contents. */
+const outsideDialogs = (html: string): string =>
+  html.replace(/<dialog[\s\S]*?<\/dialog>/g, "");
+
+/** Inner HTML of each <li> of the "Who pays whom" list. */
+function listItemsHtml(html: string): string[] {
+  const list =
+    html.match(
+      /<ul[^>]*aria-label="Who pays whom"[^>]*>([\s\S]*?)<\/ul>/,
+    )?.[1] ?? "";
+  return [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+}
+
+/** Text of each line, up to its Mark as paid button. */
+const listItems = (html: string): string[] =>
+  listItemsHtml(html).map((item) =>
+    item.split("<button")[0].replace(/<[^>]*>/g, ""),
+  );
+
+describe("WhoPaysWhomCard", () => {
+  it("is a region named Who pays whom, headed by how many payments settle everything", () => {
+    const html = render(EXAMPLE_1);
+    expect(html).toMatch(/^<section aria-label="Who pays whom"/);
+    expect(html).toMatch(/<h2[^>]*>2 payments settle everything<\/h2>/);
+    expect(html).toContain("Mark each one paid when the money changes hands.");
+  });
+
+  it("lists who pays whom in the given (greedy) order, in ink, never in money colours", () => {
+    const html = render(EXAMPLE_1);
+    expect(listItems(html)).toEqual([
+      "Bo Bo pays Aung USD 33.34",
+      "Chit pays Aung USD 33.33",
+    ]);
+    const list = html.match(/aria-label="Who pays whom"[^>]*>[\s\S]*?<\/ul>/);
+    expect(list?.[0]).not.toMatch(/text-owe/);
+  });
+
+  it("has the group's one main Add expense button, before the list", () => {
+    const html = outsideDialogs(render(EXAMPLE_1));
+    const openers = html.match(/<button[^>]*>Add expense<\/button>/g) ?? [];
+    expect(openers).toHaveLength(1);
+    expect(html.indexOf(">Add expense<")).toBeLessThan(html.indexOf("<ul"));
+  });
+
+  it("gives each line its own Mark as paid button, carrying that line", () => {
+    const lines = listItemsHtml(render(EXAMPLE_1));
+    expect(lines).toHaveLength(2);
+    const hidden = (line: string, name: string) =>
+      line.match(
+        new RegExp(`<input type="hidden" name="${name}" value="([^"]*)"`),
+      )?.[1];
+    expect(
+      lines.map((line) => ({
+        fromId: hidden(line, "fromId"),
+        toId: hidden(line, "toId"),
+        amount: hidden(line, "amount"),
+      })),
+    ).toEqual([
+      { fromId: BO_BO.id, toId: AUNG.id, amount: "33.34" },
+      { fromId: CHIT.id, toId: AUNG.id, amount: "33.33" },
+    ]);
+    expect(lines[0]).toContain(
+      'aria-label="Mark as paid: Bo Bo pays Aung USD 33.34"',
+    );
+    expect(lines[1]).toContain(
+      'aria-label="Mark as paid: Chit pays Aung USD 33.33"',
+    );
+  });
+
+  it("one payment: singular heading", () => {
+    const html = render({
+      ...EXAMPLE_1,
+      transfers: [EXAMPLE_1.transfers[0]],
+    });
+    expect(html).toMatch(/<h2[^>]*>1 payment settles everything<\/h2>/);
+  });
+
+  it("everyone settled: says so, no list and no Mark as paid, Add expense stays", () => {
+    const html = render(ALL_SETTLED);
+    expect(html).toMatch(/<h2[^>]*>Everyone is settled up<\/h2>/);
+    expect(html).toContain("No payments needed.");
+    expect(html).not.toContain("<ul");
+    expect(html).not.toMatch(/Mark as paid/);
+    expect(outsideDialogs(html)).toMatch(/>Add expense<\/button>/);
+  });
+
+  it("a payment left after its expense was deleted still shows as a line", () => {
+    const html = render({
+      hasExpenses: false,
+      members: [
+        { ...AUNG, net: usd(-1000n) },
+        { ...BO_BO, net: usd(1000n) },
+      ],
+      transfers: [{ from: AUNG, to: BO_BO, amount: usd(1000n) }],
+    });
+    expect(listItems(html)).toEqual(["Aung pays Bo Bo USD 10.00"]);
+  });
+
+  it("long names can wrap: the line text wraps next to its button", () => {
+    const long = { id: AUNG.id, name: "A".repeat(100) };
+    const html = render({
+      hasExpenses: true,
+      members: [
+        { ...long, net: usd(100n) },
+        { ...BO_BO, net: usd(-100n) },
+      ],
+      transfers: [{ from: BO_BO, to: long, amount: usd(100n) }],
+    });
+    const text = html.match(
+      new RegExp(`<span class="([^"]*)">Bo Bo pays ${long.name} `),
+    );
+    expect(text?.[1].split(/\s+/)).toEqual(
+      expect.arrayContaining(["min-w-0", "break-words"]),
+    );
+    expect(
+      html.match(/<li class="([^"]*)"><span class="[^"]*">Bo Bo pays/)?.[1],
+    ).toContain("flex-wrap");
+  });
+
+  it("never offers Add expense with no members (the service would reject it)", () => {
+    const html = outsideDialogs(render(ALL_SETTLED, []));
+    expect(html).not.toMatch(/>Add expense<\/button>/);
+    expect(html).not.toContain("<dialog");
+  });
+
+  it("keeps an edge in forced-colors mode, where its shadow is dropped", () => {
+    expect(render(EXAMPLE_1)).toMatch(
+      /^<section [^>]*class="[^"]*forced-colors:border[^"]*"/,
+    );
+  });
+});

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openDialog, waitForHydration } from "./helpers";
+import { openDialog, openTab, waitForHydration } from "./helpers";
 
 test("create a group with members typed as chips", async ({ page }) => {
   await page.goto("/groups/new");
@@ -44,11 +44,11 @@ test("create a group with members typed as chips", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Office lunch" }),
   ).toBeVisible();
-  const members = page.getByRole("region", { name: "Members" });
+  const members = await openTab(page, "Members");
   await expect(members.getByRole("listitem")).toHaveCount(2);
   await expect(members.getByText("Aung", { exact: true })).toBeVisible();
   await expect(members.getByText("Min Min", { exact: true })).toBeVisible();
-  const activity = page.getByRole("region", { name: "Activity" });
+  const activity = await openTab(page, "Activity");
   await expect(activity.getByText(/Added member/)).toHaveText([
     "Added member Min Min",
     "Added member Aung",
@@ -72,7 +72,7 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
   await expect(box).toHaveValue("Su");
 });
 
-test("Get started on a new group: rename from a chip, then the first expense swaps it for the Balance", async ({
+test("Get started on a new group: Members tab open under the card, then the first expense brings the who-pays-whom card and the Expenses tab", async ({
   page,
 }) => {
   await page.goto("/groups/new");
@@ -80,30 +80,50 @@ test("Get started on a new group: rename from a chip, then the first expense swa
   await waitForHydration(box);
   await page.getByLabel("Group name").fill("E2E get started");
   await page.getByRole("radio", { name: "USD" }).check();
-  for (const name of ["Aung", "Bo Bo"]) {
+  for (const name of ["Aung", "Bo Bo", "Su"]) {
     await box.fill(name);
     await box.press("Enter");
   }
   await page.getByRole("button", { name: "Create group" }).click();
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
 
-  await expect(page.getByText("USD · 2 members")).toBeVisible();
+  await expect(page.getByText("USD · 3 members")).toBeVisible();
   const card = page.getByRole("region", { name: "Get started" });
   await expect(card).toBeVisible();
-  await expect(page.getByRole("region", { name: "Balance" })).toHaveCount(0);
+  await expect(card.getByRole("button")).toHaveText(["Add expense"]);
+  await expect(page.getByRole("region", { name: "Who pays whom" })).toHaveCount(
+    0,
+  );
+  // The page's only Add expense is the card's (none in the Expenses tab).
+  await expect(
+    page.getByRole("button", { name: "Add expense", exact: true }),
+  ).toHaveCount(1);
 
-  // A chip opens the same Rename member Modal; Save closes it and the chip
-  // shows the new name.
+  // Members is the open tab: rename and remove work before any expense.
+  await expect(page.getByRole("tab", { name: "Members" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const members = page.getByRole("tabpanel", { name: "Members" });
   const renameDialog = await openDialog(
     page,
-    card.getByRole("button", { name: "Rename Bo Bo" }),
+    members.getByRole("button", { name: "Rename Bo Bo" }),
     "Rename member",
   );
   await renameDialog.getByLabel("Member name").fill("Chit");
   await renameDialog.getByRole("button", { name: "Save" }).click();
   await expect(renameDialog).toBeHidden();
-  await expect(card.getByRole("button", { name: "Rename Chit" })).toHaveText(
-    "Chit",
+  await expect(members.getByText("Chit", { exact: true })).toBeVisible();
+  const removeDialog = await openDialog(
+    page,
+    members.getByRole("button", { name: "Remove Su" }),
+    "Remove member?",
+  );
+  await removeDialog.getByRole("button", { name: "Remove member" }).click();
+  await expect(removeDialog).toBeHidden();
+  await expect(members.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: "Members" })).toHaveText(
+    "Members2",
   );
 
   // The first expense from the card: USD 10.00 paid by Aung, shared by both.
@@ -121,10 +141,144 @@ test("Get started on a new group: rename from a chip, then the first expense swa
 
   // splitEqually(1000, 2) = 500 each: Chit pays Aung USD 5.00.
   await expect(card).toHaveCount(0);
+  const hero = page.getByRole("region", { name: "Who pays whom" });
   await expect(
-    page.getByRole("region", { name: "Balance" }).getByRole("button", {
+    hero.getByRole("heading", { name: "1 payment settles everything" }),
+  ).toBeVisible();
+  await expect(
+    hero.getByRole("button", {
       name: "Mark as paid: Chit pays Aung USD 5.00",
       exact: true,
     }),
   ).toBeVisible();
+  // The tabs start over on Expenses, showing the new expense.
+  await expect(page.getByRole("tab", { name: "Expenses" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.getByRole("tabpanel", { name: "Expenses" }).getByRole("listitem"),
+  ).toHaveCount(1);
+});
+
+test("group tabs: arrow keys move between tabs, and the open tab stays open after Mark as paid", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E tabs");
+  await page.getByRole("radio", { name: "USD" }).check();
+  for (const name of ["Aung", "Bo Bo"]) {
+    await box.fill(name);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+
+  const expenseDialog = await openDialog(
+    page,
+    page.getByRole("button", { name: "Add expense", exact: true }),
+    "Add expense",
+  );
+  await expenseDialog.getByLabel("Amount (USD)").fill("10");
+  await expenseDialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await expenseDialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(expenseDialog).toBeHidden();
+
+  // Keyboard: → opens the next tab and moves focus to it, wrapping at the end.
+  const tab = (name: string) => page.getByRole("tab", { name });
+  await waitForHydration(tab("Expenses"));
+  await tab("Expenses").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("Members")).toBeFocused();
+  await expect(tab("Members")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Members" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Expenses" })).toBeHidden();
+  await page.keyboard.press("End");
+  await expect(tab("Activity")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("Expenses")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tab("Expenses")).toBeFocused();
+  await expect(tab("Expenses")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab("Activity")).toHaveAttribute("aria-selected", "true");
+
+  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
+  // Mark as paid refreshes the page; Activity stays the open tab and shows it.
+  const settleDialog = await openDialog(
+    page,
+    page
+      .getByRole("region", { name: "Who pays whom" })
+      .getByRole("button", { name: "Mark as paid: Bo Bo pays Aung USD 5.00" }),
+    "Mark as paid?",
+  );
+  await settleDialog
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(settleDialog).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Everyone is settled up" }),
+  ).toBeVisible();
+  await expect(tab("Activity")).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page
+      .getByRole("tabpanel", { name: "Activity" })
+      .getByText("Recorded a payment: Bo Bo paid Aung USD 5.00"),
+  ).toBeVisible();
+});
+
+test("group tabs: an error that comes back after a tab switch opens its Modal's tab again", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E tab late error");
+  await page.getByRole("radio", { name: "USD" }).check();
+  await box.fill("Aung");
+  await box.press("Enter");
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+
+  // Holds the Server Action's POST until release() (a gate, no sleep).
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
+  await page.route(/\/groups\/[0-9a-f-]{36}/, async (route) => {
+    if (route.request().headers()["next-action"]) {
+      held += 1;
+      await gate;
+    }
+    await route.fallback();
+  });
+
+  // A duplicate name (CONFLICT) sent from the Members tab, then Esc and a
+  // switch to Activity while the action is pending.
+  const members = await openTab(page, "Members");
+  const dialog = await openDialog(
+    page,
+    members.getByRole("button", { name: "Add member" }),
+    "Add member",
+  );
+  await dialog.getByLabel("Member name").fill("aung");
+  await dialog.getByRole("button", { name: "Add member" }).click();
+  await expect.poll(() => held).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await openTab(page, "Activity");
+
+  // The error reopens the Modal; its tab opens with it, so it is drawn and
+  // the page is not left inert behind an invisible dialog.
+  release();
+  await expect(page.getByRole("tab", { name: "Members" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toBeVisible();
 });

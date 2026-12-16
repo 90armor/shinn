@@ -54,29 +54,35 @@ function listItems(html: string): string[] {
 }
 
 describe("ExpensesSection", () => {
-  it("renders an Expenses heading", () => {
-    expect(render()).toMatch(/<h2[^>]*>Expenses<\/h2>/);
+  it("has no heading (its tab names it) and never an Add expense button (the page has one, above the tabs)", () => {
+    for (const expenses of [[], [DINNER]]) {
+      const html = render({ expenses });
+      expect(html.replace(/<dialog[\s\S]*?<\/dialog>/g, "")).not.toContain(
+        "<h2",
+      );
+      expect(html).not.toMatch(OPENER);
+    }
   });
 
-  it("with no members: shows the add-a-member text and no Add expense button", () => {
+  it("with no members: shows the add-a-member text", () => {
     const html = render({ members: [] });
+    expect(ADD_MEMBER_FIRST_TEXT).toBe(
+      "Add a member in Members before adding an expense.",
+    );
     expect(html).toContain(ADD_MEMBER_FIRST_TEXT);
-    expect(html).not.toMatch(OPENER);
     expect(html).not.toContain("<dialog");
     expect(html).not.toContain("No expenses yet.");
   });
 
-  it("with members but no expenses: shows the empty text and the Add expense button", () => {
+  it("with members but no expenses: shows the empty text", () => {
     const html = render();
     expect(html).toContain("No expenses yet.");
-    expect(html).toMatch(OPENER);
     expect(html).not.toContain("<table");
     expect(html).not.toContain(ADD_MEMBER_FIRST_TEXT);
   });
 
-  it("with expenses: shows a list, newest first, and the Add expense button", () => {
+  it("with expenses: shows a list, newest first", () => {
     const html = render({ expenses: [DINNER, NO_DESCRIPTION] });
-    expect(html).toMatch(OPENER);
     expect(html).not.toContain("No expenses yet.");
     // One layout for every width: a list, not a table (phones: no sideways scroll).
     expect(html).not.toContain("<table");
@@ -205,10 +211,5 @@ describe("ExpensesSection", () => {
     expect(noDescription).toContain(
       `<input type="hidden" name="expenseId" value="${NO_DESCRIPTION.id}"/>`,
     );
-  });
-
-  it("renders the Add expense button before the list", () => {
-    const html = render({ expenses: [DINNER] });
-    expect(html.search(OPENER)).toBeLessThan(html.indexOf("<ul"));
   });
 });
