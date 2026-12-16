@@ -14,9 +14,9 @@ Public v1 has only the following 9 features — **nothing beyond these**:
 6. Share the group link + recent groups opened on this device
 7. Activity log (what changed, and when — no "who", because there is no login)
 8. Share summary — copy a plain-text summary of one expense (each person, what they had, how much) or of who pays whom, to paste into a chat
-9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its latest copy); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
+9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its newest copy in list order: newest date, then last added); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
 
-Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, the UI redesign — a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, restyled light and dark colours — bug fixes) is in scope — it is not adding a new feature.
+Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours.
 
 Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
 
