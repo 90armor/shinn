@@ -1,4 +1,5 @@
 import { activityRow, recordActivity } from "@/features/activity/service";
+import { memberNameKey } from "@/features/member/schema";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
@@ -38,9 +39,11 @@ function toGroup(row: GroupRow): Result<Group> {
 }
 
 /**
- * Validates untrusted input, then inserts the group and its first activity
- * entry (group.created) in one nested create, so both are written or neither.
- * Never throws for expected failures.
+ * Validates untrusted input, then inserts the group, its members and their
+ * activity entries (group.created, then member.added per member, in the
+ * order typed) in one nested create, so all are written or none. Times step
+ * by 1 ms in that order, so the member list (oldest first) and the activity
+ * log (newest first) keep it. Never throws for expected failures.
  */
 export async function createGroup(
   db: PrismaClient,
@@ -48,16 +51,36 @@ export async function createGroup(
 ): Promise<Result<Group>> {
   const parsed = parseWith(createGroupSchema, input);
   if (!parsed.ok) return parsed;
+  const { name, currency, members = [] } = parsed.value;
+  const start = Date.now();
+  const at = (step: number) => new Date(start + step);
 
   try {
     const row = await db.group.create({
       data: {
-        ...parsed.value,
+        name,
+        currency,
+        members: {
+          create: members.map((memberName, index) => ({
+            name: memberName,
+            nameKey: memberNameKey(memberName),
+            createdAt: at(index + 1),
+          })),
+        },
         activities: {
-          create: activityRow({
-            kind: "group.created",
-            data: { name: parsed.value.name },
-          }),
+          create: [
+            {
+              ...activityRow({ kind: "group.created", data: { name } }),
+              createdAt: at(0),
+            },
+            ...members.map((memberName, index) => ({
+              ...activityRow({
+                kind: "member.added",
+                data: { name: memberName },
+              }),
+              createdAt: at(index + 1),
+            })),
+          ],
         },
       },
     });

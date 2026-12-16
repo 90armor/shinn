@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { cx } from "@/lib/cx";
+import { FieldRow, fieldRowLabelClassName } from "./FieldRow";
 import type { RadioOption } from "./RadioGroup";
 
 export type SegmentedControlProps = {
@@ -13,6 +14,12 @@ export type SegmentedControlProps = {
   hint?: string;
   error?: string;
   disabled?: boolean;
+  /**
+   * "row": settings-style FieldRow (label + hint left, bar right). The group
+   * is then a `<div role="radiogroup">` named by a `<span>`: a fieldset's
+   * legend can't be laid out beside its content.
+   */
+  layout?: "stacked" | "row";
 };
 
 /**
@@ -28,6 +35,7 @@ export function SegmentedControl({
   hint,
   error,
   disabled,
+  layout = "stacked",
 }: SegmentedControlProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -35,6 +43,73 @@ export function SegmentedControl({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
 
+  const bar = (
+    <div
+      className={cx(
+        "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
+        error && "inset-ring-2 inset-ring-danger",
+      )}
+    >
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className={cx(
+            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
+            // Selected: fill, outline and bold, so it never relies on the
+            // fill alone (white on the light field is only 1.17:1).
+            "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-border-strong",
+            // Forced colors drop fills and box-shadow rings; an outline stays.
+            "forced-colors:has-checked:outline-2",
+            "has-disabled:cursor-not-allowed has-disabled:opacity-60",
+          )}
+        >
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            defaultChecked={option.value === defaultValue}
+            // The row layout has no fieldset to disable its radios.
+            disabled={disabled}
+            className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
+          />
+          <span className="min-w-0 break-words">{option.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+  const hintElement = hint && (
+    <p id={hintId} className="text-sm text-muted">
+      {hint}
+    </p>
+  );
+  const errorElement = error && (
+    <p id={errorId} className="text-sm font-medium text-danger">
+      Error: {error}
+    </p>
+  );
+
+  if (layout === "row") {
+    return (
+      <div
+        role="radiogroup"
+        aria-labelledby={legendId}
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+      >
+        <FieldRow
+          label={
+            <span id={legendId} className={fieldRowLabelClassName}>
+              {label}
+            </span>
+          }
+          hint={hintElement}
+        >
+          {bar}
+          {errorElement}
+        </FieldRow>
+      </div>
+    );
+  }
   return (
     <fieldset
       role="radiogroup"
@@ -48,46 +123,9 @@ export function SegmentedControl({
       <legend id={legendId} className="mb-1.5 text-sm font-medium text-ink">
         {label}
       </legend>
-      <div
-        className={cx(
-          "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
-          error && "inset-ring-2 inset-ring-danger",
-        )}
-      >
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={cx(
-              "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
-              // Selected: fill, outline and bold, so it never relies on the
-              // fill alone (white on the light field is only 1.17:1).
-              "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-border-strong",
-              // Forced colors drop fills and box-shadow rings; an outline stays.
-              "forced-colors:has-checked:outline-2",
-              "has-disabled:cursor-not-allowed has-disabled:opacity-60",
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              defaultChecked={option.value === defaultValue}
-              className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
-            />
-            <span className="min-w-0 break-words">{option.label}</span>
-          </label>
-        ))}
-      </div>
-      {hint && (
-        <p id={hintId} className="text-sm text-muted">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="text-sm font-medium text-danger">
-          Error: {error}
-        </p>
-      )}
+      {bar}
+      {hintElement}
+      {errorElement}
     </fieldset>
   );
 }

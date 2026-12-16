@@ -206,6 +206,33 @@ export default function ComponentsPage() {
         </div>
       </Section>
 
+      <Section title='FieldRow (layout="row")'>
+        <div className="border-t border-border">
+          <Input
+            layout="row"
+            label="Group name"
+            name="demo-row-name"
+            placeholder="Trip to Bagan"
+            hint="Up to 60 characters"
+          />
+          <Input
+            layout="row"
+            label="Group name"
+            name="demo-row-name-error"
+            hint="Up to 60 characters"
+            error="Name is required"
+          />
+          <SegmentedControl
+            layout="row"
+            label="Currency"
+            name="demo-row-segment"
+            options={currencyOptions}
+            defaultValue="MMK"
+            hint="Can't change later"
+          />
+        </div>
+      </Section>
+
       <Section title="RadioGroup">
         <div className="grid gap-6 sm:grid-cols-2">
           <RadioGroup

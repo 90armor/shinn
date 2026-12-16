@@ -24,13 +24,13 @@ function formData(entries: Array<[string, string | Blob]>): FormData {
   return data;
 }
 
-const values = { name: "Trip", currency: "USD" };
+const values = { name: "Trip", currency: "USD", members: ["Aung", "Su"] };
 
 describe("initialCreateGroupFormState", () => {
   it("starts with no error, an empty name and MMK", () => {
     expect(initialCreateGroupFormState).toEqual({
       error: null,
-      values: { name: "", currency: "MMK" },
+      values: { name: "", currency: "MMK", members: [] },
     });
   });
 });
@@ -44,13 +44,28 @@ describe("readCreateGroupForm", () => {
           ["currency", "KHR"],
         ]),
       ),
-    ).toEqual({ name: "  Trip  ", currency: "KHR" });
+    ).toEqual({ name: "  Trip  ", currency: "KHR", members: [] });
+  });
+
+  it("reads every members entry in order, blanks and spaces kept", () => {
+    expect(
+      readCreateGroupForm(
+        formData([
+          ["name", "Trip"],
+          ["currency", "MMK"],
+          ["members", "Aung"],
+          ["members", " Su "],
+          ["members", ""],
+        ]),
+      ).members,
+    ).toEqual(["Aung", " Su ", ""]);
   });
 
   it("maps missing fields to empty strings", () => {
     expect(readCreateGroupForm(formData([]))).toEqual({
       name: "",
       currency: "",
+      members: [],
     });
   });
 
@@ -60,9 +75,11 @@ describe("readCreateGroupForm", () => {
         formData([
           ["name", new Blob(["x"])],
           ["currency", "MMK"],
+          ["members", new Blob(["x"])],
+          ["members", "Aung"],
         ]),
       ),
-    ).toEqual({ name: "", currency: "MMK" });
+    ).toEqual({ name: "", currency: "MMK", members: ["Aung"] });
   });
 
   it("ignores $ACTION_ keys and unknown fields", () => {
@@ -74,7 +91,7 @@ describe("readCreateGroupForm", () => {
         ["isAdmin", "true"],
       ]),
     );
-    expect(Object.keys(result).sort()).toEqual(["currency", "name"]);
+    expect(Object.keys(result).sort()).toEqual(["currency", "members", "name"]);
   });
 });
 
@@ -121,6 +138,7 @@ describe("fieldError / formError", () => {
     error: appError("VALIDATION", "Invalid input", {
       name: "Name is required",
       currency: "Unsupported currency",
+      members: "“Aung” is in the list twice",
     }),
     values,
   };
@@ -132,6 +150,9 @@ describe("fieldError / formError", () => {
 
   it("returns the message for each invalid field", () => {
     expect(fieldError(validation, "name")).toBe("Name is required");
+    expect(fieldError(validation, "members")).toBe(
+      "“Aung” is in the list twice",
+    );
     expect(fieldError(validation, "currency")).toBe("Unsupported currency");
   });
 
