@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { ChipButton } from "@/components/ChipButton";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
@@ -110,6 +111,18 @@ export default function ComponentsPage() {
           <Logo height={48} />
           <Logo />
           <Logo height={24} />
+        </div>
+      </Section>
+
+      <Section title="ChipButton">
+        {/* gap-3: the 44px hit areas reach 6px past each 32px chip. */}
+        <div className="flex flex-wrap gap-3">
+          <ChipButton aria-label="Rename Aung">Aung</ChipButton>
+          <ChipButton aria-label="Rename ဘိုဘို">ဘိုဘို</ChipButton>
+          <ChipButton dashed aria-label="Add member">
+            + Add member
+          </ChipButton>
+          <ChipButton disabled>Disabled</ChipButton>
         </div>
       </Section>
 

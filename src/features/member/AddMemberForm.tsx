@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { ChipButton } from "@/components/ChipButton";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { fieldError } from "@/lib/formState";
@@ -13,8 +14,18 @@ import {
   type AddMemberFormState,
 } from "./formState";
 
-/** "Add member" button + Modal with the form. Closes on success, (re)opens on error. */
-export function AddMemberForm({ groupId }: { groupId: string }) {
+/**
+ * "Add member" button + Modal with the form. Closes on success, (re)opens on
+ * error. `trigger="chip"` draws the opener as a dashed "+ Add member" chip
+ * (Get started card); its accessible name stays "Add member".
+ */
+export function AddMemberForm({
+  groupId,
+  trigger = "button",
+}: {
+  groupId: string;
+  trigger?: "button" | "chip";
+}) {
   const [open, setOpen] = useState(false);
   const formId = useId();
   const [state, formAction, pending] = useActionState(
@@ -42,9 +53,19 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        Add member
-      </Button>
+      {trigger === "chip" ? (
+        <ChipButton
+          dashed
+          aria-label="Add member"
+          onClick={() => setOpen(true)}
+        >
+          + Add member
+        </ChipButton>
+      ) : (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Add member
+        </Button>
+      )}
       <Modal
         open={open}
         onClose={() => {

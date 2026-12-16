@@ -77,3 +77,15 @@ describe("AddMemberForm", () => {
     expect(render()).not.toContain('role="alert"');
   });
 });
+
+describe("AddMemberForm trigger", () => {
+  it('trigger="chip" renders a dashed "+ Add member" chip named Add member', () => {
+    const html = renderToStaticMarkup(
+      createElement(AddMemberForm, { groupId: GROUP_ID, trigger: "chip" }),
+    );
+    const [beforeDialog] = html.split("<dialog");
+    expect(beforeDialog).toMatch(
+      /<button type="button"(?=[^>]*aria-label="Add member")(?=[^>]*border-dashed)[^>]*>\+ Add member<\/button>/,
+    );
+  });
+});

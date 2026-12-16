@@ -1,0 +1,36 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ChipButton } from "./ChipButton";
+
+function render(props: Parameters<typeof ChipButton>[0]): string {
+  return renderToStaticMarkup(createElement(ChipButton, props));
+}
+
+describe("ChipButton", () => {
+  it("renders a type=button pill with its label", () => {
+    const html = render({ children: "Aung" });
+    expect(html).toMatch(/^<button type="button"[^>]*>Aung<\/button>$/);
+    expect(html).toContain("rounded-full");
+    expect(html).toContain("bg-field");
+  });
+
+  it("keeps a 44px hit area around the 32px chip", () => {
+    const html = render({ children: "Aung" });
+    expect(html).toContain("min-h-8");
+    expect(html).toContain("before:-inset-y-1.5");
+  });
+
+  it("draws a dashed outline with primary text when dashed", () => {
+    const html = render({ children: "+ Add member", dashed: true });
+    expect(html).toContain("border-dashed");
+    expect(html).toContain("text-primary");
+    // Only a hover fill: no resting bg-field class.
+    expect(html).not.toMatch(/[\s"]bg-field[\s"]/);
+  });
+
+  it("passes other props through", () => {
+    const html = render({ children: "Aung", "aria-label": "Rename Aung" });
+    expect(html).toContain('aria-label="Rename Aung"');
+  });
+});
