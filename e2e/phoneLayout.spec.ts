@@ -147,6 +147,14 @@ test.describe("phone layout", () => {
     await expect(dialog).toBeVisible();
     await expectSheet(page, dialog);
 
+    // A long drag with another mouse button does nothing.
+    await page.mouse.move(x, y);
+    await page.mouse.down({ button: "middle" });
+    await page.mouse.move(x, y + 400, { steps: 10 });
+    await page.mouse.up({ button: "middle" });
+    await expect(dialog).toBeVisible();
+    await expectSheet(page, dialog);
+
     // Long drag: past a quarter of the sheet's height, so it closes.
     await page.mouse.move(x, y);
     await page.mouse.down();

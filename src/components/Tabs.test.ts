@@ -49,6 +49,7 @@ describe("Tabs", () => {
     );
     // Sideways scroll only from sm up (a fallback there), never on a phone.
     expect(classes?.split(" ")).not.toContain("overflow-x-auto");
+    expect(classes?.split(" ")).toContain("sm:overflow-x-auto");
   });
 
   it("shows the count after the label, and no count when none is given", () => {

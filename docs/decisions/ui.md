@@ -60,15 +60,11 @@ Fields have no border: a soft `field` fill (`#f1ede6` light, `#292d2e` dark), `s
 
 ### Phone layout: bottom sheet and tab grid
 
-Below `sm` every Modal is a bottom sheet (full width on the bottom edge, the body scrolling between the title row and the footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label (13px text), so nothing spills into the next tab; from `sm` up the tab row is as before, sideways scroll included. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: on a 375px phone the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones, because the user wants the same tabs as on the web. Limit: no slide-up animation (user: later); iOS Safari (keyboard over the sheet, `100dvh`) not tested; the phone header ("‹ Groups" and "⋯") and the home page as a "Your groups" list are later PRs. (feat/phone-layout)
+Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body scrolling between title row and footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label; from `sm` up the tab row is unchanged. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: at 375px the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones (user: same tabs as on the web). Limit: iOS Safari (keyboard over the sheet, `100dvh`) not tested. (feat/phone-layout)
 
 ### Sheet closes on a swipe down
 
-Dragging the sheet's handle or title down closes it past a quarter of its height or on a quick flick (`src/lib/sheetSwipe.ts`), the same as Close, so a draft is kept; otherwise it springs back. Only the handle and title start a drag (primary pointer, main button), so scrolling the body never closes it, and Close stays, so the mockup's top "Cancel" was not added. Why: the user chose a working handle over a visual-only one, and a swipe alone fails WCAG 2.5.1 and can't be made from a keyboard or screen reader. Limit: no backdrop close; the reset when the sheet closes mid-drag has no test (in Chromium pointerup resets it anyway). (feat/phone-layout)
-
-### Sheet body clips the date picker
-
-On a phone the bottom sheet's scrolling body, not the `<dialog>`, clips the DatePicker calendar that spans `--modal-padding`; the body carries that padding itself, so the 4px for the day focus rings still holds (Date picker in expense-date.md). Why: a scrolling box clips both axes, and without its own padding it would cut the calendar's sides. The 360px E2E also checks the body has no sideways scroll. (feat/phone-layout)
+Dragging the sheet's handle or title down with the main button closes it past a quarter of its height or on a quick flick (`src/lib/sheetSwipe.ts`), the same as Close; otherwise it springs back. Close stays, and the mockup's top "Cancel" is not added. Why: the user chose a working handle over a visual-only one, and a swipe alone fails WCAG 2.5.1. Limit: no backdrop close, no slide-up animation (user: later); the reset when the sheet closes mid-drag has no test (in Chromium pointerup resets it anyway). (feat/phone-layout)
 
 ## /dev/components
 
