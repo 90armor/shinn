@@ -102,7 +102,7 @@ export function MemberChipsInput({
               <li
                 role="listitem"
                 key={`${index}-${chip}`}
-                className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-surface pr-1 pl-3 text-sm text-ink shadow-card"
+                className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-segment pr-1 pl-3 text-sm text-ink shadow-card"
               >
                 <span className="min-w-0 break-words">{chip}</span>
                 <input type="hidden" name={name} value={chip} />

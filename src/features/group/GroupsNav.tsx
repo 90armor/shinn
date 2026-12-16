@@ -187,9 +187,9 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
                     aria-current={current ? "page" : undefined}
                     onClick={onNavigate}
                     className={cx(
-                      "flex min-h-11 items-center rounded-md px-3 text-ink hover:bg-surface",
+                      "flex min-h-11 items-center rounded-md px-3 text-ink hover:bg-field",
                       FOCUS_RING,
-                      current && "bg-surface font-semibold",
+                      current && "bg-field font-semibold",
                     )}
                   >
                     {/* Own element: bare text in a flex box can't shrink below its longest word. */}

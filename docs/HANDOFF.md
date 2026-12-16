@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-16, phone layout PR #71 (feat/phone-layout).
+Last updated: 2026-12-16, dark colours PR (feat/dark-colours).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -47,6 +47,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 12. Dark mode is part of the redesign. Light stays warm. Dark is a near-neutral, barely cool grey: paper `#17191a`, surface `#1f2223`, field `#292d2e`, border `#343839`, ink `#e8eaea`, muted `#a0a6a7`. Selected segment `#41494b` with an outline and bold text. Teal, clay and sage accents unchanged. All text at least 4.8:1 contrast. Rejected: warm brown (muddy), teal-grey `#1f2527` (too green). Light tokens: field fill `#f1ede6`, selected segment `#ffffff`.
 13. Order: redesign PRs first, then Per-person note, Share summary and Repeat.
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
+15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline.
 
 ### Merged PRs
 
@@ -66,8 +67,8 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 Follow `README.md` › Phase 5, in this order:
 
 1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
-2. **Dark colours** (next; per-component fixes).
-3. Per-person note (exact amounts only).
+2. Dark colours: done in feat/dark-colours (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
+3. **Per-person note** (next; exact amounts only).
 4. Share summary.
 5. Repeat an expense.
 

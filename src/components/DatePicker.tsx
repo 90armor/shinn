@@ -285,7 +285,7 @@ export function DatePicker({
                             "disabled:cursor-not-allowed disabled:opacity-40",
                             day === value
                               ? "bg-primary font-semibold text-on-primary"
-                              : "text-ink not-disabled:hover:bg-paper",
+                              : "text-ink not-disabled:hover:bg-field",
                             day === today &&
                               day !== value &&
                               "border border-border-strong font-semibold",
