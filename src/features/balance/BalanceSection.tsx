@@ -45,7 +45,8 @@ export function BalanceSection({ groupId, view }: BalanceSectionProps) {
       </h2>
       {view.members.length === 0 ? (
         <p className="text-muted">{NO_MEMBERS_TEXT}</p>
-      ) : !view.hasExpenses ? (
+      ) : !view.hasExpenses && view.transfers.length === 0 ? (
+        // A payment can outlive its deleted expense; its debt still shows.
         <p className="text-muted">{NO_EXPENSES_TEXT}</p>
       ) : (
         <>
