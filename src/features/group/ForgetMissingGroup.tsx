@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
+  announceRecentGroupsChange,
   deviceStorage,
   forgetGroup,
   groupIdFromPath,
@@ -17,7 +18,9 @@ export function ForgetMissingGroup() {
   const pathname = usePathname();
   useEffect(() => {
     const id = groupIdFromPath(pathname);
-    if (id) updateRecentGroups(deviceStorage, (list) => forgetGroup(list, id));
+    if (!id) return;
+    updateRecentGroups(deviceStorage, (list) => forgetGroup(list, id));
+    announceRecentGroupsChange(window);
   }, [pathname]);
   return null;
 }

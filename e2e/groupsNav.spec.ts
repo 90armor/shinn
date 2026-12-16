@@ -1,0 +1,155 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openDialog, waitForHydration } from "./helpers";
+
+/** Creates a group through the form; returns its id (as in shareAndRecent.spec.ts). */
+async function createGroup(page: Page, name: string): Promise<string> {
+  await page.goto("/groups/new");
+  const create = page.getByRole("button", { name: "Create group" });
+  // A click before hydration is a native form POST (docs/decisions.md).
+  await waitForHydration(create);
+  await page.getByLabel("Group name").fill(name);
+  await page.getByRole("radio", { name: "USD" }).check();
+  await create.click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  return new URL(page.url()).pathname.split("/")[2];
+}
+
+/** Marks the window; still true later only if no full page load happened in between. */
+async function markNoReload(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __noReload: boolean }).__noReload = true;
+  });
+}
+
+async function expectNoReload(page: Page) {
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __noReload?: boolean }).__noReload,
+    ),
+  ).toBe(true);
+}
+
+test.describe("desktop sidebar", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("lists this device's groups, marks the open one, and links to groups, New group and home", async ({
+    page,
+  }) => {
+    const firstId = await createGroup(page, "E2E nav first");
+    const secondId = await createGroup(page, "E2E nav second");
+    const nav = page.getByRole("navigation", { name: "Groups" });
+    const first = nav.getByRole("link", { name: "E2E nav first" });
+    const second = nav.getByRole("link", { name: "E2E nav second" });
+
+    await expect(
+      nav.getByRole("heading", { name: "Your groups" }),
+    ).toBeVisible();
+    await expect(second).toHaveAttribute("aria-current", "page");
+    await expect(first).not.toHaveAttribute("aria-current");
+    // The phone bar is not drawn at this width.
+    await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+
+    // Client-side navigation: the sidebar stays, the mark moves.
+    await waitForHydration(first);
+    await markNoReload(page);
+    await first.click();
+    await expect(page).toHaveURL(`/groups/${firstId}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E nav first" }),
+    ).toBeVisible();
+    await expect(first).toHaveAttribute("aria-current", "page");
+    await expect(second).not.toHaveAttribute("aria-current");
+    await expectNoReload(page);
+
+    // Rename in the Edit group Modal: the sidebar shows it without a reload.
+    const dialog = await openDialog(
+      page,
+      page.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+    await dialog.getByLabel("Group name").fill("E2E nav renamed");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      nav.getByRole("link", { name: "E2E nav renamed" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(first).toHaveCount(0);
+    await expectNoReload(page);
+
+    await nav.getByRole("link", { name: "New group" }).click();
+    await expect(page).toHaveURL("/groups/new");
+    await expect(nav.locator("[aria-current]")).toHaveCount(0);
+
+    await nav.getByRole("link", { name: "Shinn home" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(second).toHaveAttribute("href", `/groups/${secondId}`);
+  });
+
+  // ShareGroup's "Group created" notice is a server prop: with an in-app link
+  // away and Back, a cached tree could show it again (docs/decisions/
+  // groups-members.md › Share link).
+  test("Back to a new group after following New group does not show the Group created notice again", async ({
+    page,
+  }) => {
+    await createGroup(page, "E2E nav notice");
+    const notice = page.getByText(
+      "Group created — save this link to come back.",
+    );
+    await expect(notice).toBeVisible();
+
+    const newGroup = page
+      .getByRole("navigation", { name: "Groups" })
+      .getByRole("link", { name: "New group" });
+    await waitForHydration(newGroup);
+    await newGroup.click();
+    await expect(page).toHaveURL("/groups/new");
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E nav notice" }),
+    ).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  });
+});
+
+test.describe("phone menu", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("Menu opens the nav in a drawer; Esc, a link or reaching desktop width closes it", async ({
+    page,
+  }) => {
+    const id = await createGroup(page, "E2E nav phone");
+    const menu = page.getByRole("button", { name: "Menu" });
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    const openMenu = () => openDialog(page, menu, "Menu");
+
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await openMenu();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const link = drawer.getByRole("link", { name: "E2E nav phone" });
+    await expect(link).toHaveAttribute("aria-current", "page");
+
+    // Esc closes it and the browser returns focus to Menu.
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+
+    // Following a link closes it.
+    await openMenu();
+    await drawer.getByRole("link", { name: "New group" }).click();
+    await expect(page).toHaveURL("/groups/new");
+    await expect(drawer).toBeHidden();
+
+    // Turned to desktop width with the menu open: it closes, and the page is
+    // usable (an open modal dialog would leave the sidebar inert).
+    await page.goto(`/groups/${id}`);
+    await openMenu();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(drawer).toBeHidden();
+    await page
+      .getByRole("navigation", { name: "Groups" })
+      .getByRole("link", { name: "New group" })
+      .click();
+    await expect(page).toHaveURL("/groups/new");
+  });
+});

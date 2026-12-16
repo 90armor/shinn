@@ -1,0 +1,210 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { Button, buttonClassName } from "@/components/Button";
+import { Drawer } from "@/components/Drawer";
+import { Logo } from "@/components/Logo";
+import { cx } from "@/lib/cx";
+import {
+  deviceStorage,
+  groupIdFromPath,
+  parseRecentGroups,
+  readRecentGroupsRaw,
+  subscribeRecentGroups,
+  type RecentGroup,
+} from "./recentGroups";
+
+/** The list changed in another tab or this one; module-level, so the reference is stable. */
+const subscribe = (onChange: () => void) =>
+  subscribeRecentGroups(window, onChange);
+
+// Tailwind's md breakpoint: the sidebar shows from here, the phone bar below.
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+const FOCUS_RING =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+/**
+ * Groups nav in the root layout: a sticky sidebar from md up; below md a top
+ * bar whose Menu opens the same nav in a Drawer. The group list is this
+ * device's recent groups (localStorage), so the server snapshot is null: the
+ * server and hydration renders show no groups and the list appears after.
+ * Uses usePathname, so the layout wraps it in <Suspense> (cacheComponents).
+ */
+export function GroupsNav() {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => readRecentGroupsRaw(deviceStorage),
+    () => null,
+  );
+  const groups = useMemo(() => parseRecentGroups(raw), [raw]);
+  const pathname = usePathname();
+  const currentId = groupIdFromPath(pathname);
+  const drawerId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // A new page (a link, or Back) closes the menu: state adjusted during
+  // render (react.dev › You Might Not Need an Effect), not in an effect.
+  const [shownPath, setShownPath] = useState(pathname);
+  if (pathname !== shownPath) {
+    setShownPath(pathname);
+    setMenuOpen(false);
+  }
+
+  // At md the phone bar (and so the open Drawer) is no longer drawn, while
+  // showModal() would keep the rest of the page inert: close it.
+  useEffect(() => {
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => {
+      if (desktop.matches) setMenuOpen(false);
+    };
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, []);
+
+  const close = () => setMenuOpen(false);
+
+  return (
+    <>
+      <Sidebar>
+        <NavContent groups={groups} currentId={currentId} />
+      </Sidebar>
+      <PhoneBar
+        menu={
+          <>
+            <Button
+              variant="secondary"
+              aria-expanded={menuOpen}
+              aria-controls={drawerId}
+              onClick={() => setMenuOpen(true)}
+            >
+              Menu
+            </Button>
+            <Drawer id={drawerId} open={menuOpen} onClose={close} label="Menu">
+              <NavContent
+                groups={groups}
+                currentId={currentId}
+                onNavigate={close}
+              />
+            </Drawer>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+/**
+ * The Suspense fallback: the same frame with no list and no current mark, so
+ * the prerendered shell already has the sidebar and nothing shifts sideways.
+ */
+export function GroupsNavShell() {
+  return (
+    <>
+      <Sidebar>
+        <NavContent groups={[]} currentId={null} />
+      </Sidebar>
+      <PhoneBar menu={<Button variant="secondary">Menu</Button>} />
+    </>
+  );
+}
+
+function Sidebar({ children }: { children: ReactNode }) {
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex">
+      {children}
+    </aside>
+  );
+}
+
+function PhoneBar({ menu }: { menu: ReactNode }) {
+  return (
+    <header className="flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden">
+      <LogoLink />
+      {menu}
+    </header>
+  );
+}
+
+function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Link
+      href="/"
+      aria-label="Shinn home"
+      onClick={onNavigate}
+      className={cx(
+        "inline-flex min-h-11 items-center rounded-md text-ink",
+        FOCUS_RING,
+      )}
+    >
+      <Logo height={28} aria-hidden="true" />
+    </Link>
+  );
+}
+
+export type NavContentProps = {
+  groups: readonly RecentGroup[];
+  currentId: string | null;
+  /** Called when a link is followed (the Drawer closes). */
+  onNavigate?: () => void;
+};
+
+/** Logo, New group, this device's groups and a note; the same in the sidebar and the Drawer. */
+export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
+  // Rendered twice (sidebar and Drawer), so no fixed id.
+  const headingId = useId();
+  return (
+    <nav aria-label="Groups" className="flex flex-1 flex-col gap-6">
+      <LogoLink onNavigate={onNavigate} />
+      <Link
+        href="/groups/new"
+        onClick={onNavigate}
+        className={buttonClassName({ className: "w-full" })}
+      >
+        <span aria-hidden="true">+</span>New group
+      </Link>
+      {groups.length > 0 && (
+        <section aria-labelledby={headingId} className="flex flex-col gap-2">
+          <h2 id={headingId} className="px-3 text-sm font-semibold text-muted">
+            Your groups
+          </h2>
+          <ul className="flex flex-col gap-1">
+            {groups.map((group) => {
+              const current = group.id === currentId;
+              return (
+                <li key={group.id}>
+                  <Link
+                    href={`/groups/${group.id}`}
+                    aria-current={current ? "page" : undefined}
+                    onClick={onNavigate}
+                    className={cx(
+                      "flex min-h-11 items-center rounded-md px-3 text-ink hover:bg-surface",
+                      FOCUS_RING,
+                      current && "bg-surface font-semibold",
+                    )}
+                  >
+                    {/* Own element: bare text in a flex box can't shrink below its longest word. */}
+                    <span className="min-w-0 break-words">{group.name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      <p className="mt-auto text-sm text-muted">
+        Groups opened on this device. Share a group&apos;s link to open it
+        elsewhere.
+      </p>
+    </nav>
+  );
+}

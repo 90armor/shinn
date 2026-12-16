@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 
@@ -32,6 +39,25 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
   const link = `${origin}/groups/${groupId}`;
   const inputId = useId();
   const [status, setStatus] = useState<CopyStatus>("idle");
+  // With cacheComponents, Next keeps a page left by an in-app link (the
+  // sidebar) mounted but hidden in <Activity>, and Back shows it again with
+  // its props, justCreated included (cacheComponents.md › Navigation with
+  // Activity). Hiding runs this cleanup, so the notice goes then
+  // (preserving-ui-state.md › Resetting stale status messages). Strict Mode
+  // in dev also runs cleanup + setup once on mount, synchronously: the setup
+  // cancels the queued hide before the microtask runs.
+  const [hidden, setHidden] = useState(false);
+  const leaving = useRef(false);
+  useLayoutEffect(() => {
+    leaving.current = false;
+    return () => {
+      leaving.current = true;
+      queueMicrotask(() => {
+        if (leaving.current) setHidden(true);
+      });
+    };
+  }, []);
+  const showNotice = justCreated && !hidden;
 
   // Drop ?created=1 from the address bar once the page is up, so a bookmark
   // or an address-bar copy is the plain group link. The notice stays until
@@ -59,7 +85,7 @@ export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
 
   return (
     <section aria-label="Share this group" className="flex flex-col gap-3">
-      {justCreated && (
+      {showNotice && (
         <p className="rounded-md border border-border bg-paper p-3 font-medium">
           Group created — save this link to come back.
         </p>
