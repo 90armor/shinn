@@ -86,7 +86,6 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
       {/* A text button: the row's only action, so it stays quiet. */}
       <Button
         variant="ghost"
-        className="px-2"
         aria-label={`Rename ${memberName}`}
         onClick={() => {
           setView("rename");

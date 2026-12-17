@@ -58,7 +58,7 @@ export function MembersSection({
                     <span className="min-w-0 break-words">{member.name}</span>
                     {expenses.length > 0 && (
                       <span className="text-sm text-muted">
-                        {`In ${countOf.get(member.id) ?? 0} of ${expenses.length} expenses`}
+                        {`In ${countOf.get(member.id) ?? 0} of ${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`}
                       </span>
                     )}
                   </div>
