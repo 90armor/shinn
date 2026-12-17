@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
 import { ChevronRightIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
@@ -264,22 +265,6 @@ export function ExpenseItem({
         )}
       </Modal>
     </>
-  );
-}
-
-/** "65,000 MMK": the amount in tabular figures, the currency small and muted. */
-function AmountText({
-  money,
-  className,
-}: {
-  money: Money;
-  className?: string;
-}) {
-  return (
-    <span className={cx("tabular-nums whitespace-nowrap", className)}>
-      {formatAmount(money)}{" "}
-      <span className="text-xs font-medium text-muted">{money.currency}</span>
-    </span>
   );
 }
 

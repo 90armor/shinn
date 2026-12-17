@@ -6,7 +6,8 @@ import {
   dayText,
   expenseRowButton,
   longDay,
-  MINUS,
+  memberRowButton,
+  openRemoveMember,
   monthHeading,
   openDialog,
   openEditExpense,
@@ -109,11 +110,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   await addDialog.getByRole("button", { name: "Close" }).click();
 
   // Remove a member who pays for an expense (CONFLICT): stays open.
-  const removeAung = await openDialog(
-    page,
-    (await members(page)).getByRole("button", { name: "Remove Aung" }),
-    "Remove member?",
-  );
+  const removeAung = await openRemoveMember(page, await members(page), "Aung");
   await removeAung.getByRole("button", { name: "Remove member" }).click();
   await expect(removeAung.getByRole("alert")).toHaveText(
     "Error: This member paid for or shares an expense and can't be removed.",
@@ -125,11 +122,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   // Close + reopen: the old alert is gone.
   await removeAung.getByRole("button", { name: "Close" }).click();
   await expect(removeAung).toBeHidden();
-  await openDialog(
-    page,
-    (await members(page)).getByRole("button", { name: "Remove Aung" }),
-    "Remove member?",
-  );
+  await openRemoveMember(page, await members(page), "Aung");
   await expect(removeAung.getByRole("alert")).toHaveCount(0);
   // A new submit is a new error: the alert is back.
   await removeAung.getByRole("button", { name: "Remove member" }).click();
@@ -139,11 +132,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
   await removeAung.getByRole("button", { name: "Close" }).click();
 
   // Remove a member with no expenses: the dialog closes and the row goes.
-  const removeBoBo = await openDialog(
-    page,
-    (await members(page)).getByRole("button", { name: "Remove Bo Bo" }),
-    "Remove member?",
-  );
+  const removeBoBo = await openRemoveMember(page, await members(page), "Bo Bo");
   await removeBoBo.getByRole("button", { name: "Remove member" }).click();
   await expect(
     page.getByRole("dialog", { name: "Remove member?" }),
@@ -218,7 +207,7 @@ test("keyboard: focus starts on Close, Tab never reaches the page behind, Esc cl
   page,
 }) => {
   // One member, so the page behind has its own focusable buttons
-  // (Add expense, Add member, Remove Aung) that Tab must not reach.
+  // (Add expense, Add member, the Aung row) that Tab must not reach.
   await createGroup(page, "E2E keyboard");
   await addMember(page, "Aung");
 
@@ -427,10 +416,10 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     lines.getByText("Bo Bo pays Aung 9,999,999,999 MMK", { exact: true }),
   ).toBeVisible();
   await expect(await memberRow("Aung")).toContainText(
-    "is owed +MMK 9,999,999,999",
+    "gets back 9,999,999,999 MMK",
   );
   await expect(await memberRow("Bo Bo")).toContainText(
-    `owes ${MINUS}MMK 9,999,999,999`,
+    "owes 9,999,999,999 MMK",
   );
 
   // Mark as paid: the hidden amount ("9999999999") must parse back to
@@ -451,8 +440,8 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   );
   const settled = async () => {
     await expect(balance.getByText("Everyone is settled up")).toBeVisible();
-    await expect(await memberRow("Aung")).toContainText("settled up MMK 0");
-    await expect(await memberRow("Bo Bo")).toContainText("settled up MMK 0");
+    await expect(await memberRow("Aung")).toContainText("settled up");
+    await expect(await memberRow("Bo Bo")).toContainText("settled up");
     await expect(expenseRowButton(await expenses(page), "Cap")).toContainText(
       "9,999,999,999 MMK",
     );
@@ -518,11 +507,11 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   // Aung->Ei Ei 8 (Aung -2), Bo Bo->Daw Mya 6 (Bo Bo -3), Bo Bo->Chit 3
   // (Chit +2), Aung->Chit 2.
   await expectNets({
-    Aung: `owes ${MINUS}USD 10.00`,
-    "Bo Bo": `owes ${MINUS}USD 9.00`,
-    Chit: "is owed +USD 5.00",
-    "Daw Mya": "is owed +USD 6.00",
-    "Ei Ei": "is owed +USD 8.00",
+    Aung: "owes 10.00 USD",
+    "Bo Bo": "owes 9.00 USD",
+    Chit: "gets back 5.00 USD",
+    "Daw Mya": "gets back 6.00 USD",
+    "Ei Ei": "gets back 8.00 USD",
   });
   await expectLines([
     "Aung pays Ei Ei 8.00 USD",
@@ -556,11 +545,11 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
     ]);
     // Exactly one settlement: two would give Aung -6.00 and Chit +1.00.
     await expectNets({
-      Aung: `owes ${MINUS}USD 8.00`,
-      "Bo Bo": `owes ${MINUS}USD 9.00`,
-      Chit: "is owed +USD 3.00",
-      "Daw Mya": "is owed +USD 6.00",
-      "Ei Ei": "is owed +USD 8.00",
+      Aung: "owes 8.00 USD",
+      "Bo Bo": "owes 9.00 USD",
+      Chit: "gets back 3.00 USD",
+      "Daw Mya": "gets back 6.00 USD",
+      "Ei Ei": "gets back 8.00 USD",
     });
   };
   await after();
@@ -604,10 +593,8 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
     await expect(
       lines.getByText("Bo Bo pays Aung 5.00 USD", { exact: true }),
     ).toBeVisible();
-    await expect(await memberRow("Aung")).toContainText("is owed +USD 5.00");
-    await expect(await memberRow("Bo Bo")).toContainText(
-      `owes ${MINUS}USD 5.00`,
-    );
+    await expect(await memberRow("Aung")).toContainText("gets back 5.00 USD");
+    await expect(await memberRow("Bo Bo")).toContainText("owes 5.00 USD");
   };
   await unchanged();
 
@@ -1492,8 +1479,8 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   const openRenameBoBo = async () =>
     openDialog(
       page,
-      (await members(page)).getByRole("button", { name: "Rename Bo Bo" }),
-      "Rename member",
+      memberRowButton(await members(page), "Bo Bo"),
+      "Edit member",
     );
 
   // Another member's name in another case (CONFLICT): stays open, alert, typed name kept.
@@ -1517,7 +1504,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   // splitEqually(1000, 2) = 500 each, so Chit owes Aung USD 5.00.
   await dialog.getByLabel("Member name").fill("Chit");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog", { name: "Rename member" })).toHaveCount(
+  await expect(page.getByRole("dialog", { name: "Edit member" })).toHaveCount(
     0,
   );
   await expect(
@@ -1549,8 +1536,8 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   // Reopen (the row's form, now named Chit): starts from the saved name.
   const renameChit = await openDialog(
     page,
-    (await members(page)).getByRole("button", { name: "Rename Chit" }),
-    "Rename member",
+    memberRowButton(await members(page), "Chit"),
+    "Edit member",
   );
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
 });

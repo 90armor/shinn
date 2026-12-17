@@ -1,31 +1,38 @@
+import { AmountText } from "@/components/AmountText";
+import { Initials } from "@/components/Initials";
 import type { MemberBalance } from "@/features/balance/balanceView";
 import { memberStatus } from "@/features/balance/memberStatus";
 import { cx } from "@/lib/cx";
 import { AddMemberForm } from "./AddMemberForm";
-import { RemoveMemberForm } from "./RemoveMemberForm";
-import { RenameMemberForm } from "./RenameMemberForm";
+import { expenseCounts } from "./expenseCounts";
+import { MemberItem } from "./MemberItem";
 import type { Member } from "./service";
 
 export type MembersSectionProps = {
   groupId: string;
   members: readonly Member[];
-  /** Each member's net (the balance view), shown under the name; by member id. */
+  /** Each member's net (the balance view), shown in the row; by member id. */
   nets?: readonly MemberBalance[];
+  /** The group's expenses, for "In 2 of 6 expenses"; none: no such line. */
+  expenses?: Parameters<typeof expenseCounts>[0];
 };
 
 /**
- * The group page's Members tab: no heading (the tab names it). Each row shows
- * the name, the member's net when `nets` is given ("is owed" / "owes" /
- * "settled up"), and its own Rename and Remove buttons, each with its own
- * Modal; "Add member" opens a separate Modal, so no Modal is ever opened
- * inside another.
+ * The group page's Members tab: no heading (the tab names it). Each row is
+ * one button (MemberItem) with the member's initials, the name, "In N of M
+ * expenses" once there is an expense, the member's net when `nets` is given
+ * ("gets back 73,000 MMK" / "owes 27,000 MMK" / "settled up", right-aligned)
+ * and a chevron; it opens "Edit member" (rename, Remove…). "Add member" opens
+ * a separate Modal, so no Modal is ever opened inside another.
  */
 export function MembersSection({
   groupId,
   members,
   nets,
+  expenses = [],
 }: MembersSectionProps) {
   const netOf = new Map(nets?.map((balance) => [balance.id, balance.net]));
+  const countOf = expenseCounts(expenses);
   return (
     <div className="flex flex-col gap-4">
       {members.length === 0 ? (
@@ -36,32 +43,44 @@ export function MembersSection({
             const net = netOf.get(member.id);
             const status = net && memberStatus(net);
             return (
-              <li
-                key={member.id}
-                className="flex items-center justify-between gap-4 py-2"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="min-w-0 break-words">{member.name}</span>
+              <li key={member.id}>
+                <MemberItem
+                  groupId={groupId}
+                  memberId={member.id}
+                  memberName={member.name}
+                >
+                  {/* Decoration: the name says the same. */}
+                  <span aria-hidden="true">
+                    <Initials name={member.name} tone="neutral" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="min-w-0 break-words">{member.name}</span>{" "}
+                    {expenses.length > 0 && (
+                      <span className="text-sm text-muted">
+                        {`In ${countOf.get(member.id) ?? 0} of ${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`}
+                      </span>
+                    )}
+                  </span>{" "}
+                  {/* Right-aligned on every width. On phones the words sit
+                      over the amount, so a long name keeps its room; from sm
+                      up they share one line. */}
                   {status && (
-                    <span className={cx("text-sm", status.className)}>
-                      {status.text}
+                    <span
+                      className={cx(
+                        "flex shrink-0 flex-col items-end text-right text-sm sm:flex-row sm:items-baseline sm:gap-1",
+                        status.className,
+                      )}
+                    >
+                      <span>{status.label}</span>
+                      {status.amount && (
+                        <>
+                          {" "}
+                          <AmountText money={status.amount} />
+                        </>
+                      )}
                     </span>
                   )}
-                </div>
-                {/* shrink-0: the row's flex item, so a long name can't squeeze
-                    the buttons below their text width. */}
-                <div className="flex shrink-0 gap-2">
-                  <RenameMemberForm
-                    groupId={groupId}
-                    memberId={member.id}
-                    memberName={member.name}
-                  />
-                  <RemoveMemberForm
-                    groupId={groupId}
-                    memberId={member.id}
-                    memberName={member.name}
-                  />
-                </div>
+                </MemberItem>
               </li>
             );
           })}

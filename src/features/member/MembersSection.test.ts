@@ -6,6 +6,15 @@ import { MembersSection, type MembersSectionProps } from "./MembersSection";
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
 const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
+const CHIT = { id: "3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f", name: "Chit" };
+
+/** The visible text of some HTML, without the closed dialogs. */
+function text(html: string): string {
+  return html
+    .replace(/<dialog[\s\S]*?<\/dialog>/g, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&");
+}
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 function render(props: Partial<MembersSectionProps> = {}): string {
@@ -28,25 +37,47 @@ describe("MembersSection", () => {
     expect(html.search(OPENER)).toBeGreaterThan(html.lastIndexOf("</li>"));
   });
 
-  it("with nets: shows each member's status next to the name, in the money colours", () => {
+  it("with nets: words and an unsigned amount in the money colours, never a doubled sign", () => {
     const usd = (amount: bigint) => ({ amount, currency: "USD" as const });
     const html = render({
+      members: [AUNG, BO_BO, CHIT],
       nets: [
         { ...AUNG, net: usd(500n) },
         { ...BO_BO, net: usd(-500n) },
+        { ...CHIT, net: usd(0n) },
       ],
     });
-    const items = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
-    expect(items[0]).toMatch(
-      /<span class="(?:[^"]* )?text-owed(?: [^"]*)?">is owed \+USD 5\.00<\/span>/,
-    );
-    expect(items[1]).toMatch(
-      /<span class="(?:[^"]* )?text-owe(?: [^"]*)?">owes −USD 5\.00<\/span>/,
-    );
+    const items = (html.match(/<li[\s\S]*?<\/li>/g) ?? []).map(text);
+    expect(items[0]).toContain("gets back 5.00 USD");
+    expect(items[1]).toContain("owes 5.00 USD");
+    expect(items[2]).toContain("settled up");
+    expect(html).not.toMatch(/is owed|[+−]/);
+    const raw = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
+    expect(raw[0]).toMatch(/class="[^"]*\btext-owed\b[^"]*"><span>gets back</);
+    expect(raw[1]).toMatch(/class="[^"]*\btext-owe\b[^"]*"><span>owes</);
+  });
+
+  it('with expenses: "In N of M expenses" counts the payer and the people sharing', () => {
+    const html = render({
+      members: [AUNG, BO_BO, CHIT],
+      expenses: [
+        { payer: AUNG, participants: [AUNG, BO_BO] },
+        { payer: AUNG, participants: [BO_BO] },
+      ],
+    });
+    const items = (html.match(/<li[\s\S]*?<\/li>/g) ?? []).map(text);
+    expect(items[0]).toContain("In 2 of 2 expenses");
+    expect(items[1]).toContain("In 2 of 2 expenses");
+    expect(items[2]).toContain("In 0 of 2 expenses");
+  });
+
+  it('with no expenses: no "In N of M" line', () => {
+    expect(render({ expenses: [] })).not.toContain(" of 0 expenses");
+    expect(render()).not.toMatch(/In \d+ of/);
   });
 
   it("without nets: no status text", () => {
-    expect(render()).not.toMatch(/is owed|owes|settled up/);
+    expect(render()).not.toMatch(/gets back|owes|settled up/);
   });
 
   it("with no members: shows the empty text and the Add member button", () => {
@@ -56,35 +87,34 @@ describe("MembersSection", () => {
     expect(html).not.toContain("<li");
   });
 
-  it("lists each member with its own Rename and Remove buttons", () => {
+  it("lists each member as one row button: initials, name and a chevron, no Rename or Remove button", () => {
     const html = render();
     expect(html).not.toContain("No members yet.");
     const items = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
     expect(items).toHaveLength(2);
-    expect(items[0]).toContain(">Aung<");
-    expect(items[0]).toContain('aria-label="Rename Aung"');
-    expect(items[0]).toContain('aria-label="Remove Aung"');
+    const row = (items[0] ?? "").split("<dialog")[0];
+    expect(row).toMatch(/^<li><button type="button"/);
+    expect(row).toMatch(/<span aria-hidden="true"><span[^>]*>AU<\/span>/);
+    expect(row).toContain(">Aung<");
+    expect(row).toContain("<svg");
     expect(items[1]).toContain(">Bo Bo<");
-    expect(items[1]).toContain('aria-label="Rename Bo Bo"');
-    expect(items[1]).toContain('aria-label="Remove Bo Bo"');
+    expect(html).not.toMatch(/aria-label="(Rename|Remove) /);
+    expect(text(html)).not.toMatch(/\bRename\b/);
   });
 
   // Class check only: it proves the classes are rendered, not the layout.
-  // Rename and Remove share one wrapper, the row's flex item, so shrink-0
-  // must sit on it; without it a long name squeezes the buttons.
-  it("keeps the Rename and Remove buttons from shrinking next to a long name", () => {
+  it("keeps the net from shrinking next to a long name, which wraps instead", () => {
     const name = "a".repeat(100);
-    const html = render({ members: [{ id: AUNG.id, name }] });
-    const wrapper =
-      html.match(
-        new RegExp(
-          `<div class="([^"]*)"><button[^>]*aria-label="Rename ${name}"`,
-        ),
-      )?.[1] ?? "";
-    expect(wrapper).toMatch(/\bshrink-0\b/);
-    expect(html).toMatch(new RegExp(`<button[^>]*aria-label="Remove ${name}"`));
+    const html = render({
+      members: [{ id: AUNG.id, name }],
+      nets: [{ id: AUNG.id, name, net: { amount: 500n, currency: "USD" } }],
+    });
     expect(html).toMatch(
       new RegExp(`<span class="min-w-0 break-words">${name}</span>`),
     );
+    const net =
+      html.match(/<span class="([^"]*)"><span>gets back<\/span>/)?.[1] ?? "";
+    expect(net).toMatch(/\bshrink-0\b/);
+    expect(net).toMatch(/\btext-right\b/);
   });
 });
