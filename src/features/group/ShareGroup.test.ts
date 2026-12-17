@@ -22,25 +22,25 @@ describe("ShareGroup", () => {
     expect(input).toContain(`readOnly=""`);
     const id = input.match(/id="([^"]+)"/)?.[1];
     expect(html).toContain(`<label for="${id}"`);
-    expect(html).toMatch(/>Group link<\/label>/);
+    expect(html).toMatch(/>Share link<\/label>/);
   });
 
-  it("has a Copy link button and an empty polite status for the result", () => {
+  it("has a copy icon button named Copy link and an empty polite status", () => {
     const html = render();
-    expect(html).toMatch(/<button type="button"[^>]*>Copy link<\/button>/);
+    const button = html.match(/<button[^>]*>.*?<\/button>/)?.[0] ?? "";
+    expect(button).toContain('aria-label="Copy link"');
+    expect(button).toContain("<svg");
     expect(html).toMatch(/<p role="status" aria-live="polite"[^>]*><\/p>/);
   });
 
-  it("says anyone with the link can edit, and to save it", () => {
-    expect(render()).toContain(
-      "Anyone with this link can view and edit this group. There is no login, so save the link.",
-    );
-  });
-
-  it("shows the created notice only right after creating", () => {
+  it("shows the created notice, with who can edit, only right after creating", () => {
     const notice = "Group created — save this link to come back.";
+    const edit =
+      "Anyone with it can view and edit this group; there is no login.";
     expect(render(true)).toContain(notice);
+    expect(render(true)).toContain(edit);
     expect(render(false)).not.toContain(notice);
+    expect(render(false)).not.toContain(edit);
   });
 });
 

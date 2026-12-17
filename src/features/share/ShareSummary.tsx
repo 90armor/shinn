@@ -2,11 +2,13 @@
 
 import { useId, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/Button";
+import { ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { copyText, useGroupLink } from "@/features/group/ShareGroup";
+import { cx } from "@/lib/cx";
 import { expenseSummaryText, whoPaysWhomSummaryText } from "./summaryText";
 
 export type ShareSummaryProps = {
@@ -15,6 +17,10 @@ export type ShareSummaryProps = {
   /** The newest expense (the Expenses list's first): "This expense". */
   expense: Expense;
   transfers: readonly BalanceTransfer[];
+  /** Classes for the header button (hidden on phones, where "⋯" opens it). */
+  triggerClassName?: string;
+  /** Bumped by the phone "⋯" menu: each new value opens the Modal. */
+  openRequest?: number;
 };
 
 type Scope = "expense" | "balance";
@@ -46,6 +52,8 @@ export function ShareSummary({
   groupName,
   expense,
   transfers,
+  triggerClassName,
+  openRequest = 0,
 }: ShareSummaryProps) {
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Scope>("expense");
@@ -55,6 +63,21 @@ export function ShareSummary({
   const [opened, setOpened] = useState(0);
   const textId = useId();
   const link = useGroupLink(groupId);
+
+  function start() {
+    setScope("expense");
+    setStatus("idle");
+    setOpened((count) => count + 1);
+    setOpen(true);
+  }
+
+  // A request from the "⋯" menu opens it as the button does (state adjusted
+  // during render, as in EditGroupForm).
+  const [seenRequest, setSeenRequest] = useState(openRequest);
+  if (openRequest !== seenRequest) {
+    setSeenRequest(openRequest);
+    start();
+  }
   const text =
     scope === "expense"
       ? expenseSummaryText(expense, link)
@@ -89,15 +112,14 @@ export function ShareSummary({
     <>
       <Button
         variant="secondary"
-        className="shrink-0"
-        onClick={() => {
-          setScope("expense");
-          setStatus("idle");
-          setOpened((count) => count + 1);
-          setOpen(true);
-        }}
+        // "Summary" with a share icon (Su, 2026-12-17). The accessible name
+        // stays "Share summary", which holds the visible word (WCAG 2.5.3).
+        aria-label="Share summary"
+        className={cx("shrink-0", triggerClassName)}
+        onClick={start}
       >
-        Share summary
+        <ShareIcon />
+        Summary
       </Button>
       <Modal
         open={open}

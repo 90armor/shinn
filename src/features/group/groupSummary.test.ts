@@ -12,6 +12,21 @@ describe("groupSummaryLine", () => {
     expect(groupSummaryLine("MMK", 1)).toBe("MMK · 1 member");
     expect(groupSummaryLine("MMK", 0)).toBe("MMK · 0 members");
   });
+
+  it("adds the total spent, formatted for the currency", () => {
+    expect(
+      groupSummaryLine("MMK", 4, { amount: 188000n, currency: "MMK" }),
+    ).toBe("MMK · 4 members · 188,000 spent");
+    expect(groupSummaryLine("USD", 2, { amount: 1250n, currency: "USD" })).toBe(
+      "USD · 2 members · 12.50 spent",
+    );
+  });
+
+  it("leaves out the total when nothing is spent yet", () => {
+    expect(groupSummaryLine("MMK", 3, { amount: 0n, currency: "MMK" })).toBe(
+      "MMK · 3 members",
+    );
+  });
 });
 
 describe("showGetStarted", () => {

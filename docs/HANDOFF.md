@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-17, theme choice in the sidebar (feat/theme-toggle-sidebar).
+Last updated: 2026-12-17, group header (feat/group-header, review PR A).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -53,6 +53,8 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 18. Repeat an expense (2026-12-17): "Repeat…" is a secondary button before Add expense in the who-pays-whom card (mockup B-Group); on phones the two share the row in equal halves (mockup D-Group). It shows once there is an expense, never on Get started. The list matches descriptions ignoring upper/lower case and outer spaces; expenses with no description are one "No description" row. A plain Add expense after a repeat starts blank. Details: `docs/decisions/expenses.md` › Repeat an expense.
 19. Theme choice (2026-12-17): System / Light / Dark sits at the bottom of the sidebar, above the "Groups opened on this device" note (so also at the bottom of the phone Menu), as a segmented bar of icons (screen, sun, moon; the words are the accessible names and tooltips). No footer. The mockup has no theme control.
 20. Group dates (2026-12-17): each group in the sidebar, the phone Menu and the home page list shows when it was **last updated**: the time ("2:05 PM") if today, else the day ("Thu 17 Dec"), in this device's time zone, in small muted text at the right end of its row (user), and the lists are sorted last updated first. "Updated" is the group's newest activity entry (any change: expense, payment, member, rename), never just opening it (user). Details: `docs/decisions/groups-members.md` › Share link, recent groups, page titles › Group dates.
+21. UI review against the mockup (2026-12-17, thread "Review Shinn UI against mockup"): the fixes go in PRs A–G, one per thread: A group header, B who-pays-whom rows, C Expenses list + Expense detail view, D Members tab, E Add expense form, F home groups list, G toasts / skeleton / 404 / ☰. Su decided: the **Expenses list uses date headings** ("Today · Tue 16 Dec"); there is an **Expense detail view**; the **Members tab is text only** (no bar chart).
+22. Group header (2026-12-17, PR A): by the group name one row `[⤴ Summary] [Copy link icon] [Edit icon]` (Su: icons alone where they are plain, icon + text where not); the big Group link box is gone, and a compact "Share link" field with a copy icon inside shows only with the "save this link" notice right after creating; the meta line adds the total spent (`MMK · 4 members · 188,000 spent`). On phones (below md) a "‹ Groups" + "⋯" bar replaces the Logo + Menu bar on a group page: "‹ Groups" goes to the home groups list (Su), "⋯" opens a sheet with the Share link field (Copy link), Share summary and Settings. Details: `docs/decisions/groups-members.md` › Share link, recent groups, page titles › Group header.
 
 ### Merged PRs
 
@@ -86,7 +88,8 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: feat/group-header (decision 22).
+10. **Next:** PR B, the who-pays-whom rows; then C–G in order.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

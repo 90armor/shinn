@@ -81,6 +81,7 @@ export function GroupsNav() {
       <Sidebar>
         <NavContent groups={groups} currentId={currentId} />
       </Sidebar>
+      {currentId && <style>{hidePhoneBarCss(currentId)}</style>}
       <PhoneBar
         menu={
           <>
@@ -131,11 +132,29 @@ function Sidebar({ children }: { children: ReactNode }) {
 
 function PhoneBar({ menu }: { menu: ReactNode }) {
   return (
-    <header className="flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden">
+    <header
+      data-layout-phone-bar
+      className="flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden"
+    >
       <LogoLink />
       {menu}
     </header>
   );
+}
+
+/**
+ * CSS that hides the layout's phone bar while the open group's own bar
+ * ("‹ Groups" and "⋯", GroupHeader) is in the page, or null off a group
+ * path. CSS, so the swap happens as the group streams in, and a loading group
+ * or a 404 keeps this bar. Matched by the group id: a group page left for
+ * another page stays mounted but hidden (cacheComponents' <Activity>), its
+ * bar included, so a bare `[data-group-phone-bar]` would also match there.
+ * `groupId` is a validated UUID (groupIdFromPath), safe inside the selector.
+ */
+export function hidePhoneBarCss(groupId: string | null): string | null {
+  return groupId
+    ? `body:has([data-group-phone-bar="${groupId}"]) [data-layout-phone-bar] { display: none; }`
+    : null;
 }
 
 function LogoLink({ onNavigate }: { onNavigate?: () => void }) {

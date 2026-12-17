@@ -166,7 +166,7 @@ test.describe("phone", () => {
     page,
   }) => {
     await page.goto("/");
-    const menu = page.getByRole("button", { name: "Menu" });
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
     await waitForHydration(menu);
     await menu.click();
     const drawer = page.getByRole("dialog", { name: "Menu" });

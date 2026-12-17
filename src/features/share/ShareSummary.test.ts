@@ -44,9 +44,12 @@ function render(): string {
 }
 
 describe("ShareSummary", () => {
-  it("has a Share summary button and a dialog of that name", () => {
+  // "Summary" with a share icon (Su, 2026-12-17); the name stays whole.
+  it("has a ⤴ Summary button named Share summary and a dialog of that name", () => {
     const html = render();
-    expect(html).toMatch(/<button[^>]*>Share summary<\/button>/);
+    expect(html).toMatch(
+      /<button[^>]*aria-label="Share summary"[^>]*><svg aria-hidden="true"[\s\S]*?<\/svg>Summary<\/button>/,
+    );
     expect(html).toContain("<dialog");
     expect(html).toContain("Share summary</h2>");
   });

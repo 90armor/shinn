@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NavContent, type NavContentProps } from "./GroupsNav";
+import { hidePhoneBarCss, NavContent, type NavContentProps } from "./GroupsNav";
 
 const TRIP = {
   id: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
@@ -86,5 +86,19 @@ describe("NavContent", () => {
     expect(html).toContain(
       "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.",
     );
+  });
+});
+
+describe("hidePhoneBarCss", () => {
+  const ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("hides the layout's phone bar only while this group's own bar is in the page", () => {
+    expect(hidePhoneBarCss(ID)).toBe(
+      `body:has([data-group-phone-bar="${ID}"]) [data-layout-phone-bar] { display: none; }`,
+    );
+  });
+
+  it("is nothing off a group path", () => {
+    expect(hidePhoneBarCss(null)).toBeNull();
   });
 });

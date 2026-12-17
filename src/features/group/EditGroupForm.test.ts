@@ -27,13 +27,18 @@ function tag(html: string, pattern: RegExp): string {
 }
 
 describe("EditGroupForm", () => {
-  it("renders an Edit opener named Edit group, before the dialog", () => {
+  // A pencil icon alone (Su, 2026-12-17): the name and tooltip say Edit group.
+  it("renders a pencil icon opener named Edit group, before the dialog", () => {
     const html = render();
     const [beforeDialog] = html.split("<dialog");
     expect(html).toContain("<dialog");
-    expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*aria-label="Edit group"[^>]*>Edit<\/button>/,
-    );
+    const opener =
+      beforeDialog.match(
+        /<button type="button"[^>]*>[\s\S]*?<\/button>/,
+      )?.[0] ?? "";
+    expect(opener).toContain('aria-label="Edit group"');
+    expect(opener).toContain('title="Edit group"');
+    expect(opener).toMatch(/<svg aria-hidden="true"/);
   });
 
   // The opener sits next to a possibly long title in a flex row.
