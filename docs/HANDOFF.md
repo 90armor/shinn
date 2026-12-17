@@ -49,7 +49,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
 15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
 16. Per-person note (2026-12-16): a note on a row with no amount is an error ("Enter an amount, or clear the note"), not dropped. Up to 40 characters. The Expenses list shows `name · note · amount`.
-17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Amounts use the app's format (`USD 3.00`, `MMK 47,000`), not the mockup's `$3.00`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The phone header "⋯" menu is its own later PR (user).
+17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Amounts use the app's format (`USD 3.00`, `MMK 47,000`), not the mockup's `$3.00`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The preview bubble is `bg-segment` (white in light, the selected-segment grey in dark), like a chip on a field. The phone header "⋯" menu is its own later PR (user).
 
 ### Merged PRs
 
@@ -76,6 +76,7 @@ Follow `README.md` › Phase 5, in this order:
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
 5. **Repeat an expense** (next).
+6. Selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

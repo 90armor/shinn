@@ -122,7 +122,7 @@ export function ShareSummary({
             <span className="text-xs text-muted">Preview in your chat</span>
             <pre
               id={textId}
-              className="max-w-full self-start rounded-lg rounded-tl-sm bg-surface px-3.5 py-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap text-ink shadow-card"
+              className="max-w-full self-start rounded-lg rounded-tl-sm bg-segment px-3.5 py-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap text-ink shadow-card"
             >
               {text}
             </pre>
