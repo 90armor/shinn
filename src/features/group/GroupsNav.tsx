@@ -82,6 +82,7 @@ export function GroupsNav() {
         <NavContent groups={groups} currentId={currentId} />
       </Sidebar>
       <PhoneBar
+        onGroupPage={currentId !== null}
         menu={
           <>
             <Button
@@ -129,9 +130,25 @@ function Sidebar({ children }: { children: ReactNode }) {
   );
 }
 
-function PhoneBar({ menu }: { menu: ReactNode }) {
+function PhoneBar({
+  menu,
+  onGroupPage = false,
+}: {
+  menu: ReactNode;
+  onGroupPage?: boolean;
+}) {
   return (
-    <header className="flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden">
+    <header
+      className={cx(
+        "flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden",
+        // On a group page its own bar ("‹ Groups" and "⋯", GroupHeader) takes
+        // this one's place once it is in the page: CSS, so the swap happens
+        // as the group streams in, and a 404 or a still-loading group keeps
+        // this bar. Only on a group path: a group page left for another page
+        // stays mounted but hidden (cacheComponents' <Activity>), bar included.
+        onGroupPage && "[body:has([data-group-phone-bar])_&]:hidden",
+      )}
+    >
       <LogoLink />
       {menu}
     </header>

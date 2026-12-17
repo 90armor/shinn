@@ -10,8 +10,8 @@ import { toBalanceView } from "@/features/balance/balanceView";
 import { WhoPaysWhomCard } from "@/features/balance/WhoPaysWhomCard";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
-import { EditGroupForm } from "@/features/group/EditGroupForm";
 import { GetStartedCard } from "@/features/group/GetStartedCard";
+import { GroupHeader } from "@/features/group/GroupHeader";
 import {
   groupSummaryLine,
   showGetStarted,
@@ -19,12 +19,11 @@ import {
 import { groupTitle } from "@/features/group/groupTitle";
 import { RememberGroup } from "@/features/group/RememberGroup";
 import { getGroup } from "@/features/group/service";
-import { ShareGroup } from "@/features/group/ShareGroup";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
-import { ShareSummary } from "@/features/share/ShareSummary";
+import { sumMoney } from "@/lib/money";
 import { getDb } from "@/server/db";
 
 // generateMetadata and the page share one getGroup per request (one query,
@@ -131,37 +130,27 @@ async function GroupDetails({
   });
   return (
     <div className="flex w-full max-w-2xl flex-col gap-7">
-      <div className="flex flex-col gap-4">
-        {/* Wraps: on a narrow phone the buttons go under a long name
-            instead of squeezing it into a thin column. */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="min-w-0 flex-1 basis-48 text-2xl font-semibold break-words">
-            {group.name}
-          </h1>
-          <div className="flex shrink-0 gap-2">
-            {/* Shown once there is an expense to share (newest first). */}
-            {expenses.value.length > 0 && (
-              <ShareSummary
-                groupId={group.id}
-                groupName={group.name}
-                expense={expenses.value[0]}
-                transfers={balance.value.transfers}
-              />
-            )}
-            <EditGroupForm groupId={group.id} name={group.name} />
-          </div>
-        </div>
-        <p className="text-sm text-muted">
-          {groupSummaryLine(group.currency, members.value.length)}
-        </p>
-        <ShareGroup groupId={group.id} justCreated={justCreated} />
-        <RememberGroup
-          id={group.id}
-          name={group.name}
-          // The log is newest first, so its first entry is the last change.
-          updatedAt={activity.value[0]?.createdAt.toISOString()}
-        />
-      </div>
+      <GroupHeader
+        groupId={group.id}
+        name={group.name}
+        summary={groupSummaryLine(
+          group.currency,
+          members.value.length,
+          sumMoney(
+            expenses.value.map((expense) => expense.amount),
+            group.currency,
+          ),
+        )}
+        newestExpense={expenses.value[0]}
+        transfers={balance.value.transfers}
+        justCreated={justCreated}
+      />
+      <RememberGroup
+        id={group.id}
+        name={group.name}
+        // The log is newest first, so its first entry is the last change.
+        updatedAt={activity.value[0]?.createdAt.toISOString()}
+      />
       {gettingStarted ? (
         <GetStartedCard
           groupId={group.id}

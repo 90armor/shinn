@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
+import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { deleteGroupAction, renameGroupAction } from "./actions";
@@ -17,7 +18,14 @@ import {
 } from "./formState";
 import { LeaveDeletedGroup } from "./LeaveDeletedGroup";
 
-export type EditGroupFormProps = { groupId: string; name: string };
+export type EditGroupFormProps = {
+  groupId: string;
+  name: string;
+  /** Classes for the Edit button (hidden on phones, where "⋯" opens it). */
+  triggerClassName?: string;
+  /** Bumped by the phone "⋯" menu (its "Settings"): each new value opens the Modal. */
+  openRequest?: number;
+};
 
 const ALERT =
   "rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger";
@@ -32,7 +40,12 @@ const ALERT =
  * goes home. The Modal is left as it is: open with "Deleting…" until the
  * navigation replaces the page, or closed if the user closed it meanwhile.
  */
-export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
+export function EditGroupForm({
+  groupId,
+  name,
+  triggerClassName,
+  openRequest = 0,
+}: EditGroupFormProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"edit" | "delete">("edit");
   // Bumped on every open: the edit <form> remounts, so a name typed but never
@@ -89,6 +102,20 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
       : undefined;
   const deleting = deletePending || deleted;
 
+  function start() {
+    setView("edit");
+    setOpened((count) => count + 1);
+    setOpen(true);
+  }
+
+  // A request from the "⋯" menu opens it as the button does; nothing to
+  // edit once deleted (the button is disabled then too).
+  const [seenRequest, setSeenRequest] = useState(openRequest);
+  if (openRequest !== seenRequest) {
+    setSeenRequest(openRequest);
+    if (!deleted) start();
+  }
+
   return (
     <>
       {deleted && <LeaveDeletedGroup groupId={groupId} />}
@@ -96,14 +123,10 @@ export function EditGroupForm({ groupId, name }: EditGroupFormProps) {
       {/* Disabled once deleted: nothing to edit while the page is leaving. */}
       <Button
         variant="secondary"
-        className="shrink-0"
+        className={cx("shrink-0", triggerClassName)}
         aria-label="Edit group"
         disabled={deleted}
-        onClick={() => {
-          setView("edit");
-          setOpened((count) => count + 1);
-          setOpen(true);
-        }}
+        onClick={start}
       >
         Edit
       </Button>

@@ -1,11 +1,20 @@
 import type { CurrencyCode } from "@/lib/currency";
+import { formatAmount, isZero, type Money } from "@/lib/money";
 
-/** The line under the group name: "MMK · 4 members" ("1 member", "0 members"). */
+/**
+ * The line under the group name: "MMK · 4 members · 188,000 spent" ("1
+ * member", "0 members"). `spent` is the sum of the group's expenses; with
+ * none (0) the "spent" part is left out.
+ */
 export function groupSummaryLine(
   currency: CurrencyCode,
   memberCount: number,
+  spent?: Money,
 ): string {
-  return `${currency} · ${memberCount} ${memberCount === 1 ? "member" : "members"}`;
+  const members = `${currency} · ${memberCount} ${memberCount === 1 ? "member" : "members"}`;
+  return spent && !isZero(spent)
+    ? `${members} · ${formatAmount(spent)} spent`
+    : members;
 }
 
 /**

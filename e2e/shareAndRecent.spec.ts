@@ -35,7 +35,7 @@ async function waitForRecent(page: Page, id: string, present: boolean) {
     .toBe(present);
 }
 
-test("create a group: notice, share box, Copy link copies origin + path only, title and noindex", async ({
+test("create a group: notice, Share link field, Copy link copies origin + path only, title and noindex", async ({
   page,
   context,
   baseURL,
@@ -49,7 +49,7 @@ test("create a group: notice, share box, Copy link copies origin + path only, ti
   const share = page.getByRole("region", { name: "Share this group" });
   await expect(
     share.getByText(
-      "Anyone with this link can view and edit this group. There is no login, so save the link.",
+      "Anyone with it can view and edit this group; there is no login.",
     ),
   ).toBeVisible();
 
@@ -65,7 +65,7 @@ test("create a group: notice, share box, Copy link copies origin + path only, ti
   // notice is gone.
   await page.goto(`/groups/${id}?ref=chat`);
   const link = `${baseURL}/groups/${id}`;
-  const input = share.getByLabel("Group link");
+  const input = share.getByLabel("Share link");
   // The full URL appears after hydration (the server knows no origin).
   await expect(input).toHaveValue(link);
   const copy = share.getByRole("button", { name: "Copy link" });

@@ -47,7 +47,9 @@ test.describe("desktop sidebar", () => {
     await expect(second).toHaveAttribute("aria-current", "page");
     await expect(first).not.toHaveAttribute("aria-current");
     // The phone bar is not drawn at this width.
-    await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Menu", exact: true }),
+    ).toBeHidden();
 
     // Client-side navigation: the sidebar stays, the mark moves.
     await waitForHydration(first);
@@ -218,16 +220,24 @@ test.describe("phone menu", () => {
   test("Menu opens the nav in a drawer; Esc, Close, the backdrop, a link or reaching desktop width closes it", async ({
     page,
   }) => {
-    const id = await createGroup(page, "E2E nav phone");
-    const menu = page.getByRole("button", { name: "Menu" });
+    await createGroup(page, "E2E nav phone");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
     const drawer = page.getByRole("dialog", { name: "Menu" });
     const openMenu = () => openDialog(page, menu, "Menu");
 
+    // A group page has its own phone bar ("‹ Groups" and "⋯"), not Menu
+    // (e2e/groupHeader.spec.ts); home has Menu and lists the group.
+    await expect(
+      page.getByRole("button", { name: "Group menu" }),
+    ).toBeVisible();
+    await expect(menu).toBeHidden();
+    await page.goto("/");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await openMenu();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
-    const link = drawer.getByRole("link", { name: "E2E nav phone" });
-    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(
+      drawer.getByRole("link", { name: "E2E nav phone" }),
+    ).toBeVisible();
 
     // Esc closes it and the browser returns focus to Menu.
     await page.keyboard.press("Escape");
@@ -256,7 +266,7 @@ test.describe("phone menu", () => {
 
     // Turned to desktop width with the menu open: it closes, and the page is
     // usable (an open modal dialog would leave the sidebar inert).
-    await page.goto(`/groups/${id}`);
+    await page.goto("/");
     await openMenu();
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(drawer).toBeHidden();
