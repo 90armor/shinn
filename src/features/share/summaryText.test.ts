@@ -17,7 +17,7 @@ const usd = (amount: bigint): Money => ({ amount, currency: "USD" });
 const mmk = (amount: bigint): Money => ({ amount, currency: "MMK" });
 
 describe("expenseSummaryText", () => {
-  it("exact split: each person with their note, then who pays the payer", () => {
+  it("exact split: each person's amount next to their name, the note last, the payer marked (paid)", () => {
     const expense: Expense = {
       id: "e1",
       description: "Coffee",
@@ -37,14 +37,11 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "COFFEE · Tue 15 Dec",
-        "Paid by M1 · Total USD 8.70",
+        "M1 paid USD 8.70",
         RULE,
-        "M1 · Coconut coffee · USD 3.00",
-        "M2 · Latte · USD 3.20",
-        "မြမြ · USD 2.50",
-        RULE,
-        "PAY M1",
-        "M2 USD 3.20 · မြမြ USD 2.50",
+        "M1  3.00 · Coconut coffee (paid)",
+        "M2  3.20 · Latte",
+        "မြမြ  2.50",
         FOOTER,
       ].join("\n"),
     );
@@ -64,15 +61,12 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "HOTEL, 2 NIGHTS · Sat 12 Dec",
-        "Paid by M2 · Total MMK 100,000",
+        "M2 paid MMK 100,000",
         "Split equally between 3",
         RULE,
-        "M1 · MMK 33,334",
-        "M2 · MMK 33,333",
-        "မြမြ · MMK 33,333",
-        RULE,
-        "PAY M2",
-        "M1 MMK 33,334 · မြမြ MMK 33,333",
+        "M1  33,334",
+        "M2  33,333 (paid)",
+        "မြမြ  33,333",
         FOOTER,
       ].join("\n"),
     );
@@ -98,65 +92,41 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "EXPENSE · Mon 14 Dec",
-        "Paid by M1 · Total MMK 3,000",
+        "M1 paid MMK 3,000",
         "Split by shares",
         RULE,
-        "M1 · MMK 2,000",
-        "M2 · MMK 1,000",
-        RULE,
-        "PAY M1",
-        "M2 MMK 1,000",
+        "M1  2,000 (paid)",
+        "M2  1,000",
         FOOTER,
       ].join("\n"),
     );
   });
 
-  it("no PAY block when the payer is the only one sharing it", () => {
+  it("a payer who does not share it gets no line", () => {
     const expense: Expense = {
       id: "e4",
       description: "Taxi",
       date: "2026-12-14",
       amount: mmk(5_000n),
       payer: M1,
-      participants: [M1],
-      split: { mode: "equal", participantIds: [M1.id] },
+      participants: [M2],
+      split: { mode: "equal", participantIds: [M2.id] },
     };
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "TAXI · Mon 14 Dec",
-        "Paid by M1 · Total MMK 5,000",
+        "M1 paid MMK 5,000",
         "Split equally between 1",
         RULE,
-        "M1 · MMK 5,000",
+        "M2  5,000",
         FOOTER,
       ].join("\n"),
     );
   });
-
-  it("leaves out a 0 share from the PAY block (exact amount 0)", () => {
-    const expense: Expense = {
-      id: "e5",
-      description: "Lunch",
-      date: "2026-12-14",
-      amount: mmk(5_000n),
-      payer: M1,
-      participants: [M1, M2],
-      split: {
-        mode: "exact",
-        parts: [
-          { participantId: M1.id, value: 5_000n },
-          { participantId: M2.id, value: 0n },
-        ],
-      },
-    };
-    const text = expenseSummaryText(expense, LINK);
-    expect(text).toContain("M2 · MMK 0");
-    expect(text).not.toContain("PAY M1");
-  });
 });
 
 describe("whoPaysWhomSummaryText", () => {
-  it("lists each payment and how many settle everything", () => {
+  it("lists each payment, the currency once in the heading", () => {
     expect(
       whoPaysWhomSummaryText({
         groupName: "Office coffee",
@@ -168,10 +138,10 @@ describe("whoPaysWhomSummaryText", () => {
       }),
     ).toBe(
       [
-        "OFFICE COFFEE · who pays whom",
+        "OFFICE COFFEE · who pays whom (USD)",
         RULE,
-        "M2 → M1  USD 3.20",
-        "မြမြ → M1  USD 2.50",
+        "M2 → M1  3.20",
+        "မြမြ → M1  2.50",
         RULE,
         "2 payments settle everything.",
         FOOTER,
@@ -188,9 +158,9 @@ describe("whoPaysWhomSummaryText", () => {
       }),
     ).toBe(
       [
-        "TRIP · who pays whom",
+        "TRIP · who pays whom (MMK)",
         RULE,
-        "M2 → M1  MMK 1,000",
+        "M2 → M1  1,000",
         RULE,
         "1 payment settles everything.",
         FOOTER,
@@ -198,7 +168,7 @@ describe("whoPaysWhomSummaryText", () => {
     );
   });
 
-  it("settled up: no payment lines", () => {
+  it("settled up: no payment lines and no currency", () => {
     expect(
       whoPaysWhomSummaryText({
         groupName: "Trip",

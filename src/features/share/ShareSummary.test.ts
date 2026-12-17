@@ -55,7 +55,7 @@ describe("ShareSummary", () => {
     const html = render();
     expect(html).toMatch(/<input[^>]*checked=""[^>]*value="expense"/);
     expect(html).toContain("COFFEE · Tue 15 Dec");
-    expect(html).toContain("Aung · Latte · MMK 3,000");
+    expect(html).toContain("Aung  3,000 · Latte (paid)");
     // The server knows no origin: the path only until the browser renders.
     expect(html).toContain(`Split with Shinn · /groups/${GROUP_ID}`);
     expect(html).not.toContain("who pays whom");

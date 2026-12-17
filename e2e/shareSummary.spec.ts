@@ -67,18 +67,15 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
   expect(expenseText).toMatch(/^COFFEE · \w{3} \d{1,2} \w{3}\n/);
   expect(expenseText).toContain(
     [
-      "Paid by Aung · Total MMK 6,000",
+      "Aung paid MMK 6,000",
       "━━━━━━━━━━━━━━",
-      "Aung · Latte · MMK 2,500",
-      "Bo Bo · Tea · MMK 3,500",
-      "━━━━━━━━━━━━━━",
-      "PAY AUNG",
-      "Bo Bo MMK 3,500",
+      "Aung  2,500 · Latte (paid)",
+      "Bo Bo  3,500 · Tea",
       "━━━━━━━━━━━━━━",
       `Split with Shinn · ${link}`,
     ].join("\n"),
   );
-  await expect(dialog.getByText("Aung · Latte · MMK 2,500")).toBeVisible();
+  await expect(dialog.getByText("Bo Bo  3,500 · Tea")).toBeVisible();
 
   // Who pays whom: the preview switches, and the copy follows it.
   await dialog.getByRole("radio", { name: "Who pays whom" }).check();
@@ -86,10 +83,10 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
   await copy.click();
   await expect(dialog.getByRole("status")).toHaveText("Copied");
   const balanceText = await clipboard();
-  expect(balanceText).toMatch(/^E2E COFFEE · who pays whom\n━/);
+  expect(balanceText).toMatch(/^E2E COFFEE · who pays whom \(MMK\)\n━/);
   expect(balanceText).toContain(
     [
-      "Bo Bo → Aung  MMK 3,500",
+      "Bo Bo → Aung  3,500",
       "━━━━━━━━━━━━━━",
       "1 payment settles everything.",
       "━━━━━━━━━━━━━━",

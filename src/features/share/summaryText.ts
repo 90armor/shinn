@@ -4,7 +4,7 @@ import {
 } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { formatShortDate } from "@/lib/calendar";
-import { formatMoney, type Money } from "@/lib/money";
+import { formatAmount, formatMoney, type Money } from "@/lib/money";
 import { splitExpense } from "@/lib/split";
 
 /** Splits the text into blocks, as in the mockup (B-Summary). */
@@ -14,12 +14,19 @@ function footer(link: string): string[] {
   return [RULE, `Split with Shinn · ${link}`];
 }
 
+/*
+ * Plain text for Viber / Messenger: no font size, bold or column alignment
+ * survives a paste (chat fonts are proportional), so the layout is line
+ * order only. Each person's amount sits right after their name, the part
+ * people look for; the currency is shown once, on the total (or heading).
+ */
+
 /**
- * "This expense", plain text to paste into a chat: the description and date,
- * who paid and the total, how it was split (equal and shares only; exact
- * amounts speak for themselves), one `name · note · amount` line per person
- * (the note only on exact splits), then "PAY <payer>" with everyone else's
- * share above 0. Shares come from `splitExpense`, so they match the balance.
+ * "This expense": the description and date, "<payer> paid <total>", how it
+ * was split (equal and shares only; exact amounts speak for themselves),
+ * then one `name  amount · note` line per person (the note only on exact
+ * splits), the payer's own line marked "(paid)". Shares come from
+ * `splitExpense`, so they match the balance.
  */
 export function expenseSummaryText(expense: Expense, link: string): string {
   const { amount, payer, participants, split } = expense;
@@ -32,17 +39,10 @@ export function expenseSummaryText(expense: Expense, link: string): string {
       : [],
   );
   const zero: Money = { amount: 0n, currency: amount.currency };
-  const people = participants.map((member) => ({
-    name: member.name,
-    isPayer: member.id === payer.id,
-    note: noteOf.get(member.id) ?? null,
-    share: shareOf.get(member.id) ?? zero,
-  }));
-  const owing = people.filter((p) => !p.isPayer && p.share.amount > 0n);
 
   const lines = [
     `${(expense.description ?? "Expense").toUpperCase()} · ${formatShortDate(expense.date)}`,
-    `Paid by ${payer.name} · Total ${formatMoney(amount)}`,
+    `${payer.name} paid ${formatMoney(amount)}`,
   ];
   if (split.mode === "equal") {
     lines.push(`Split equally between ${participants.length}`);
@@ -50,17 +50,11 @@ export function expenseSummaryText(expense: Expense, link: string): string {
     lines.push("Split by shares");
   }
   lines.push(RULE);
-  for (const p of people) {
-    lines.push(
-      [p.name, p.note, formatMoney(p.share)].filter(Boolean).join(" · "),
-    );
-  }
-  if (owing.length > 0) {
-    lines.push(
-      RULE,
-      `PAY ${payer.name.toUpperCase()}`,
-      owing.map((p) => `${p.name} ${formatMoney(p.share)}`).join(" · "),
-    );
+  for (const member of participants) {
+    const note = noteOf.get(member.id);
+    const paid = member.id === payer.id ? " (paid)" : "";
+    const share = formatAmount(shareOf.get(member.id) ?? zero);
+    lines.push(`${member.name}  ${share}${note ? ` · ${note}` : ""}${paid}`);
   }
   return [...lines, ...footer(link)].join("\n");
 }
@@ -73,8 +67,9 @@ export type WhoPaysWhomSummaryInput = Readonly<{
 }>;
 
 /**
- * "Who pays whom", plain text to paste into a chat: the group, one `from → to  amount` line per payment, then the card's
- * heading ("2 payments settle everything." / "Everyone is settled up.").
+ * "Who pays whom": the group (with the currency, when there is a payment),
+ * one `from → to  amount` line per payment, then the card's heading
+ * ("2 payments settle everything." / "Everyone is settled up.").
  * No "Up to <date>" line (mockup): the balance also counts payments recorded
  * after the newest expense's date, so that date would be wrong.
  */
@@ -83,10 +78,14 @@ export function whoPaysWhomSummaryText({
   transfers,
   link,
 }: WhoPaysWhomSummaryInput): string {
-  const lines = [`${groupName.toUpperCase()} · who pays whom`, RULE];
+  const currency = transfers[0]?.amount.currency;
+  const lines = [
+    `${groupName.toUpperCase()} · who pays whom${currency ? ` (${currency})` : ""}`,
+    RULE,
+  ];
   if (transfers.length > 0) {
     for (const t of transfers) {
-      lines.push(`${t.from.name} → ${t.to.name}  ${formatMoney(t.amount)}`);
+      lines.push(`${t.from.name} → ${t.to.name}  ${formatAmount(t.amount)}`);
     }
     lines.push(RULE);
   }
