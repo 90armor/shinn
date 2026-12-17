@@ -307,7 +307,7 @@ export function ExpenseDetail({ expense }: { expense: Expense }) {
           </span>
         </p>
         <p className="flex flex-wrap justify-center gap-2">
-          <span className="rounded-full bg-owed-subtle px-3 py-1 text-xs font-semibold break-words text-owed">
+          <span className="max-w-full min-w-0 rounded-full bg-owed-subtle px-3 py-1 text-xs font-semibold break-words text-owed">
             Paid by {payer.name}
           </span>
           <span className="rounded-full bg-field px-3 py-1 text-xs font-semibold">
@@ -331,7 +331,7 @@ export function ExpenseDetail({ expense }: { expense: Expense }) {
                   </span>
                 )}
               </span>
-              <span className="flex flex-col items-end text-right">
+              <span className="flex max-w-[50%] min-w-0 flex-col items-end text-right">
                 <AmountText money={share} className="font-semibold" />
                 <span
                   className={cx(
