@@ -2,9 +2,15 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
   countServerActions,
+  dateField,
+  dayText,
+  longDay,
   MINUS,
+  monthHeading,
   openDialog,
   openTab,
+  pickDate,
+  utcDay,
   waitForHydration,
 } from "./helpers";
 
@@ -1150,80 +1156,6 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
     (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
 });
-
-// Expense dates are checked by the server against its real clock (from the
-// same day a year ago to today, in the browser's time zone), so the dates
-// here are relative to the real day, never fixed. Derived from the UTC day:
-// 2+ days back (up to a year) is in range in every time zone. The range
-// errors themselves are unit-tested (schema, service).
-const DAY_MS = 24 * 60 * 60 * 1000;
-function utcDay(offsetDays: number): string {
-  return new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
-}
-
-const MONTH_NAMES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
-  " ",
-);
-/** "2026-03-05" -> "5 Mar 2026", as the expense list shows a date. */
-function dayText(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
-}
-
-const MONTHS_LONG =
-  "January February March April May June July August September October November December".split(
-    " ",
-  );
-const WEEKDAYS_LONG =
-  "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
-/** "2026-03-05" -> "Thursday, 5 March 2026": a calendar day button's name. */
-function longDay(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return `${WEEKDAYS_LONG[weekday]}, ${day} ${MONTHS_LONG[month - 1]} ${year}`;
-}
-/** "2026-03-05" -> "March 2026": the calendar's heading. */
-function monthHeading(isoDate: string): string {
-  const [year, month] = isoDate.split("-").map(Number);
-  return `${MONTHS_LONG[month - 1]} ${year}`;
-}
-
-/** The DatePicker's button, named "Date <shown date>". */
-function dateField(scope: Locator): Locator {
-  return scope.getByRole("button", { name: /^Date / });
-}
-
-/**
- * Picks a day in the DatePicker by mouse: opens the calendar, steps to the
- * day's month with Previous/Next month, clicks the day. Checks the calendar
- * closes and the button shows the day.
- */
-async function pickDate(scope: Locator, isoDate: string) {
-  const field = dateField(scope);
-  if ((await field.getAttribute("aria-expanded")) !== "true") {
-    await field.click();
-  }
-  const calendar = scope.getByRole("grid");
-  const heading = scope.getByRole("heading", { level: 3 });
-  const target = monthHeading(isoDate);
-  for (let step = 0; step < 24; step++) {
-    const shown = (await heading.textContent()) ?? "";
-    if (shown === target) break;
-    const [shownMonth, shownYear] = shown.split(" ");
-    const shownKey = `${shownYear}-${String(MONTHS_LONG.indexOf(shownMonth) + 1).padStart(2, "0")}`;
-    const earlier = isoDate.slice(0, 7) < shownKey;
-    await scope
-      .getByRole("button", { name: earlier ? "Previous month" : "Next month" })
-      .click();
-    await expect(heading).not.toHaveText(shown);
-  }
-  await expect(heading).toHaveText(target);
-  await calendar
-    .getByRole("button", { name: longDay(isoDate), exact: true })
-    .click();
-  await expect(calendar).toBeHidden();
-  await expect(field).toHaveAccessibleName(`Date ${dayText(isoDate)}`);
-}
 
 // The Add expense date starts on the browser's today, which only the browser
 // knows (the server runs in UTC). Yangon is UTC+6:30: at 20:00 UTC yesterday

@@ -11,18 +11,45 @@ import { ExpenseFields } from "./ExpenseFields";
 import {
   addExpenseFormError,
   initialAddExpenseFormState,
+  repeatExpenseFormValues,
   type AddExpenseFormState,
+  type AddExpenseFormValues,
 } from "./formState";
+import { repeatChoices } from "./repeatChoices";
+import { RepeatList } from "./RepeatList";
+import type { Expense } from "./service";
 
 type Props = {
   groupId: string;
   currency: CurrencyCode;
   members: readonly { id: string; name: string }[];
+  /**
+   * The group's expenses, newest first (the Expenses list's order). Given and
+   * not empty: a "Repeat…" button before Add expense lists them (one per
+   * description) and opens Add expense filled in from the one picked.
+   */
+  repeatFrom?: readonly Expense[];
 };
 
-/** "Add expense" button + Modal with the form. Closes on success, (re)opens on error. */
-export function AddExpenseForm({ groupId, currency, members }: Props) {
+/**
+ * "Add expense" button + Modal with the form. Closes on success, (re)opens
+ * on error. With `repeatFrom`, also "Repeat…" + a Modal listing past
+ * expenses: picking one opens the same form filled in from it, dated today.
+ */
+export function AddExpenseForm({
+  groupId,
+  currency,
+  members,
+  repeatFrom = [],
+}: Props) {
   const [open, setOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  // A picked expense's values, until the next submit finishes or a plain
+  // Add expense starts over. Bumping formKey remounts the form, so its
+  // uncontrolled fields take the new defaults.
+  const [repeated, setRepeated] = useState<AddExpenseFormValues | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const choices = repeatChoices(repeatFrom);
   const formId = useId();
   const today = useLocalToday();
   const timeZone = useBrowserTimeZone();
@@ -39,12 +66,15 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
   if (state !== seen) {
     setSeen(state);
     setOpen(state.error !== null);
+    // An error shows what was sent; a success starts blank.
+    setRepeated(null);
   }
   // Same dismissal as AddMemberForm: the state the user closed the Modal on
   // keeps its errors hidden on reopen; a finished submit shows again. Only
   // the errors: the defaults below still read state, so the draft is kept.
   const [dismissed, setDismissed] = useState<AddExpenseFormState | null>(null);
-  const showErrors = state !== dismissed;
+  // A picked expense is a new draft: an older submit's errors don't apply.
+  const showErrors = state !== dismissed && repeated === null;
   const topError = showErrors ? addExpenseFormError(state) : undefined;
 
   // React resets uncontrolled fields after an action; defaults come from
@@ -52,11 +82,57 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
   // With no error (first render or after a success) everyone shares and the
   // date is today.
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
+  function pick(expense: Expense) {
+    setRepeated(repeatExpenseFormValues(groupId, expense, today));
+    setFormKey((key) => key + 1);
+    setRepeatOpen(false);
+    setOpen(true);
+  }
+
   return (
     <>
-      <Button className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Add expense
-      </Button>
+      <div className="flex w-full gap-2 sm:w-auto">
+        {choices.length > 0 && (
+          // Phone: Repeat… and Add expense share the row in equal halves
+          // (mockup D-Group); from sm up each is as wide as its label.
+          <Button
+            variant="secondary"
+            className="flex-1 sm:flex-none"
+            onClick={() => setRepeatOpen(true)}
+          >
+            Repeat…
+          </Button>
+        )}
+        <Button
+          className="flex-1 sm:flex-none"
+          onClick={() => {
+            // A plain Add expense starts blank after a repeat; otherwise it
+            // keeps the draft the user closed.
+            if (repeated !== null) {
+              setRepeated(null);
+              setFormKey((key) => key + 1);
+            }
+            setOpen(true);
+          }}
+        >
+          Add expense
+        </Button>
+      </div>
+      {choices.length > 0 && (
+        <Modal
+          open={repeatOpen}
+          onClose={() => setRepeatOpen(false)}
+          title="Repeat an expense"
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted">
+              Pick one to add it again, dated today. You can change it before
+              saving.
+            </p>
+            <RepeatList choices={choices} onPick={pick} />
+          </div>
+        </Modal>
+      )}
       <Modal
         open={open}
         onClose={() => {
@@ -71,7 +147,12 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
           </Button>
         }
       >
-        <form id={formId} action={formAction} className="flex flex-col gap-4">
+        <form
+          key={formKey}
+          id={formId}
+          action={formAction}
+          className="flex flex-col gap-4"
+        >
           {topError && (
             <p
               role="alert"
@@ -85,13 +166,15 @@ export function AddExpenseForm({ groupId, currency, members }: Props) {
           <ExpenseFields
             currency={currency}
             members={members}
-            defaults={{
-              ...state.values,
-              date: state.error ? state.values.date : today,
-              participantIds: state.error
-                ? state.values.participantIds
-                : members.map((member) => member.id),
-            }}
+            defaults={
+              repeated ?? {
+                ...state.values,
+                date: state.error ? state.values.date : today,
+                participantIds: state.error
+                  ? state.values.participantIds
+                  : members.map((member) => member.id),
+              }
+            }
             error={(field) =>
               showErrors ? fieldError(state, field) : undefined
             }

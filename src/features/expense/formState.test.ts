@@ -11,6 +11,7 @@ import {
   readAddExpenseForm,
   readDeleteExpenseForm,
   readEditExpenseForm,
+  repeatExpenseFormValues,
   splitRowField,
   splitRowValue,
   toAddExpenseFormState,
@@ -370,6 +371,38 @@ describe("edit expense form", () => {
       initialEditExpenseFormState(GROUP_ID, { ...EXPENSE, description: null })
         .values.description,
     ).toBe("");
+  });
+
+  it("repeats an expense as Add expense values: no expense id, dated today", () => {
+    const values = repeatExpenseFormValues(
+      GROUP_ID,
+      {
+        ...EXPENSE,
+        split: {
+          mode: "exact",
+          parts: [
+            { participantId: "m-1", value: 400000n, note: "Latte" },
+            { participantId: "m-2", value: 62719250n, note: null },
+          ],
+        },
+      },
+      "2026-12-17",
+    );
+    expect(values).toEqual({
+      groupId: GROUP_ID,
+      payerId: "m-2",
+      amount: "631192.50",
+      description: "Dinner",
+      date: "2026-12-17",
+      timeZone: "",
+      participantIds: ["m-1", "m-2"],
+      splitMode: "exact",
+      splitMemberIds: ["m-1", "m-2"],
+      exactAmounts: ["4000.00", "627192.50"],
+      exactNotes: ["Latte", ""],
+      shareCounts: ["", ""],
+    });
+    expect(values).not.toHaveProperty("expenseId");
   });
 
   it("reads the expense id too, as typed", () => {

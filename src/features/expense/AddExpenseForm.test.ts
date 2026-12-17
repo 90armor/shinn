@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CurrencyCode } from "@/lib/currency";
 import { AddExpenseForm } from "./AddExpenseForm";
+import type { Expense } from "./service";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const MEMBERS = [
@@ -13,14 +14,30 @@ const MEMBERS = [
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 // Only the first render is visible here; opening, closing and focus are
 // browser behaviour (PR manual test table).
-function render(currency: CurrencyCode = "MMK"): string {
+function render(
+  currency: CurrencyCode = "MMK",
+  repeatFrom?: readonly Expense[],
+): string {
   return renderToStaticMarkup(
     createElement(AddExpenseForm, {
       groupId: GROUP_ID,
       currency,
       members: MEMBERS,
+      repeatFrom,
     }),
   );
+}
+
+function expense(id: string, description: string | null): Expense {
+  return {
+    id,
+    description,
+    date: "2026-12-11",
+    amount: { amount: 3000n, currency: "MMK" },
+    payer: MEMBERS[1],
+    participants: MEMBERS,
+    split: { mode: "equal", participantIds: MEMBERS.map((m) => m.id) },
+  };
 }
 
 function attr(tag: string, name: string): string | undefined {
@@ -214,4 +231,38 @@ describe("AddExpenseForm", () => {
       );
     },
   );
+
+  describe("Repeat…", () => {
+    it("is not offered without past expenses", () => {
+      expect(render()).not.toContain("Repeat");
+      expect(render("MMK", [])).not.toContain("Repeat");
+    });
+
+    it("is a secondary button before Add expense, with a closed dialog", () => {
+      const html = render("MMK", [expense("e-1", "Coffee")]);
+      const [beforeDialog] = html.split("<dialog");
+      expect(beforeDialog).toMatch(
+        /<button type="button"[^>]*bg-field[^>]*>Repeat…<\/button>/,
+      );
+      expect(beforeDialog.indexOf("Repeat…")).toBeLessThan(
+        beforeDialog.indexOf(">Add expense<"),
+      );
+      expect(html).toContain("Repeat an expense");
+      for (const dialog of html.match(/<dialog[^>]*>/g) ?? []) {
+        expect(dialog).not.toMatch(/\sopen[\s=>]/);
+      }
+    });
+
+    it("lists one row per description, newest copy first", () => {
+      const html = render("MMK", [
+        expense("e-3", "Coffee"),
+        expense("e-2", "Taxi"),
+        expense("e-1", "coffee"),
+      ]);
+      const rows = html.match(/Bo Bo paid · 11 Dec 2026/g) ?? [];
+      expect(rows).toHaveLength(2);
+      expect(html.indexOf(">Coffee<")).toBeLessThan(html.indexOf(">Taxi<"));
+      expect(html).not.toContain(">coffee<");
+    });
+  });
 });
