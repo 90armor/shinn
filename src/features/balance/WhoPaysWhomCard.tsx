@@ -1,4 +1,5 @@
 import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
+import type { Expense } from "@/features/expense/service";
 import type { Member } from "@/features/member/service";
 import { SettleForm } from "@/features/settlement/SettleForm";
 import type { CurrencyCode } from "@/lib/currency";
@@ -10,6 +11,8 @@ export type WhoPaysWhomCardProps = {
   currency: CurrencyCode;
   members: readonly Member[];
   view: BalanceView;
+  /** Newest first, for Repeat… next to Add expense. */
+  expenses: readonly Expense[];
 };
 
 /**
@@ -24,6 +27,7 @@ export function WhoPaysWhomCard({
   currency,
   members,
   view,
+  expenses,
 }: WhoPaysWhomCardProps) {
   const count = view.transfers.length;
   return (
@@ -47,6 +51,7 @@ export function WhoPaysWhomCard({
             groupId={groupId}
             currency={currency}
             members={members}
+            repeatFrom={expenses}
           />
         )}
       </div>

@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { Expense } from "@/features/expense/service";
 import type { Money } from "@/lib/money";
 import type { BalanceView } from "./balanceView";
 import { WhoPaysWhomCard } from "./WhoPaysWhomCard";
@@ -40,15 +41,30 @@ const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const MEMBERS = [AUNG, BO_BO, CHIT, DAW];
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
-const render = (view: BalanceView, members = MEMBERS): string =>
+const render = (
+  view: BalanceView,
+  members = MEMBERS,
+  expenses: readonly Expense[] = [],
+): string =>
   renderToStaticMarkup(
     createElement(WhoPaysWhomCard, {
       groupId: GROUP_ID,
       currency: "USD",
       members,
       view,
+      expenses,
     }),
   );
+
+const TAXI: Expense = {
+  id: "e-1",
+  description: "Taxi",
+  date: "2026-12-11",
+  amount: usd(10000n),
+  payer: AUNG,
+  participants: [AUNG, BO_BO, CHIT],
+  split: { mode: "equal", participantIds: [AUNG.id, BO_BO.id, CHIT.id] },
+};
 
 /** Markup outside every <dialog>: the openers, not the Modal contents. */
 const outsideDialogs = (html: string): string =>
@@ -92,6 +108,15 @@ describe("WhoPaysWhomCard", () => {
     const openers = html.match(/<button[^>]*>Add expense<\/button>/g) ?? [];
     expect(openers).toHaveLength(1);
     expect(html.indexOf(">Add expense<")).toBeLessThan(html.indexOf("<ul"));
+  });
+
+  it("offers Repeat… before Add expense once there is an expense", () => {
+    expect(outsideDialogs(render(EXAMPLE_1))).not.toContain("Repeat…");
+    const html = outsideDialogs(render(EXAMPLE_1, MEMBERS, [TAXI]));
+    expect(html).toMatch(/<button[^>]*>Repeat…<\/button>/);
+    expect(html.indexOf(">Repeat…<")).toBeLessThan(
+      html.indexOf(">Add expense<"),
+    );
   });
 
   it("gives each line its own Mark as paid button, carrying that line", () => {

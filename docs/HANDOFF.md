@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-17, Share summary PR (feat/share-summary).
+Last updated: 2026-12-17, Repeat an expense PR (feat/repeat-expense).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -50,6 +50,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
 16. Per-person note (2026-12-16): a note on a row with no amount is an error ("Enter an amount, or clear the note"), not dropped. Up to 40 characters. The Expenses list shows `name · note · amount`.
 17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Plain text, so no font size or column alignment (they do not survive a paste into a chat app; user agreed 2026-12-17). Template: `COFFEE · Tue 15 Dec`, `Ellie paid USD 12.50`, then `name  amount · note` per person (amount right after the name, note last, the payer's line ends `(paid)`); no "PAY <payer>" block. The currency is shown once (the total line, or the who-pays-whom heading `(USD)`), in the app's code style, not the mockup's `$`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The preview bubble is `bg-segment` (white in light, the selected-segment grey in dark), like a chip on a field. The phone header "⋯" menu is its own later PR (user).
+18. Repeat an expense (2026-12-17): "Repeat…" is a secondary button before Add expense in the who-pays-whom card (mockup B-Group); on phones the two share the row in equal halves (mockup D-Group). It shows once there is an expense, never on Get started. The list matches descriptions ignoring upper/lower case and outer spaces; expenses with no description are one "No description" row. A plain Add expense after a repeat starts blank. Details: `docs/decisions/expenses.md` › Repeat an expense.
 
 ### Merged PRs
 
@@ -66,6 +67,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
 | #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
 | #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
+| #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today       |
 
 ### Next
 
@@ -75,8 +77,8 @@ Follow `README.md` › Phase 5, in this order:
 2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
-5. **Repeat an expense** (next).
-6. Selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15.
+5. Repeat an expense: done in this PR (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
+6. **Next:** selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

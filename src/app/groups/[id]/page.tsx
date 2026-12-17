@@ -169,6 +169,7 @@ async function GroupDetails({
           currency={group.currency}
           members={members.value}
           view={balance.value}
+          expenses={expenses.value}
         />
       )}
       <Tabs

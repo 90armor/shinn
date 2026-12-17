@@ -110,14 +110,22 @@ test.describe("phone layout", () => {
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
 
-    // Who-pays-whom card now: its Add expense fills the card's content width.
+    // Who-pays-whom card now: Repeat… and Add expense share one row in equal
+    // halves (mockup D-Group), and the row fills the card's content width.
     const opener = addExpenseOpener(page);
     await expect(opener).toBeVisible();
-    const widths = await opener.evaluate((button) => ({
-      button: button.getBoundingClientRect().width,
-      parent: button.parentElement!.clientWidth,
-    }));
-    expect(widths.button).toBeCloseTo(widths.parent, 0);
+    const widths = await opener.evaluate((button) => {
+      const row = button.parentElement!;
+      return {
+        button: button.getBoundingClientRect().width,
+        repeat: row.firstElementChild!.getBoundingClientRect().width,
+        row: row.getBoundingClientRect().width,
+        card: row.parentElement!.clientWidth,
+      };
+    });
+    await expect(page.getByRole("button", { name: "Repeat…" })).toBeVisible();
+    expect(widths.row).toBeCloseTo(widths.card, 0);
+    expect(widths.button).toBeCloseTo(widths.repeat, 0);
 
     await expect(page.getByRole("tab", { name: "Members 12" })).toBeVisible();
     await expectTabsFit(page);
