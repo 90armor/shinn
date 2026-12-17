@@ -70,6 +70,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
 | #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today       |
 | #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                        |
+| #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                      |
 
 ### Next
 
@@ -80,7 +81,7 @@ Follow `README.md` › Phase 5, in this order:
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
 5. Repeat an expense: done in #75 (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
-6. Selected segment and open tab with no outline: done in feat/segment-no-outline (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
+6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
 
