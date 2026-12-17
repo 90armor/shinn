@@ -157,3 +157,44 @@ export async function pickDate(scope: Locator, isoDate: string) {
   await expect(calendar).toBeHidden();
   await expect(field).toHaveAccessibleName(`Date ${dayText(isoDate)}`);
 }
+
+const WEEKDAYS = "Sun Mon Tue Wed Thu Fri Sat".split(" ");
+
+/** "Thu 17 Dec": an Expenses list date heading's date ("Today · Thu 17 Dec"). */
+export function shortDayText(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const weekday =
+    WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${weekday} ${day} ${MONTH_NAMES[month - 1]}`;
+}
+
+/**
+ * An Expenses list row: the button whose name starts with the description
+ * (then "Paid by … · split …", the amount). `expenses` is the open tab panel.
+ */
+export function expenseRowButton(expenses: Locator, description: string) {
+  const escaped = description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return expenses.getByRole("button", { name: new RegExp(`^${escaped}`) });
+}
+
+/** Opens an expense's detail view from its row; the dialog is titled by the description. */
+export async function openExpenseDetail(
+  page: Page,
+  expenses: Locator,
+  description: string,
+): Promise<Locator> {
+  return openDialog(page, expenseRowButton(expenses, description), description);
+}
+
+/** Opens an expense's detail view, then Edit: returns the "Edit expense" dialog. */
+export async function openEditExpense(
+  page: Page,
+  expenses: Locator,
+  description: string,
+): Promise<Locator> {
+  const detail = await openExpenseDetail(page, expenses, description);
+  await detail.getByRole("button", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(edit).toBeVisible();
+  return edit;
+}

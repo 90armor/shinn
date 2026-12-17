@@ -1,7 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "@/lib/money";
 import type { Expense } from "./service";
 import {
   ADD_MEMBER_FIRST_TEXT,
@@ -47,10 +46,13 @@ function render(props: Partial<ExpensesSectionProps> = {}): string {
 
 const OPENER = /<button type="button"[^>]*>Add expense<\/button>/;
 
-/** The expense list's items (each holds its Edit Modal, so they are long). */
+/**
+ * The expense rows, across every day's list: each `<li>` without a class
+ * (the detail view's person rows inside each closed Modal have one). Each
+ * holds its Modal, so they are long.
+ */
 function listItems(html: string): string[] {
-  const list = html.match(/<ul[\s\S]*<\/ul>/)?.[0] ?? "";
-  return list.split(/(?=<li[ >])/).filter((part) => part.startsWith("<li"));
+  return html.split(/(?=<li>)/).filter((part) => part.startsWith("<li>"));
 }
 
 describe("ExpensesSection", () => {
@@ -81,177 +83,54 @@ describe("ExpensesSection", () => {
     expect(html).not.toContain(ADD_MEMBER_FIRST_TEXT);
   });
 
-  it("with expenses: shows a list, newest first", () => {
-    const html = render({ expenses: [DINNER, NO_DESCRIPTION] });
+  it("with expenses: a list under date headings, newest first, no date on the rows", () => {
+    const LUNCH: Expense = {
+      ...DINNER,
+      id: "5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b",
+      description: "Lunch",
+    };
+    const html = render({ expenses: [DINNER, LUNCH, NO_DESCRIPTION] });
     expect(html).not.toContain("No expenses yet.");
     // One layout for every width: a list, not a table (phones: no sideways scroll).
     expect(html).not.toContain("<table");
-    expect(html).toContain("Newest first");
+    expect(html).not.toContain("Newest first");
+    // One heading per day, in the given (newest first) order; the server
+    // render has no today, so no "Today" yet (the browser adds it).
+    // (The rows' closed Modals hold "Who owes what" h3s too.)
+    const headings = [...html.matchAll(/<h3[^>]*>(<time[\s\S]*?)<\/h3>/g)].map(
+      (m) => m[1],
+    );
+    expect(headings).toEqual([
+      '<time dateTime="2026-12-05">Sat 5 Dec</time>',
+      '<time dateTime="2026-01-09">Fri 9 Jan</time>',
+    ]);
     const items = listItems(html);
-    expect(items).toHaveLength(2);
-    // Same order as given (the service returns newest first).
+    expect(items).toHaveLength(3);
     expect(items[0]).toContain(">Dinner<");
-    expect(items[1]).toContain(">No description<");
+    expect(items[1]).toContain(">Lunch<");
+    expect(items[2]).toContain(">No description<");
+    // Dinner and Lunch share the first day's section.
+    const days = html
+      .split(/(?=<section class="flex flex-col gap-1">)/)
+      .slice(1);
+    expect(days).toHaveLength(2);
+    expect(listItems(days[0])).toHaveLength(2);
+    expect(days[0]).toContain(">Lunch<");
+    expect(days[0]).not.toContain(">No description<");
+    for (const item of items) {
+      expect(item.match(/<button[\s\S]*?<\/button>/)?.[0]).not.toContain(
+        "<time",
+      );
+    }
   });
 
-  it("shows each expense's date, amount and who paid and shared it, in words", () => {
+  it("gives each row its own Modal, about its own expense", () => {
     const [dinner, noDescription] = listItems(
       render({ expenses: [DINNER, NO_DESCRIPTION] }),
     );
-    expect(dinner).toContain(formatMoney(DINNER.amount));
-    expect(dinner).toContain(
-      '<time dateTime="2026-12-05">5 Dec 2026</time> · Paid by Aung · Shared by Aung, Bo Bo<',
-    );
-    expect(noDescription).toContain(formatMoney(NO_DESCRIPTION.amount));
-    expect(noDescription).toContain(
-      '<time dateTime="2026-01-09">9 Jan 2026</time> · Paid by Bo Bo · Shared by Bo Bo<',
-    );
-  });
-
-  it("shows each person's part of an exact or shares expense", () => {
-    const [exact, shares] = listItems(
-      render({
-        expenses: [
-          {
-            ...DINNER,
-            split: {
-              mode: "exact",
-              parts: [
-                { participantId: AUNG.id, value: 834n },
-                { participantId: BO_BO.id, value: 400n },
-              ],
-            },
-          },
-          {
-            ...DINNER,
-            id: NO_DESCRIPTION.id,
-            split: {
-              mode: "shares",
-              parts: [
-                { participantId: AUNG.id, value: 2n },
-                { participantId: BO_BO.id, value: 1n },
-              ],
-            },
-          },
-        ],
-      }),
-    );
-    expect(exact).toContain(
-      " · Paid by Aung · Shared by Aung MMK 834, Bo Bo MMK 400<",
-    );
-    expect(shares).toContain(
-      " · Paid by Aung · Shared by Aung (2 shares), Bo Bo (1 share)<",
-    );
-  });
-
-  it("shows an exact person's note between their name and amount (name · note · amount)", () => {
-    const [item] = listItems(
-      render({
-        expenses: [
-          {
-            ...DINNER,
-            split: {
-              mode: "exact",
-              parts: [
-                { participantId: AUNG.id, value: 834n, note: "Latte" },
-                { participantId: BO_BO.id, value: 400n, note: null },
-              ],
-            },
-          },
-        ],
-      }),
-    );
-    expect(item).toContain(
-      " · Paid by Aung · Shared by Aung · Latte · MMK 834, Bo Bo MMK 400<",
-    );
-  });
-
-  it("escapes a note's HTML", () => {
-    const [item] = listItems(
-      render({
-        expenses: [
-          {
-            ...DINNER,
-            split: {
-              mode: "exact",
-              parts: [
-                { participantId: AUNG.id, value: 834n, note: "<b>Tea</b>" },
-                { participantId: BO_BO.id, value: 400n },
-              ],
-            },
-          },
-        ],
-      }),
-    );
-    expect(item).toContain("Aung · &lt;b&gt;Tea&lt;/b&gt; · MMK 834");
-  });
-
-  // 100 characters with no spaces (a description, or a name saved before the
-  // 40/60 limits) must wrap inside the card, and the amount must stay on one
-  // line next to it. Class check only: the real layout is measured in a
-  // browser (PR live check).
-  it("wraps long text and keeps the amount on one line, with no scroll box", () => {
-    const LONG = "x".repeat(100);
-    const html = render({
-      expenses: [
-        {
-          ...DINNER,
-          description: LONG,
-          payer: { ...AUNG, name: LONG },
-          participants: [{ ...AUNG, name: LONG }, BO_BO],
-        },
-      ],
-    });
-    const [item] = listItems(html);
-    expect(item).toMatch(
-      new RegExp(`<span class="min-w-0 break-words">${LONG}</span>`),
-    );
-    expect(item).toMatch(
-      new RegExp(
-        `<p class="(?=[^"]*\\bmin-w-0\\b)(?=[^"]*\\bbreak-words\\b)[^"]*"><time [^>]*>5 Dec 2026</time> · Paid by ${LONG} · Shared by ${LONG}, Bo Bo</p>`,
-      ),
-    );
-    expect(item).toMatch(
-      /<span class="[^"]*whitespace-nowrap[^"]*">MMK 1,234<\/span>/,
-    );
-    expect(html).not.toContain("overflow-x-auto");
-  });
-
-  // Measured in a browser: centring the amount in a 44px box put it 11px
-  // below a description that wraps (the opener is then taller than 44px and
-  // its text starts at the top). Baseline alignment follows the first line.
-  it("lines the amount up with the description's first line (baseline)", () => {
-    const [item] = listItems(render({ expenses: [DINNER] }));
-    expect(item).toMatch(
-      /<div class="(?=[^"]*\bitems-baseline\b)[^"]*"><div class="[^"]*flex-1/,
-    );
-  });
-
-  // Measured in a browser: without flex-1, the opener's wrapper shrank to its
-  // min-content width and short descriptions ("No description") wrapped at
-  // 1280px with plenty of room (the button's max-w-full had no definite width).
-  it("lets the description take the free width next to the amount", () => {
-    const [item] = listItems(render({ expenses: [DINNER] }));
-    expect(item).toMatch(
-      /<div class="(?=[^"]*\bflex-1\b)(?=[^"]*\bmin-w-0\b)[^"]*"><button/,
-    );
-  });
-
-  it("makes each item's description the button that opens its Edit expense Modal", () => {
-    const html = render({ expenses: [DINNER, NO_DESCRIPTION] });
-    const [dinner, noDescription] = listItems(html);
-    expect(dinner).toContain(
-      `aria-label="Edit expense: Dinner, ${formatMoney(DINNER.amount)}"`,
-    );
-    expect(noDescription).toContain(
-      `aria-label="Edit expense: No description, ${formatMoney(NO_DESCRIPTION.amount)}"`,
-    );
-    // One Edit Modal per item, each tied to its own expense id.
-    expect(dinner).toContain(
-      `<input type="hidden" name="expenseId" value="${DINNER.id}"/>`,
-    );
-    expect(noDescription).toContain(
-      `<input type="hidden" name="expenseId" value="${NO_DESCRIPTION.id}"/>`,
-    );
+    expect(dinner).toContain("Paid by Aung · split 2 ways");
+    expect(dinner).toMatch(/<h2[^>]*>Dinner<\/h2>/);
+    expect(noDescription).toContain("Paid by Bo Bo · for Bo Bo");
+    expect(noDescription).toMatch(/<h2[^>]*>No description<\/h2>/);
   });
 });

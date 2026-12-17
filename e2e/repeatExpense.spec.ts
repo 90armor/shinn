@@ -6,6 +6,7 @@ import {
   openDialog,
   openTab,
   pickDate,
+  shortDayText,
   utcDay,
 } from "./helpers";
 
@@ -132,10 +133,31 @@ test("Repeat…: lists one row per description and adds the picked one again, fi
   const items = expenses.getByRole("listitem");
   await expect(items).toHaveCount(4);
   await expect(items.nth(0)).toContainText("Coffee");
-  await expect(items.nth(0)).toContainText(dayText(utcDay(0)));
-  await expect(items.nth(0)).toContainText("Bo Bo · Coffee · MMK 1,500");
-  await expect(items.nth(1)).toContainText(dayText(past));
-  await expect(items.nth(1)).toContainText("Bo Bo · Tea · MMK 3,500");
+  await expect(expenses.getByRole("heading", { level: 3 }).first()).toHaveText(
+    `Today · ${shortDayText(utcDay(0))}`,
+  );
+  // Each part and note is in the expense's detail view.
+  const coffee = await openDialog(
+    page,
+    items.nth(0).getByRole("button"),
+    "Coffee",
+  );
+  await expect(coffee.getByRole("listitem").nth(1)).toHaveText(
+    /^BBBo Bo\s*Coffee\s*1,500 MMK/,
+  );
+  await coffee.getByRole("button", { name: "Close" }).click();
+  await expect(coffee).toBeHidden();
+  await expect(items.nth(1)).toContainText("Coffee");
+  const older = await openDialog(
+    page,
+    items.nth(1).getByRole("button"),
+    "Coffee",
+  );
+  await expect(older).toContainText(dayText(past));
+  await expect(older.getByRole("listitem").nth(1)).toHaveText(
+    /^BBBo Bo\s*Tea\s*3,500 MMK/,
+  );
+  await older.getByRole("button", { name: "Close" }).click();
 
   // A plain Add expense after a repeat starts blank, dated today.
   const blank = await openDialog(page, addExpenseOpener(page), "Add expense");

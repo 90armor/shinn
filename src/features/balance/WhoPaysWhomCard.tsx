@@ -1,11 +1,10 @@
 import { ArrowRightIcon } from "@/components/Icons";
+import { Initials } from "@/components/Initials";
 import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
 import type { Expense } from "@/features/expense/service";
 import type { Member } from "@/features/member/service";
 import { SettleForm } from "@/features/settlement/SettleForm";
 import type { CurrencyCode } from "@/lib/currency";
-import { initials } from "@/lib/initials";
-import { cx } from "@/lib/cx";
 import { formatAmount } from "@/lib/money";
 import { settleHeading, type BalanceView } from "./balanceView";
 
@@ -114,30 +113,5 @@ export function WhoPaysWhomCard({
         </ul>
       )}
     </section>
-  );
-}
-
-const toneClasses = {
-  owe: "bg-owe-subtle text-owe",
-  owed: "bg-owed-subtle text-owed",
-} as const;
-
-/** A member's initials in a small circle: who pays (owe) or who is paid (owed). */
-function Initials({
-  name,
-  tone,
-}: {
-  name: string;
-  tone: keyof typeof toneClasses;
-}) {
-  return (
-    <span
-      className={cx(
-        "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-        toneClasses[tone],
-      )}
-    >
-      {initials(name)}
-    </span>
   );
 }
