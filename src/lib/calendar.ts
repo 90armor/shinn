@@ -151,3 +151,9 @@ export function formatLongDate(date: string): string {
   const [y, m, d] = parts(date);
   return `${WEEKDAY_NAMES[weekday(date)]}, ${d} ${MONTH_NAMES[m - 1]} ${y}`;
 }
+
+/** "Tue 15 Dec": a Share summary's date line (no year, as in a chat). */
+export function formatShortDate(date: string): string {
+  const [, m, d] = parts(date);
+  return `${WEEKDAY_NAMES[weekday(date)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
+}

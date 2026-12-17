@@ -1,0 +1,137 @@
+"use client";
+
+import { useId, useState, type ChangeEvent } from "react";
+import { Button } from "@/components/Button";
+import { Modal } from "@/components/Modal";
+import { SegmentedControl } from "@/components/SegmentedControl";
+import type { BalanceTransfer } from "@/features/balance/balanceView";
+import type { Expense } from "@/features/expense/service";
+import { copyText, useGroupLink } from "@/features/group/ShareGroup";
+import { expenseSummaryText, whoPaysWhomSummaryText } from "./summaryText";
+
+export type ShareSummaryProps = {
+  groupId: string;
+  groupName: string;
+  /** The newest expense (the Expenses list's first): "This expense". */
+  expense: Expense;
+  transfers: readonly BalanceTransfer[];
+};
+
+type Scope = "expense" | "balance";
+type CopyStatus = "idle" | "copied" | "manual";
+
+const SCOPES = [
+  { value: "expense", label: "This expense" },
+  { value: "balance", label: "Who pays whom" },
+] as const;
+
+const STATUS_TEXT: Record<CopyStatus, string> = {
+  idle: "",
+  copied: "Copied",
+  manual: "Select the text and copy it",
+};
+
+function isScope(value: string): value is Scope {
+  return SCOPES.some((scope) => scope.value === value);
+}
+
+/**
+ * "Share summary" button in the group header + Modal: plain text of the
+ * newest expense or of who pays whom, shown as a chat bubble, with Copy
+ * text, to paste into Viber or Messenger (mockup B-Summary). Nothing is
+ * saved: the text is built in the browser from what the page loaded.
+ */
+export function ShareSummary({
+  groupId,
+  groupName,
+  expense,
+  transfers,
+}: ShareSummaryProps) {
+  const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState<Scope>("expense");
+  const [status, setStatus] = useState<CopyStatus>("idle");
+  // Bumped on every open: the SegmentedControl (uncontrolled radios) remounts
+  // on "This expense", matching the state reset below.
+  const [opened, setOpened] = useState(0);
+  const textId = useId();
+  const link = useGroupLink(groupId);
+  const text =
+    scope === "expense"
+      ? expenseSummaryText(expense, link)
+      : whoPaysWhomSummaryText({
+          groupName,
+          transfers,
+          link,
+        });
+
+  function pickScope(event: ChangeEvent<HTMLDivElement>) {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && isScope(target.value)) {
+      setScope(target.value);
+      setStatus("idle");
+    }
+  }
+
+  async function copy() {
+    // Cleared first, so a second copy changes the live region again (ShareGroup).
+    setStatus("idle");
+    if (await copyText(navigator.clipboard, text)) {
+      setStatus("copied");
+      return;
+    }
+    const preview = document.getElementById(textId);
+    const selection = window.getSelection();
+    if (preview && selection) selection.selectAllChildren(preview);
+    setStatus("manual");
+  }
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="shrink-0"
+        onClick={() => {
+          setScope("expense");
+          setStatus("idle");
+          setOpened((count) => count + 1);
+          setOpen(true);
+        }}
+      >
+        Share summary
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Share summary"
+        actions={<Button onClick={copy}>Copy text</Button>}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted">
+            Paste it in your group chat. Nobody else needs to open Shinn.
+          </p>
+          <div onChange={pickScope}>
+            <SegmentedControl
+              key={opened}
+              label="What to share"
+              name="summary-scope"
+              options={SCOPES}
+              defaultValue="expense"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 rounded-lg bg-field p-4">
+            <span className="text-xs text-muted">Preview in your chat</span>
+            <pre
+              id={textId}
+              className="max-w-full self-start rounded-lg rounded-tl-sm bg-surface px-3.5 py-3 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap text-ink shadow-card"
+            >
+              {text}
+            </pre>
+          </div>
+          <p role="status" aria-live="polite" className="text-sm font-medium">
+            {STATUS_TEXT[status]}
+          </p>
+        </div>
+      </Modal>
+    </>
+  );
+}
