@@ -19,10 +19,6 @@
   /* Soft fill of a borderless field; segment is the selected segment. */
   --color-field: light-dark(#f1ede6, #292d2e);
   --color-segment: light-dark(#ffffff, #41494b);
-  /* Outline of the selected segment / open tab. Dark is the mockup's softer
-     edge (2.36:1 on field, below 3:1: the user's choice); the fill and the
-     text (bold segment, ink tab) also mark the selection. */
-  --color-segment-edge: light-dark(#8c8479, #5d6668);
   --color-border: light-dark(#e4ded4, #343839);
   --color-border-strong: light-dark(#8c8479, #7b8486);
   --color-ink: light-dark(#23201c, #e8eaea);
@@ -54,6 +50,12 @@
   --shadow-card:
     0 1px 2px light-dark(rgb(35 32 28 / 0.06), rgb(0 0 0 / 0.3)),
     0 1px 3px light-dark(rgb(35 32 28 / 0.08), rgb(0 0 0 / 0.4));
+  /* The selected segment / open tab has no outline: this lift, the fill and
+     the text (bold segment, ink tab) mark it. Stronger than card, because
+     white on the light field is only 1.17:1. */
+  --shadow-segment:
+    0 1px 2px light-dark(rgb(35 32 28 / 0.12), rgb(0 0 0 / 0.4)),
+    0 2px 6px light-dark(rgb(35 32 28 / 0.14), rgb(0 0 0 / 0.5));
   --shadow-modal: 0 12px 32px light-dark(rgb(35 32 28 / 0.18), rgb(0 0 0 / 0.6));
 }
 

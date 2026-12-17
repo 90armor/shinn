@@ -129,10 +129,10 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 "sm:shrink-0 sm:flex-nowrap sm:gap-x-1.5 sm:px-3.5 sm:py-0 sm:text-sm sm:whitespace-nowrap",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                 "not-aria-selected:hover:text-ink",
-                // Open: fill, outline and ink, as SegmentedControl's selected
-                // segment (the fill alone is too faint on the light field).
-                "aria-selected:bg-segment aria-selected:text-ink aria-selected:shadow-card aria-selected:inset-ring aria-selected:inset-ring-segment-edge",
-                // Forced colors drop fills and box-shadow rings; an outline stays.
+                // Open: fill, shadow and ink, no outline, as SegmentedControl's
+                // selected segment (the fill alone is too faint on the light field).
+                "aria-selected:bg-segment aria-selected:text-ink aria-selected:shadow-segment",
+                // Forced colors drop fills and shadows; an outline stays.
                 "forced-colors:aria-selected:outline-2",
               )}
             >
