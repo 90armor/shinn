@@ -51,8 +51,11 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
         variant="secondary"
         aria-label={`Mark as paid: ${line}`}
         onClick={() => setOpen(true)}
+        className="shrink-0 max-sm:px-3"
       >
-        Mark as paid
+        {/* Short on phones, so the line stays one line; the label says all. */}
+        <span className="sm:hidden">Paid</span>
+        <span className="max-sm:hidden">Mark as paid</span>
       </Button>
       {/* Generic title: Modal's heading has no break-words, so the possibly
           long names go in the body instead. */}
