@@ -51,6 +51,8 @@ for (const size of SIZES) {
     const d = await box(date);
     expect(Math.round(a.y)).toBe(Math.round(d.y));
     expect(a.x + a.width).toBeLessThan(d.x);
+    // The date ("17 Dec 2026") stays on one line, at 320px too.
+    expect(Math.round(d.height)).toBe(44);
 
     // Split: three segments side by side, each one 44px line, none clipped.
     const split = dialog.getByRole("radiogroup", { name: "Split" });
