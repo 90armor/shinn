@@ -19,13 +19,28 @@ describe("RecentGroupsList", () => {
     // bare text in the flex link would be an anonymous item at min-content.
     const links = [
       ...html.matchAll(
-        /<a [^>]*href="([^"]+)"[^>]*><span class="min-w-0 break-words">([^<]+)<\/span><\/a>/g,
+        /<a [^>]*href="([^"]+)"[^>]*><span class="[^"]*min-w-0[^"]*break-words[^"]*">([^<]+)<\/span><\/a>/g,
       ),
     ];
     expect(links.map((m) => [m[1], m[2]])).toEqual([
       [`/groups/${TRIP.id}`, TRIP.name],
       [`/groups/${HOUSE.id}`, HOUSE.name],
     ]);
+  });
+
+  it("shows the last-updated day under a group's name", () => {
+    const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
+    const html = renderToStaticMarkup(
+      createElement(RecentGroupsList, {
+        groups: [{ ...TRIP, updatedAt }, HOUSE],
+      }),
+    );
+    expect(html).toMatch(
+      new RegExp(
+        `${TRIP.name}</span><time dateTime="${updatedAt}"[^>]*>Thu 10 Dec</time></a>`,
+      ),
+    );
+    expect(html.match(/<time /g)).toHaveLength(1);
   });
 
   it("renders nothing for an empty list", () => {

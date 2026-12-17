@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { formatShortDate } from "@/lib/calendar";
+import { toLocalIsoDate } from "@/lib/time";
 import { idSchema } from "@/lib/validation";
 
 /**
@@ -6,7 +8,15 @@ import { idSchema } from "@/lib/validation";
  * localStorage, never in the DB (docs/FEATURE_PATTERN.md; docs/decisions.md ›
  * Recent groups). Everything here is pure; the storage is passed in.
  */
-export type RecentGroup = Readonly<{ id: string; name: string }>;
+export type RecentGroup = Readonly<{
+  id: string;
+  name: string;
+  /**
+   * When the group last changed (its newest activity entry), as an ISO
+   * instant from the server. Missing until the server has said (older lists).
+   */
+  updatedAt?: string;
+}>;
 
 export const RECENT_GROUPS_KEY = "shinn.recentGroups";
 export const RECENT_GROUPS_MAX = 10;
@@ -21,7 +31,18 @@ export type RecentGroupsStorage = Pick<Storage, "getItem" | "setItem">;
 const entrySchema = z.object({
   id: idSchema,
   name: z.string().trim().min(1),
+  // A bad time only loses the date, not the group: the next refresh sets it.
+  updatedAt: z.iso.datetime().optional().catch(undefined),
 });
+
+/** The entry with `updatedAt` only when there is one, so lists compare cleanly. */
+function entry(
+  id: string,
+  name: string,
+  updatedAt: string | undefined,
+): RecentGroup {
+  return updatedAt === undefined ? { id, name } : { id, name, updatedAt };
+}
 
 /** Stored JSON -> list. Bad JSON or a non-array is `[]`; bad and duplicate entries are dropped; at most 10. */
 export function parseRecentGroups(raw: string | null): RecentGroup[] {
@@ -37,24 +58,82 @@ export function parseRecentGroups(raw: string | null): RecentGroup[] {
   const list: RecentGroup[] = [];
   const seen = new Set<string>();
   for (const item of data) {
-    const entry = entrySchema.safeParse(item);
-    if (!entry.success || seen.has(entry.data.id)) continue;
-    seen.add(entry.data.id);
-    list.push({ id: entry.data.id, name: entry.data.name });
+    const parsed = entrySchema.safeParse(item);
+    if (!parsed.success || seen.has(parsed.data.id)) continue;
+    const { id, name, updatedAt } = parsed.data;
+    seen.add(id);
+    list.push(entry(id, name, updatedAt));
     if (list.length === RECENT_GROUPS_MAX) break;
   }
   return list;
 }
 
-/** Puts the group first (with its current name), drops its old entry, keeps at most 10. */
+/**
+ * Puts the group first (with its current name), drops its old entry, keeps at
+ * most 10 (the 10 opened last). `updatedAt` keeps the later of the new and the
+ * stored time, so opening a group never moves its date back.
+ */
 export function rememberGroup(
   list: readonly RecentGroup[],
   group: RecentGroup,
 ): RecentGroup[] {
+  const old = list.find((g) => g.id === group.id);
   return [
-    { id: group.id, name: group.name },
+    entry(group.id, group.name, later(old?.updatedAt, group.updatedAt)),
     ...list.filter((g) => g.id !== group.id),
   ].slice(0, RECENT_GROUPS_MAX);
+}
+
+/** The later of two ISO instants; either can be missing. */
+function later(a: string | undefined, b: string | undefined) {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return Date.parse(b) > Date.parse(a) ? b : a;
+}
+
+/**
+ * Sets each listed group's `updatedAt` from the server's answer (id -> ISO
+ * instant), keeping the later time. Ids not in the answer are left as they are.
+ */
+export function withUpdatedAt(
+  list: readonly RecentGroup[],
+  times: Readonly<Record<string, string>>,
+): RecentGroup[] {
+  return list.map((g) =>
+    Object.hasOwn(times, g.id)
+      ? entry(g.id, g.name, later(g.updatedAt, times[g.id]))
+      : g,
+  );
+}
+
+/**
+ * For display: last updated first. Groups with no time yet go last, in their
+ * stored order (the sort is stable).
+ */
+export function byLastUpdated(list: readonly RecentGroup[]): RecentGroup[] {
+  const time = (g: RecentGroup) =>
+    g.updatedAt === undefined ? null : Date.parse(g.updatedAt);
+  return [...list].sort((a, b) => {
+    const ta = time(a);
+    const tb = time(b);
+    if (ta === null || tb === null)
+      return (ta === null ? 1 : 0) - (tb === null ? 1 : 0);
+    return tb - ta;
+  });
+}
+
+/**
+ * When a group was last updated, in this device's time zone: the time
+ * ("2:05 PM") if that is today, else the day ("Thu 17 Dec").
+ */
+export function formatUpdatedAt(updatedAt: string, now: Date): string {
+  const then = new Date(updatedAt);
+  if (toLocalIsoDate(then) !== toLocalIsoDate(now)) {
+    return formatShortDate(toLocalIsoDate(then));
+  }
+  const hours = then.getHours();
+  const minutes = String(then.getMinutes()).padStart(2, "0");
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
 }
 
 export function forgetGroup(
@@ -124,4 +203,28 @@ export function subscribeRecentGroups(
 /** Tells this tab's lists (sidebar, home page) that the stored list changed. */
 export function announceRecentGroupsChange(target: EventTarget): void {
   target.dispatchEvent(new Event(RECENT_GROUPS_EVENT));
+}
+
+/**
+ * Asks `fetchTimes` (the server) when each stored group last changed and
+ * saves the answer, then tells this tab's lists. Nothing is asked for an
+ * empty list. A failed request leaves the stored dates as they are.
+ */
+export async function refreshUpdatedAt(
+  getStorage: () => RecentGroupsStorage,
+  fetchTimes: (ids: string[]) => Promise<Record<string, string>>,
+  target: EventTarget,
+): Promise<void> {
+  const ids = parseRecentGroups(readRecentGroupsRaw(getStorage)).map(
+    (g) => g.id,
+  );
+  if (ids.length === 0) return;
+  let times: Record<string, string>;
+  try {
+    times = await fetchTimes(ids);
+  } catch {
+    return; // Offline or a server error: the lists keep the dates they have.
+  }
+  updateRecentGroups(getStorage, (list) => withUpdatedAt(list, times));
+  announceRecentGroupsChange(target);
 }

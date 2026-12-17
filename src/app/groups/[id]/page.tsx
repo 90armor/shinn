@@ -155,7 +155,12 @@ async function GroupDetails({
           {groupSummaryLine(group.currency, members.value.length)}
         </p>
         <ShareGroup groupId={group.id} justCreated={justCreated} />
-        <RememberGroup id={group.id} name={group.name} />
+        <RememberGroup
+          id={group.id}
+          name={group.name}
+          // The log is newest first, so its first entry is the last change.
+          updatedAt={activity.value[0]?.createdAt.toISOString()}
+        />
       </div>
       {gettingStarted ? (
         <GetStartedCard

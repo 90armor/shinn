@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import {
+  byLastUpdated,
   deviceStorage,
   parseRecentGroups,
   readRecentGroupsRaw,
   subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
+import { UpdatedDay } from "./UpdatedDay";
 
 /** The list changed in another tab or this one; module-level, so the reference is stable. */
 const subscribe = (onChange: () => void) =>
@@ -25,7 +27,7 @@ export function RecentGroupsSection() {
     () => readRecentGroupsRaw(deviceStorage),
     () => null,
   );
-  const groups = useMemo(() => parseRecentGroups(raw), [raw]);
+  const groups = useMemo(() => byLastUpdated(parseRecentGroups(raw)), [raw]);
   return <RecentGroupsList groups={groups} />;
 }
 
@@ -48,10 +50,14 @@ export function RecentGroupsList({
           <li key={group.id}>
             <Link
               href={`/groups/${group.id}`}
-              className="flex min-h-11 items-center rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="group flex min-h-11 items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              {/* Own element: bare text in a flex box can't shrink below its longest word. */}
-              <span className="min-w-0 break-words">{group.name}</span>
+              {/* Own element: bare text in a flex box can't shrink below its
+                  longest word. The underline is on the name only, not the date. */}
+              <span className="min-w-0 font-medium break-words text-primary underline-offset-4 group-hover:underline">
+                {group.name}
+              </span>
+              <UpdatedDay updatedAt={group.updatedAt} />
             </Link>
           </li>
         ))}

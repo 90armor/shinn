@@ -52,6 +52,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Plain text, so no font size or column alignment (they do not survive a paste into a chat app; user agreed 2026-12-17). Template: `COFFEE · Tue 15 Dec`, `Ellie paid USD 12.50`, then `name  amount · note` per person (amount right after the name, note last, the payer's line ends `(paid)`); no "PAY <payer>" block. The currency is shown once (the total line, or the who-pays-whom heading `(USD)`), in the app's code style, not the mockup's `$`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The preview bubble is `bg-segment` (white in light, the selected-segment grey in dark), like a chip on a field. The phone header "⋯" menu is its own later PR (user).
 18. Repeat an expense (2026-12-17): "Repeat…" is a secondary button before Add expense in the who-pays-whom card (mockup B-Group); on phones the two share the row in equal halves (mockup D-Group). It shows once there is an expense, never on Get started. The list matches descriptions ignoring upper/lower case and outer spaces; expenses with no description are one "No description" row. A plain Add expense after a repeat starts blank. Details: `docs/decisions/expenses.md` › Repeat an expense.
 19. Theme choice (2026-12-17): System / Light / Dark sits at the bottom of the sidebar, above the "Groups opened on this device" note (so also at the bottom of the phone Menu), as a segmented bar of icons (screen, sun, moon; the words are the accessible names and tooltips). No footer. The mockup has no theme control.
+20. Group dates (2026-12-17): each group in the sidebar, the phone Menu and the home page list shows when it was **last updated**: the time ("2:05 PM") if today, else the day ("Thu 17 Dec"), in this device's time zone, in small muted text at the right end of its row (user), and the lists are sorted last updated first. "Updated" is the group's newest activity entry (any change: expense, payment, member, rename), never just opening it (user). Details: `docs/decisions/groups-members.md` › Share link, recent groups, page titles › Group dates.
 
 ### Merged PRs
 
@@ -71,6 +72,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today       |
 | #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                        |
 | #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                      |
+| #78 | Group last-updated time or day in the sidebar and home lists, last updated first                         |
 
 ### Next
 
@@ -83,7 +85,8 @@ Follow `README.md` › Phase 5, in this order:
 5. Repeat an expense: done in #75 (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
-8. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
+8. Group dates in the sidebar and home lists: done in #78 (decision 20).
+9. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

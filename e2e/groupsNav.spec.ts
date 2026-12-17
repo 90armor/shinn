@@ -90,6 +90,102 @@ test.describe("desktop sidebar", () => {
     await expect(second).toHaveAttribute("href", `/groups/${secondId}`);
   });
 
+  test("shows each group's last-updated day and lists the last updated first; opening a group changes neither", async ({
+    page,
+  }) => {
+    const nav = page.getByRole("navigation", { name: "Groups" });
+    // Unique per run: the e2e DB and this browser's list keep older groups.
+    const tag = Date.now().toString(36);
+    const older = `E2E dated older ${tag}`;
+    const newer = `E2E dated newer ${tag}`;
+    await createGroup(page, older);
+    await createGroup(page, newer);
+    const ourGroups = nav
+      .getByRole("link")
+      .filter({ hasText: new RegExp(`E2E dated .* ${tag}`) });
+    await expect(ourGroups).toHaveText([
+      new RegExp(`^${newer}`),
+      new RegExp(`^${older}`),
+    ]);
+
+    // Updated today: the local time, "2:05 PM" (the format is unit-tested).
+    const today = /^\d{1,2}:\d{2} [AP]M$/;
+    await expect(ourGroups.first().locator("time")).toHaveText(today);
+
+    // Opening the older group is not an update: the order stays.
+    const olderLink = nav.getByRole("link", { name: older });
+    await waitForHydration(olderLink);
+    await olderLink.click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: older }),
+    ).toBeVisible();
+    await expect(ourGroups).toHaveText([
+      new RegExp(`^${newer}`),
+      new RegExp(`^${older}`),
+    ]);
+
+    // Renaming it is: it moves to the top without a reload.
+    const renamed = `E2E dated renamed ${tag}`;
+    const dialog = await openDialog(
+      page,
+      page.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+    await dialog.getByLabel("Group name").fill(renamed);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(ourGroups).toHaveText([
+      new RegExp(`^${renamed}`),
+      new RegExp(`^${newer}`),
+    ]);
+
+    // The home page list has the same order and dates.
+    await nav.getByRole("link", { name: "Shinn home" }).click();
+    const recent = page
+      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("link")
+      .filter({ hasText: new RegExp(`E2E dated .* ${tag}`) });
+    await expect(recent).toHaveText([
+      new RegExp(`^${renamed}\\s*\\d{1,2}:\\d{2} [AP]M$`),
+      new RegExp(`^${newer}\\s*\\d{1,2}:\\d{2} [AP]M$`),
+    ]);
+  });
+
+  test("a change made on another device moves the group up after a reload", async ({
+    page,
+    browser,
+  }) => {
+    const tag = Date.now().toString(36);
+    const older = `E2E elsewhere older ${tag}`;
+    const olderId = await createGroup(page, older);
+    await createGroup(page, `E2E elsewhere newer ${tag}`);
+    await page.goto("/");
+    const recent = page
+      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("link")
+      .filter({ hasText: tag });
+    await expect(recent.first()).toContainText("newer");
+
+    // Another device (its own storage) renames the older group.
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await otherPage.goto(`/groups/${olderId}`);
+    const dialog = await openDialog(
+      otherPage,
+      otherPage.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+    await dialog.getByLabel("Group name").fill(`${older} edited`);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await other.close();
+
+    // This device asks the server on load: the older group is now first
+    // (under the name this device last saw; it updates when opened).
+    await page.reload();
+    await expect(recent.first()).toContainText(older);
+  });
+
   // ShareGroup's "Group created" notice is a server prop: with an in-app link
   // away and Back, a cached tree could show it again (docs/decisions/
   // groups-members.md › Share link).

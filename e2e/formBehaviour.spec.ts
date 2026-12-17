@@ -326,12 +326,15 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
     await expect(balance.getByText("Everyone is settled up")).toBeVisible();
   });
 
+  // Five submits, five actions. Counted before the reload: a page load also
+  // sends one read-only action (RefreshGroupDates asks for the groups' dates).
+  expect(actions.count).toBe(5);
+
   // Read back from the DB: one expense, two members, still settled.
   await page.reload();
   await expect((await expenses(page)).getByRole("listitem")).toHaveCount(1); // one expense
   await expect((await members(page)).getByRole("listitem")).toHaveCount(2);
   await expect(balance.getByText("Everyone is settled up")).toBeVisible();
-  expect(actions.count).toBe(5);
 });
 
 test("an expense at the amount cap shows exact amounts and its line can be marked as paid", async ({

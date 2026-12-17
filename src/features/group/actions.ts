@@ -16,7 +16,12 @@ import {
   type DeleteGroupFormState,
   type RenameGroupFormState,
 } from "./formState";
-import { createGroup, deleteGroup, renameGroup } from "./service";
+import {
+  createGroup,
+  deleteGroup,
+  getGroupsUpdatedAt,
+  renameGroup,
+} from "./service";
 
 /** Thin: FormData -> service (which validates) -> redirect or form state. */
 export async function createGroupAction(
@@ -66,4 +71,20 @@ export async function deleteGroupAction(
     return toDeleteGroupFormState(result.error, values);
   }
   return initialDeleteGroupFormState(values.groupId);
+}
+
+/**
+ * Read only: this device's recent group ids -> when each group last changed
+ * (ISO instant), for the dates in the groups lists. Called by RefreshGroupDates on
+ * load and when the tab is shown again. The service validates the ids; any
+ * failure is `{}`, so the lists keep the dates they have.
+ */
+export async function groupsUpdatedAtAction(
+  ids: unknown,
+): Promise<Record<string, string>> {
+  const result = await getGroupsUpdatedAt(getDb(), ids);
+  if (!result.ok) return {};
+  return Object.fromEntries(
+    Object.entries(result.value).map(([id, date]) => [id, date.toISOString()]),
+  );
 }

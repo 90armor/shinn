@@ -4,13 +4,17 @@ import {
   RECENT_GROUPS_EVENT,
   RECENT_GROUPS_MAX,
   announceRecentGroupsChange,
+  byLastUpdated,
   forgetGroup,
+  formatUpdatedAt,
   groupIdFromPath,
   parseRecentGroups,
   readRecentGroupsRaw,
+  refreshUpdatedAt,
   rememberGroup,
   subscribeRecentGroups,
   updateRecentGroups,
+  withUpdatedAt,
   type RecentGroup,
   type RecentGroupsStorage,
 } from "./recentGroups";
@@ -58,6 +62,147 @@ describe("rememberGroup", () => {
 
   it("adds to an empty list", () => {
     expect(rememberGroup([], group(1))).toEqual([group(1)]);
+  });
+});
+
+const DEC_10 = "2026-12-10T08:00:00.000Z";
+const DEC_16 = "2026-12-16T09:30:00.000Z";
+
+describe("rememberGroup and updatedAt", () => {
+  it("stores the group's last-updated time", () => {
+    expect(rememberGroup([], { ...group(1), updatedAt: DEC_16 })).toEqual([
+      { ...group(1), updatedAt: DEC_16 },
+    ]);
+  });
+
+  it("keeps the stored time when the page gives none or an older one", () => {
+    const list = [{ ...group(1), updatedAt: DEC_16 }];
+    expect(rememberGroup(list, group(1))).toEqual(list);
+    expect(rememberGroup(list, { ...group(1), updatedAt: DEC_10 })).toEqual(
+      list,
+    );
+  });
+});
+
+describe("withUpdatedAt", () => {
+  it("sets the server's times, keeps the later one, and leaves other groups", () => {
+    const list = [
+      group(1),
+      { ...group(2), updatedAt: DEC_16 },
+      { ...group(3), updatedAt: DEC_10 },
+    ];
+    expect(
+      withUpdatedAt(list, {
+        [groupId(1)]: DEC_10,
+        [groupId(2)]: DEC_10,
+        [groupId(9)]: DEC_16,
+      }),
+    ).toEqual([
+      { ...group(1), updatedAt: DEC_10 },
+      { ...group(2), updatedAt: DEC_16 },
+      { ...group(3), updatedAt: DEC_10 },
+    ]);
+  });
+});
+
+describe("byLastUpdated", () => {
+  it("puts the last updated first and groups with no time last, in stored order", () => {
+    const list = [
+      group(1),
+      { ...group(2), updatedAt: DEC_10 },
+      group(3),
+      { ...group(4), updatedAt: DEC_16 },
+    ];
+    expect(byLastUpdated(list).map((g) => g.id)).toEqual([
+      groupId(4),
+      groupId(2),
+      groupId(1),
+      groupId(3),
+    ]);
+    // A copy: the stored order (which group was opened last) is unchanged.
+    expect(list[0]).toEqual(group(1));
+  });
+});
+
+describe("formatUpdatedAt", () => {
+  const now = new Date(2026, 11, 17, 15, 0); // Thu 17 Dec, 3 PM local
+
+  it("is the local time for an update earlier today", () => {
+    const at = (h: number, m: number) =>
+      formatUpdatedAt(new Date(2026, 11, 17, h, m).toISOString(), now);
+    expect(at(0, 5)).toBe("12:05 AM");
+    expect(at(9, 30)).toBe("9:30 AM");
+    expect(at(12, 0)).toBe("12:00 PM");
+    expect(at(14, 7)).toBe("2:07 PM");
+  });
+
+  it("is the short local day for an update before today", () => {
+    // Just before local midnight: the UTC day can differ, the shown day must not.
+    expect(
+      formatUpdatedAt(new Date(2026, 11, 16, 23, 59).toISOString(), now),
+    ).toBe("Wed 16 Dec");
+    expect(
+      formatUpdatedAt(new Date(2025, 11, 17, 10, 0).toISOString(), now),
+    ).toBe("Wed 17 Dec");
+  });
+});
+
+describe("refreshUpdatedAt", () => {
+  it("asks for the stored ids, saves the times and announces once", async () => {
+    const { storage, stored } = fakeStorage(
+      JSON.stringify([group(1), group(2)]),
+    );
+    const asked: string[][] = [];
+    const target = new EventTarget();
+    let announced = 0;
+    target.addEventListener(RECENT_GROUPS_EVENT, () => announced++);
+
+    await refreshUpdatedAt(
+      () => storage,
+      async (ids) => {
+        asked.push(ids);
+        return { [groupId(2)]: DEC_16 };
+      },
+      target,
+    );
+
+    expect(asked).toEqual([[groupId(1), groupId(2)]]);
+    expect(JSON.parse(stored() ?? "")).toEqual([
+      group(1),
+      { ...group(2), updatedAt: DEC_16 },
+    ]);
+    expect(announced).toBe(1);
+  });
+
+  it("asks nothing for an empty list", async () => {
+    const { storage } = fakeStorage("[]");
+    let calls = 0;
+    await refreshUpdatedAt(
+      () => storage,
+      async () => {
+        calls++;
+        return {};
+      },
+      new EventTarget(),
+    );
+    expect(calls).toBe(0);
+  });
+
+  it("keeps the stored list when the request fails", async () => {
+    const before = JSON.stringify([{ ...group(1), updatedAt: DEC_10 }]);
+    const { storage, stored } = fakeStorage(before);
+    const target = new EventTarget();
+    let announced = 0;
+    target.addEventListener(RECENT_GROUPS_EVENT, () => announced++);
+    await expect(
+      refreshUpdatedAt(
+        () => storage,
+        () => Promise.reject(new Error("offline")),
+        target,
+      ),
+    ).resolves.toBeUndefined();
+    expect(stored()).toBe(before);
+    expect(announced).toBe(0);
   });
 });
 
@@ -109,6 +254,19 @@ describe("parseRecentGroups", () => {
     // group page writes the name as stored, so reading must not drop it.
     const old = { id: groupId(1), name: "x".repeat(100) };
     expect(parseRecentGroups(JSON.stringify([old]))).toEqual([old]);
+  });
+
+  it("reads updatedAt back, and drops only a bad time, not the group", () => {
+    const raw = JSON.stringify([
+      { ...group(1), updatedAt: DEC_16 },
+      { ...group(2), updatedAt: "yesterday" },
+      { ...group(3), updatedAt: 42 },
+    ]);
+    expect(parseRecentGroups(raw)).toEqual([
+      { ...group(1), updatedAt: DEC_16 },
+      group(2),
+      group(3),
+    ]);
   });
 
   it("trims names and drops extra fields", () => {

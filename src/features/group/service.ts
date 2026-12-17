@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { activityRow, recordActivity } from "@/features/activity/service";
 import { memberNameKey } from "@/features/member/schema";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -5,6 +6,7 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
+import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroupSchema,
   deleteGroupSchema,
@@ -183,5 +185,45 @@ export async function deleteGroup(
     );
   } catch (error) {
     return fail(unexpected("deleteGroup failed", error));
+  }
+}
+
+/** Up to RECENT_GROUPS_MAX group ids: the recent-groups list of one device. */
+const groupIdsSchema = z.array(idSchema).max(RECENT_GROUPS_MAX);
+
+/**
+ * When each group last changed: its newest activity entry (every change writes
+ * one, in the same transaction), else the group's own createdAt (a group from
+ * before the activity log). Malformed input -> VALIDATION; ids with no group
+ * (deleted, never existed) are left out.
+ */
+export async function getGroupsUpdatedAt(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<Record<string, Date>>> {
+  const ids = parseWith(groupIdsSchema, input);
+  if (!ids.ok) return ids;
+  if (ids.value.length === 0) return ok({});
+
+  try {
+    const rows = await db.group.findMany({
+      where: { id: { in: ids.value } },
+      select: {
+        id: true,
+        createdAt: true,
+        activities: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { createdAt: true },
+        },
+      },
+    });
+    const updatedAt: Record<string, Date> = {};
+    for (const row of rows) {
+      updatedAt[row.id] = row.activities[0]?.createdAt ?? row.createdAt;
+    }
+    return ok(updatedAt);
+  } catch (error) {
+    return fail(unexpected("getGroupsUpdatedAt failed", error));
   }
 }
