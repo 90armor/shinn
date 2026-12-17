@@ -220,6 +220,24 @@ export function initialEditExpenseFormState(
   };
 }
 
+/**
+ * Add expense filled in from a past expense (Repeat…): the same fields as
+ * Edit starts from, with no expense id and the date set to `today` (the
+ * browser's, as a plain Add expense uses).
+ */
+export function repeatExpenseFormValues(
+  groupId: string,
+  expense: Expense,
+  today: string,
+): AddExpenseFormValues {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: a repeat is a new expense
+  const { expenseId, ...values } = initialEditExpenseFormState(
+    groupId,
+    expense,
+  ).values;
+  return { ...values, date: today };
+}
+
 export function readEditExpenseForm(formData: FormData): EditExpenseFormValues {
   return {
     ...readFormFields(formData, EDIT_EXPENSE_TEXT_FIELDS),

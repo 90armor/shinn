@@ -11,7 +11,7 @@ No entries here. The log lives in `docs/decisions/`, one file per area. Read the
 | [ui.md](decisions/ui.md)                                 | Design tokens; Components; Get started card; Group page hero + tabs; Phone layout; /dev/components; Observed build cache |
 | [forms-and-pages.md](decisions/forms-and-pages.md)       | Services and validation; Form helpers; Cache Components; Group page layout and Modals                                    |
 | [groups-members.md](decisions/groups-members.md)         | Create group; Members; Name limits; Share link, recent groups, page titles; Uppercase ids; Rename and delete             |
-| [expenses.md](decisions/expenses.md)                     | Expense model and add; Table and phone layout; Edit and delete                                                           |
+| [expenses.md](decisions/expenses.md)                     | Expense model and add; Table and phone layout; Edit and delete; Repeat an expense                                        |
 | [expense-split.md](decisions/expense-split.md)           | Equal split; Unequal split                                                                                               |
 | [expense-date.md](decisions/expense-date.md)             | Expense date; Date range; Date picker                                                                                    |
 | [balance-settle.md](decisions/balance-settle.md)         | Balance logic; Balance view; Settle; Payment history and undo                                                            |
