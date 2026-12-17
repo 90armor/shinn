@@ -96,3 +96,12 @@ export function MoreIcon() {
     </svg>
   );
 }
+
+/** A chevron pointing right: opens more (an Expenses list row). */
+export function ChevronRightIcon() {
+  return (
+    <Icon>
+      <path d="M8 5l5 5-5 5" />
+    </Icon>
+  );
+}

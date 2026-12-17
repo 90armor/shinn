@@ -205,7 +205,7 @@ export function initialEditExpenseFormState(
       amount: toAmountFieldValue(expense.amount),
       description: expense.description ?? "",
       date: expense.date,
-      // The browser's; EditExpenseForm sends it, not this state.
+      // The browser's; ExpenseItem sends it, not this state.
       timeZone: "",
       participantIds: expense.participants.map((member) => member.id),
       splitMode: split.mode,

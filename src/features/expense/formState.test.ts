@@ -311,7 +311,7 @@ describe("edit expense form", () => {
         amount: "631192.50",
         description: "Dinner",
         date: "2026-12-05",
-        // Blank: EditExpenseForm sends the browser's time zone.
+        // Blank: ExpenseItem sends the browser's time zone.
         timeZone: "",
         participantIds: ["m-1", "m-2"],
         splitMode: "equal",

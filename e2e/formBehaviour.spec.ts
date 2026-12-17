@@ -4,10 +4,14 @@ import {
   countServerActions,
   dateField,
   dayText,
+  expenseRowButton,
   longDay,
   MINUS,
   monthHeading,
   openDialog,
+  openEditExpense,
+  openExpenseDetail,
+  shortDayText,
   openTab,
   pickDate,
   utcDay,
@@ -193,9 +197,9 @@ test("Add expense keeps a draft across Close and Esc and is empty after a succes
 
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
-  await expect(
-    (await expenses(page)).getByRole("listitem").filter({ hasText: "Taxi" }),
-  ).toContainText("USD 12.34");
+  await expect(expenseRowButton(await expenses(page), "Taxi")).toContainText(
+    "12.34 USD",
+  );
 
   // After a success: empty fields, no payer, everyone shares again.
   await openAddExpense(page);
@@ -304,7 +308,9 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
   await once(async () => {
     await expenseDialog.getByRole("button", { name: "Add expense" }).dblclick();
     await expect(expenseDialog).toBeHidden();
-    await expect((await expenses(page)).getByText("USD 10.00")).toBeVisible();
+    await expect(
+      expenseRowButton(await expenses(page), "No description"),
+    ).toContainText("10.00 USD");
   });
 
   // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
@@ -398,9 +404,9 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await amount.fill("9,999,999,999");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
-  await expect(
-    (await expenses(page)).getByRole("listitem").filter({ hasText: "Cap" }),
-  ).toContainText("MMK 9,999,999,999");
+  await expect(expenseRowButton(await expenses(page), "Cap")).toContainText(
+    "9,999,999,999 MMK",
+  );
 
   // splitEqually(9_999_999_999n, [Bo Bo]): n = 1, q = 9,999,999,999,
   // r = 0, so Bo Bo's share is the whole amount (no id-order dependence).
@@ -447,9 +453,9 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
     await expect(balance.getByText("Everyone is settled up")).toBeVisible();
     await expect(await memberRow("Aung")).toContainText("settled up MMK 0");
     await expect(await memberRow("Bo Bo")).toContainText("settled up MMK 0");
-    await expect(
-      (await expenses(page)).getByRole("listitem").filter({ hasText: "Cap" }),
-    ).toContainText("MMK 9,999,999,999");
+    await expect(expenseRowButton(await expenses(page), "Cap")).toContainText(
+      "9,999,999,999 MMK",
+    );
   };
   await settled();
 
@@ -685,10 +691,9 @@ async function addExpense(
   await expect(dialog).toBeHidden();
 }
 
+/** An Expenses list row: its button (description, payer, split, amount). */
 async function expenseRow(page: Page, description: string) {
-  return (await expenses(page))
-    .getByRole("listitem")
-    .filter({ hasText: description });
+  return expenseRowButton(await expenses(page), description);
 }
 
 test("Edit expense: a save closes the dialog and updates row, balance and activity; an invalid amount keeps it open", async ({
@@ -699,11 +704,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
 
-  const opener = (await expenses(page)).getByRole("button", {
-    name: "Edit expense: Taxi, USD 10.00",
-    exact: true,
-  });
-  const dialog = await openDialog(page, opener, "Edit expense");
+  const dialog = await openEditExpense(page, await expenses(page), "Taxi");
   const amount = dialog.getByLabel("Amount (USD)");
   // Starts from the saved expense (plain decimal, payer, both sharing).
   await expect(amount).toHaveValue("10.00");
@@ -721,20 +722,20 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await expect(dialog).toBeVisible();
   // The failed save keeps what was typed (React resets fields after an action).
   await expect(amount).toHaveValue("0");
-  await expect(await expenseRow(page, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(page, "Taxi")).toContainText("10.00 USD");
 
   // Close discards an edit that was typed but never submitted.
   await amount.fill("99");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
-  await openDialog(page, opener, "Edit expense");
+  await openEditExpense(page, await expenses(page), "Taxi");
   await expect(amount).toHaveValue("10.00");
 
   // Success: closes, row and balance show the new amount.
   await amount.fill("30");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(await expenseRow(page, "Taxi")).toContainText("USD 30.00");
+  await expect(await expenseRow(page, "Taxi")).toContainText("30.00 USD");
   // splitEqually(3000, 2): q = 1500, r = 0, so both shares are USD 15.00.
   await expect(
     page
@@ -809,9 +810,17 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  // The row is short; the detail view lists each part with Aung's note.
   await expect(await expenseRow(page, "Hotel")).toContainText(
-    "Shared by Aung · Latte · MMK 600, Bo Bo MMK 400",
+    "Paid by Aung · split by amount",
   );
+  const hotel = await openExpenseDetail(page, await expenses(page), "Hotel");
+  await expect(hotel.getByRole("listitem")).toHaveText([
+    /^AUAung\s*Latte\s*600 MMK\s*gets back 400$/,
+    /^BBBo Bo\s*400 MMK\s*owes Aung$/,
+  ]);
+  await hotel.getByRole("button", { name: "Close" }).click();
+  await expect(hotel).toBeHidden();
   // splitExact: Aung owes 600 of the 1,000 they paid, Bo Bo 400. Aung +400.
   const balance = page.getByRole("region", { name: "Who pays whom" });
   await expect(
@@ -821,14 +830,7 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   // Edit to shares 1 : 1 : 2. splitByShares(1,000): S = 4, so 250, 250 and
   // 500 with no remainder (the ids are random, so a remainder's owner is not
   // known here). Aung +750; Bo Bo -250; Chit -500.
-  const editDialog = await openDialog(
-    page,
-    (await expenses(page)).getByRole("button", {
-      name: "Edit expense: Hotel, MMK 1,000",
-      exact: true,
-    }),
-    "Edit expense",
-  );
+  const editDialog = await openEditExpense(page, await expenses(page), "Hotel");
   const editSplit = editDialog.getByRole("radiogroup", { name: "Split" });
   const editExact = editDialog.getByRole("group", { name: "Exact amounts" });
   const editShares = editDialog.getByRole("group", { name: "Shares" });
@@ -849,8 +851,19 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   await editDialog.getByRole("button", { name: "Save" }).click();
   await expect(editDialog).toBeHidden();
   await expect(await expenseRow(page, "Hotel")).toContainText(
-    "Shared by Aung (1 share), Bo Bo (1 share), Chit (2 shares)",
+    "Paid by Aung · split by shares",
   );
+  const hotelShares = await openExpenseDetail(
+    page,
+    await expenses(page),
+    "Hotel",
+  );
+  await expect(hotelShares.getByRole("listitem")).toHaveText([
+    /^AUAung\s*1 share\s*250 MMK\s*gets back 750$/,
+    /^BBBo Bo\s*1 share\s*250 MMK\s*owes Aung$/,
+    /^CHChit\s*2 shares\s*500 MMK\s*owes Aung$/,
+  ]);
+  await hotelShares.getByRole("button", { name: "Close" }).click();
   await expect(
     balance.getByText("Chit pays Aung 500 MMK", { exact: true }),
   ).toBeVisible();
@@ -867,13 +880,10 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
   // Leave Taxi's form (then the only row) with a failed save and its draft.
-  const editTaxiFirst = await openDialog(
+  const editTaxiFirst = await openEditExpense(
     page,
-    (await expenses(page)).getByRole("button", {
-      name: "Edit expense: Taxi, USD 10.00",
-      exact: true,
-    }),
-    "Edit expense",
+    await expenses(page),
+    "Taxi",
   );
   await editTaxiFirst.getByLabel("Amount (USD)").fill("0");
   await editTaxiFirst.getByRole("button", { name: "Save" }).click();
@@ -885,14 +895,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
 
   await addExpense(page, "20", "Lunch", "Bo Bo"); // newest: the first row
 
-  const editLunch = await openDialog(
-    page,
-    (await expenses(page)).getByRole("button", {
-      name: "Edit expense: Lunch, USD 20.00",
-      exact: true,
-    }),
-    "Edit expense",
-  );
+  const editLunch = await openEditExpense(page, await expenses(page), "Lunch");
   // Lunch was added after Taxi and took the first row: its form must show
   // Lunch, not the state of the form that row had before.
   await expect(editLunch.getByLabel("Amount (USD)")).toHaveValue("20.00");
@@ -940,7 +943,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await confirm.getByRole("button", { name: "Delete expense" }).click();
   await expect(confirm).toBeHidden();
   await expect(await expenseRow(page, "Lunch")).toHaveCount(0);
-  await expect(await expenseRow(page, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(page, "Taxi")).toContainText("10.00 USD");
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText(
@@ -949,18 +952,49 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
 
   // Taxi, now the first row, opens with its saved values: Close discarded
   // the failed draft ("0"), and Lunch's deleted form is not reused.
-  const editTaxi = await openDialog(
-    page,
-    (await expenses(page)).getByRole("button", {
-      name: "Edit expense: Taxi, USD 10.00",
-      exact: true,
-    }),
-    "Edit expense",
-  );
+  const editTaxi = await openEditExpense(page, await expenses(page), "Taxi");
   await expect(editTaxi.getByLabel("Amount (USD)")).toHaveValue("10.00");
   await expect(editTaxi.getByLabel("Description (optional)")).toHaveValue(
     "Taxi",
   );
+});
+
+test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edit opens the form, and each open starts on the detail", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E expense detail");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpense(page, "10", "Taxi", "Aung");
+
+  // The row is short: description, who paid and how it is split, the amount.
+  await expect(await expenseRow(page, "Taxi")).toHaveText(
+    /^TaxiPaid by Aung · split 2 ways\s*10\.00 USD$/,
+  );
+  const detail = await openExpenseDetail(page, await expenses(page), "Taxi");
+  await expect(detail).toContainText("Paid by Aung");
+  await expect(detail).toContainText("Split equally · 2 people");
+  await expect(detail.getByRole("listitem")).toHaveText([
+    /^AUAung\s*5\.00 USD\s*gets back 5\.00$/,
+    /^BBBo Bo\s*5\.00 USD\s*owes Aung$/,
+  ]);
+
+  // Delete… from the detail: Back returns to the detail, not the edit form.
+  await detail.getByRole("button", { name: "Delete…" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete expense?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Back" }).click();
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Edit" })).toBeVisible();
+
+  // Edit opens the form in the same dialog; Close, then a reopen starts on the detail.
+  await detail.getByRole("button", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "Edit expense" });
+  await expect(edit.getByLabel("Amount (USD)")).toHaveValue("10.00");
+  await edit.getByRole("button", { name: "Close" }).click();
+  await expect(edit).toBeHidden();
+  await openExpenseDetail(page, await expenses(page), "Taxi");
+  await expect(detail.getByText("Who owes what")).toBeVisible();
 });
 
 test("Edit expense: an error that arrives late shows on its own view", async ({
@@ -987,14 +1021,7 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
   };
 
   const openEdit = async () =>
-    openDialog(
-      page,
-      (await expenses(page)).getByRole("button", {
-        name: "Edit expense: Taxi, USD 10.00",
-        exact: true,
-      }),
-      "Edit expense",
-    );
+    openEditExpense(page, await expenses(page), "Taxi");
 
   // A delete that fails after Esc: the dialog reopens on the delete view.
   const dialog = await openEdit();
@@ -1054,35 +1081,21 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   // A second tab on the same group, loaded while the expense is USD 10.00.
   const other = await context.newPage();
   await other.goto(page.url());
-  await expect(await expenseRow(other, "Taxi")).toContainText("USD 10.00");
+  await expect(await expenseRow(other, "Taxi")).toContainText("10.00 USD");
 
   // The first tab changes it to USD 30.00.
-  const dialog = await openDialog(
-    page,
-    (await expenses(page)).getByRole("button", {
-      name: "Edit expense: Taxi, USD 10.00",
-      exact: true,
-    }),
-    "Edit expense",
-  );
+  const dialog = await openEditExpense(page, await expenses(page), "Taxi");
   await dialog.getByLabel("Amount (USD)").fill("30");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
 
   // The second tab gets the new row through its own action's refresh().
   await addMember(other, "Chit");
-  await expect(await expenseRow(other, "Taxi")).toContainText("USD 30.00");
+  await expect(await expenseRow(other, "Taxi")).toContainText("30.00 USD");
 
   // Its Edit form must start from USD 30.00: a form that kept 10.00 would
   // silently undo the first tab's change on the next save.
-  const stale = await openDialog(
-    other,
-    (await expenses(other)).getByRole("button", {
-      name: "Edit expense: Taxi, USD 30.00",
-      exact: true,
-    }),
-    "Edit expense",
-  );
+  const stale = await openEditExpense(other, await expenses(other), "Taxi");
   await expect(stale.getByLabel("Amount (USD)")).toHaveValue("30.00");
 });
 
@@ -1168,7 +1181,7 @@ const YANGON = /^Asia\/(Yangon|Rangoon)$/;
 test.describe("expense date", () => {
   test.use({ timezoneId: "Asia/Yangon" });
 
-  test("Add and Edit expense use the browser's local today and time zone; rows show their date and sort by it", async ({
+  test("Add and Edit expense use the browser's local today and time zone; rows sort under date headings", async ({
     page,
   }) => {
     const today = utcDay(0);
@@ -1188,7 +1201,9 @@ test.describe("expense date", () => {
     // both name the same zone and the server accepts both.
     await expect(dialog.locator('input[name="timeZone"]')).toHaveValue(YANGON);
     await addExpense(page, "10", "Taxi", "Aung");
-    await expect(await expenseRow(page, "Taxi")).toContainText(dayText(today));
+    // The list's date heading says Today, from the browser's day (Yangon).
+    const headings = (await expenses(page)).getByRole("heading", { level: 3 });
+    await expect(headings).toHaveText([`Today · ${shortDayText(today)}`]);
 
     // After the success the form starts on today again.
     dialog = await openAddExpense(page);
@@ -1206,9 +1221,13 @@ test.describe("expense date", () => {
     await pickDate(dialog, utcDay(-4));
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
+    await expect(headings).toHaveText([
+      `Today · ${shortDayText(today)}`,
+      new RegExp(`^${shortDayText(utcDay(-4))}( \\d{4})?$`),
+    ]);
     await expect((await expenses(page)).getByRole("listitem")).toHaveText([
-      new RegExp(`Taxi[\\s\\S]*${dayText(today)}`),
-      new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
+      /^Taxi/,
+      /^Hotel/,
     ]);
 
     // After a success with a picked day, Add starts on today again (the
@@ -1221,14 +1240,7 @@ test.describe("expense date", () => {
     await expect(dialog).toBeHidden();
 
     // Edit starts from the saved date; an earlier date moves the row down.
-    const edit = await openDialog(
-      page,
-      (await expenses(page)).getByRole("button", {
-        name: "Edit expense: Taxi, USD 10.00",
-        exact: true,
-      }),
-      "Edit expense",
-    );
+    const edit = await openEditExpense(page, await expenses(page), "Taxi");
     await expect(dateField(edit)).toHaveAccessibleName(
       `Date ${dayText(today)}`,
     );
@@ -1236,9 +1248,13 @@ test.describe("expense date", () => {
     await pickDate(edit, utcDay(-6));
     await edit.getByRole("button", { name: "Save" }).click();
     await expect(edit).toBeHidden();
+    await expect(headings).toHaveText([
+      new RegExp(`^${shortDayText(utcDay(-4))}( \\d{4})?$`),
+      new RegExp(`^${shortDayText(utcDay(-6))}( \\d{4})?$`),
+    ]);
     await expect((await expenses(page)).getByRole("listitem")).toHaveText([
-      new RegExp(`Hotel[\\s\\S]*${dayText(utcDay(-4))}`),
-      new RegExp(`Taxi[\\s\\S]*${dayText(utcDay(-6))}`),
+      /^Hotel/,
+      /^Taxi/,
     ]);
   });
 });
@@ -1248,7 +1264,7 @@ test.describe("expense date", () => {
 test.describe("date picker keyboard", () => {
   test.use({ timezoneId: "UTC" });
 
-  test("opens, moves and picks by keyboard; Esc closes only the calendar; the row shows the day", async ({
+  test("opens, moves and picks by keyboard; Esc closes only the calendar; the list shows the day", async ({
     page,
   }) => {
     await createGroup(page, "E2E date keyboard");
@@ -1338,9 +1354,9 @@ test.describe("date picker keyboard", () => {
 
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
-    await expect(await expenseRow(page, "Snack")).toContainText(
-      dayText(picked),
-    );
+    await expect(
+      (await expenses(page)).getByRole("heading", { level: 3 }),
+    ).toHaveText([new RegExp(`^${shortDayText(picked)}( \\d{4})?$`)]);
   });
 });
 
@@ -1510,9 +1526,17 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expect(
     (await members(page)).getByText("Bo Bo", { exact: true }),
   ).toHaveCount(0);
-  await expect(
-    (await expenses(page)).getByText(/Shared by .*Chit/),
-  ).toBeVisible();
+  // The expense's detail lists the new name.
+  const detail = await openExpenseDetail(
+    page,
+    await expenses(page),
+    "No description",
+  );
+  await expect(detail.getByRole("listitem").nth(1)).toHaveText(
+    /^CHChit\s*5\.00 USD\s*owes Aung$/,
+  );
+  await detail.getByRole("button", { name: "Close" }).click();
+  await expect(detail).toBeHidden();
   await expect(
     page.getByRole("region", { name: "Who pays whom" }).getByRole("button", {
       name: "Mark as paid: Chit pays Aung USD 5.00",

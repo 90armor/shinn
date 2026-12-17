@@ -157,3 +157,19 @@ export function formatShortDate(date: string): string {
   const [, m, d] = parts(date);
   return `${WEEKDAY_NAMES[weekday(date)].slice(0, 3)} ${d} ${MONTH_NAMES[m - 1].slice(0, 3)}`;
 }
+
+/**
+ * A date heading in the Expenses list: "Today · Thu 17 Dec", "Yesterday ·
+ * Wed 16 Dec", else "Mon 14 Dec", with the year when it is not today's year
+ * ("Mon 15 Dec 2025"). `today` is the viewer's day ("YYYY-MM-DD"); "" when
+ * not known yet (the server render): then only the short date, no year.
+ */
+export function formatDateHeading(date: string, today: string): string {
+  const short = formatShortDate(date);
+  if (today === "") return short;
+  if (date === today) return `Today · ${short}`;
+  if (date === addDays(today, -1)) return `Yesterday · ${short}`;
+  return date.slice(0, 4) === today.slice(0, 4)
+    ? short
+    : `${short} ${Number(date.slice(0, 4))}`;
+}

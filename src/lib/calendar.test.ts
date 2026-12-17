@@ -4,6 +4,7 @@ import {
   clampDate,
   isPickable,
   formatLongDate,
+  formatDateHeading,
   formatShortDate,
   formatMonthYear,
   monthGrid,
@@ -196,5 +197,33 @@ describe("formatShortDate", () => {
     ["2024-02-29", "Thu 29 Feb"],
   ])("%s -> %s (weekday, day, month; no year)", (date, text) => {
     expect(formatShortDate(date)).toBe(text);
+  });
+});
+
+describe("formatDateHeading", () => {
+  const TODAY = "2026-12-17"; // a Thursday
+
+  it("names today and yesterday before the short date", () => {
+    expect(formatDateHeading("2026-12-17", TODAY)).toBe("Today · Thu 17 Dec");
+    expect(formatDateHeading("2026-12-16", TODAY)).toBe(
+      "Yesterday · Wed 16 Dec",
+    );
+  });
+
+  it("shows other days of this year as the short date", () => {
+    expect(formatDateHeading("2026-12-14", TODAY)).toBe("Mon 14 Dec");
+    expect(formatDateHeading("2026-01-01", TODAY)).toBe("Thu 1 Jan");
+  });
+
+  it("adds the year for a day in another year, yesterday across New Year too", () => {
+    expect(formatDateHeading("2025-12-15", TODAY)).toBe("Mon 15 Dec 2025");
+    expect(formatDateHeading("2025-12-31", "2026-01-01")).toBe(
+      "Yesterday · Wed 31 Dec",
+    );
+  });
+
+  it("with no today yet (server render): only the short date", () => {
+    expect(formatDateHeading("2026-12-17", "")).toBe("Thu 17 Dec");
+    expect(formatDateHeading("2025-12-15", "")).toBe("Mon 15 Dec");
   });
 });

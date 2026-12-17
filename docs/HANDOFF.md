@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-17, group header (feat/group-header, review PR A).
+Last updated: 2026-12-17, Expenses list date headings and Expense detail view (feat/expense-dates, review PR C).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -56,6 +56,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 21. UI review against the mockup (2026-12-17, thread "Review Shinn UI against mockup"): the fixes go in PRs A–G, one per thread: A group header, B who-pays-whom rows, C Expenses list + Expense detail view, D Members tab, E Add expense form, F home groups list, G toasts / skeleton / 404 / ☰. Su decided: the **Expenses list uses date headings** ("Today · Tue 16 Dec"); there is an **Expense detail view**; the **Members tab is text only** (no bar chart).
 22. Group header (2026-12-17, PR A): by the group name one row `[⤴ Summary] [Copy link icon] [Edit icon]` (Su: icons alone where they are plain, icon + text where not); the big Group link box is gone, and a compact "Share link" field with a copy icon inside shows only with the "save this link" notice right after creating; the meta line adds the total spent (`MMK · 4 members · 188,000 spent`). On phones (below md) a "‹ Groups" + "⋯" bar replaces the Logo + Menu bar on a group page: "‹ Groups" goes to the home groups list (Su), "⋯" opens a sheet with the Share link field (Copy link), Share summary and Settings. Details: `docs/decisions/groups-members.md` › Share link, recent groups, page titles › Group header.
 23. Who-pays-whom rows (2026-12-17, PR B): each line is one row: initials circles "BB → AU" (payer in `owe` colours, payee in `owed`; one-word names take two letters, "Aung" → "AU"; `src/lib/initials.ts`), the names on one line, ending in "…" (full text in `title` and the button label; a DESIGN_SYSTEM.md exception, Su), the amount in `tabular-nums` as a right-aligned column, written "65,000 MMK" with the currency small and muted (Su), then the button. On phones (below sm) the button says "Paid" (label still "Mark as paid: …") and the names sit over the amount; only the largest amounts on a 320px phone break onto another line.
+24. Expenses list and Expense detail (2026-12-17, PR C): the list is grouped under date headings, `Today · Thu 17 Dec`, `Yesterday · Wed 16 Dec`, else `Mon 14 Dec` (the year added for another year), from the browser's today (the server render shows the plain day first); no row repeats its date. Each row is one button: the description over `Paid by Su · split 4 ways` (`for Aung` for one person, `split by amount`, `split by shares`), the amount as "65,000 MMK" (PR B's style), then `›`. It opens an Expense detail view in the row's Modal (bottom sheet on phones): the date, the big amount, chips `Paid by …` and `Split equally · 3 people`, then "Who owes what": each sharing person's initials, name, note (exact) or share count (shares), their part and under it `owes <payer>` or, for the payer, `gets back <rest>` (`paid` if it was all theirs). Footer: Close, Delete…, Edit; Edit switches the same Modal to the edit form, and the delete confirmation's Back returns to the view it came from. Not taken from the mockup: its DEC/14 date tile (Su chose headings), glow, fonts, the "History" box and the people not in the expense. Details: `docs/decisions/expenses.md` › Expenses list and Expense detail.
 
 ### Merged PRs
 
@@ -91,8 +92,8 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23).
-10. **Next:** PR C, the Expenses list with date headings + Expense detail view; then D–G in order.
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: feat/expense-dates (decision 24).
+10. **Next:** PR D, the Members tab (text only); then E–G in order.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
