@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
@@ -11,12 +11,15 @@ const MEMBER_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 // visible here; opening, closing and focus are browser behaviour (E2E).
 function render(memberName = "Aung"): string {
   return renderToStaticMarkup(
-    createElement(MemberItem, {
-      groupId: GROUP_ID,
-      memberId: MEMBER_ID,
-      memberName,
-      children: createElement("span", null, memberName),
-    }),
+    createElement(
+      MemberItem,
+      // children comes as createElement's third argument (react/no-children-prop);
+      // the cast tells TypeScript it is there.
+      { groupId: GROUP_ID, memberId: MEMBER_ID, memberName } as ComponentProps<
+        typeof MemberItem
+      >,
+      createElement("span", null, memberName),
+    ),
   );
 }
 
