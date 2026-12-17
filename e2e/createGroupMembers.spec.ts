@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { openDialog, openTab, waitForHydration } from "./helpers";
+import {
+  openDialog,
+  openRemoveMember,
+  openTab,
+  waitForHydration,
+} from "./helpers";
 
 test("create a group with members typed as chips", async ({ page }) => {
   await page.goto("/groups/new");
@@ -114,11 +119,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
   await renameDialog.getByRole("button", { name: "Save" }).click();
   await expect(renameDialog).toBeHidden();
   await expect(members.getByText("Chit", { exact: true })).toBeVisible();
-  const removeDialog = await openDialog(
-    page,
-    members.getByRole("button", { name: "Remove Su" }),
-    "Remove member?",
-  );
+  const removeDialog = await openRemoveMember(page, members, "Su");
   await removeDialog.getByRole("button", { name: "Remove member" }).click();
   await expect(removeDialog).toBeHidden();
   await expect(members.getByRole("listitem")).toHaveCount(2);

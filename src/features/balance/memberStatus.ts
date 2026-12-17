@@ -1,25 +1,33 @@
-import { formatMoney, negate, type Money } from "@/lib/money";
+import { negate, type Money } from "@/lib/money";
 
-/** U+2212, the minus sign (not the ASCII hyphen formatMoney uses). */
-const MINUS = "−";
+export type MemberStatus = {
+  /** The words before the amount: "gets back", "owes" or "settled up". */
+  label: "gets back" | "owes" | "settled up";
+  /** The amount after the words, always positive; null when settled up. */
+  amount: Money | null;
+  className: string;
+};
 
 /**
- * A member's net as status text + signed amount + token. Colour is never the
- * only signal: owe/owed always come with "owes"/"is owed" and a sign
+ * A member's net as words + amount + token: "gets back 73,000 MMK",
+ * "owes 27,000 MMK" or "settled up". The words carry the direction, so the
+ * amount has no + or − sign; colour is never the only signal
  * (docs/DESIGN_SYSTEM.md).
  */
-export function memberStatus(net: Money): { text: string; className: string } {
+export function memberStatus(net: Money): MemberStatus {
   if (net.amount > 0n) {
     return {
-      text: `is owed +${formatMoney(net)}`,
+      label: "gets back",
+      amount: net,
       className: "font-medium text-owed",
     };
   }
   if (net.amount < 0n) {
     return {
-      text: `owes ${MINUS}${formatMoney(negate(net))}`,
+      label: "owes",
+      amount: negate(net),
       className: "font-medium text-owe",
     };
   }
-  return { text: `settled up ${formatMoney(net)}`, className: "text-muted" };
+  return { label: "settled up", amount: null, className: "text-muted" };
 }

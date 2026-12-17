@@ -87,6 +87,26 @@ describe("RenameMemberForm", () => {
     expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
   });
 
+  it("holds Remove in the dialog footer (Remove…), with no confirmation until it is pressed", () => {
+    const html = render();
+    const [beforeDialog, dialog] = html.split("<dialog");
+    expect(beforeDialog).not.toContain("Remove");
+    expect(dialog).toMatch(/<button type="button"[^>]*>Remove…<\/button>/);
+    // Only the rename form until Remove… switches the view.
+    expect(dialog.match(/<form/g)).toHaveLength(1);
+    expect(dialog).not.toContain("Remove member");
+    expect(dialog.indexOf("Remove…")).toBeLessThan(dialog.indexOf(">Save<"));
+  });
+
+  it("renders the opener as a text button, not a filled one", () => {
+    const opener = tag(
+      render(),
+      /<button type="button"[^>]*aria-label="Rename Aung"[^>]*>/,
+    );
+    expect(attr(opener, "class")).toContain("text-primary");
+    expect(attr(opener, "class")).not.toContain("bg-field");
+  });
+
   it("shows no error alert on the first render", () => {
     expect(render()).not.toContain('role="alert"');
   });

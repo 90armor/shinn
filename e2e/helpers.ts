@@ -1,8 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** U+2212, the minus sign the balance uses (not the ASCII hyphen). */
-export const MINUS = "−";
-
 /**
  * Clicks a Modal opener until its dialog is open. Before React hydrates, the
  * button has no click handler and a click does nothing (known UX gap, see
@@ -18,6 +15,26 @@ export async function openDialog(
     if (!(await dialog.isVisible())) await opener.click();
     await expect(dialog).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
+  return dialog;
+}
+
+/**
+ * Opens a member's Remove confirmation: Remove lives in the Rename dialog
+ * (Remove… switches it to "Remove member?"), not on the row.
+ */
+export async function openRemoveMember(
+  page: Page,
+  scope: Locator,
+  name: string,
+): Promise<Locator> {
+  const rename = await openDialog(
+    page,
+    scope.getByRole("button", { name: `Rename ${name}` }),
+    "Rename member",
+  );
+  await rename.getByRole("button", { name: "Remove…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Remove member?" });
+  await expect(dialog).toBeVisible();
   return dialog;
 }
 

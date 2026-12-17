@@ -195,6 +195,7 @@ async function GroupDetails({
                 // Every net is 0 before the first expense or payment: no
                 // "settled up" noise under each name then.
                 nets={gettingStarted ? undefined : balance.value.members}
+                expenses={expenses.value}
               />
             ),
           },

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addExpenseOpener, MINUS, openDialog, openTab } from "./helpers";
+import { addExpenseOpener, openDialog, openTab } from "./helpers";
 
 test("create a group, add members and an expense, then mark a line as paid", async ({
   page,
@@ -84,11 +84,9 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   ).toBeVisible();
   await expect(boBoLine).toBeVisible();
   await expect(chitLine).toBeVisible();
-  await expect(await memberRow("Aung")).toContainText("is owed +USD 60.00");
-  await expect(await memberRow("Bo Bo")).toContainText(
-    `owes ${MINUS}USD 30.00`,
-  );
-  await expect(await memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
+  await expect(await memberRow("Aung")).toContainText("gets back 60.00 USD");
+  await expect(await memberRow("Bo Bo")).toContainText("owes 30.00 USD");
+  await expect(await memberRow("Chit")).toContainText("owes 30.00 USD");
 
   // Mark Bo Bo's line as paid: Bo Bo 0, Aung +30.00, one line left.
   const settleDialog = await openDialog(page, boBoLine, "Mark as paid?");
@@ -107,9 +105,9 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(boBoLine).toHaveCount(0);
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(chitLine).toBeVisible();
-  await expect(await memberRow("Aung")).toContainText("is owed +USD 30.00");
-  await expect(await memberRow("Bo Bo")).toContainText("settled up USD 0.00");
-  await expect(await memberRow("Chit")).toContainText(`owes ${MINUS}USD 30.00`);
+  await expect(await memberRow("Aung")).toContainText("gets back 30.00 USD");
+  await expect(await memberRow("Bo Bo")).toContainText("settled up");
+  await expect(await memberRow("Chit")).toContainText("owes 30.00 USD");
 
   // Activity log: every change above, newest first, written by the same
   // Server Actions and shown after each refresh().
