@@ -67,6 +67,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
 | #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
 | #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
+| #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                        |
 
 ### Next
 
@@ -78,7 +79,7 @@ Follow `README.md` › Phase 5, in this order:
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
 5. **Repeat an expense** (next).
 6. Selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15. The sidebar's Theme bar (decision 18) is a SegmentedControl too, so it follows.
-7. Theme choice in the sidebar: done on `feat/theme-toggle-sidebar` (decision 18; built in parallel with Repeat). Add its Merged PRs row once it has a number.
+7. Theme choice in the sidebar: done in #76 (decision 18; built in parallel with Repeat).
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
