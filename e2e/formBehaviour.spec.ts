@@ -6,6 +6,7 @@ import {
   dayText,
   expenseRowButton,
   longDay,
+  memberRowButton,
   openRemoveMember,
   monthHeading,
   openDialog,
@@ -206,7 +207,7 @@ test("keyboard: focus starts on Close, Tab never reaches the page behind, Esc cl
   page,
 }) => {
   // One member, so the page behind has its own focusable buttons
-  // (Add expense, Add member, Rename Aung) that Tab must not reach.
+  // (Add expense, Add member, the Aung row) that Tab must not reach.
   await createGroup(page, "E2E keyboard");
   await addMember(page, "Aung");
 
@@ -1478,8 +1479,8 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   const openRenameBoBo = async () =>
     openDialog(
       page,
-      (await members(page)).getByRole("button", { name: "Rename Bo Bo" }),
-      "Rename member",
+      memberRowButton(await members(page), "Bo Bo"),
+      "Edit member",
     );
 
   // Another member's name in another case (CONFLICT): stays open, alert, typed name kept.
@@ -1503,7 +1504,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   // splitEqually(1000, 2) = 500 each, so Chit owes Aung USD 5.00.
   await dialog.getByLabel("Member name").fill("Chit");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog", { name: "Rename member" })).toHaveCount(
+  await expect(page.getByRole("dialog", { name: "Edit member" })).toHaveCount(
     0,
   );
   await expect(
@@ -1535,8 +1536,8 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   // Reopen (the row's form, now named Chit): starts from the saved name.
   const renameChit = await openDialog(
     page,
-    (await members(page)).getByRole("button", { name: "Rename Chit" }),
-    "Rename member",
+    memberRowButton(await members(page), "Chit"),
+    "Edit member",
   );
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
 });

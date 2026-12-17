@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
-import { RenameMemberForm } from "./RenameMemberForm";
+import { MemberItem } from "./MemberItem";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const MEMBER_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -11,10 +11,11 @@ const MEMBER_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 // visible here; opening, closing and focus are browser behaviour (E2E).
 function render(memberName = "Aung"): string {
   return renderToStaticMarkup(
-    createElement(RenameMemberForm, {
+    createElement(MemberItem, {
       groupId: GROUP_ID,
       memberId: MEMBER_ID,
       memberName,
+      children: createElement("span", null, memberName),
     }),
   );
 }
@@ -30,21 +31,22 @@ function tag(html: string, pattern: RegExp): string {
   return found;
 }
 
-describe("RenameMemberForm", () => {
-  it("renders a Rename opener named after the member, before the dialog", () => {
+describe("MemberItem", () => {
+  it("renders the row as one button holding the given content and a chevron, before the dialog", () => {
     const html = render("Bo Bo");
     const [beforeDialog] = html.split("<dialog");
     expect(html).toContain("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*aria-label="Rename Bo Bo"[^>]*>Rename<\/button>/,
+      /^<button type="button"[^>]*><span>Bo Bo<\/span><span[^>]*><svg/,
     );
+    expect(beforeDialog).not.toContain("aria-label");
   });
 
-  it("renders the dialog closed, titled Rename member", () => {
+  it("renders the dialog closed, titled Edit member", () => {
     const html = render();
     expect(tag(html, /<dialog[^>]*>/)).not.toMatch(/\sopen[\s=>]/);
     expect(html.slice(html.indexOf("<dialog"))).toMatch(
-      /<h2[^>]*>Rename member<\/h2>/,
+      /<h2[^>]*>Edit member<\/h2>/,
     );
   });
 
@@ -96,15 +98,6 @@ describe("RenameMemberForm", () => {
     expect(dialog.match(/<form/g)).toHaveLength(1);
     expect(dialog).not.toContain("Remove member");
     expect(dialog.indexOf("Remove…")).toBeLessThan(dialog.indexOf(">Save<"));
-  });
-
-  it("renders the opener as a text button, not a filled one", () => {
-    const opener = tag(
-      render(),
-      /<button type="button"[^>]*aria-label="Rename Aung"[^>]*>/,
-    );
-    expect(attr(opener, "class")).toContain("text-primary");
-    expect(attr(opener, "class")).not.toContain("bg-field");
   });
 
   it("shows no error alert on the first render", () => {

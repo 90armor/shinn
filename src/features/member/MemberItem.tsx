@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { ChevronRightIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { fieldError } from "@/lib/formState";
@@ -16,27 +17,34 @@ import {
   type RenameMemberFormState,
 } from "./formState";
 
-type Props = { groupId: string; memberId: string; memberName: string };
+type Props = {
+  groupId: string;
+  memberId: string;
+  memberName: string;
+  /** The row's content (initials, name, count, net); the button wraps it. */
+  children: ReactNode;
+};
 
-type View = "rename" | "remove";
+type View = "edit" | "remove";
 
 const ALERT =
   "rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger";
 
 /**
- * A member row's one "Rename" text button and its Modal, which also holds
- * Remove, so the row has no Remove button of its own. Two views, so no Modal
- * ever opens inside another: "rename" (the name field, Remove… and Save) and
- * "remove" (a confirmation; Back returns to rename). Opening always starts
- * on "rename". Save: success closes the Modal and the page refreshes; an
+ * One Members tab row and its "Edit member" Modal. The row is one button:
+ * the content MembersSection gives (initials, name, "In N of M expenses",
+ * the net) and a chevron, like an Expenses list row. The Modal has two views,
+ * so no Modal ever opens inside another: "edit" (the name field, Remove… and
+ * Save) and "remove" (a confirmation; Back returns to edit). Opening always
+ * starts on "edit". Save: success closes the Modal and the page refreshes; an
  * error keeps it open. Remove: success removes the row (refresh), unmounting
  * this; an error keeps the confirmation open. Same seen/dismissed pattern as
  * EditGroupForm. MembersSection keys rows by member id, so this state stays
  * with its row.
  */
-export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
+export function MemberItem({ groupId, memberId, memberName, children }: Props) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<View>("rename");
+  const [view, setView] = useState<View>("edit");
   // Bumped on every open: the <form> remounts, so a name typed but never
   // submitted is dropped (the <dialog> stays mounted while closed) and the
   // field starts again from the saved name.
@@ -59,7 +67,7 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
   if (renameState !== seenRename) {
     setSeenRename(renameState);
     setOpen(renameState.error !== null);
-    if (renameState.error !== null) setView("rename");
+    if (renameState.error !== null) setView("edit");
   }
   const [seenRemove, setSeenRemove] = useState(removeState);
   if (removeState !== seenRemove) {
@@ -83,18 +91,23 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
 
   return (
     <>
-      {/* A text button: the row's only action, so it stays quiet. */}
-      <Button
-        variant="ghost"
-        aria-label={`Rename ${memberName}`}
+      {/* The row's text is its accessible name, starting with the member's
+          name (WCAG 2.5.3 Label in Name), so "click Aung" works with voice
+          control too. */}
+      <button
+        type="button"
+        className="flex w-full min-h-14 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         onClick={() => {
-          setView("rename");
+          setView("edit");
           setOpened((count) => count + 1);
           setOpen(true);
         }}
       >
-        Rename
-      </Button>
+        {children}
+        <span className="shrink-0 text-muted">
+          <ChevronRightIcon />
+        </span>
+      </button>
       {/* Generic titles: Modal's heading has no break-words, so the possibly
           long name goes in the body instead. */}
       <Modal
@@ -104,14 +117,14 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
           setDismissedRename(renameState);
           setDismissedRemove(removeState);
         }}
-        title={view === "rename" ? "Rename member" : "Remove member?"}
+        title={view === "edit" ? "Edit member" : "Remove member?"}
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
           // The secondary button (Remove… / Back) keeps one key, so the same
           // node stays focused when a keyboard user switches views; the main
           // buttons get their own, so the teal Save never turns into the red
           // Remove member with a colour transition.
-          view === "rename" ? (
+          view === "edit" ? (
             <>
               <Button
                 key="switch-view"
@@ -135,7 +148,7 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
                 key="switch-view"
                 variant="secondary"
                 disabled={removePending}
-                onClick={() => setView("rename")}
+                onClick={() => setView("edit")}
               >
                 Back
               </Button>
@@ -152,7 +165,7 @@ export function RenameMemberForm({ groupId, memberId, memberName }: Props) {
           )
         }
       >
-        {view === "rename" ? (
+        {view === "edit" ? (
           <form
             key={opened}
             id={renameFormId}

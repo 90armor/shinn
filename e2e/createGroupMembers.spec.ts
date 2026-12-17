@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   openDialog,
+  memberRowButton,
   openRemoveMember,
   openTab,
   waitForHydration,
@@ -112,8 +113,8 @@ test("Get started on a new group: Members tab open under the card, then the firs
   const members = page.getByRole("tabpanel", { name: "Members" });
   const renameDialog = await openDialog(
     page,
-    members.getByRole("button", { name: "Rename Bo Bo" }),
-    "Rename member",
+    memberRowButton(members, "Bo Bo"),
+    "Edit member",
   );
   await renameDialog.getByLabel("Member name").fill("Chit");
   await renameDialog.getByRole("button", { name: "Save" }).click();

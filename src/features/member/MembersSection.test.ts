@@ -53,8 +53,8 @@ describe("MembersSection", () => {
     expect(items[2]).toContain("settled up");
     expect(html).not.toMatch(/is owed|[+−]/);
     const raw = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
-    expect(raw[0]).toMatch(/class="[^"]*\btext-owed\b[^"]*">gets back /);
-    expect(raw[1]).toMatch(/class="[^"]*\btext-owe\b[^"]*">owes /);
+    expect(raw[0]).toMatch(/class="[^"]*\btext-owed\b[^"]*"><span>gets back</);
+    expect(raw[1]).toMatch(/class="[^"]*\btext-owe\b[^"]*"><span>owes</);
   });
 
   it('with expenses: "In N of M expenses" counts the payer and the people sharing', () => {
@@ -87,33 +87,34 @@ describe("MembersSection", () => {
     expect(html).not.toContain("<li");
   });
 
-  it("lists each member with initials and one Rename text button, no Remove button", () => {
+  it("lists each member as one row button: initials, name and a chevron, no Rename or Remove button", () => {
     const html = render();
     expect(html).not.toContain("No members yet.");
     const items = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
     expect(items).toHaveLength(2);
-    expect(items[0]).toContain(">Aung<");
-    expect(items[0]).toMatch(/<span aria-hidden="true"><span[^>]*>AU<\/span>/);
-    expect(items[0]).toContain('aria-label="Rename Aung"');
+    const row = (items[0] ?? "").split("<dialog")[0];
+    expect(row).toMatch(/^<li><button type="button"/);
+    expect(row).toMatch(/<span aria-hidden="true"><span[^>]*>AU<\/span>/);
+    expect(row).toContain(">Aung<");
+    expect(row).toContain("<svg");
     expect(items[1]).toContain(">Bo Bo<");
-    expect(items[1]).toContain('aria-label="Rename Bo Bo"');
-    // Remove lives inside the Rename dialog, not on the row.
-    expect(html).not.toMatch(/aria-label="Remove /);
+    expect(html).not.toMatch(/aria-label="(Rename|Remove) /);
+    expect(text(html)).not.toMatch(/\bRename\b/);
   });
 
   // Class check only: it proves the classes are rendered, not the layout.
-  it("keeps the Rename button from shrinking next to a long name", () => {
+  it("keeps the net from shrinking next to a long name, which wraps instead", () => {
     const name = "a".repeat(100);
-    const html = render({ members: [{ id: AUNG.id, name }] });
-    const wrapper =
-      html.match(
-        new RegExp(
-          `<div class="([^"]*)"><button[^>]*aria-label="Rename ${name}"`,
-        ),
-      )?.[1] ?? "";
-    expect(wrapper).toMatch(/\bshrink-0\b/);
+    const html = render({
+      members: [{ id: AUNG.id, name }],
+      nets: [{ id: AUNG.id, name, net: { amount: 500n, currency: "USD" } }],
+    });
     expect(html).toMatch(
       new RegExp(`<span class="min-w-0 break-words">${name}</span>`),
     );
+    const net =
+      html.match(/<span class="([^"]*)"><span>gets back<\/span>/)?.[1] ?? "";
+    expect(net).toMatch(/\bshrink-0\b/);
+    expect(net).toMatch(/\btext-right\b/);
   });
 });

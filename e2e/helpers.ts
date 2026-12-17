@@ -19,8 +19,17 @@ export async function openDialog(
 }
 
 /**
- * Opens a member's Remove confirmation: Remove lives in the Rename dialog
- * (Remove… switches it to "Remove member?"), not on the row.
+ * A Members tab row: one button whose accessible name starts with the
+ * member's name ("Bo Bo In 2 of 2 expenses owes 3,333 MMK").
+ */
+export function memberRowButton(scope: Locator, name: string): Locator {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return scope.getByRole("button", { name: new RegExp(`^${escaped}(?: |$)`) });
+}
+
+/**
+ * Opens a member's Remove confirmation: Remove lives in the row's "Edit
+ * member" dialog (Remove… switches it to "Remove member?").
  */
 export async function openRemoveMember(
   page: Page,
@@ -29,8 +38,8 @@ export async function openRemoveMember(
 ): Promise<Locator> {
   const rename = await openDialog(
     page,
-    scope.getByRole("button", { name: `Rename ${name}` }),
-    "Rename member",
+    memberRowButton(scope, name),
+    "Edit member",
   );
   await rename.getByRole("button", { name: "Remove…" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove member?" });
