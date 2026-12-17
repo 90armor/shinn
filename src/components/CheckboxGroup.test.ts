@@ -100,4 +100,33 @@ describe("CheckboxGroup", () => {
   it("disables the whole group", () => {
     expect(render({ disabled: true })).toMatch(/^<fieldset[^>]*disabled=""/);
   });
+
+  describe('appearance="pills"', () => {
+    it("draws pills over native checkboxes, with a check shown only while checked", () => {
+      const html = render({ appearance: "pills", defaultValues: ["a"] });
+      const labels = html.match(/<label class="[^"]*"/g) ?? [];
+      expect(labels).toHaveLength(3);
+      for (const label of labels) {
+        expect(label).toContain("rounded-full");
+        expect(label).toContain("has-checked:bg-primary");
+      }
+      const boxes = checkboxes(html);
+      expect(boxes.every((b) => b.includes('type="checkbox"'))).toBe(true);
+      expect(boxes.every((b) => b.includes("appearance-none"))).toBe(true);
+      expect(boxes.filter((b) => b.includes('checked=""'))).toHaveLength(1);
+      // One decorative ✓ per pill, hidden unless its box is checked.
+      expect(
+        html.match(
+          /<span class="hidden group-has-checked\/pill:contents"><svg aria-hidden="true"/g,
+        ),
+      ).toHaveLength(3);
+    });
+
+    it("keeps aria-invalid on each checkbox with an error", () => {
+      const boxes = checkboxes(
+        render({ appearance: "pills", error: "Choose at least one person" }),
+      );
+      expect(boxes.every((b) => b.includes('aria-invalid="true"'))).toBe(true);
+    });
+  });
 });

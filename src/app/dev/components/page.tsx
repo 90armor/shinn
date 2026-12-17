@@ -278,6 +278,13 @@ export default function ComponentsPage() {
             defaultValue="USD"
             disabled
           />
+          <RadioGroup
+            label="Paid by (pills)"
+            name="demo-paid-by-pills"
+            appearance="pills"
+            options={memberOptions}
+            defaultValue="aung"
+          />
         </div>
       </Section>
 
@@ -302,6 +309,13 @@ export default function ComponentsPage() {
             options={memberOptions}
             defaultValues={["bobo"]}
             disabled
+          />
+          <CheckboxGroup
+            label="Shared by (pills)"
+            name="demo-shared-pills"
+            appearance="pills"
+            options={memberOptions}
+            defaultValues={["aung", "chit"]}
           />
         </div>
       </Section>

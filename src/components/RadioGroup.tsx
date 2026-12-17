@@ -1,7 +1,44 @@
 import { useId } from "react";
 import { cx } from "@/lib/cx";
+import { CheckIcon } from "./Icons";
 
 export type RadioOption = { value: string; label: string };
+
+/**
+ * "pills": each option a rounded pill, teal (primary) when chosen, with the
+ * native input stretched over it with no appearance, so clicks, arrow keys,
+ * form posts and reset stay the browser's (mockup C-Expense: Paid by,
+ * Shared by), and a ✓ on the chosen ones. Shared with CheckboxGroup.
+ */
+export type ChoiceAppearance = "chips" | "pills";
+
+/** The pill's <label>: `group/pill`, so a child can show only while checked. */
+export function pillLabelClassName(error?: boolean): string {
+  return cx(
+    "group/pill relative flex min-h-11 max-w-full min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-field px-4 text-base text-ink",
+    "has-checked:bg-primary has-checked:font-medium has-checked:text-on-primary",
+    "has-disabled:cursor-not-allowed has-disabled:opacity-60",
+    // Forced colors drop fills: an edge always, an outline when chosen.
+    "forced-colors:border forced-colors:has-checked:outline-2",
+    error && "inset-ring-2 inset-ring-danger",
+  );
+}
+
+/**
+ * The chosen pill's ✓, hidden on the others, so the choice is never the
+ * fill colour alone (DESIGN_SYSTEM: never colour as the only signal).
+ */
+export function PillCheck() {
+  return (
+    <span className="hidden group-has-checked/pill:contents">
+      <CheckIcon />
+    </span>
+  );
+}
+
+/** The pill's native input: no look of its own, covering the whole pill. */
+export const pillInputClassName =
+  "absolute inset-0 cursor-pointer appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed";
 
 export type RadioGroupProps = {
   /** Shown as the fieldset legend. */
@@ -13,6 +50,8 @@ export type RadioGroupProps = {
   hint?: string;
   error?: string;
   disabled?: boolean;
+  /** "chips" (default): a native radio in a soft chip; "pills": see above. */
+  appearance?: ChoiceAppearance;
 };
 
 export function RadioGroup({
@@ -23,6 +62,7 @@ export function RadioGroup({
   hint,
   error,
   disabled,
+  appearance = "chips",
 }: RadioGroupProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -45,25 +85,42 @@ export function RadioGroup({
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={cx(
-              "flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-md bg-field px-3 text-base text-ink",
-              "has-checked:font-medium has-focus-visible:bg-surface has-disabled:cursor-not-allowed has-disabled:text-muted has-disabled:opacity-60 forced-colors:border",
-              error && "inset-ring-2 inset-ring-danger",
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              defaultChecked={option.value === defaultValue}
-              className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            />
-            <span className="min-w-0 break-words">{option.label}</span>
-          </label>
-        ))}
+        {options.map((option) =>
+          appearance === "pills" ? (
+            <label
+              key={option.value}
+              className={pillLabelClassName(Boolean(error))}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                defaultChecked={option.value === defaultValue}
+                className={pillInputClassName}
+              />
+              <PillCheck />
+              <span className="min-w-0 break-words">{option.label}</span>
+            </label>
+          ) : (
+            <label
+              key={option.value}
+              className={cx(
+                "flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-md bg-field px-3 text-base text-ink",
+                "has-checked:font-medium has-focus-visible:bg-surface has-disabled:cursor-not-allowed has-disabled:text-muted has-disabled:opacity-60 forced-colors:border",
+                error && "inset-ring-2 inset-ring-danger",
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                defaultChecked={option.value === defaultValue}
+                className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              />
+              <span className="min-w-0 break-words">{option.label}</span>
+            </label>
+          ),
+        )}
       </div>
       {hint && (
         <p id={hintId} className="text-sm text-muted">

@@ -31,6 +31,13 @@ export type DatePickerProps = {
   today?: string;
   hint?: string;
   error?: string;
+  /**
+   * The field is the right half of a two-column row (`grid-cols-2 gap-3`,
+   * e.g. Amount | Date): the calendar, still inline, spans the whole row,
+   * so its 7 days keep their width. It sits above the left field's
+   * hint or error while open.
+   */
+  rightOfPair?: boolean;
 };
 
 const WEEKDAYS = [
@@ -63,6 +70,7 @@ export function DatePicker({
   today = "",
   hint,
   error,
+  rightOfPair = false,
 }: DatePickerProps) {
   const id = useId();
   const triggerId = `${id}-button`;
@@ -195,10 +203,14 @@ export function DatePicker({
           error && "inset-ring-2 inset-ring-danger",
         )}
       >
-        <span id={valueId} className={cx(!value && "text-muted")}>
+        <span
+          id={valueId}
+          className={cx("min-w-0 truncate", !value && "text-muted")}
+        >
           {value ? formatCalendarDate(value) : "Choose a date"}
         </span>
-        <CalendarIcon />
+        {/* Right of a pair on a phone under 360px, the date needs the room. */}
+        <CalendarIcon narrowHidden={rightOfPair} />
       </button>
       {open && (
         <div
@@ -213,6 +225,11 @@ export function DatePicker({
             // the days' focus rings (the bottom sheet's scrolling body, which
             // carries the padding, clips its overflow).
             "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-1",
+            // Right of a pair: reach back over the left column and the 0.75rem
+            // gap (percentages are of this column), plus the padding on a
+            // phone; relative so it paints over the left field's messages.
+            rightOfPair &&
+              "relative z-10 ml-[calc(-100%-0.75rem)] w-[calc(200%+0.75rem)] max-sm:mr-0 max-sm:ml-[calc(-100%-0.75rem-var(--modal-padding,0px))] max-sm:w-[calc(200%+0.75rem+2*var(--modal-padding,0px))]",
           )}
         >
           <div className="flex items-center justify-between gap-2 max-sm:px-1">
@@ -325,12 +342,15 @@ export function DatePicker({
   );
 }
 
-function CalendarIcon() {
+function CalendarIcon({ narrowHidden }: { narrowHidden: boolean }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 20 20"
-      className="size-5 shrink-0 text-muted"
+      className={cx(
+        "size-5 shrink-0 text-muted",
+        narrowHidden && "max-[359px]:hidden",
+      )}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"

@@ -24,6 +24,12 @@ type SegmentedControlBaseProps = {
    * legend can't be laid out beside its content.
    */
   layout?: "stacked" | "row";
+  /**
+   * Longer words in a narrow space (Add expense's Split, "Exact amounts"):
+   * labels never wrap; below sm smaller text and padding, and columns
+   * sized to their words (then evened out) instead of equal.
+   */
+  compact?: boolean;
 };
 
 /** Uncontrolled (a form field) or controlled; the types never allow a value with no handler. */
@@ -59,6 +65,7 @@ export function SegmentedControl({
   error,
   disabled,
   layout = "stacked",
+  compact = false,
 }: SegmentedControlProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -70,6 +77,9 @@ export function SegmentedControl({
     <div
       className={cx(
         "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
+        // Compact on a phone: columns sized to their words, then the spare
+        // room shared out, so "Exact amounts" fits on one line at 320px.
+        compact && "max-sm:auto-cols-auto",
         error && "inset-ring-2 inset-ring-danger",
       )}
     >
@@ -85,6 +95,7 @@ export function SegmentedControl({
             // Forced colors drop fills and shadows; an outline stays.
             "forced-colors:has-checked:outline-2",
             "has-disabled:cursor-not-allowed has-disabled:opacity-60",
+            compact && "whitespace-nowrap max-sm:px-1 max-sm:text-sm",
           )}
         >
           <input

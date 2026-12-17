@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-17, Members tab (feat/members-tab, review PR D).
+Last updated: 2026-12-17, Add expense form (feat/expense-form, review PR E).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -58,6 +58,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 23. Who-pays-whom rows (2026-12-17, PR B): each line is one row: initials circles "BB → AU" (payer in `owe` colours, payee in `owed`; one-word names take two letters, "Aung" → "AU"; `src/lib/initials.ts`), the names on one line, ending in "…" (full text in `title` and the button label; a DESIGN_SYSTEM.md exception, Su), the amount in `tabular-nums` as a right-aligned column, written "65,000 MMK" with the currency small and muted (Su), then the button. On phones (below sm) the button says "Paid" (label still "Mark as paid: …") and the names sit over the amount; only the largest amounts on a 320px phone break onto another line.
 24. Expenses list and Expense detail (2026-12-17, PR C): the list is grouped under date headings, `Today · Thu 17 Dec`, `Yesterday · Wed 16 Dec`, else `Mon 14 Dec` (the year added for another year), from the browser's today (the server render shows the plain day first); no row repeats its date. Each row is one button: the description over `Paid by Su · split 4 ways` (`for Aung` for one person, `split by amount`, `split by shares`), the amount as "65,000 MMK" (PR B's style), then `›`. It opens an Expense detail view in the row's Modal (bottom sheet on phones): the date, the big amount, chips `Paid by …` and `Split equally · 3 people`, then "Who owes what": each sharing person's initials, name, note (exact) or share count (shares), their part and under it `owes <payer>` or, for the payer, `gets back <rest>` (`paid` if it was all theirs). Footer: Close, Delete…, Edit; Edit switches the same Modal to the edit form, and the delete confirmation's Back returns to the view it came from. Not taken from the mockup: its DEC/14 date tile (Su chose headings), glow, fonts, the "History" box and the people not in the expense. Details: `docs/decisions/expenses.md` › Expenses list and Expense detail.
 25. Members tab (2026-12-17, PR D): each row is one button, like an Expenses row: initials, the name, "In N of M expenses" (payer or sharer, counted once; shown once there is an expense), the net right-aligned as "gets back 73,000 MMK" / "owes 27,000 MMK" / "settled up" (no +/− with the words, Su; PR B's amount style), then `›`. It opens "Edit member": rename, and Remove… which switches it to "Remove member?" with Back. Su chose the row + dialog over a "Rename" link so the amount stays at the right edge on phones (there the words sit over the amount). Text only, no bar chart (Su). Details: `docs/decisions/groups-members.md` › Rename and delete › Members tab.
+26. Add expense form (2026-12-17, PR E; Edit uses the same fields): Amount and Date side by side (two equal columns, phones too), Amount in big semibold text; the calendar still opens inline but spans the whole Amount | Date row (`DatePicker rightOfPair`; under 360px the calendar icon hides so "17 Dec 2026" fits). Description below them. Paid by and Shared by are pills (`RadioGroup` / `CheckboxGroup` `appearance="pills"`: rounded, teal `primary` fill with `on-primary` text and a ✓ when chosen, so it is never colour alone (the mockup's Paid by has no ✓; added after code review); native inputs stretched over the pill, 44px targets). Su chose Shared by as pills too. Split is a SegmentedControl `compact` (Equally | Exact amounts | Shares): labels never wrap; below sm smaller text and columns sized to their words, so it stays one row at 320px. The "at most 9,999,999,999" amount rule shows only with an Amount error. No glow or font from the redesign mockup.
 
 ### Merged PRs
 
@@ -81,6 +82,8 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #79 | Group header: Summary, Copy link and Edit icons, total spent, phone "‹ Groups" + "⋯" bar                  |
 | #80 | Who-pays-whom rows: initials A → B, a right-aligned 65,000 MMK column, a short Paid button on phones      |
 | #81 | Expenses under date headings with short rows, and an Expense detail view with who owes what, Edit, Delete |
+| #82 | Members tab rows as one button: initials, In N of M expenses, gets back / owes, Edit member dialog        |
+| #83 | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
 
 ### Next
 
@@ -94,8 +97,8 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: feat/members-tab (decision 25).
-10. **Next:** PR E, the Add expense form; then F and G in order.
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: in progress, see item 10.
+10. PR E, the Add expense form (decision 26): PR #83, waiting on CI and Su's merge. **Next:** F (home groups list), then G (toasts, skeleton, 404, ☰).
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

@@ -3,6 +3,7 @@ import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { fieldInputClassName, Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { CURRENCY_EXPONENT, type CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import {
@@ -33,7 +34,7 @@ const SPLIT_OPTIONS: readonly {
 ];
 
 /**
- * Shown only while the Split radio for `mode` is checked: CSS :has() on the
+ * Shown only while the Split segment (a radio) for `mode` is checked: CSS :has() on the
  * group/split wrapper, so it works before hydration and after React's form
  * reset (no client state). Hidden sections still post their inputs; the
  * server reads only the lists of the mode that was sent.
@@ -83,6 +84,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
   });
   // MMK and KHR are whole units: a number pad with no decimal point.
   const wholeUnits = CURRENCY_EXPONENT[currency] === 0;
+  const amountError = error("amount");
   const example = formatAmount({
     amount: 1000n * 10n ** BigInt(CURRENCY_EXPONENT[currency]),
     currency,
@@ -90,20 +92,44 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
 
   return (
     <>
-      <Input
-        label={`Amount (${currency})`}
-        name="amount"
-        inputMode={wholeUnits ? "numeric" : "decimal"}
-        autoComplete="off"
-        placeholder={example}
-        hint={
-          wholeUnits
-            ? `Whole numbers only, at most ${maxAmount}`
-            : `Up to 2 decimal places, at most ${maxAmount}`
-        }
-        defaultValue={defaults.amount}
-        error={error("amount")}
-      />
+      {/* Amount | Date side by side, as in the mockup (C-Expense), on
+          phones too; the calendar opens across both (rightOfPair). */}
+      <div className="grid grid-cols-2 items-start gap-3">
+        <Input
+          label={`Amount (${currency})`}
+          name="amount"
+          inputMode={wholeUnits ? "numeric" : "decimal"}
+          autoComplete="off"
+          placeholder={example}
+          // The rule shows only with an error: the field is plain until then.
+          hint={
+            amountError === undefined
+              ? undefined
+              : wholeUnits
+                ? `Whole numbers only, at most ${maxAmount}`
+                : `Up to 2 decimal places, at most ${maxAmount}`
+          }
+          defaultValue={defaults.amount}
+          error={amountError}
+          large
+        />
+        {/* Our own calendar (the browser's date input is hard to use); it
+            posts "YYYY-MM-DD". */}
+        <DatePicker
+          label="Date"
+          name="date"
+          defaultValue={defaults.date}
+          today={today}
+          min={
+            today
+              ? subtractYears(today, EXPENSE_DATE_MAX_YEARS_BACK)
+              : undefined
+          }
+          max={today || undefined}
+          error={error("date")}
+          rightOfPair
+        />
+      </div>
       <Input
         label="Description (optional)"
         name="description"
@@ -114,30 +140,21 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         defaultValue={defaults.description}
         error={error("description")}
       />
-      {/* Our own calendar (the browser's date input is hard to use); it
-          posts "YYYY-MM-DD". */}
-      <DatePicker
-        label="Date"
-        name="date"
-        defaultValue={defaults.date}
-        today={today}
-        min={
-          today ? subtractYears(today, EXPENSE_DATE_MAX_YEARS_BACK) : undefined
-        }
-        max={today || undefined}
-        error={error("date")}
-      />
       <RadioGroup
         label="Paid by"
         name="payerId"
+        appearance="pills"
         options={options}
         defaultValue={defaults.payerId}
         error={error("payerId")}
       />
       <div className="group/split flex flex-col gap-4">
-        <RadioGroup
+        {/* One bar of three segments (equal from sm; on a phone sized to
+            their words); labels never wrap, so it stays one row at 320px. */}
+        <SegmentedControl
           label="Split"
           name="splitMode"
+          compact
           options={SPLIT_OPTIONS}
           defaultValue={
             SPLIT_OPTIONS.some((option) => option.value === defaults.splitMode)
@@ -160,6 +177,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
           <CheckboxGroup
             label="Shared by"
             name="participantIds"
+            appearance="pills"
             options={options}
             defaultValues={defaults.participantIds}
             hint="Split equally between everyone checked."
