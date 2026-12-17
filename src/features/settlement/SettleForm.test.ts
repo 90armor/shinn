@@ -46,12 +46,19 @@ describe("SettleForm", () => {
     const html = render();
     const [beforeDialog] = html.split("<dialog");
     expect(html).toContain("<dialog");
-    const opener = tag(
-      beforeDialog,
-      /<button type="button"[^>]*>Mark as paid<\/button>/,
-    );
+    const opener = tag(beforeDialog, /<button type="button"[^>]*>/);
     expect(attr(opener, "aria-label")).toBe(
       "Mark as paid: Bo Bo pays Aung MMK 631,192",
+    );
+  });
+
+  it("says Paid on phones and Mark as paid from sm up, so a line stays one line", () => {
+    const [beforeDialog] = render().split("<dialog");
+    expect(beforeDialog).toMatch(
+      /<button type="button"[^>]*><span class="sm:hidden">Paid<\/span><span class="max-sm:hidden">Mark as paid<\/span><\/button>/,
+    );
+    expect(attr(tag(beforeDialog, /<button[^>]*>/), "class")).toContain(
+      "shrink-0",
     );
   });
 

@@ -79,10 +79,19 @@ function listItemsHtml(html: string): string[] {
   return [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
 }
 
-/** Text of each line, up to its Mark as paid button. */
+/** Markup without the aria-hidden decoration (the initials circles). */
+const withoutDecoration = (html: string): string =>
+  html.replace(
+    /<span aria-hidden="true"[\s\S]*?<\/svg><\/span>[\s\S]*?<\/span><\/span>/g,
+    "",
+  );
+
+/** Text of each line, up to its Mark as paid button (decoration left out). */
 const listItems = (html: string): string[] =>
   listItemsHtml(html).map((item) =>
-    item.split("<button")[0].replace(/<[^>]*>/g, ""),
+    withoutDecoration(item)
+      .split("<button")[0]
+      .replace(/<[^>]*>/g, ""),
   );
 
 describe("WhoPaysWhomCard", () => {
@@ -96,11 +105,12 @@ describe("WhoPaysWhomCard", () => {
   it("lists who pays whom in the given (greedy) order, in ink, never in money colours", () => {
     const html = render(EXAMPLE_1);
     expect(listItems(html)).toEqual([
-      "Bo Bo pays Aung USD 33.34",
-      "Chit pays Aung USD 33.33",
+      "Bo Bo pays Aung 33.34 USD",
+      "Chit pays Aung 33.33 USD",
     ]);
     const list = html.match(/aria-label="Who pays whom"[^>]*>[\s\S]*?<\/ul>/);
-    expect(list?.[0]).not.toMatch(/text-owe/);
+    // Only the decorative initials circles use them.
+    expect(withoutDecoration(list?.[0] ?? "")).not.toMatch(/text-owe/);
   });
 
   it("has the group's one main Add expense button, before the list", () => {
@@ -170,10 +180,21 @@ describe("WhoPaysWhomCard", () => {
       ],
       transfers: [{ from: AUNG, to: BO_BO, amount: usd(1000n) }],
     });
-    expect(listItems(html)).toEqual(["Aung pays Bo Bo USD 10.00"]);
+    expect(listItems(html)).toEqual(["Aung pays Bo Bo 10.00 USD"]);
   });
 
-  it("long names can wrap: the line text wraps next to its button", () => {
+  it("starts each line with initials circles: who pays (owe) → who is paid (owed), hidden from screen readers", () => {
+    const [line] = listItemsHtml(render(EXAMPLE_1));
+    const deco =
+      line.match(
+        /^<span aria-hidden="true"[\s\S]*?<\/svg><\/span>[\s\S]*?<\/span><\/span>/,
+      )?.[0] ?? "";
+    expect(deco.replace(/<[^>]*>/g, "")).toBe("BBAU");
+    expect(deco).toMatch(/bg-owe-subtle text-owe[^"]*">BB</);
+    expect(deco).toMatch(/bg-owed-subtle text-owed[^"]*">AU</);
+  });
+
+  it("never wraps names: long ones end in … (full text in title); from sm up the amount is its own right-aligned column, on phones under the names", () => {
     const long = { id: AUNG.id, name: "A".repeat(100) };
     const html = render({
       hasExpenses: true,
@@ -183,15 +204,31 @@ describe("WhoPaysWhomCard", () => {
       ],
       transfers: [{ from: BO_BO, to: long, amount: usd(100n) }],
     });
-    const text = html.match(
-      new RegExp(`<span class="([^"]*)">Bo Bo pays ${long.name} `),
+    const [line] = listItemsHtml(html);
+    const names = line.match(
+      new RegExp(
+        `<span class="([^"]*)" title="Bo Bo pays ${long.name}">Bo Bo pays ${long.name}</span>`,
+      ),
     );
-    expect(text?.[1].split(/\s+/)).toEqual(
-      expect.arrayContaining(["min-w-0", "break-words"]),
+    expect(names?.[1].split(/\s+/)).toEqual(
+      expect.arrayContaining(["truncate", "sm:min-w-0", "sm:flex-1"]),
     );
-    expect(
-      html.match(/<li class="([^"]*)"><span class="[^"]*">Bo Bo pays/)?.[1],
-    ).toContain("flex-wrap");
+    expect(line).toMatch(
+      /<span class="flex min-w-0 flex-1 flex-col sm:contents"><span[^>]*title=/,
+    );
+    const amount = line.match(
+      /<span class="([^"]*)">1.00 <span class="text-xs font-medium text-muted">USD<\/span><\/span>/,
+    );
+    expect(amount?.[1].split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "sm:shrink-0",
+        "sm:text-right",
+        "sm:whitespace-nowrap",
+        "tabular-nums",
+        "max-sm:[overflow-wrap:anywhere]",
+      ]),
+    );
+    expect(html.match(/<li class="([^"]*)"/)?.[1]).not.toContain("flex-wrap");
   });
 
   it("never offers Add expense with no members (the service would reject it)", () => {

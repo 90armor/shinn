@@ -309,7 +309,7 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
 
   // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
   // id order. Nets: Aung +5.00, Bo Bo -5.00 -> one line. A second settlement
-  // would flip it to "Aung pays Bo Bo USD 5.00".
+  // would flip it to "Aung pays Bo Bo 5.00 USD".
   const balance = page.getByRole("region", { name: "Who pays whom" });
   const settleDialog = await openDialog(
     page,
@@ -418,7 +418,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
       .filter({ has: page.getByText(name, { exact: true }) });
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(
-    lines.getByText("Bo Bo pays Aung MMK 9,999,999,999", { exact: true }),
+    lines.getByText("Bo Bo pays Aung 9,999,999,999 MMK", { exact: true }),
   ).toBeVisible();
   await expect(await memberRow("Aung")).toContainText(
     "is owed +MMK 9,999,999,999",
@@ -519,10 +519,10 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
     "Ei Ei": "is owed +USD 8.00",
   });
   await expectLines([
-    "Aung pays Ei Ei USD 8.00",
-    "Bo Bo pays Daw Mya USD 6.00",
-    "Bo Bo pays Chit USD 3.00",
-    "Aung pays Chit USD 2.00",
+    "Aung pays Ei Ei 8.00 USD",
+    "Bo Bo pays Daw Mya 6.00 USD",
+    "Bo Bo pays Chit 3.00 USD",
+    "Aung pays Chit 2.00 USD",
   ]);
 
   const settleDialog = await openDialog(
@@ -543,10 +543,10 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   // USD 2.00" is back with the same key, so React keeps its SettleForm.
   const after = async () => {
     await expectLines([
-      "Bo Bo pays Ei Ei USD 8.00",
-      "Aung pays Daw Mya USD 6.00",
-      "Aung pays Chit USD 2.00",
-      "Bo Bo pays Chit USD 1.00",
+      "Bo Bo pays Ei Ei 8.00 USD",
+      "Aung pays Daw Mya 6.00 USD",
+      "Aung pays Chit 2.00 USD",
+      "Bo Bo pays Chit 1.00 USD",
     ]);
     // Exactly one settlement: two would give Aung -6.00 and Chit +1.00.
     await expectNets({
@@ -596,7 +596,7 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
   const unchanged = async () => {
     await expect(lines.getByRole("listitem")).toHaveCount(1);
     await expect(
-      lines.getByText("Bo Bo pays Aung USD 5.00", { exact: true }),
+      lines.getByText("Bo Bo pays Aung 5.00 USD", { exact: true }),
     ).toBeVisible();
     await expect(await memberRow("Aung")).toContainText("is owed +USD 5.00");
     await expect(await memberRow("Bo Bo")).toContainText(
@@ -739,7 +739,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await expect(
     page
       .getByRole("region", { name: "Who pays whom" })
-      .getByText("Bo Bo pays Aung USD 15.00", { exact: true }),
+      .getByText("Bo Bo pays Aung 15.00 USD", { exact: true }),
   ).toBeVisible();
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
@@ -815,7 +815,7 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   // splitExact: Aung owes 600 of the 1,000 they paid, Bo Bo 400. Aung +400.
   const balance = page.getByRole("region", { name: "Who pays whom" });
   await expect(
-    balance.getByText("Bo Bo pays Aung MMK 400", { exact: true }),
+    balance.getByText("Bo Bo pays Aung 400 MMK", { exact: true }),
   ).toBeVisible();
 
   // Edit to shares 1 : 1 : 2. splitByShares(1,000): S = 4, so 250, 250 and
@@ -852,10 +852,10 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
     "Shared by Aung (1 share), Bo Bo (1 share), Chit (2 shares)",
   );
   await expect(
-    balance.getByText("Chit pays Aung MMK 500", { exact: true }),
+    balance.getByText("Chit pays Aung 500 MMK", { exact: true }),
   ).toBeVisible();
   await expect(
-    balance.getByText("Bo Bo pays Aung MMK 250", { exact: true }),
+    balance.getByText("Bo Bo pays Aung 250 MMK", { exact: true }),
   ).toBeVisible();
 });
 
@@ -1153,7 +1153,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   await expect(dialog).toBeHidden();
   await expect(payments).toContainText("No payments recorded yet.");
   await expect(
-    lines.getByText("Bo Bo pays Aung USD 5.00", { exact: true }),
+    lines.getByText("Bo Bo pays Aung 5.00 USD", { exact: true }),
   ).toBeVisible();
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
@@ -1548,7 +1548,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     .check();
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
   await expect(expenseDialog).toBeHidden();
-  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
+  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung 5.00 USD.
   const balance = page.getByRole("region", { name: "Who pays whom" });
   const settle = await openDialog(
     page,

@@ -71,6 +71,16 @@ export function ShareIcon() {
   );
 }
 
+/** An arrow pointing right: from one to the other (who pays whom). */
+export function ArrowRightIcon() {
+  return (
+    <Icon>
+      <path d="M4 10h12" />
+      <path d="M11.5 5.5L16 10l-4.5 4.5" />
+    </Icon>
+  );
+}
+
 /** Three dots in a row: more. */
 export function MoreIcon() {
   return (
