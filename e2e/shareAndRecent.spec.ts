@@ -60,10 +60,7 @@ test("create a group: notice, Share link field, Copy link copies origin + path o
     /noindex/,
   );
 
-  // Opened with some other query (e.g. a link shared in a chat app): the
-  // link and the clipboard are still origin + path only, and the created
-  // notice is gone.
-  await page.goto(`/groups/${id}?ref=chat`);
+  // Right after creating, the Share link field copies the plain link.
   const link = `${baseURL}/groups/${id}`;
   const input = share.getByLabel("Share link");
   // The full URL appears after hydration (the server knows no origin).
@@ -94,9 +91,22 @@ test("create a group: notice, Share link field, Copy link copies origin + path o
       ),
     )
     .toEqual(["", "Link copied"]);
+
+  // Opened with some other query (e.g. a link shared in a chat app): the
+  // notice and the field are gone; the header's Copy link icon still copies
+  // origin + path only, and shows a tick for a moment.
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await page.goto(`/groups/${id}?ref=chat`);
+  await expect(share).toHaveCount(0);
   await expect(
     page.getByText("Group created — save this link to come back."),
   ).toHaveCount(0);
+  const headerCopy = page.getByRole("button", { name: "Copy link" });
+  await waitForHydration(headerCopy);
+  await headerCopy.click();
+  await expect(page.getByRole("status")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(page.getByRole("status")).toHaveText("", { timeout: 5_000 });
 });
 
 test("a visited group is listed on the home page and the link opens it", async ({

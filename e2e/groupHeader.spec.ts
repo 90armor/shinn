@@ -32,13 +32,10 @@ async function addExpense(page: Page, amount: string) {
   await expect(add).toBeHidden();
 }
 
-test("desktop: the meta line adds the total spent; the Share link field copies the link", async ({
+test("desktop: the meta line adds the total spent; the header buttons show, the phone bar does not", async ({
   page,
-  context,
-  baseURL,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const path = await createGroup(page, "E2E header");
+  await createGroup(page, "E2E header");
   const meta = page.getByText(/^MMK · 2 members/);
   // Nothing spent yet: no "spent" part.
   await expect(meta).toHaveText("MMK · 2 members");
@@ -51,17 +48,28 @@ test("desktop: the meta line adds the total spent; the Share link field copies t
   await expect(
     page.getByRole("button", { name: "Share summary" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit group" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Group menu" })).toBeHidden();
+});
 
-  await page.reload();
-  const share = page.getByRole("region", { name: "Share this group" });
-  await expect(share.getByLabel("Share link")).toHaveValue(`${baseURL}${path}`);
-  const copy = share.getByRole("button", { name: "Copy link" });
-  await waitForHydration(copy);
-  await copy.click();
-  await expect(share.getByRole("status")).toHaveText("Link copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+test("desktop: when the browser refuses to copy, Copy link shows the link to copy by hand", async ({
+  page,
+  baseURL,
+}) => {
+  // Every clipboard write fails (no permission, or plain http on a LAN).
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  const path = await createGroup(page, "E2E header no clipboard");
+  await page.goto(path);
+  const dialog = await openDialog(
+    page,
+    page.getByRole("button", { name: "Copy link" }),
+    "Share link",
+  );
+  await expect(dialog.getByLabel("Share link")).toHaveValue(
     `${baseURL}${path}`,
   );
 });
@@ -140,5 +148,43 @@ test.describe("phone", () => {
     await expect(
       page.getByRole("button", { name: "Menu", exact: true }),
     ).toBeVisible();
+  });
+
+  test("one bar on every group opened in the app, full width from 375 to 767px", async ({
+    page,
+  }) => {
+    const first = await createGroup(page, "E2E bar first");
+    await createGroup(page, "E2E bar second");
+    const layoutMenu = page.getByRole("button", { name: "Menu", exact: true });
+    const groupMenu = page.getByRole("button", { name: "Group menu" });
+
+    // Second → home → first, all in-app links: the second page stays mounted
+    // but hidden (<Activity>); its bar must not hide home's Menu, and the
+    // first group gets its own bar.
+    await page.getByRole("link", { name: "Groups", exact: true }).click();
+    await expect(page).toHaveURL("/");
+    await expect(layoutMenu).toBeVisible();
+    const drawer = await openDialog(page, layoutMenu, "Menu");
+    await drawer.getByRole("link", { name: "E2E bar first" }).click();
+    await expect(page).toHaveURL(first);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E bar first" }),
+    ).toBeVisible();
+    await expect(groupMenu).toBeVisible();
+    await expect(layoutMenu).toBeHidden();
+
+    // The bar spans the screen and sits at the top at every phone width
+    // (the page pads more from sm up).
+    for (const width of [375, 700, 767]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(async () => {
+          const box = await page
+            .locator("[data-group-phone-bar]:visible")
+            .boundingBox();
+          return box && [box.x, box.y, box.width];
+        })
+        .toEqual([0, 0, width]);
+    }
   });
 });

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
+import { MoreIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { ShareSummary } from "@/features/share/ShareSummary";
 import { EditGroupForm } from "./EditGroupForm";
-import { ShareGroup } from "./ShareGroup";
+import { CopyLinkButton, ShareGroup } from "./ShareGroup";
 
 export type GroupHeaderProps = {
   groupId: string;
@@ -22,14 +23,17 @@ export type GroupHeaderProps = {
 };
 
 /**
- * The group page header. From md up: the name with Share summary and Edit,
- * the meta line and the compact Share link field (mockup B-Group). Below md
- * (mockup D-Group): a bar with "‹ Groups" (the home groups list) and "⋯",
- * which opens a sheet with the Share link field (its copy icon is Copy link),
- * Share summary and Settings; the header buttons and the field are hidden
- * then, except the field with its notice right after creating the group.
- * The bar carries data-group-phone-bar, which hides the layout's phone bar
- * (Logo + Menu) on this page, so there is one bar.
+ * The group page header. From md up: the name with one row of buttons,
+ * "⤴ Summary" (Share summary), a Copy link icon and an Edit icon (Su,
+ * 2026-12-17: icons alone where they are plain, icon + text where not), then
+ * the meta line. Below md (mockup D-Group): a bar with "‹ Groups" (the home
+ * groups list) and "⋯", which opens a sheet with the Share link field (its
+ * copy icon is Copy link), Share summary and Settings; the header buttons are
+ * hidden then. The Share link field and its notice show on the page at every
+ * width only right after creating the group (mockup C-States).
+ * The bar carries data-group-phone-bar (the group id), which hides the
+ * layout's phone bar (Logo + Menu) on this page (GroupsNav's
+ * hidePhoneBarCss), so there is one bar.
  *
  * ShareSummary and EditGroupForm render once: on phones only their buttons
  * are hidden (a <dialog> inside display:none would not show), and the menu
@@ -49,10 +53,12 @@ export function GroupHeader({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Full width: undoes the page's phone padding (px-4, pt-6). */}
+      {/* Full bleed (the viewport's width, centred on the column; no
+          sidebar below md) and up against the top: undoes the page's top
+          padding (py-6, sm:py-16). */}
       <div
-        data-group-phone-bar
-        className="-mx-4 -mt-6 flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-2 md:hidden"
+        data-group-phone-bar={groupId}
+        className="relative left-1/2 -mt-6 flex w-screen -translate-x-1/2 sm:-mt-16 h-14 items-center justify-between gap-4 border-b border-border bg-paper px-2 md:hidden"
       >
         <Link href="/" className={buttonClassName({ variant: "ghost" })}>
           <span aria-hidden="true">‹</span>Groups
@@ -83,6 +89,7 @@ export function GroupHeader({
               openRequest={shareRequest}
             />
           )}
+          <CopyLinkButton groupId={groupId} className="max-md:hidden" />
           <EditGroupForm
             groupId={groupId}
             name={name}
@@ -92,11 +99,7 @@ export function GroupHeader({
         </div>
       </div>
       <p className="text-sm text-muted">{summary}</p>
-      <ShareGroup
-        groupId={groupId}
-        justCreated={justCreated}
-        className={justCreated ? undefined : "max-md:hidden"}
-      />
+      <ShareGroup groupId={groupId} justCreated={justCreated} noticeOnly />
       <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         <div className="flex flex-col gap-4">
           <ShareGroup groupId={groupId} justCreated={false} />
@@ -125,21 +128,5 @@ export function GroupHeader({
         </div>
       </Modal>
     </div>
-  );
-}
-
-/** Three dots in a row: "more". */
-function MoreIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      className="size-5"
-      fill="currentColor"
-    >
-      <circle cx="4" cy="10" r="1.6" />
-      <circle cx="10" cy="10" r="1.6" />
-      <circle cx="16" cy="10" r="1.6" />
-    </svg>
   );
 }

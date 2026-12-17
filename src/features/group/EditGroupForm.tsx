@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { PencilIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { cx } from "@/lib/cx";
@@ -125,10 +126,11 @@ export function EditGroupForm({
         variant="secondary"
         className={cx("shrink-0", triggerClassName)}
         aria-label="Edit group"
+        title="Edit group"
         disabled={deleted}
         onClick={start}
       >
-        Edit
+        <PencilIcon />
       </Button>
       <Modal
         open={open}

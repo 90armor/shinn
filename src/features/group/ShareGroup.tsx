@@ -9,12 +9,19 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/Button";
+import { CheckIcon, CopyIcon, LinkIcon } from "@/components/Icons";
+import { Modal } from "@/components/Modal";
 import { cx } from "@/lib/cx";
 
 export type ShareGroupProps = {
   groupId: string;
   justCreated: boolean;
   className?: string;
+  /**
+   * Show the field only with the "Group created" notice: the page, where the
+   * header's Copy link button covers every other visit.
+   */
+  noticeOnly?: boolean;
 };
 
 type CopyStatus = "idle" | "copied" | "manual";
@@ -51,6 +58,7 @@ export function ShareGroup({
   groupId,
   justCreated,
   className,
+  noticeOnly = false,
 }: ShareGroupProps) {
   const link = useGroupLink(groupId);
   const inputId = useId();
@@ -98,6 +106,8 @@ export function ShareGroup({
     setStatus("manual");
   }
 
+  if (noticeOnly && !showNotice) return null;
+
   return (
     <section
       aria-label="Share this group"
@@ -116,12 +126,12 @@ export function ShareGroup({
       </label>
       {/* One soft field (mockup "Share link"): the link, cut with … when
           long, and the copy icon inside it. */}
-      <div className="flex min-h-11 items-center gap-1 rounded-md bg-field pl-3 forced-colors:border">
+      <div className="flex min-h-11 items-center gap-1 rounded-md bg-field pl-3 has-[input:focus-visible]:bg-surface forced-colors:border">
         <input
           id={inputId}
           value={link}
           readOnly
-          className="min-w-0 flex-1 truncate rounded-sm bg-transparent text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="min-w-0 flex-1 self-stretch truncate rounded-sm bg-transparent text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           onFocus={(event) => event.currentTarget.select()}
         />
         {/* Same fill as the field, so only the icon shows until hover. */}
@@ -142,22 +152,69 @@ export function ShareGroup({
   );
 }
 
-/** Two overlapping sheets: the usual "copy" sign. */
-function CopyIcon() {
+// How long the copied tick stays on the Copy link button.
+const COPIED_MS = 2000;
+
+/**
+ * The header's "Copy link" icon button (desktop; on phones the "⋯" menu has
+ * the field). Copies the group link: the icon turns into a tick for a moment
+ * and a hidden live region says "Link copied". If the browser refuses (no
+ * permission, no clipboard on plain http), a "Share link" dialog shows the
+ * field to copy by hand.
+ */
+export function CopyLinkButton({
+  groupId,
+  className,
+}: {
+  groupId: string;
+  className?: string;
+}) {
+  const link = useGroupLink(groupId);
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
+  // Bumped on every copy, so a second copy restarts the tick's timer.
+  const [copies, setCopies] = useState(0);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied, copies]);
+
+  async function copyLink() {
+    // Cleared first, so a second copy changes the live region again.
+    setCopied(false);
+    if (await copyText(navigator.clipboard, link)) {
+      setCopied(true);
+      setCopies((count) => count + 1);
+      return;
+    }
+    setManual(true);
+  }
+
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="7" y="7" width="10" height="10" rx="1.5" />
-      <path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5" />
-    </svg>
+    <>
+      <Button
+        variant="secondary"
+        aria-label="Copy link"
+        title="Copy link"
+        className={cx("shrink-0", className)}
+        onClick={copyLink}
+      >
+        {copied ? <CheckIcon /> : <LinkIcon />}
+      </Button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? "Link copied" : ""}
+      </span>
+      <Modal open={manual} onClose={() => setManual(false)} title="Share link">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted">
+            Your browser did not allow copying. Select the link and copy it.
+          </p>
+          {manual && <ShareGroup groupId={groupId} justCreated={false} />}
+        </div>
+      </Modal>
+    </>
   );
 }
 

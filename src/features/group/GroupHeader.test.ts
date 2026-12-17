@@ -47,7 +47,7 @@ describe("GroupHeader", () => {
   it("has a phone bar with ‹ Groups to the home list and a ⋯ Group menu", () => {
     const bar =
       outsideDialogs(render()).match(
-        /<div data-group-phone-bar="true"[^>]*>[\s\S]*?<\/button><\/div>/,
+        /<div data-group-phone-bar="6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"[^>]*>[\s\S]*?<\/button><\/div>/,
       )?.[0] ?? "";
     expect(bar).toContain("md:hidden");
     expect(bar).toMatch(/<a [^>]*href="\/"[^>]*>.*Groups<\/a>/);
@@ -56,11 +56,20 @@ describe("GroupHeader", () => {
     );
   });
 
-  it("hides the header buttons below md, where the menu opens their dialogs", () => {
+  it("has one row of Share summary, Copy link and Edit group, hidden below md", () => {
     const html = outsideDialogs(render());
-    for (const name of ["Share summary", "Edit"]) {
-      const button = html.match(
-        new RegExp(`<button [^>]*>${name}</button>`),
+    const header = html.slice(html.indexOf("<h1"));
+    const names = [
+      ...header.matchAll(/<button [^>]*aria-label="([^"]+)"/g),
+    ].map((match) => match[1]);
+    expect(names.slice(0, 3)).toEqual([
+      "Share summary",
+      "Copy link",
+      "Edit group",
+    ]);
+    for (const name of names.slice(0, 3)) {
+      const button = header.match(
+        new RegExp(`<button [^>]*aria-label="${name}"[^>]*>`),
       )?.[0];
       expect(button, name).toContain("max-md:hidden");
     }
@@ -81,12 +90,10 @@ describe("GroupHeader", () => {
     expect(html).toMatch(/>Settings<\/button>/);
   });
 
-  it("hides the page's Share link field on phones unless the group was just created", () => {
+  it("shows the page's Share link field and notice only right after creating", () => {
     const field = (html: string) =>
-      outsideDialogs(html).match(
-        /<section aria-label="Share this group"[^>]*>/,
-      )?.[0] ?? "";
-    expect(field(render())).toContain("max-md:hidden");
-    expect(field(render({ justCreated: true }))).not.toContain("max-md:hidden");
+      outsideDialogs(html).includes('aria-label="Share this group"');
+    expect(field(render())).toBe(false);
+    expect(field(render({ justCreated: true }))).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useId, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/Button";
+import { ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
@@ -111,10 +112,14 @@ export function ShareSummary({
     <>
       <Button
         variant="secondary"
+        // "Summary" with a share icon (Su, 2026-12-17). The accessible name
+        // stays "Share summary", which holds the visible word (WCAG 2.5.3).
+        aria-label="Share summary"
         className={cx("shrink-0", triggerClassName)}
         onClick={start}
       >
-        Share summary
+        <ShareIcon />
+        Summary
       </Button>
       <Modal
         open={open}
