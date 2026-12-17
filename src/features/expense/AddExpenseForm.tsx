@@ -98,6 +98,9 @@ export function AddExpenseForm({
           <Button
             variant="secondary"
             className="flex-1 sm:flex-none"
+            // Off while an add is pending: a pick then would get that
+            // submit's close or errors on the repeated draft.
+            disabled={pending}
             onClick={() => setRepeatOpen(true)}
           >
             Repeat…

@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { deleteExpenseAction, updateExpenseAction } from "./actions";
 import { useBrowserTimeZone } from "./browserClock";
 import { ExpenseFields } from "./ExpenseFields";
+import { NO_DESCRIPTION_TEXT } from "./RepeatList";
 import {
   deleteExpenseFormError,
   editExpenseFormError,
@@ -98,7 +99,7 @@ export function EditExpenseForm({
   const amount = formatMoney(expense.amount);
   // Starts with the visible text (WCAG 2.5.3 Label in Name), so "click No
   // description" works with voice control too.
-  const name = `${expense.description ?? "No description"}, ${amount}`;
+  const name = `${expense.description ?? NO_DESCRIPTION_TEXT}, ${amount}`;
   const what =
     expense.description === null
       ? `This expense of ${amount}`
@@ -120,7 +121,7 @@ export function EditExpenseForm({
         }}
       >
         <span className="min-w-0 break-words">
-          {expense.description ?? "No description"}
+          {expense.description ?? NO_DESCRIPTION_TEXT}
         </span>
       </Button>
       <Modal

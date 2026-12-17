@@ -2,6 +2,7 @@ import { formatMoney } from "@/lib/money";
 import { formatCalendarDate } from "@/lib/time";
 import type { Expense } from "./service";
 
+/** An expense with no description, in the Expenses list and Repeat… list. */
 export const NO_DESCRIPTION_TEXT = "No description";
 
 type Props = {
