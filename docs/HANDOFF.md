@@ -77,6 +77,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                      |
 | #78 | Group last-updated time or day in the sidebar and home lists, last updated first                         |
 | #79 | Group header: Summary, Copy link and Edit icons, total spent, phone "‹ Groups" + "⋯" bar                 |
+| #80 | Who-pays-whom rows: initials A → B, a right-aligned 65,000 MMK column, a short Paid button on phones     |
 
 ### Next
 
@@ -90,7 +91,7 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: feat/debt-rows (decision 23).
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23).
 10. **Next:** PR C, the Expenses list with date headings + Expense detail view; then D–G in order.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
