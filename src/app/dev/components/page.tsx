@@ -87,7 +87,7 @@ export default function ComponentsPage() {
       </header>
 
       {/* A direct child of <main>, so it stays in view next to every section.
-          The real control (also in the footer): the choice is remembered. */}
+          The real control (also in the sidebar): the choice is remembered. */}
       <div className="sticky top-0 z-10 -my-6 bg-paper py-3">
         <ThemeChoice />
       </div>

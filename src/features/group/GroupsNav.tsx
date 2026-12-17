@@ -13,6 +13,7 @@ import {
 import { Button, buttonClassName } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
 import { Logo } from "@/components/Logo";
+import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
 import {
   deviceStorage,
@@ -158,7 +159,10 @@ export type NavContentProps = {
   onNavigate?: () => void;
 };
 
-/** Logo, New group, this device's groups and a note; the same in the sidebar and the Drawer. */
+/**
+ * Logo, New group, this device's groups, the theme choice and a note; the
+ * same in the sidebar and the Drawer.
+ */
 export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
   // Rendered twice (sidebar and Drawer), so no fixed id.
   const headingId = useId();
@@ -201,10 +205,13 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
           </ul>
         </section>
       )}
-      <p className="mt-auto text-sm text-muted">
-        Groups opened on this device. Share a group&apos;s link to open it
-        elsewhere.
-      </p>
+      <div className="mt-auto flex flex-col gap-4">
+        <ThemeChoice />
+        <p className="text-sm text-muted">
+          Groups opened on this device. Share a group&apos;s link to open it
+          elsewhere.
+        </p>
+      </div>
     </nav>
   );
 }

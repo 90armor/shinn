@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { GroupsNav, GroupsNavShell } from "@/features/group/GroupsNav";
 import { THEME_SCRIPT } from "@/features/theme/theme";
-import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -44,12 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<GroupsNavShell />}>
           <GroupsNav />
         </Suspense>
-        <div className="flex min-w-0 flex-1 flex-col">
-          {children}
-          <footer className="flex justify-center px-4 py-4 sm:justify-end">
-            <ThemeChoice />
-          </footer>
-        </div>
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

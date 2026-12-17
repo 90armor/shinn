@@ -1,16 +1,20 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { FieldRow, fieldRowLabelClassName } from "./FieldRow";
 import type { RadioOption } from "./RadioGroup";
 
-export type SegmentedControlProps = {
+/**
+ * With an `icon`, the segment shows only the icon; the label stays the radio's
+ * accessible name (visually hidden) and its hover tooltip.
+ */
+export type SegmentOption = RadioOption & { icon?: ReactNode };
+
+type SegmentedControlBaseProps = {
   /** Shown as the fieldset legend. */
   label: string;
   name: string;
   /** 2–4 short, exclusive options (e.g. currency codes), in equal columns. */
-  options: readonly RadioOption[];
-  /** Uncontrolled: the option checked on render (and after a form reset). */
-  defaultValue?: string;
+  options: readonly SegmentOption[];
   hint?: string;
   error?: string;
   disabled?: boolean;
@@ -22,6 +26,23 @@ export type SegmentedControlProps = {
   layout?: "stacked" | "row";
 };
 
+/** Uncontrolled (a form field) or controlled; the types never allow a value with no handler. */
+export type SegmentedControlProps = SegmentedControlBaseProps &
+  (
+    | {
+        /** Uncontrolled: the option checked on render (and after a form reset). */
+        defaultValue?: string;
+        value?: undefined;
+        onValueChange?: undefined;
+      }
+    | {
+        defaultValue?: undefined;
+        /** Controlled: the checked option (null: none, e.g. before hydration). */
+        value: string | null;
+        onValueChange: (value: string) => void;
+      }
+  );
+
 /**
  * Radio buttons drawn as one segmented bar. Each segment is a native radio
  * stretched over its label with no appearance, so clicks, arrow keys, form
@@ -32,6 +53,8 @@ export function SegmentedControl({
   name,
   options,
   defaultValue,
+  value,
+  onValueChange,
   hint,
   error,
   disabled,
@@ -53,6 +76,7 @@ export function SegmentedControl({
       {options.map((option) => (
         <label
           key={option.value}
+          title={option.icon === undefined ? undefined : option.label}
           className={cx(
             "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
             // Selected: fill, outline and bold, so it never relies on the
@@ -67,12 +91,25 @@ export function SegmentedControl({
             type="radio"
             name={name}
             value={option.value}
-            defaultChecked={option.value === defaultValue}
+            {...(value === undefined
+              ? { defaultChecked: option.value === defaultValue }
+              : {
+                  checked: option.value === value,
+                  onChange: () => onValueChange(option.value),
+                })}
             // The row layout has no fieldset to disable its radios.
             disabled={disabled}
             className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
           />
-          <span className="min-w-0 break-words">{option.label}</span>
+          {option.icon}
+          <span
+            className={cx(
+              "min-w-0 break-words",
+              option.icon !== undefined && "sr-only",
+            )}
+          >
+            {option.label}
+          </span>
         </label>
       ))}
     </div>

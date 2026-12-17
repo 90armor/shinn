@@ -18,7 +18,9 @@ function render(props: Partial<SegmentedControlProps> = {}): string {
         { value: "KHR", label: "KHR" },
       ],
       ...props,
-    }),
+      // Partial<> of the uncontrolled/controlled union loses which side the
+      // test picked; each call passes one side whole.
+    } as SegmentedControlProps),
   );
 }
 
@@ -62,6 +64,34 @@ describe("SegmentedControl", () => {
     );
     expect(checked).toHaveLength(1);
     expect(attr(checked[0], "value")).toBe("MMK");
+  });
+
+  it("checks only the controlled value, and none for null", () => {
+    const onValueChange = () => {};
+    const checked = radios(render({ value: "USD", onValueChange })).filter(
+      (input) => input.includes('checked=""'),
+    );
+    expect(checked).toHaveLength(1);
+    expect(attr(checked[0], "value")).toBe("USD");
+    const none = radios(render({ value: null, onValueChange })).filter(
+      (input) => input.includes('checked=""'),
+    );
+    expect(none).toEqual([]);
+  });
+
+  it("shows only the icon when given, keeping the label as name and tooltip", () => {
+    const html = render({
+      options: [
+        { value: "a", label: "Alpha", icon: createElement("svg") },
+        { value: "b", label: "Beta" },
+      ],
+    });
+    const [alpha, beta] = html.split("</label>");
+    expect(alpha).toMatch(/<label title="Alpha"/);
+    expect(alpha).toContain("<svg></svg>");
+    expect(alpha).toMatch(/<span class="[^"]*sr-only[^"]*">Alpha<\/span>/);
+    expect(beta).not.toContain("title=");
+    expect(beta).not.toContain("sr-only");
   });
 
   // Node can only check classes; the look is checked in the browser.

@@ -13,10 +13,11 @@ const THEME_KEY = "shinn.theme";
 const LIGHT_PAPER = "rgb(250, 248, 244)";
 const DARK_PAPER = "rgb(23, 25, 26)"; // #17191a
 
+// The sidebar's copy at desktop width (the Menu drawer's copy is closed).
 function themeButton(page: Page, name: string) {
   return page
-    .getByRole("group", { name: "Theme" })
-    .getByRole("button", { name });
+    .getByRole("radiogroup", { name: "Theme" })
+    .getByRole("radio", { name });
 }
 
 async function expectBody(page: Page, color: string) {
@@ -51,12 +52,8 @@ test("OS dark and nothing stored: System, dark page", async ({ page }) => {
 
   const system = themeButton(page, "System");
   await waitForHydration(system);
-  await expect(system).toHaveAttribute("aria-pressed", "true");
-  const light = themeButton(page, "Light");
-  await expect(light).toHaveAttribute("aria-pressed", "false");
-  // Not color alone: only the chosen button carries the check mark.
-  await expect(system).toContainText("✓");
-  await expect(light).not.toContainText("✓");
+  await expect(system).toBeChecked();
+  await expect(themeButton(page, "Light")).not.toBeChecked();
   expect(errors).toEqual([]);
 });
 
@@ -92,17 +89,11 @@ test("a choice made in another tab applies here", async ({ context }) => {
 
   await otherDark.click();
   await expect(here.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(themeButton(here, "Dark")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(themeButton(here, "Dark")).toBeChecked();
 
   await themeButton(other, "System").click();
   await expect(here.locator("html")).not.toHaveAttribute("data-theme");
-  await expect(themeButton(here, "System")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(themeButton(here, "System")).toBeChecked();
 });
 
 test("System forgets the choice and follows the OS live", async ({ page }) => {
@@ -111,12 +102,12 @@ test("System forgets the choice and follows the OS live", async ({ page }) => {
   const dark = themeButton(page, "Dark");
   await waitForHydration(dark);
   await dark.click();
-  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(dark).toBeChecked();
   expect(await storedTheme(page)).toBe("dark");
 
   const system = themeButton(page, "System");
   await system.click();
-  await expect(system).toHaveAttribute("aria-pressed", "true");
+  await expect(system).toBeChecked();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   expect(await storedTheme(page)).toBeNull();
   await expectBody(page, DARK_PAPER);
@@ -157,7 +148,7 @@ test("blocked storage: the page still loads and the choice still applies", async
 
   const system = themeButton(page, "System");
   await waitForHydration(system);
-  await expect(system).toHaveAttribute("aria-pressed", "true");
+  await expect(system).toBeChecked();
   await expectBody(page, DARK_PAPER);
 
   await themeButton(page, "Light").click();
@@ -166,4 +157,28 @@ test("blocked storage: the page still loads and the choice still applies", async
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expectBody(page, DARK_PAPER);
   expect(pageErrors).toEqual([]);
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("the Menu drawer has the Theme choice; picking one keeps it open", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    await waitForHydration(menu);
+    await menu.click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+
+    const dark = drawer
+      .getByRole("radiogroup", { name: "Theme" })
+      .getByRole("radio", { name: "Dark" });
+    await dark.click();
+    await expect(dark).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await storedTheme(page)).toBe("dark");
+    await expect(drawer).toBeVisible();
+  });
 });
