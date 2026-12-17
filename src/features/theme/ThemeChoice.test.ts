@@ -47,6 +47,18 @@ describe("ThemeChoice", () => {
     expect(names.size).toBe(2);
   });
 
+  it("shows an icon per segment, with the name hidden visually and as a tooltip", () => {
+    const labels = html.match(/<label[^>]*>.*?<\/label>/g) ?? [];
+    expect(labels).toHaveLength(3);
+    for (const [label, name] of labels.map(
+      (l, i) => [l, ["System", "Light", "Dark"][i]] as const,
+    )) {
+      expect(label).toContain(`title="${name}"`);
+      expect(label).toMatch(/<svg aria-hidden="true"/);
+      expect(label).toMatch(new RegExp(`class="[^"]*sr-only[^"]*">${name}<`));
+    }
+  });
+
   it("checks no radio before hydration", () => {
     expect(radios).toHaveLength(3);
     for (const radio of radios) expect(radio).not.toContain("checked");

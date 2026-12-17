@@ -1,14 +1,20 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { FieldRow, fieldRowLabelClassName } from "./FieldRow";
 import type { RadioOption } from "./RadioGroup";
+
+/**
+ * With an `icon`, the segment shows only the icon; the label stays the radio's
+ * accessible name (visually hidden) and its hover tooltip.
+ */
+export type SegmentOption = RadioOption & { icon?: ReactNode };
 
 type SegmentedControlBaseProps = {
   /** Shown as the fieldset legend. */
   label: string;
   name: string;
   /** 2–4 short, exclusive options (e.g. currency codes), in equal columns. */
-  options: readonly RadioOption[];
+  options: readonly SegmentOption[];
   hint?: string;
   error?: string;
   disabled?: boolean;
@@ -18,8 +24,6 @@ type SegmentedControlBaseProps = {
    * legend can't be laid out beside its content.
    */
   layout?: "stacked" | "row";
-  /** Smaller text and side padding, for a narrow column (the sidebar's Theme). */
-  compact?: boolean;
 };
 
 /** Uncontrolled (a form field) or controlled; the types never allow a value with no handler. */
@@ -55,7 +59,6 @@ export function SegmentedControl({
   error,
   disabled,
   layout = "stacked",
-  compact = false,
 }: SegmentedControlProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -73,9 +76,9 @@ export function SegmentedControl({
       {options.map((option) => (
         <label
           key={option.value}
+          title={option.icon === undefined ? undefined : option.label}
           className={cx(
-            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md text-muted",
-            compact ? "px-1 text-sm" : "px-3 text-base",
+            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
             // Selected: fill, outline and bold, so it never relies on the
             // fill alone (white on the light field is only 1.17:1).
             "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-segment-edge",
@@ -98,7 +101,15 @@ export function SegmentedControl({
             disabled={disabled}
             className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
           />
-          <span className="min-w-0 break-words">{option.label}</span>
+          {option.icon}
+          <span
+            className={cx(
+              "min-w-0 break-words",
+              option.icon !== undefined && "sr-only",
+            )}
+          >
+            {option.label}
+          </span>
         </label>
       ))}
     </div>

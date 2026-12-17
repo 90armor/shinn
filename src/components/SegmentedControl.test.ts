@@ -79,16 +79,19 @@ describe("SegmentedControl", () => {
     expect(none).toEqual([]);
   });
 
-  it("uses smaller text and side padding when compact", () => {
-    const label = (html: string) =>
-      classes(html.match(/<label[^>]*>/)?.[0] ?? "");
-    expect(label(render())).toEqual(
-      expect.arrayContaining(["px-3", "text-base", "min-h-11"]),
-    );
-    expect(label(render({ compact: true }))).toEqual(
-      expect.arrayContaining(["px-1", "text-sm", "min-h-11"]),
-    );
-    expect(label(render({ compact: true }))).not.toContain("px-3");
+  it("shows only the icon when given, keeping the label as name and tooltip", () => {
+    const html = render({
+      options: [
+        { value: "a", label: "Alpha", icon: createElement("svg") },
+        { value: "b", label: "Beta" },
+      ],
+    });
+    const [alpha, beta] = html.split("</label>");
+    expect(alpha).toMatch(/<label title="Alpha"/);
+    expect(alpha).toContain("<svg></svg>");
+    expect(alpha).toMatch(/<span class="[^"]*sr-only[^"]*">Alpha<\/span>/);
+    expect(beta).not.toContain("title=");
+    expect(beta).not.toContain("sr-only");
   });
 
   // Node can only check classes; the look is checked in the browser.
