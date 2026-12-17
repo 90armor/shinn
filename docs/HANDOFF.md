@@ -67,6 +67,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss â†
 | #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
 | #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
 | #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
+| #75 | Repeat an expense: Repeatâ€¦ lists one row per description, opens Add expense filled in, dated today       |
 
 ### Next
 
