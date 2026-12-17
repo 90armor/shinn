@@ -6,7 +6,7 @@ import { SettleForm } from "@/features/settlement/SettleForm";
 import type { CurrencyCode } from "@/lib/currency";
 import { initials } from "@/lib/initials";
 import { cx } from "@/lib/cx";
-import { formatMoney } from "@/lib/money";
+import { formatAmount } from "@/lib/money";
 import { settleHeading, type BalanceView } from "./balanceView";
 
 export type WhoPaysWhomCardProps = {
@@ -23,7 +23,9 @@ export type WhoPaysWhomCardProps = {
  * started stands in before that): how many payments settle everything, the
  * group's one main "Add expense", then each payment (who pays whom, in ink)
  * as one row (initials "A → B", names, the amount as a right-aligned
- * column; on phones the names sit over the amount) with its own "Mark as paid" button ("Paid" on phones) + confirm Modal (SettleForm). Each
+ * column, "65,000 MMK" with the currency small and muted; on phones the
+ * names sit over the amount) with its own "Mark as paid" button ("Paid" on
+ * phones) + confirm Modal (SettleForm). Each
  * member's net is in the Members tab (MembersSection).
  */
 export function WhoPaysWhomCard({
@@ -95,7 +97,10 @@ export function WhoPaysWhomCard({
                   {`${transfer.from.name} pays ${transfer.to.name}`}
                 </span>{" "}
                 <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
-                  {formatMoney(transfer.amount)}
+                  {formatAmount(transfer.amount)}{" "}
+                  <span className="text-xs font-medium text-muted">
+                    {transfer.amount.currency}
+                  </span>
                 </span>
               </span>
               <SettleForm

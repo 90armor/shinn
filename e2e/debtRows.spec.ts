@@ -60,7 +60,7 @@ for (const { width, total } of CASES) {
     for (const line of await lines.all()) {
       const label = (await line.textContent()) ?? "";
       const names = line.getByTitle(/ pays /);
-      const amount = line.getByText(/^MMK [\d,]+$/);
+      const amount = line.getByText(/^[\d,]+ MMK$/);
       const button = line.getByRole("button", { name: /^Mark as paid: / });
       const [n, a, b] = [
         (await names.boundingBox())!,

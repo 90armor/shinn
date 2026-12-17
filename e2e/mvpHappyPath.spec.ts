@@ -77,10 +77,10 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   ).toBeVisible();
   await expect(lines.getByRole("listitem")).toHaveCount(2);
   await expect(
-    lines.getByText("Bo Bo pays Aung USD 30.00", { exact: true }),
+    lines.getByText("Bo Bo pays Aung 30.00 USD", { exact: true }),
   ).toBeVisible();
   await expect(
-    lines.getByText("Chit pays Aung USD 30.00", { exact: true }),
+    lines.getByText("Chit pays Aung 30.00 USD", { exact: true }),
   ).toBeVisible();
   await expect(boBoLine).toBeVisible();
   await expect(chitLine).toBeVisible();
@@ -103,7 +103,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(settleDialog).toBeHidden();
 
   // The line is gone, and the rest is checked too: with from/to swapped the
-  // line would also vanish (replaced by "Bo Bo pays Aung USD 60.00").
+  // line would also vanish (replaced by "Bo Bo pays Aung 60.00 USD").
   await expect(boBoLine).toHaveCount(0);
   await expect(lines.getByRole("listitem")).toHaveCount(1);
   await expect(chitLine).toBeVisible();

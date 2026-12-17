@@ -105,8 +105,8 @@ describe("WhoPaysWhomCard", () => {
   it("lists who pays whom in the given (greedy) order, in ink, never in money colours", () => {
     const html = render(EXAMPLE_1);
     expect(listItems(html)).toEqual([
-      "Bo Bo pays Aung USD 33.34",
-      "Chit pays Aung USD 33.33",
+      "Bo Bo pays Aung 33.34 USD",
+      "Chit pays Aung 33.33 USD",
     ]);
     const list = html.match(/aria-label="Who pays whom"[^>]*>[\s\S]*?<\/ul>/);
     // Only the decorative initials circles use them.
@@ -180,7 +180,7 @@ describe("WhoPaysWhomCard", () => {
       ],
       transfers: [{ from: AUNG, to: BO_BO, amount: usd(1000n) }],
     });
-    expect(listItems(html)).toEqual(["Aung pays Bo Bo USD 10.00"]);
+    expect(listItems(html)).toEqual(["Aung pays Bo Bo 10.00 USD"]);
   });
 
   it("starts each line with initials circles: who pays (owe) → who is paid (owed), hidden from screen readers", () => {
@@ -216,7 +216,9 @@ describe("WhoPaysWhomCard", () => {
     expect(line).toMatch(
       /<span class="flex min-w-0 flex-1 flex-col sm:contents"><span[^>]*title=/,
     );
-    const amount = line.match(/<span class="([^"]*)">USD 1.00<\/span>/);
+    const amount = line.match(
+      /<span class="([^"]*)">1.00 <span class="text-xs font-medium text-muted">USD<\/span><\/span>/,
+    );
     expect(amount?.[1].split(/\s+/)).toEqual(
       expect.arrayContaining([
         "sm:shrink-0",
