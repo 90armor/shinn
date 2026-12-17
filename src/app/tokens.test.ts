@@ -76,8 +76,8 @@ const PAIRS: [string, string, number][] = [
   ["ink", "segment", TEXT],
   // Secondary button: ink on its field fill, and on its border-colored hover.
   ["ink", "border", TEXT],
-  // Control borders and the focus ring (WCAG 1.4.11). The selected segment's
-  // border-strong outline sits on the field fill.
+  // Control borders and the focus ring (WCAG 1.4.11). The date picker's
+  // border-strong today mark sits on the field fill.
   ["border-strong", "field", NON_TEXT],
   ["border-strong", "surface", NON_TEXT],
   ["border-strong", "paper", NON_TEXT],

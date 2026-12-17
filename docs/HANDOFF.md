@@ -44,10 +44,10 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 9. Per-person note (new feature): an optional "What?" note per person, **only in Exact amounts** splits.
 10. Repeat (new feature): one "Repeat…" button on the group page lists past expenses, one row per description (if several share a name, the newest wins). Picking one opens Add expense prefilled, with the date set to today. Not auto-recurring. The mockup still says "Repeat last"; the build follows this rule, not the mockup.
 11. Phone UI is in scope: sidebar → menu, dialogs → bottom sheets, full-width main actions (mockup row D). A native app maybe later.
-12. Dark mode is part of the redesign. Light stays warm. Dark is a near-neutral, barely cool grey: paper `#17191a`, surface `#1f2223`, field `#292d2e`, border `#343839`, ink `#e8eaea`, muted `#a0a6a7`. Selected segment `#41494b` with an outline and bold text. Teal, clay and sage accents unchanged. All text at least 4.8:1 contrast. Rejected: warm brown (muddy), teal-grey `#1f2527` (too green). Light tokens: field fill `#f1ede6`, selected segment `#ffffff`.
+12. Dark mode is part of the redesign. Light stays warm. Dark is a near-neutral, barely cool grey: paper `#17191a`, surface `#1f2223`, field `#292d2e`, border `#343839`, ink `#e8eaea`, muted `#a0a6a7`. Selected segment `#41494b` with bold text (no outline since decision 15's 2026-12-17 update). Teal, clay and sage accents unchanged. All text at least 4.8:1 contrast. Rejected: warm brown (muddy), teal-grey `#1f2527` (too green). Light tokens: field fill `#f1ede6`, selected segment `#ffffff`.
 13. Order: redesign PRs first, then Per-person note, Share summary and Repeat.
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
-15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
+15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. Updated 2026-12-17: the selected segment and open tab have **no outline** anywhere (Currency, group tabs, Share summary "What to share", Theme bar); they are marked by the `segment` fill, a `shadow-segment` lift (stronger than `shadow-card`, because white on the light field is only 1.17:1) and bold or ink text. `segment-edge` is gone. The user chose this to match the Share summary bubble.
 16. Per-person note (2026-12-16): a note on a row with no amount is an error ("Enter an amount, or clear the note"), not dropped. Up to 40 characters. The Expenses list shows `name · note · amount`.
 17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Plain text, so no font size or column alignment (they do not survive a paste into a chat app; user agreed 2026-12-17). Template: `COFFEE · Tue 15 Dec`, `Ellie paid USD 12.50`, then `name  amount · note` per person (amount right after the name, note last, the payer's line ends `(paid)`); no "PAY <payer>" block. The currency is shown once (the total line, or the who-pays-whom heading `(USD)`), in the app's code style, not the mockup's `$`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The preview bubble is `bg-segment` (white in light, the selected-segment grey in dark), like a chip on a field. The phone header "⋯" menu is its own later PR (user).
 18. Repeat an expense (2026-12-17): "Repeat…" is a secondary button before Add expense in the who-pays-whom card (mockup B-Group); on phones the two share the row in equal halves (mockup D-Group). It shows once there is an expense, never on Get started. The list matches descriptions ignoring upper/lower case and outer spaces; expenses with no description are one "No description" row. A plain Add expense after a repeat starts blank. Details: `docs/decisions/expenses.md` › Repeat an expense.
@@ -70,6 +70,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
 | #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today       |
 | #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                        |
+| #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                      |
 
 ### Next
 
@@ -80,8 +81,9 @@ Follow `README.md` › Phase 5, in this order:
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
 5. Repeat an expense: done in #75 (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
-6. **Next:** selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15. The sidebar's Theme bar (decision 19) is a SegmentedControl too, so it follows.
+6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
+8. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

@@ -95,15 +95,16 @@ describe("SegmentedControl", () => {
   });
 
   // Node can only check classes; the look is checked in the browser.
-  it("marks the selected segment by fill, outline and weight, and shows focus", () => {
+  it("marks the selected segment by fill, shadow and weight, no outline, and shows focus", () => {
     const label = render().match(/<label[^>]*>/)?.[0] ?? "";
     expect(classes(label)).toEqual(
       expect.arrayContaining([
         "has-checked:bg-segment",
-        "has-checked:inset-ring-segment-edge",
+        "has-checked:shadow-segment",
         "has-checked:font-semibold",
       ]),
     );
+    expect(classes(label).filter((c) => c.includes("inset-ring"))).toEqual([]);
     expect(classes(radios(render())[0])).toEqual(
       expect.arrayContaining([
         "focus-visible:outline-2",

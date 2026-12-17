@@ -100,16 +100,17 @@ describe("Tabs", () => {
     ]);
   });
 
-  // Same selected look as SegmentedControl: segment fill, segment-edge outline.
-  it("marks the open tab by fill and the segment-edge outline", () => {
+  // Same selected look as SegmentedControl: segment fill and shadow, no outline.
+  it("marks the open tab by fill and shadow, with no outline", () => {
     const tab = elementsWithRole(render(), "tab")[0];
     const value = (attr(tab, "class") ?? "").split(" ");
     expect(value).toEqual(
       expect.arrayContaining([
         "aria-selected:bg-segment",
-        "aria-selected:inset-ring-segment-edge",
+        "aria-selected:shadow-segment",
       ]),
     );
+    expect(value.filter((c) => c.includes("inset-ring"))).toEqual([]);
   });
 
   it("falls back to the first tab for an unknown defaultTab", () => {
