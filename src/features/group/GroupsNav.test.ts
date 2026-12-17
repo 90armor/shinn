@@ -60,6 +60,14 @@ describe("NavContent", () => {
     expect(current).toEqual([[`/groups/${HOUSE.id}`, "page", HOUSE.name]]);
   });
 
+  it("has the Theme choice just above the note", () => {
+    const html = render();
+    const theme = html.search(/<legend[^>]*>Theme<\/legend>/);
+    const note = html.indexOf("Groups opened on this device");
+    expect(theme).toBeGreaterThan(-1);
+    expect(theme).toBeLessThan(note);
+  });
+
   it("leaves out the heading and list when there are no groups, but keeps the note", () => {
     const html = render();
     expect(html).not.toContain("Your groups");

@@ -4,39 +4,51 @@ import { describe, expect, it } from "vitest";
 import { ThemeChoice } from "./ThemeChoice";
 
 // Server render, as before hydration: the theme lives on <html> (set by the
-// inline script), which the server cannot see, so no button is pressed yet.
+// inline script), which the server cannot see, so no segment is checked yet.
 const html = renderToStaticMarkup(createElement(ThemeChoice));
-const buttons = [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)];
+const radios = html.match(/<input[^>]*>/g) ?? [];
 
 describe("ThemeChoice", () => {
-  it("is a group labelled Theme", () => {
-    const group = html.match(/<div role="group" aria-labelledby="([^"]+)"/);
-    expect(group).not.toBeNull();
-    expect(html).toContain(`<span id="${group?.[1]}"`);
-    expect(html).toMatch(/>Theme<\/span>/);
+  it("is a radiogroup named Theme", () => {
+    expect(html).toMatch(/^<fieldset[^>]*role="radiogroup"/);
+    const labelledBy = html.match(/aria-labelledby="([^"]+)"/)?.[1];
+    expect(html).toMatch(
+      new RegExp(`<legend id="${labelledBy}"[^>]*>Theme</legend>`),
+    );
   });
 
-  it("has System, Light and Dark buttons in that order", () => {
-    expect(buttons.map(([, , text]) => text)).toEqual([
-      "System",
-      "Light",
-      "Dark",
+  it("has System, Light and Dark radios in that order, sharing one name", () => {
+    expect(radios.map((r) => r.match(/value="([^"]+)"/)?.[1])).toEqual([
+      "system",
+      "light",
+      "dark",
     ]);
-    for (const [, attrs] of buttons) expect(attrs).toContain('type="button"');
+    expect(
+      [...html.matchAll(/<span[^>]*>(System|Light|Dark)<\/span>/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(["System", "Light", "Dark"]);
+    const names = new Set(radios.map((r) => r.match(/name="([^"]+)"/)?.[1]));
+    expect(names.size).toBe(1);
   });
 
-  it("gives every button a 44px target and a focus ring", () => {
-    expect(buttons).toHaveLength(3);
-    for (const [, attrs] of buttons) {
-      const classes = attrs.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
-      expect(classes).toContain("min-h-11");
-      expect(classes).toContain("focus-visible:outline-focus");
-    }
+  it("gives each copy its own radio name (sidebar and Menu drawer)", () => {
+    const two = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        createElement(ThemeChoice),
+        createElement(ThemeChoice),
+      ),
+    );
+    const names = new Set(
+      [...two.matchAll(/<input[^>]*name="([^"]+)"/g)].map((m) => m[1]),
+    );
+    expect(names.size).toBe(2);
   });
 
-  it("presses no button before hydration", () => {
-    expect(buttons).toHaveLength(3);
-    for (const [, attrs] of buttons)
-      expect(attrs).not.toContain("aria-pressed");
+  it("checks no radio before hydration", () => {
+    expect(radios).toHaveLength(3);
+    for (const radio of radios) expect(radio).not.toContain("checked");
   });
 });

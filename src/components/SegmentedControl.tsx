@@ -3,14 +3,12 @@ import { cx } from "@/lib/cx";
 import { FieldRow, fieldRowLabelClassName } from "./FieldRow";
 import type { RadioOption } from "./RadioGroup";
 
-export type SegmentedControlProps = {
+type SegmentedControlBaseProps = {
   /** Shown as the fieldset legend. */
   label: string;
   name: string;
   /** 2–4 short, exclusive options (e.g. currency codes), in equal columns. */
   options: readonly RadioOption[];
-  /** Uncontrolled: the option checked on render (and after a form reset). */
-  defaultValue?: string;
   hint?: string;
   error?: string;
   disabled?: boolean;
@@ -20,7 +18,26 @@ export type SegmentedControlProps = {
    * legend can't be laid out beside its content.
    */
   layout?: "stacked" | "row";
+  /** Smaller text and side padding, for a narrow column (the sidebar's Theme). */
+  compact?: boolean;
 };
+
+/** Uncontrolled (a form field) or controlled; the types never allow a value with no handler. */
+export type SegmentedControlProps = SegmentedControlBaseProps &
+  (
+    | {
+        /** Uncontrolled: the option checked on render (and after a form reset). */
+        defaultValue?: string;
+        value?: undefined;
+        onValueChange?: undefined;
+      }
+    | {
+        defaultValue?: undefined;
+        /** Controlled: the checked option (null: none, e.g. before hydration). */
+        value: string | null;
+        onValueChange: (value: string) => void;
+      }
+  );
 
 /**
  * Radio buttons drawn as one segmented bar. Each segment is a native radio
@@ -32,10 +49,13 @@ export function SegmentedControl({
   name,
   options,
   defaultValue,
+  value,
+  onValueChange,
   hint,
   error,
   disabled,
   layout = "stacked",
+  compact = false,
 }: SegmentedControlProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -54,7 +74,8 @@ export function SegmentedControl({
         <label
           key={option.value}
           className={cx(
-            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
+            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md text-muted",
+            compact ? "px-1 text-sm" : "px-3 text-base",
             // Selected: fill, outline and bold, so it never relies on the
             // fill alone (white on the light field is only 1.17:1).
             "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-checked:inset-ring has-checked:inset-ring-segment-edge",
@@ -67,7 +88,12 @@ export function SegmentedControl({
             type="radio"
             name={name}
             value={option.value}
-            defaultChecked={option.value === defaultValue}
+            {...(value === undefined
+              ? { defaultChecked: option.value === defaultValue }
+              : {
+                  checked: option.value === value,
+                  onChange: () => onValueChange(option.value),
+                })}
             // The row layout has no fieldset to disable its radios.
             disabled={disabled}
             className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"

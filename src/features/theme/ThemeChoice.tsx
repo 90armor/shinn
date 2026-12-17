@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useSyncExternalStore } from "react";
-import { Button } from "@/components/Button";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import {
   THEME_KEY,
   THEMES,
@@ -40,13 +40,15 @@ const getSnapshot = (): Theme =>
   themeFromAttribute(document.documentElement.getAttribute("data-theme"));
 
 /**
- * System / Light / Dark, in the root layout's footer. The server can't see the
- * theme, so before hydration no button is pressed (and a click does nothing,
- * like the Modal openers); the theme itself is already right by then.
+ * System / Light / Dark as a segmented bar, at the bottom of the sidebar (and
+ * so of the phone Menu drawer). The server can't see the theme, so before
+ * hydration no segment is checked; the theme itself is already right by then.
  */
 export function ThemeChoice() {
   const current = useSyncExternalStore(subscribe, getSnapshot, () => null);
-  const labelId = useId();
+  // Rendered twice (sidebar and Drawer): radios sharing one name would form
+  // one group across both copies, so each copy gets its own.
+  const name = useId();
 
   // In dev, Strict Mode's remount clears <html> attributes React doesn't
   // manage (preventing-flash-before-hydration.md › Re-applying attributes in
@@ -56,35 +58,21 @@ export function ThemeChoice() {
     restoreStoredTheme(themeStorage, document.documentElement);
   }, []);
 
-  function choose(choice: Theme) {
-    applyTheme(document.documentElement, choice);
-    saveThemeChoice(themeStorage, choice);
+  function choose(choice: string) {
+    const theme = themeFromAttribute(choice);
+    applyTheme(document.documentElement, theme);
+    saveThemeChoice(themeStorage, theme);
   }
 
   return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className="flex flex-wrap items-center gap-2"
-    >
-      <span id={labelId} className="text-sm text-muted">
-        Theme
-      </span>
-      {THEMES.map(({ value, label }) => {
-        const selected = current === value;
-        return (
-          <Button
-            key={value}
-            variant={selected ? "primary" : "secondary"}
-            aria-pressed={current === null ? undefined : selected}
-            onClick={() => choose(value)}
-          >
-            {/* Not color alone: the chosen one also carries a check mark. */}
-            {selected && <span aria-hidden="true">✓</span>}
-            {label}
-          </Button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="Theme"
+      name={name}
+      options={THEMES}
+      value={current}
+      onValueChange={choose}
+      // The sidebar's column is 208px: "System" fits one line only so.
+      compact
+    />
   );
 }

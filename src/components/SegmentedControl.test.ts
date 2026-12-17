@@ -18,7 +18,9 @@ function render(props: Partial<SegmentedControlProps> = {}): string {
         { value: "KHR", label: "KHR" },
       ],
       ...props,
-    }),
+      // Partial<> of the uncontrolled/controlled union loses which side the
+      // test picked; each call passes one side whole.
+    } as SegmentedControlProps),
   );
 }
 
@@ -62,6 +64,31 @@ describe("SegmentedControl", () => {
     );
     expect(checked).toHaveLength(1);
     expect(attr(checked[0], "value")).toBe("MMK");
+  });
+
+  it("checks only the controlled value, and none for null", () => {
+    const onValueChange = () => {};
+    const checked = radios(render({ value: "USD", onValueChange })).filter(
+      (input) => input.includes('checked=""'),
+    );
+    expect(checked).toHaveLength(1);
+    expect(attr(checked[0], "value")).toBe("USD");
+    const none = radios(render({ value: null, onValueChange })).filter(
+      (input) => input.includes('checked=""'),
+    );
+    expect(none).toEqual([]);
+  });
+
+  it("uses smaller text and side padding when compact", () => {
+    const label = (html: string) =>
+      classes(html.match(/<label[^>]*>/)?.[0] ?? "");
+    expect(label(render())).toEqual(
+      expect.arrayContaining(["px-3", "text-base", "min-h-11"]),
+    );
+    expect(label(render({ compact: true }))).toEqual(
+      expect.arrayContaining(["px-1", "text-sm", "min-h-11"]),
+    );
+    expect(label(render({ compact: true }))).not.toContain("px-3");
   });
 
   // Node can only check classes; the look is checked in the browser.
