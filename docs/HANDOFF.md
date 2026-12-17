@@ -72,6 +72,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today       |
 | #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                        |
 | #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                      |
+| #78 | Group last-updated time or day in the sidebar and home lists, last updated first                         |
 
 ### Next
 
@@ -84,7 +85,7 @@ Follow `README.md` › Phase 5, in this order:
 5. Repeat an expense: done in #75 (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
-8. Group dates in the sidebar and home lists: done in feat/sidebar-group-dates (decision 20).
+8. Group dates in the sidebar and home lists: done in #78 (decision 20).
 9. **Next:** not set yet; ask the user. Open candidates from step 1: the phone header "⋯" menu and the D-Home "Your groups" list.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
