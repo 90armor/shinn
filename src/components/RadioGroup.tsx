@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { cx } from "@/lib/cx";
+import { CheckIcon } from "./Icons";
 
 export type RadioOption = { value: string; label: string };
 
@@ -7,7 +8,7 @@ export type RadioOption = { value: string; label: string };
  * "pills": each option a rounded pill, teal (primary) when chosen, with the
  * native input stretched over it with no appearance, so clicks, arrow keys,
  * form posts and reset stay the browser's (mockup C-Expense: Paid by,
- * Shared by). Shared with CheckboxGroup.
+ * Shared by), and a ✓ on the chosen ones. Shared with CheckboxGroup.
  */
 export type ChoiceAppearance = "chips" | "pills";
 
@@ -20,6 +21,18 @@ export function pillLabelClassName(error?: boolean): string {
     // Forced colors drop fills: an edge always, an outline when chosen.
     "forced-colors:border forced-colors:has-checked:outline-2",
     error && "inset-ring-2 inset-ring-danger",
+  );
+}
+
+/**
+ * The chosen pill's ✓, hidden on the others, so the choice is never the
+ * fill colour alone (DESIGN_SYSTEM: never colour as the only signal).
+ */
+export function PillCheck() {
+  return (
+    <span className="hidden group-has-checked/pill:contents">
+      <CheckIcon />
+    </span>
   );
 }
 
@@ -85,6 +98,7 @@ export function RadioGroup({
                 defaultChecked={option.value === defaultValue}
                 className={pillInputClassName}
               />
+              <PillCheck />
               <span className="min-w-0 break-words">{option.label}</span>
             </label>
           ) : (

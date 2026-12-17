@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { cx } from "@/lib/cx";
-import { CheckIcon } from "./Icons";
 import {
+  PillCheck,
   pillInputClassName,
   pillLabelClassName,
   type ChoiceAppearance,
@@ -69,10 +69,7 @@ export function CheckboxGroup({
                 aria-invalid={error ? true : undefined}
                 className={pillInputClassName}
               />
-              {/* The ✓ shows only while checked, so the state is not the fill alone. */}
-              <span className="hidden group-has-checked/pill:contents">
-                <CheckIcon />
-              </span>
+              <PillCheck />
               <span className="min-w-0 break-words">{option.label}</span>
             </label>
           ) : (

@@ -149,8 +149,8 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         error={error("payerId")}
       />
       <div className="group/split flex flex-col gap-4">
-        {/* One bar of three equal segments; the labels never wrap, so the
-            bar stays one row on a 320px phone (smaller text below sm). */}
+        {/* One bar of three segments (equal from sm; on a phone sized to
+            their words); labels never wrap, so it stays one row at 320px. */}
         <SegmentedControl
           label="Split"
           name="splitMode"

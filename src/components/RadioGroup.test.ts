@@ -148,6 +148,12 @@ describe("RadioGroup", () => {
         );
       }
       expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(1);
+      // A ✓ in every pill, shown only on the checked one (not colour alone).
+      expect(
+        html.match(
+          /<span class="hidden group-has-checked\/pill:contents"><svg aria-hidden="true"/g,
+        ),
+      ).toHaveLength(3);
     });
 
     it("keeps the fieldset, legend and error ring", () => {

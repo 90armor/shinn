@@ -84,26 +84,16 @@ for (const size of SIZES) {
   });
 }
 
-test("Paid by and Shared by are pills; the amount rule shows only with an error", async ({
+// Browser-only parts: the ✓ follows :checked (CSS :has()), and the amount
+// rule appears after a failed submit. The markup is unit-tested.
+test("a pill's ✓ follows its box; the amount rule shows after an error", async ({
   page,
 }) => {
   const dialog = await openAddExpense(page);
-  await expect(dialog.getByText(/at most 9,999,999,999/)).toBeHidden();
+  await expect(dialog.getByText(/, at most /)).toBeHidden();
 
-  const paidBy = dialog.getByRole("radiogroup", { name: "Paid by" });
-  const boBo = paidBy.getByRole("radio", { name: "Bo Bo" });
-  await boBo.check();
-  await expect(boBo).toBeChecked();
-  const fill = (name: string) =>
-    paidBy
-      .locator("label", { hasText: name })
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await fill("Bo Bo")).not.toBe(await fill("Aung"));
-
-  // Shared by: everyone checked by default; unchecking hides the ✓.
   const sharedBy = dialog.getByRole("group", { name: "Shared by" });
   const chit = sharedBy.getByRole("checkbox", { name: "Chit" });
-  await expect(chit).toBeChecked();
   const chitTick = sharedBy
     .locator("label", { hasText: "Chit" })
     .locator("svg");
@@ -111,17 +101,11 @@ test("Paid by and Shared by are pills; the amount rule shows only with an error"
   await chit.uncheck();
   await expect(chitTick).toBeHidden();
 
-  // Split segments still show and hide their sections.
-  await dialog.getByRole("radio", { name: "Shares" }).check();
-  await expect(dialog.getByRole("group", { name: "Shares" })).toBeVisible();
-  await expect(sharedBy).toBeHidden();
-  await dialog.getByRole("radio", { name: "Equally" }).check();
-
   // An empty amount: the error and the rule show under Amount.
   await dialog.getByRole("button", { name: "Add expense" }).click();
-  const amount = dialog.getByLabel(/^Amount/);
-  await expect(amount).toHaveAttribute("aria-invalid", "true");
-  await expect(
-    dialog.getByText("Whole numbers only, at most 9,999,999,999"),
-  ).toBeVisible();
+  await expect(dialog.getByLabel(/^Amount/)).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(dialog.getByText(/^Whole numbers only, at most /)).toBeVisible();
 });
