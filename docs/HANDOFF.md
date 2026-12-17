@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-16, per-person note PR (feat/per-person-note).
+Last updated: 2026-12-17, Share summary PR (feat/share-summary).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -40,7 +40,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 5. The Get started card disappears after the first expense; the "who pays whom" card replaces it. While Get started shows, the tabs still show under it with the Members tab open first.
 6. Group page: "who pays whom" hero with Mark paid, one main "Add expense"; the rest in tabs Expenses (by date) / Members / Payments (history + undo) / Activity. Header: Share summary, Copy link, Settings.
 7. Settings: rename and delete group; currency shown read-only.
-8. Share summary (new feature): plain-text template ("This expense" / "Who pays whom") with a "Split with Shinn · link" footer and a Copy text button. Lines are generic, `name · note · amount`, so they work for equal splits too. The user's case: a daily office coffee run, one person pays, exact-amount split, paste the text into Viber or Messenger.
+8. Share summary (new feature): plain-text template ("This expense" / "Who pays whom") with a "Split with Shinn · link" footer and a Copy text button. Lines are generic, so they work for equal splits too (line format: decision 17). The user's case: a daily office coffee run, one person pays, exact-amount split, paste the text into Viber or Messenger.
 9. Per-person note (new feature): an optional "What?" note per person, **only in Exact amounts** splits.
 10. Repeat (new feature): one "Repeat…" button on the group page lists past expenses, one row per description (if several share a name, the newest wins). Picking one opens Add expense prefilled, with the date set to today. Not auto-recurring. The mockup still says "Repeat last"; the build follows this rule, not the mockup.
 11. Phone UI is in scope: sidebar → menu, dialogs → bottom sheets, full-width main actions (mockup row D). A native app maybe later.
@@ -49,6 +49,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 14. Phone layout (2026-12-16): tab counts stay on phones (same as the web; a long count wraps under the label). The sheet's grab handle works (swipe down closes, like Close); Close stays for accessibility, so no top "Cancel" link. Slide-up animation later.
 15. Dark colours (2026-12-16): the secondary button is a soft `field` fill with no border, in light and dark (mockup C-Kit), not an outline. The selected tab and currency segment keep a 1px outline in the mockup's softer dark `#5d6668` (`segment-edge`), under 3:1; the user chose the mockup look over the 3:1 rule.
 16. Per-person note (2026-12-16): a note on a row with no amount is an error ("Enter an amount, or clear the note"), not dropped. Up to 40 characters. The Expenses list shows `name · note · amount`.
+17. Share summary (2026-12-17): "This expense" is the **newest** expense (the Expenses list's first), not a per-expense Share button. The button sits in the group header next to Edit and shows once there is an expense. Plain text, so no font size or column alignment (they do not survive a paste into a chat app; user agreed 2026-12-17). Template: `COFFEE · Tue 15 Dec`, `Ellie paid USD 12.50`, then `name  amount · note` per person (amount right after the name, note last, the payer's line ends `(paid)`); no "PAY <payer>" block. The currency is shown once (the total line, or the who-pays-whom heading `(USD)`), in the app's code style, not the mockup's `$`. No "Up to <date>" line in Who pays whom (the mockup has one): the balance also counts payments made after the newest expense's date. On a narrow phone the header buttons wrap under the group name. The preview bubble is `bg-segment` (white in light, the selected-segment grey in dark), like a chip on a field. The phone header "⋯" menu is its own later PR (user).
 
 ### Merged PRs
 
@@ -64,16 +65,18 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #71 | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions            |
 | #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline |
 | #73 | Per-person note on exact-amount splits, shown in the Expenses list                                       |
+| #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                             |
 
 ### Next
 
 Follow `README.md` › Phase 5, in this order:
 
-1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; do it with Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
+1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; own PR, after Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
 2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
-4. **Share summary** (next). Show each exact person's note in its lines (`name · note · amount`).
-5. Repeat an expense.
+4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
+5. **Repeat an expense** (next).
+6. Selected segment and open tab with no outline, everywhere at once (SegmentedControl, Tabs, Share summary): the user asked for it on 2026-12-17; own design PR, revisits decision 15.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

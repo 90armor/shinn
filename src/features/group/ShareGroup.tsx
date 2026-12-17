@@ -25,18 +25,25 @@ const STATUS_TEXT: Record<CopyStatus, string> = {
 const subscribeNever = () => () => {};
 
 /**
- * The group link, a Copy link button and the "save this link" notice: there
- * is no login, so the link is the only way back. The link is always
- * `origin + /groups/<id>`, never the current URL (it may carry `?created=1`).
+ * The group link: always `origin + /groups/<id>`. The server renders the path
+ * only (snapshot ""), the browser the full URL.
  */
-export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
-  // Server snapshot "": the server renders the path, the browser the full URL.
+export function useGroupLink(groupId: string): string {
   const origin = useSyncExternalStore(
     subscribeNever,
     () => window.location.origin,
     () => "",
   );
-  const link = `${origin}/groups/${groupId}`;
+  return `${origin}/groups/${groupId}`;
+}
+
+/**
+ * The group link, a Copy link button and the "save this link" notice: there
+ * is no login, so the link is the only way back. The link is always
+ * `origin + /groups/<id>`, never the current URL (it may carry `?created=1`).
+ */
+export function ShareGroup({ groupId, justCreated }: ShareGroupProps) {
+  const link = useGroupLink(groupId);
   const inputId = useId();
   const [status, setStatus] = useState<CopyStatus>("idle");
   // With cacheComponents, Next keeps a page left by an in-app link (the

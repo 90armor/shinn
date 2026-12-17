@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ShareGroup, copyText } from "./ShareGroup";
+import { ShareGroup, copyText, useGroupLink } from "./ShareGroup";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
@@ -68,5 +68,18 @@ describe("copyText", () => {
 
   it("reports failure without a clipboard (plain http on a LAN address)", async () => {
     await expect(copyText(undefined, "x")).resolves.toBe(false);
+  });
+});
+
+describe("useGroupLink", () => {
+  // The server has no origin: the path only. The browser's origin + path is
+  // checked in E2E (Copy link and Copy text).
+  it("is the group path on the server, with no query", () => {
+    function Link() {
+      return createElement("span", null, useGroupLink(GROUP_ID));
+    }
+    expect(renderToStaticMarkup(createElement(Link))).toBe(
+      `<span>/groups/${GROUP_ID}</span>`,
+    );
   });
 });

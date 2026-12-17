@@ -4,6 +4,7 @@ import {
   clampDate,
   isPickable,
   formatLongDate,
+  formatShortDate,
   formatMonthYear,
   monthGrid,
   monthStart,
@@ -185,5 +186,15 @@ describe("formatMonthYear / formatLongDate", () => {
   it("names a day in full, for a day button's accessible name", () => {
     expect(formatLongDate("2026-03-05")).toBe("Thursday, 5 March 2026");
     expect(formatLongDate("2026-11-01")).toBe("Sunday, 1 November 2026");
+  });
+});
+
+describe("formatShortDate", () => {
+  it.each([
+    ["2026-12-15", "Tue 15 Dec"],
+    ["2026-03-01", "Sun 1 Mar"],
+    ["2024-02-29", "Thu 29 Feb"],
+  ])("%s -> %s (weekday, day, month; no year)", (date, text) => {
+    expect(formatShortDate(date)).toBe(text);
   });
 });
