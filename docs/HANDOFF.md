@@ -83,6 +83,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #80 | Who-pays-whom rows: initials A → B, a right-aligned 65,000 MMK column, a short Paid button on phones      |
 | #81 | Expenses under date headings with short rows, and an Expense detail view with who owes what, Edit, Delete |
 | #82 | Members tab rows as one button: initials, In N of M expenses, gets back / owes, Edit member dialog        |
+| #83 | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
 
 ### Next
 
@@ -97,7 +98,7 @@ Follow `README.md` › Phase 5, in this order:
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
 9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: in progress, see item 10.
-10. **Now:** PR E, the Add expense form (decision 26), branch `feat/expense-form` in the worktree `../shinn-expense-form`. Code, unit tests, `e2e/expenseForm.spec.ts` (desktop, 375px, 320px), components README, lint and the full E2E (57 pass) are done. Code review done and fixed. Left: Su's OK to push and open the PR (add the #PR row here then). After E: F (home groups list) and G (toasts, skeleton, 404, ☰) in order.
+10. PR E, the Add expense form (decision 26): PR #83, waiting on CI and Su's merge. **Next:** F (home groups list), then G (toasts, skeleton, 404, ☰).
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
