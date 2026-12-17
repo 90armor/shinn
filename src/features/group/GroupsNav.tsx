@@ -16,6 +16,7 @@ import { Logo } from "@/components/Logo";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
 import {
+  byLastUpdated,
   deviceStorage,
   groupIdFromPath,
   parseRecentGroups,
@@ -23,6 +24,7 @@ import {
   subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
+import { UpdatedDay } from "./UpdatedDay";
 
 /** The list changed in another tab or this one; module-level, so the reference is stable. */
 const subscribe = (onChange: () => void) =>
@@ -47,7 +49,7 @@ export function GroupsNav() {
     () => readRecentGroupsRaw(deviceStorage),
     () => null,
   );
-  const groups = useMemo(() => parseRecentGroups(raw), [raw]);
+  const groups = useMemo(() => byLastUpdated(parseRecentGroups(raw)), [raw]);
   const pathname = usePathname();
   const currentId = groupIdFromPath(pathname);
   const drawerId = useId();
@@ -191,13 +193,14 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
                     aria-current={current ? "page" : undefined}
                     onClick={onNavigate}
                     className={cx(
-                      "flex min-h-11 items-center rounded-md px-3 text-ink hover:bg-field",
+                      "flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-ink hover:bg-field",
                       FOCUS_RING,
                       current && "bg-field font-semibold",
                     )}
                   >
                     {/* Own element: bare text in a flex box can't shrink below its longest word. */}
                     <span className="min-w-0 break-words">{group.name}</span>
+                    <UpdatedDay updatedAt={group.updatedAt} />
                   </Link>
                 </li>
               );

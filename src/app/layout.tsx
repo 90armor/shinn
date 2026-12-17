@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { GroupsNav, GroupsNavShell } from "@/features/group/GroupsNav";
+import { RefreshGroupDates } from "@/features/group/RefreshGroupDates";
 import { THEME_SCRIPT } from "@/features/theme/theme";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<GroupsNavShell />}>
           <GroupsNav />
         </Suspense>
+        <RefreshGroupDates />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </body>
     </html>

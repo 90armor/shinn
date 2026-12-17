@@ -54,6 +54,17 @@ describe("NavContent", () => {
     );
   });
 
+  it("shows each group's last-updated day under its name, as a <time>", () => {
+    const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
+    const html = render({ groups: [{ ...TRIP, updatedAt }, HOUSE] });
+    expect(html).toContain(
+      `<span class="min-w-0 break-words">${TRIP.name}</span><time dateTime="${updatedAt}"`,
+    );
+    expect(html).toMatch(/<time [^>]*>Thu 10 Dec<\/time><\/a>/);
+    // No time yet (an older list): just the name.
+    expect(html.match(/<time /g)).toHaveLength(1);
+  });
+
   it("marks only the open group as the current page", () => {
     const html = render({ groups: [TRIP, HOUSE], currentId: HOUSE.id });
     const current = links(html).filter(([, ariaCurrent]) => ariaCurrent);

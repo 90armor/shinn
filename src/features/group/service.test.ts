@@ -9,7 +9,14 @@ import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { listActivity } from "@/features/activity/service";
 import { listMembers } from "@/features/member/service";
-import { createGroup, deleteGroup, getGroup, renameGroup } from "./service";
+import { RECENT_GROUPS_MAX } from "./recentGroups";
+import {
+  createGroup,
+  deleteGroup,
+  getGroup,
+  getGroupsUpdatedAt,
+  renameGroup,
+} from "./service";
 
 /** Valid-looking UUID v4 that is never inserted. */
 const MISSING_ID = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -620,6 +627,95 @@ describe("group service (temp SQLite with migrations applied)", () => {
       expect(await testDb.db.activity.count()).toBe(0);
     });
   });
+
+  describe("getGroupsUpdatedAt", () => {
+    /** A group row with its own createdAt and activity rows at fixed times. */
+    async function groupAt(createdAt: string, activityTimes: string[]) {
+      const { id } = await testDb.db.group.create({
+        data: { name: "G", currency: "MMK", createdAt: new Date(createdAt) },
+        select: { id: true },
+      });
+      for (const time of activityTimes) {
+        await testDb.db.activity.create({
+          data: {
+            groupId: id,
+            kind: "group.created",
+            data: "{}",
+            createdAt: new Date(time),
+          },
+        });
+      }
+      return id;
+    }
+
+    it("gives each group its newest activity time", async () => {
+      const a = await groupAt("2026-12-01T00:00:00Z", [
+        "2026-12-01T00:00:00Z",
+        "2026-12-16T09:30:00Z",
+        "2026-12-10T00:00:00Z",
+      ]);
+      const b = await groupAt("2026-11-20T00:00:00Z", ["2026-11-20T00:00:00Z"]);
+
+      expect(await getGroupsUpdatedAt(testDb.db, [a, b])).toEqual({
+        ok: true,
+        value: {
+          [a]: new Date("2026-12-16T09:30:00Z"),
+          [b]: new Date("2026-11-20T00:00:00Z"),
+        },
+      });
+    });
+
+    it("falls back to the group's createdAt when it has no activity", async () => {
+      const id = await groupAt("2026-10-05T12:00:00Z", []);
+      expect(await getGroupsUpdatedAt(testDb.db, [id])).toEqual({
+        ok: true,
+        value: { [id]: new Date("2026-10-05T12:00:00Z") },
+      });
+    });
+
+    it("moves when the group changes", async () => {
+      const created = await createGroup(testDb.db, {
+        name: "Trip",
+        currency: "MMK",
+      });
+      if (!created.ok) throw new Error("expected ok");
+      const id = created.value.id;
+      const before = await getGroupsUpdatedAt(testDb.db, [id]);
+      if (!before.ok) throw new Error("expected ok");
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await renameGroup(testDb.db, { groupId: id, name: "Bagan" });
+      const after = await getGroupsUpdatedAt(testDb.db, [id]);
+      if (!after.ok) throw new Error("expected ok");
+
+      expect(after.value[id].getTime()).toBeGreaterThan(
+        before.value[id].getTime(),
+      );
+    });
+
+    it("leaves out ids with no group, and an empty list is empty", async () => {
+      expect(await getGroupsUpdatedAt(testDb.db, [MISSING_ID])).toEqual({
+        ok: true,
+        value: {},
+      });
+      expect(await getGroupsUpdatedAt(testDb.db, [])).toEqual({
+        ok: true,
+        value: {},
+      });
+    });
+
+    it.each([
+      ["not an array", MISSING_ID],
+      ["a malformed id", ["not-a-uuid"]],
+      [
+        "more than RECENT_GROUPS_MAX ids",
+        Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => MISSING_ID),
+      ],
+    ])("rejects %s with VALIDATION", async (_, input) => {
+      const result = await getGroupsUpdatedAt(testDb.db, input);
+      expect(result.ok || result.error.code).toBe("VALIDATION");
+    });
+  });
 });
 
 describe("group service (database failure)", () => {
@@ -627,7 +723,13 @@ describe("group service (database failure)", () => {
   // renameGroup and deleteGroup run in a transaction, so $transaction must fail too.
   const failingDb = {
     $transaction: boom,
-    group: { create: boom, findUnique: boom, update: boom, deleteMany: boom },
+    group: {
+      create: boom,
+      findUnique: boom,
+      findMany: boom,
+      update: boom,
+      deleteMany: boom,
+    },
     activity: { deleteMany: boom },
   } as unknown as PrismaClient;
 
@@ -652,6 +754,7 @@ describe("group service (database failure)", () => {
       () => renameGroup(failingDb, { groupId: MISSING_ID, name: "Bagan" }),
     ],
     ["deleteGroup", () => deleteGroup(failingDb, { groupId: MISSING_ID })],
+    ["getGroupsUpdatedAt", () => getGroupsUpdatedAt(failingDb, [MISSING_ID])],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
     async (_, call) => {
