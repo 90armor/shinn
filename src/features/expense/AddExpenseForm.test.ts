@@ -209,26 +209,21 @@ describe("AddExpenseForm", () => {
     expect(render()).not.toContain('role="alert"');
   });
 
-  it.each<[CurrencyCode, string, string, string]>([
-    ["MMK", "numeric", "1,000", "Whole numbers only, at most 9,999,999,999"],
-    ["KHR", "numeric", "1,000", "Whole numbers only, at most 9,999,999,999"],
-    [
-      "USD",
-      "decimal",
-      "1,000.00",
-      "Up to 2 decimal places, at most 9,999,999,999.99",
-    ],
+  // The amount rule ("at most …") shows only with an Amount error
+  // (ExpenseFields.test.ts); a fresh form has no hint under Amount.
+  it.each<[CurrencyCode, string, string]>([
+    ["MMK", "numeric", "1,000"],
+    ["KHR", "numeric", "1,000"],
+    ["USD", "decimal", "1,000.00"],
   ])(
-    "%s amount field: inputMode %j, placeholder %j, hint %j",
-    (currency, inputMode, placeholder, hint) => {
+    "%s amount field: inputMode %j, placeholder %j, no hint before an error",
+    (currency, inputMode, placeholder) => {
       const html = render(currency);
       const amount = tag(html, /<input[^>]*name="amount"[^>]*>/);
       expect(attr(amount, "inputMode")).toBe(inputMode);
       expect(attr(amount, "placeholder")).toBe(placeholder);
-      const hintId = attr(amount, "aria-describedby");
-      expect(html).toContain(
-        `<p id="${hintId}" class="text-sm text-muted">${hint}</p>`,
-      );
+      expect(attr(amount, "aria-describedby")).toBeUndefined();
+      expect(html).not.toContain("at most 9,999,999,999");
     },
   );
 

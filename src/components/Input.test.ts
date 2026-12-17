@@ -22,4 +22,13 @@ describe("fieldInputClassName", () => {
       "inset-ring-danger",
     );
   });
+
+  it("is text-base by default and big semibold numbers when large", () => {
+    expect(fieldInputClassName().split(" ")).toContain("text-base");
+    const large = fieldInputClassName(false, true).split(" ");
+    expect(large).toEqual(
+      expect.arrayContaining(["text-xl", "font-semibold", "tabular-nums"]),
+    );
+    expect(large).not.toContain("text-base");
+  });
 });

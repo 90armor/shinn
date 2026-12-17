@@ -194,3 +194,98 @@ describe("ExpenseFields split rows", () => {
     ).toEqual(["shares"]);
   });
 });
+
+/** Renders with only the given field errors. */
+function renderWithErrors(
+  currency: CurrencyCode,
+  errors: Partial<Record<AddExpenseField, string>>,
+): string {
+  return renderToStaticMarkup(
+    createElement(ExpenseFields, {
+      currency,
+      members: MEMBERS,
+      defaults: DEFAULTS,
+      error: (field) => errors[field],
+    }),
+  );
+}
+
+describe("ExpenseFields layout (mockup C-Expense)", () => {
+  it("puts Amount and Date side by side, Amount first, before Description", () => {
+    const html = render();
+    const pair = html.match(
+      /<div class="grid grid-cols-2 items-start gap-3">([\s\S]*?)<\/div><div class="flex flex-col gap-1.5"><label[^>]*>Description/,
+    );
+    expect(pair).not.toBeNull();
+    const inside = pair![1];
+    expect(inside.indexOf('name="amount"')).toBeGreaterThan(-1);
+    expect(inside.indexOf('name="date"')).toBeGreaterThan(
+      inside.indexOf('name="amount"'),
+    );
+  });
+
+  it("draws the Amount big and semibold", () => {
+    const amount = render().match(/<input[^>]*name="amount"[^>]*>/)![0];
+    expect(amount).toMatch(
+      /class="[^"]*\btext-xl font-semibold tabular-nums\b/,
+    );
+    expect(amount).not.toMatch(/class="[^"]*\btext-base\b/);
+  });
+
+  it.each([
+    ["MMK", "Whole numbers only, at most 9,999,999,999"],
+    ["USD", "Up to 2 decimal places, at most 9,999,999,999.99"],
+  ] as const)(
+    "shows the %s amount rule only with an Amount error",
+    (currency, rule) => {
+      expect(renderWithErrors(currency, {})).not.toContain(rule);
+      const html = renderWithErrors(currency, {
+        amount: "Amount must be more than 0",
+      });
+      const amount = html.match(/<input[^>]*name="amount"[^>]*>/)![0];
+      const ids = amount.match(/aria-describedby="([^"]*)"/)![1].split(" ");
+      expect(ids).toHaveLength(2);
+      expect(html).toContain(
+        `<p id="${ids[0]}" class="text-sm text-muted">${rule}</p>`,
+      );
+      expect(html).toContain("Error: Amount must be more than 0");
+    },
+  );
+
+  it("draws Paid by and Shared by as pills, keeping native inputs", () => {
+    const html = render("MMK", { splitMode: "equal" });
+    for (const [legend, type] of [
+      ["Paid by", "radio"],
+      ["Shared by", "checkbox"],
+    ]) {
+      const fieldset = html.match(
+        new RegExp(`<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`),
+      )![0];
+      const labels = fieldset.match(/<label class="[^"]*"/g) ?? [];
+      expect(labels).toHaveLength(MEMBERS.length);
+      for (const label of labels) expect(label).toContain("rounded-full");
+      expect(fieldset.match(new RegExp(`type="${type}"`, "g"))).toHaveLength(
+        MEMBERS.length,
+      );
+    }
+  });
+
+  it("draws Split as one segmented bar of three that never wraps", () => {
+    const html = render("MMK", { splitMode: "shares" });
+    const split = html.match(
+      /<legend[^>]*>Split<\/legend><div class="grid auto-cols-fr grid-flow-col[^"]*">([\s\S]*?)<\/fieldset>/,
+    );
+    expect(split).not.toBeNull();
+    const labels = split![1].match(/<label class="[^"]*"/g) ?? [];
+    expect(labels).toHaveLength(3);
+    for (const label of labels) expect(label).toContain("whitespace-nowrap");
+    const radios = split![1].match(/<input[^>]*>/g) ?? [];
+    expect(radios.map((r) => r.match(/value="([^"]*)"/)![1])).toEqual([
+      "equal",
+      "exact",
+      "shares",
+    ]);
+    expect(radios.filter((r) => r.includes("checked"))).toHaveLength(1);
+    expect(radios[2]).toContain("checked");
+  });
+});

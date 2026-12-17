@@ -123,4 +123,42 @@ describe("RadioGroup", () => {
     expect(html).not.toContain("Error:");
     expect(html).not.toContain("aria-invalid");
   });
+
+  describe('appearance="pills"', () => {
+    it("draws each option as a pill, teal when checked, over a native radio", () => {
+      const html = render({ appearance: "pills", defaultValue: "USD" });
+      const labels = html.match(/<label class="[^"]*"/g) ?? [];
+      expect(labels).toHaveLength(3);
+      for (const label of labels) {
+        expect(classes(label)).toEqual(
+          expect.arrayContaining([
+            "rounded-full",
+            "min-h-11",
+            "has-checked:bg-primary",
+            "has-checked:text-on-primary",
+            "forced-colors:has-checked:outline-2",
+          ]),
+        );
+      }
+      const inputs = radios(html);
+      for (const input of inputs) {
+        expect(input).toContain('type="radio"');
+        expect(classes(input)).toEqual(
+          expect.arrayContaining(["appearance-none", "absolute", "inset-0"]),
+        );
+      }
+      expect(inputs.filter((i) => i.includes("checked"))).toHaveLength(1);
+    });
+
+    it("keeps the fieldset, legend and error ring", () => {
+      const html = render({ appearance: "pills", error: "Pick one" });
+      expect(html).toMatch(/^<fieldset role="radiogroup"/);
+      expect(html).toContain("Error: Pick one");
+      expect(html).toContain("inset-ring-danger");
+    });
+
+    it("leaves the default chips unchanged", () => {
+      expect(render()).not.toContain("rounded-full");
+    });
+  });
 });

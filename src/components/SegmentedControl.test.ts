@@ -130,4 +130,26 @@ describe("SegmentedControl", () => {
     expect(html).not.toContain("Error:");
     expect(html).not.toContain("aria-invalid");
   });
+
+  it("compact: labels never wrap, with smaller text and padding below sm", () => {
+    const plain = (render().match(/<label class="[^"]*"/g) ?? []).map(classes);
+    for (const c of plain) expect(c).not.toContain("whitespace-nowrap");
+    const compact = (
+      render({ compact: true }).match(/<label class="[^"]*"/g) ?? []
+    ).map(classes);
+    expect(compact).toHaveLength(3);
+    for (const c of compact) {
+      expect(c).toEqual(
+        expect.arrayContaining([
+          "whitespace-nowrap",
+          "max-sm:text-sm",
+          "max-sm:px-1",
+        ]),
+      );
+    }
+    const bar = (html: string) =>
+      classes(html.match(/<div class="grid [^"]*"/)![0]);
+    expect(bar(render())).not.toContain("max-sm:auto-cols-auto");
+    expect(bar(render({ compact: true }))).toContain("max-sm:auto-cols-auto");
+  });
 });

@@ -8,17 +8,20 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
   /** "row": settings-style FieldRow (label + hint left, field right). */
   layout?: "stacked" | "row";
+  /** Big, semibold text: the one number a form is about (Add expense's Amount). */
+  large?: boolean;
 };
 
 /**
  * The borderless field look of Input's <input>, for a custom row that needs
  * two inputs side by side (an exact split row: note and amount).
  */
-export function fieldInputClassName(error?: boolean): string {
+export function fieldInputClassName(error?: boolean, large?: boolean): string {
   return cx(
     // Borderless: a soft fill at rest, surface while focused; an error
     // is a ring inside the field, so nothing moves.
-    "min-h-11 rounded-md bg-field px-3 text-base text-ink placeholder:text-muted",
+    "min-h-11 rounded-md bg-field px-3 text-ink placeholder:text-muted",
+    large ? "text-xl font-semibold tabular-nums" : "text-base",
     "focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
     // forced-colors: the fill is dropped there, so draw an edge.
     "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 forced-colors:border",
@@ -31,6 +34,7 @@ export function Input({
   hint,
   error,
   layout = "stacked",
+  large = false,
   id,
   className,
   ...props
@@ -55,7 +59,7 @@ export function Input({
       id={inputId}
       aria-describedby={describedBy}
       aria-invalid={error ? true : undefined}
-      className={cx(fieldInputClassName(Boolean(error)), className)}
+      className={cx(fieldInputClassName(Boolean(error), large), className)}
       {...props}
     />
   );
