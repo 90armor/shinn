@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addExpenseOpener, openDialog, openTab } from "./helpers";
+import { addExpenseOpener, openDialog, openTab, toast } from "./helpers";
 
 async function addMember(page: Page, name: string) {
   const members = await openTab(page, "Members");
@@ -62,7 +62,7 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
 
   // This expense (the default). The date line is today's, so only its start.
   await copy.click();
-  await expect(dialog.getByRole("status")).toHaveText("Copied");
+  await expect(toast(page)).toHaveText("Summary copied");
   const expenseText = await clipboard();
   expect(expenseText).toMatch(/^COFFEE · \w{3} \d{1,2} \w{3}\n/);
   expect(expenseText).toContain(
@@ -79,9 +79,8 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
 
   // Who pays whom: the preview switches, and the copy follows it.
   await dialog.getByRole("radio", { name: "Who pays whom" }).check();
-  await expect(dialog.getByRole("status")).toHaveText("");
   await copy.click();
-  await expect(dialog.getByRole("status")).toHaveText("Copied");
+  await expect(toast(page)).toHaveText("Summary copied");
   const balanceText = await clipboard();
   expect(balanceText).toMatch(/^E2E COFFEE · who pays whom \(MMK\)\n━/);
   expect(balanceText).toContain(
@@ -105,5 +104,6 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
   await expect(
     dialog.getByRole("radio", { name: "This expense" }),
   ).toBeChecked();
-  await expect(dialog.getByRole("status")).toHaveText("");
+  // Its own status line (only the copy-by-hand fallback since the toasts).
+  await expect(dialog.getByRole("status").first()).toHaveText("");
 });

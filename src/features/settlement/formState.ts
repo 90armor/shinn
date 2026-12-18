@@ -12,7 +12,10 @@ import { formatAmount, type Money } from "@/lib/money";
 export const SETTLE_FIELDS = ["groupId", "fromId", "toId", "amount"] as const;
 export type SettleField = (typeof SETTLE_FIELDS)[number];
 export type SettleFormValues = Record<SettleField, string>;
-export type SettleFormState = FormState<SettleField>;
+/** After a successful submit, `settlementId` is the new payment (the toast's Undo). */
+export type SettleFormState = FormState<SettleField> & {
+  settlementId?: string;
+};
 
 export function initialSettleFormState(
   groupId: string,

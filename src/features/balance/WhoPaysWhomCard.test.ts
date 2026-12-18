@@ -115,7 +115,10 @@ describe("WhoPaysWhomCard", () => {
 
   it("has the group's one main Add expense button, before the list", () => {
     const html = outsideDialogs(render(EXAMPLE_1));
-    const openers = html.match(/<button[^>]*>Add expense<\/button>/g) ?? [];
+    const openers =
+      html.match(
+        /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/g,
+      ) ?? [];
     expect(openers).toHaveLength(1);
     expect(html.indexOf(">Add expense<")).toBeLessThan(html.indexOf("<ul"));
   });
@@ -123,7 +126,9 @@ describe("WhoPaysWhomCard", () => {
   it("offers Repeat… before Add expense once there is an expense", () => {
     expect(outsideDialogs(render(EXAMPLE_1))).not.toContain("Repeat…");
     const html = outsideDialogs(render(EXAMPLE_1, MEMBERS, [TAXI]));
-    expect(html).toMatch(/<button[^>]*>Repeat…<\/button>/);
+    expect(html).toMatch(
+      /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
+    );
     expect(html.indexOf(">Repeat…<")).toBeLessThan(
       html.indexOf(">Add expense<"),
     );
@@ -168,7 +173,9 @@ describe("WhoPaysWhomCard", () => {
     expect(html).toContain("No payments needed.");
     expect(html).not.toContain("<ul");
     expect(html).not.toMatch(/Mark as paid/);
-    expect(outsideDialogs(html)).toMatch(/>Add expense<\/button>/);
+    expect(outsideDialogs(html)).toMatch(
+      />(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/,
+    );
   });
 
   it("a payment left after its expense was deleted still shows as a line", () => {
@@ -233,7 +240,9 @@ describe("WhoPaysWhomCard", () => {
 
   it("never offers Add expense with no members (the service would reject it)", () => {
     const html = outsideDialogs(render(ALL_SETTLED, []));
-    expect(html).not.toMatch(/>Add expense<\/button>/);
+    expect(html).not.toMatch(
+      />(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/,
+    );
     expect(html).not.toContain("<dialog");
   });
 

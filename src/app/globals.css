@@ -57,6 +57,15 @@
     0 1px 2px light-dark(rgb(35 32 28 / 0.12), rgb(0 0 0 / 0.4)),
     0 2px 6px light-dark(rgb(35 32 28 / 0.14), rgb(0 0 0 / 0.5));
   --shadow-modal: 0 12px 32px light-dark(rgb(35 32 28 / 0.18), rgb(0 0 0 / 0.6));
+
+  /* A toast rises a little as it appears (motion-safe only). */
+  --animate-toast-in: toast-in 150ms ease-out;
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
 }
 
 @theme inline {
@@ -80,4 +89,12 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* A page with a fixed bottom bar on phones (the home page's "+ New group")
+   marks it data-bottom-bar, so toasts sit above it (Toast.tsx). */
+@media (width < 48rem) {
+  :root:has([data-bottom-bar]) {
+    --toast-bottom: 6rem;
+  }
 }

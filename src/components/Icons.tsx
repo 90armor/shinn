@@ -166,3 +166,57 @@ export function CoinIcon() {
     </Icon>
   );
 }
+
+/** Three lines: opens the Menu drawer (phone bar). */
+export function MenuIcon() {
+  return (
+    <Icon>
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+    </Icon>
+  );
+}
+
+/** A cross: closes a dialog, sheet or drawer. */
+export function CloseIcon() {
+  return (
+    <Icon>
+      <path d="M5 5l10 10M15 5L5 15" />
+    </Icon>
+  );
+}
+
+/** A plus: add (an expense, a member, a group). */
+export function PlusIcon() {
+  return (
+    <Icon>
+      <path d="M10 4.5v11M4.5 10h11" />
+    </Icon>
+  );
+}
+
+/** Two turning arrows: repeat an expense. */
+export function RepeatIcon() {
+  return (
+    <Icon>
+      <path d="M4 9.5A6 6 0 0 1 14.6 6M15 3v3.5h-3.5M16 10.5A6 6 0 0 1 5.4 14M5 17v-3.5h3.5" />
+    </Icon>
+  );
+}
+
+/** A bin: delete or remove (opens a confirmation). */
+export function TrashIcon() {
+  return (
+    <Icon>
+      <path d="M4 6h12M8 6V4.5h4V6M6 6l.7 9.6a1.5 1.5 0 0 0 1.5 1.4h3.6a1.5 1.5 0 0 0 1.5-1.4L14 6" />
+    </Icon>
+  );
+}
+
+/** An arrow turning back: undo a payment. */
+export function UndoIcon() {
+  return (
+    <Icon>
+      <path d="M7.5 5L4 8.5 7.5 12M4 8.5h8a4 4 0 0 1 0 8H9" />
+    </Icon>
+  );
+}

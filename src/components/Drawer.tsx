@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { Button } from "./Button";
+import { CloseIcon } from "./Icons";
 
 export type DrawerProps = {
   /** For the opener's `aria-controls`. */
@@ -16,7 +17,8 @@ export type DrawerProps = {
 /**
  * A full-height panel from the left edge on native <dialog>, like Modal:
  * focus trap, Esc and top layer come from the browser. Closes on Esc, the
- * Close button or a click on the backdrop.
+ * ✕ (named "Close menu"; top right, beside the nav's logo, mockup D-Menu) or
+ * a click on the backdrop.
  */
 export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -52,12 +54,17 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       onClick={closeOnBackdrop}
       className="m-0 h-dvh max-h-none w-[300px] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
     >
-      <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={onClose} data-drawer-close="">
-            Close
-          </Button>
-        </div>
+      <div className="relative flex h-full flex-col gap-4 overflow-y-auto p-4">
+        <Button
+          variant="quiet"
+          aria-label="Close menu"
+          title="Close menu"
+          onClick={onClose}
+          data-drawer-close=""
+          className="absolute top-4 right-4 px-0"
+        >
+          <CloseIcon />
+        </Button>
         {children}
       </div>
     </dialog>

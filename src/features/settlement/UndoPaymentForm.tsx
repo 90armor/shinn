@@ -2,7 +2,9 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { UndoIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import { undoPaymentAction } from "./actions";
 import {
   initialUndoPaymentFormState,
@@ -33,7 +35,7 @@ export function UndoPaymentForm({
   const [open, setOpen] = useState(false);
   const formId = useId();
   const [state, formAction, pending] = useActionState(
-    undoPaymentAction,
+    useToastOnSuccess(undoPaymentAction, "Payment undone"),
     initialUndoPaymentFormState(groupId, settlementId),
   );
   // A finished submit is the only source of a new state object: no error ->
@@ -57,6 +59,7 @@ export function UndoPaymentForm({
         aria-label={`Undo payment: ${line}`}
         onClick={() => setOpen(true)}
       >
+        <UndoIcon />
         Undo
       </Button>
       {/* Generic title: Modal's heading has no break-words, so the possibly

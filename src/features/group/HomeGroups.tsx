@@ -14,6 +14,7 @@ import {
   InfoIcon,
   LinkIcon,
   LockIcon,
+  PlusIcon,
   ReceiptIcon,
   SettleIcon,
   UsersIcon,
@@ -160,7 +161,10 @@ function GroupsList({
           elsewhere.
         </span>
       </p>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-4 md:hidden">
+      <div
+        data-bottom-bar=""
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-4 md:hidden"
+      >
         <NewGroupLink className="min-h-12 w-full text-base" />
       </div>
     </section>
@@ -170,7 +174,8 @@ function GroupsList({
 function NewGroupLink({ className }: { className?: string }) {
   return (
     <Link href="/groups/new" className={buttonClassName({ className })}>
-      <span aria-hidden="true">+</span>New group
+      <PlusIcon />
+      New group
     </Link>
   );
 }

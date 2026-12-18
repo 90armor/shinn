@@ -1,7 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { hidePhoneBarCss, NavContent, type NavContentProps } from "./GroupsNav";
+import {
+  GroupsNavShell,
+  hidePhoneBarCss,
+  NavContent,
+  type NavContentProps,
+} from "./GroupsNav";
 
 const TRIP = {
   id: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
@@ -33,9 +38,11 @@ describe("NavContent", () => {
     // Attribute order is next/link's, so each attribute is matched on its own.
     const home = html.match(/<a [^>]*href="\/"[^>]*>/)?.[0] ?? "";
     expect(home).toContain('aria-label="Shinn home"');
-    expect(links(html)).toContainEqual(["/groups/new", null, "+New group"]);
-    // The "+" is decoration: the link's accessible name is "New group".
-    expect(html).toMatch(/<span aria-hidden="true">\+<\/span>/);
+    expect(links(html)).toContainEqual(["/groups/new", null, "New group"]);
+    // The plus is a decorative icon: the link's accessible name is "New group".
+    expect(html).toMatch(
+      /href="\/groups\/new"[^>]*><svg aria-hidden="true"[^>]*><path d="M10 4.5v11M4.5 10h11"/,
+    );
   });
 
   it("lists the groups as links to their pages, in order, under Your groups", () => {
@@ -100,5 +107,19 @@ describe("hidePhoneBarCss", () => {
 
   it("is nothing off a group path", () => {
     expect(hidePhoneBarCss(null)).toBeNull();
+  });
+});
+
+describe("GroupsNavShell phone bar", () => {
+  // PR G: the phone bar's Menu is a ☰ icon alone, named "Menu".
+  it("opens the Menu from a ☰ icon button named Menu, with a tooltip", () => {
+    const html = renderToStaticMarkup(createElement(GroupsNavShell));
+    const bar =
+      html.match(/<header[^>]*data-layout-phone-bar[\s\S]*?<\/header>/)?.[0] ??
+      "";
+    expect(bar).toMatch(
+      /<button type="button" class="[^"]*" aria-label="Menu" title="Menu"><svg aria-hidden="true"[^>]*><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/,
+    );
+    expect(bar).not.toMatch(/>Menu</);
   });
 });

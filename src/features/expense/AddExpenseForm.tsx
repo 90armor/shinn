@@ -2,7 +2,9 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { PlusIcon, RepeatIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import { addExpenseAction } from "./actions";
@@ -54,7 +56,7 @@ export function AddExpenseForm({
   const today = useLocalToday();
   const timeZone = useBrowserTimeZone();
   const [state, formAction, pending] = useActionState(
-    addExpenseAction,
+    useToastOnSuccess(addExpenseAction, "Expense added"),
     initialAddExpenseFormState(groupId),
   );
   // useActionState returns its stored initial state object until a submit
@@ -103,6 +105,7 @@ export function AddExpenseForm({
             disabled={pending}
             onClick={() => setRepeatOpen(true)}
           >
+            <RepeatIcon />
             Repeat…
           </Button>
         )}
@@ -118,6 +121,7 @@ export function AddExpenseForm({
             setOpen(true);
           }}
         >
+          <PlusIcon />
           Add expense
         </Button>
       </div>

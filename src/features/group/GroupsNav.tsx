@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Button, buttonClassName } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
+import { MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
@@ -87,11 +88,14 @@ export function GroupsNav() {
           <>
             <Button
               variant="secondary"
+              aria-label="Menu"
+              title="Menu"
               aria-expanded={menuOpen}
               aria-controls={drawerId}
               onClick={() => setMenuOpen(true)}
+              className="px-0"
             >
-              Menu
+              <MenuIcon />
             </Button>
             <Drawer id={drawerId} open={menuOpen} onClose={close} label="Menu">
               <NavContent
@@ -117,7 +121,18 @@ export function GroupsNavShell() {
       <Sidebar>
         <NavContent groups={[]} currentId={null} />
       </Sidebar>
-      <PhoneBar menu={<Button variant="secondary">Menu</Button>} />
+      <PhoneBar
+        menu={
+          <Button
+            variant="secondary"
+            aria-label="Menu"
+            title="Menu"
+            className="px-0"
+          >
+            <MenuIcon />
+          </Button>
+        }
+      />
     </>
   );
 }
@@ -195,7 +210,8 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
         onClick={onNavigate}
         className={buttonClassName({ className: "w-full" })}
       >
-        <span aria-hidden="true">+</span>New group
+        <PlusIcon />
+        New group
       </Link>
       {groups.length > 0 && (
         <section aria-labelledby={headingId} className="flex flex-col gap-2">

@@ -2,8 +2,10 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { PlusIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { addMemberAction } from "./actions";
@@ -18,7 +20,7 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   const [open, setOpen] = useState(false);
   const formId = useId();
   const [state, formAction, pending] = useActionState(
-    addMemberAction,
+    useToastOnSuccess(addMemberAction, "Member added"),
     initialAddMemberFormState(groupId),
   );
   // useActionState returns its stored initial state object until a submit
@@ -43,6 +45,7 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
+        <PlusIcon />
         Add member
       </Button>
       <Modal

@@ -27,7 +27,8 @@ function render(props: Partial<MembersSectionProps> = {}): string {
   );
 }
 
-const OPENER = /<button type="button"[^>]*>Add member<\/button>/;
+const OPENER =
+  /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add member<\/button>/;
 
 describe("MembersSection", () => {
   it("has no heading of its own (its tab names it) and the Add member button after the list", () => {

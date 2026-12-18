@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { Card } from "@/components/Card";
 import { Tabs } from "@/components/Tabs";
 import { ActivitySection } from "@/features/activity/ActivitySection";
 import { listActivity } from "@/features/activity/service";
@@ -12,6 +11,7 @@ import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import { listExpenses } from "@/features/expense/service";
 import { GetStartedCard } from "@/features/group/GetStartedCard";
 import { GroupHeader } from "@/features/group/GroupHeader";
+import { GroupPageSkeleton } from "@/features/group/GroupPageSkeleton";
 import {
   groupSummaryLine,
   showGetStarted,
@@ -53,11 +53,8 @@ export default function GroupPage({
   return (
     <main className="flex flex-1 items-start justify-center px-4 py-6 sm:py-16">
       <Suspense
-        fallback={
-          <Card className="w-full max-w-2xl">
-            <p className="text-muted">Loading group…</p>
-          </Card>
-        }
+        // The page's shapes in grey while the group loads (GroupPageSkeleton).
+        fallback={<GroupPageSkeleton />}
       >
         <GroupDetails params={params} searchParams={searchParams} />
       </Suspense>

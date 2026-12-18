@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Money } from "@/lib/money";
-import { SettleForm } from "./SettleForm";
+import { SettleForm, undoPayment } from "./SettleForm";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
@@ -118,5 +118,28 @@ describe("SettleForm", () => {
     const html = render();
     expect(html).not.toContain('role="alert"');
     expect(html).not.toContain("danger");
+  });
+});
+
+describe("undoPayment (the Payment marked toast's Undo)", () => {
+  it("sends the group and payment ids, then toasts Payment undone", async () => {
+    const showToast = vi.fn();
+    const undo = vi.fn<(state: unknown, formData: FormData) => Promise<never>>(
+      async () => ({ error: null }) as never,
+    );
+    await undoPayment("g1", "s1", showToast, undo);
+    const formData = undo.mock.calls[0][1];
+    expect(formData.get("groupId")).toBe("g1");
+    expect(formData.get("settlementId")).toBe("s1");
+    expect(showToast).toHaveBeenCalledWith("Payment undone");
+  });
+
+  it("toasts an Error: line when the undo fails", async () => {
+    const showToast = vi.fn();
+    const undo = vi.fn(async () => ({ error: "Could not undo." }) as never);
+    await undoPayment("g1", "s1", showToast, undo);
+    expect(showToast).toHaveBeenCalledWith(
+      "Error: could not undo. Try again under Payments.",
+    );
   });
 });

@@ -1,0 +1,156 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  addExpenseOpener,
+  openDialog,
+  openTab,
+  toast,
+  waitForHydration,
+} from "./helpers";
+
+// PR G: a toast for every save, the ✕ on dialogs and the Menu drawer, the ☰
+// phone Menu and the 404 page's two buttons.
+test.describe.configure({ mode: "parallel" });
+
+async function groupOfTwo(page: Page, name: string) {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill(name);
+  await page.getByRole("radio", { name: "MMK" }).check();
+  for (const member of ["Aung", "Bo Bo"]) {
+    await box.fill(member);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+}
+
+test("saves show a toast at the bottom; Payment marked can be undone from it", async ({
+  page,
+}) => {
+  await groupOfTwo(page, "E2E toasts");
+
+  // Add expense: the sheet closes and "Expense added" shows, then goes.
+  const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await add.getByLabel("Amount (MMK)").fill("6000");
+  await add
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung", exact: true })
+    .check();
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add).toBeHidden();
+  await expect(toast(page)).toHaveText("Expense added");
+  const box = await toast(page).locator("div").boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(box!.y + box!.height).toBeGreaterThan(viewport.height - 40);
+  await expect(toast(page)).toHaveText("", { timeout: 5_000 });
+
+  // Mark as paid: "Payment marked" with Undo; Undo removes the payment.
+  const lines = page
+    .getByRole("region", { name: "Who pays whom" })
+    .getByRole("list", { name: "Who pays whom" });
+  const settle = await openDialog(
+    page,
+    lines.getByRole("button", { name: /^Mark as paid: Bo Bo pays Aung/ }),
+    "Mark as paid?",
+  );
+  await settle
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(settle).toBeHidden();
+  await expect(lines).toHaveCount(0);
+  await expect(toast(page)).toContainText("Payment marked");
+  await toast(page).getByRole("button", { name: "Undo" }).click();
+  await expect(toast(page)).toHaveText("Payment undone");
+  await expect(lines.getByRole("listitem")).toHaveCount(1);
+  const payments = await openTab(page, "Payments");
+  await expect(payments).toContainText("No payments recorded yet.");
+
+  // A rename: the toast follows the save in the Settings dialog.
+  const settings = await openDialog(
+    page,
+    page.getByRole("button", { name: "Edit group" }),
+    "Edit group",
+  );
+  await settings.getByLabel("Group name").fill("E2E toasts renamed");
+  await settings.getByRole("button", { name: "Save" }).click();
+  await expect(settings).toBeHidden();
+  await expect(toast(page)).toHaveText("Group renamed");
+});
+
+test("a toast shows above an open dialog, inside it, so it is not inert", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await groupOfTwo(page, "E2E toast in dialog");
+  const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await add.getByLabel("Amount (MMK)").fill("2000");
+  await add
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung", exact: true })
+    .check();
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add).toBeHidden();
+
+  const share = await openDialog(
+    page,
+    page.getByRole("button", { name: "Share summary" }),
+    "Share summary",
+  );
+  await share.getByRole("button", { name: "Copy text" }).click();
+  await expect(share.locator("[data-toast-region]")).toHaveText(
+    "Summary copied",
+  );
+});
+
+test("dialogs close from the ✕ in their title row, with no footer Close", async ({
+  page,
+}) => {
+  await groupOfTwo(page, "E2E dialog close");
+  const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await expect(add.getByRole("button", { name: "Close" })).toBeFocused();
+  await expect(add.getByRole("button", { name: "Close" })).not.toHaveText(
+    "Close",
+  );
+  await add.getByRole("button", { name: "Close" }).click();
+  await expect(add).toBeHidden();
+});
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("the ☰ Menu opens the drawer and its ✕ closes it", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await waitForHydration(menu);
+    await expect(menu).not.toHaveText("Menu");
+    await menu.click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+    const close = drawer.getByRole("button", { name: "Close menu" });
+    await expect(close).toBeFocused();
+    // Top right, on the logo's row.
+    const logo = await drawer
+      .getByRole("link", { name: "Shinn home" })
+      .boundingBox();
+    const x = await close.boundingBox();
+    expect(Math.abs(x!.y - logo!.y)).toBeLessThan(12);
+    await close.click();
+    await expect(drawer).toBeHidden();
+  });
+});
+
+test("the 404 page offers Go to your groups and New group", async ({
+  page,
+}) => {
+  await page.goto("/no-such-page");
+  await expect(
+    page.getByRole("heading", { name: "Page not found", level: 1 }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "New group" }).last().click();
+  await expect(page).toHaveURL(/\/groups\/new$/);
+  await page.goBack();
+  await page.getByRole("link", { name: "Go to your groups" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

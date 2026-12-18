@@ -15,13 +15,14 @@ import {
   type SheetDragState,
 } from "@/lib/sheetSwipe";
 import { Button } from "./Button";
+import { CloseIcon } from "./Icons";
 
 export type ModalProps = {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
-  /** Main action(s), shown right of Close in one footer row. */
+  /** Main action(s), in the footer row (none: no footer). */
   actions?: ReactNode;
 };
 
@@ -36,8 +37,9 @@ const PHONE_QUERY = "(width < 40rem)";
  * viewport height less 3rem, the body scrolling between a fixed title row
  * and footer. Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
- * otherwise it springs back. The swipe is an extra: Close and Esc stay, for
- * keyboard and screen reader users (WCAG 2.5.1). From sm up a centred dialog.
+ * otherwise it springs back. The swipe is an extra: the ✕ (named "Close") and
+ * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
+ * centred dialog. The ✕ sits at the end of the title row (user, PR G).
  */
 export function Modal({ open, onClose, title, children, actions }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -72,7 +74,9 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
     if (
       !event.isPrimary ||
       event.button !== 0 ||
-      !window.matchMedia(PHONE_QUERY).matches
+      !window.matchMedia(PHONE_QUERY).matches ||
+      // The ✕: a captured pointer would send its click to this row.
+      (event.target instanceof Element && event.target.closest("button"))
     ) {
       return;
     }
@@ -142,27 +146,36 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
             aria-hidden="true"
             className="mb-4 h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
           />
-          <h2 id={titleId} className="text-lg font-semibold">
-            {title}
-          </h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2
+              id={titleId}
+              className="min-w-0 py-2 text-lg font-semibold break-words"
+            >
+              {title}
+            </h2>
+            {/* -mr-3: the icon lines up with the content's right edge. */}
+            <Button
+              variant="quiet"
+              aria-label="Close"
+              title="Close"
+              onClick={onClose}
+              data-modal-close=""
+              className="-mr-3 shrink-0 px-0"
+            >
+              <CloseIcon />
+            </Button>
+          </div>
         </div>
         {/* py-1 -my-1: room for the first and last field's focus ring, which
             the scrolling body would clip. */}
         <div className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1">
           {children}
         </div>
-        <div
-          className={
-            actions
-              ? "flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow sm:*:grow-0"
-              : "flex justify-end px-(--modal-padding) *:grow sm:*:grow-0"
-          }
-        >
-          <Button variant="secondary" onClick={onClose} data-modal-close="">
-            Close
-          </Button>
-          {actions}
-        </div>
+        {actions && (
+          <div className="flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow sm:*:grow-0">
+            {actions}
+          </div>
+        )}
       </div>
     </dialog>
   );

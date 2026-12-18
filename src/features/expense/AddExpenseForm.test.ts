@@ -57,7 +57,7 @@ describe("AddExpenseForm", () => {
     const [beforeDialog] = html.split("<dialog");
     expect(html).toContain("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*>Add expense<\/button>/,
+      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/,
     );
   });
 
@@ -200,7 +200,9 @@ describe("AddExpenseForm", () => {
     const formId = attr(tag(html, /<form[^>]*>/), "id");
     const submit = tag(html, /<button[^>]*type="submit"[^>]*>[^<]*<\/button>/);
     expect(attr(submit, "form")).toBe(formId);
-    expect(submit).toMatch(/>Add expense<\/button>$/);
+    expect(submit).toMatch(
+      />(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>$/,
+    );
     // In the Modal footer, after the form, not inside it.
     expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
   });
@@ -237,7 +239,7 @@ describe("AddExpenseForm", () => {
       const html = render("MMK", [expense("e-1", "Coffee")]);
       const [beforeDialog] = html.split("<dialog");
       expect(beforeDialog).toMatch(
-        /<button type="button"[^>]*bg-field[^>]*>Repeat…<\/button>/,
+        /<button type="button"[^>]*bg-field[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
       );
       expect(beforeDialog.indexOf("Repeat…")).toBeLessThan(
         beforeDialog.indexOf(">Add expense<"),

@@ -67,7 +67,7 @@ describe("PaymentsSection", () => {
   it("gives each payment its own Undo button, named by the line", () => {
     const html = render();
     expect(html).toMatch(
-      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung USD 30.00"[^>]*>Undo<\/button>/,
+      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung USD 30.00"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
     );
     expect(html).toContain(
       'aria-label="Undo payment: Aung paid Bo Bo USD 12.34"',

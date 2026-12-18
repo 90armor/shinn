@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/Button";
 import { CheckIcon, CopyIcon, LinkIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { useToast } from "@/components/Toast";
 import { cx } from "@/lib/cx";
 
 export type ShareGroupProps = {
@@ -24,11 +25,11 @@ export type ShareGroupProps = {
   noticeOnly?: boolean;
 };
 
-type CopyStatus = "idle" | "copied" | "manual";
+// A successful copy shows a toast; only the fallback text stays here.
+type CopyStatus = "idle" | "manual";
 
 const STATUS_TEXT: Record<CopyStatus, string> = {
   idle: "",
-  copied: "Link copied",
   manual: "Select the link and copy it",
 };
 
@@ -63,6 +64,7 @@ export function ShareGroup({
   const link = useGroupLink(groupId);
   const inputId = useId();
   const [status, setStatus] = useState<CopyStatus>("idle");
+  const showToast = useToast();
   // With cacheComponents, Next keeps a page left by an in-app link (the
   // sidebar) mounted but hidden in <Activity>, and Back shows it again with
   // its props, justCreated included (cacheComponents.md › Navigation with
@@ -94,11 +96,10 @@ export function ShareGroup({
   }, [justCreated, groupId]);
 
   async function copyLink() {
-    // Clear first (rendered while the copy is awaited), so every click changes
-    // the live region and a second "Link copied" is announced again.
+    // Clear the fallback text first; a copy that works shows a toast.
     setStatus("idle");
     if (await copyText(navigator.clipboard, link)) {
-      setStatus("copied");
+      showToast("Link copied");
       return;
     }
     const input = document.getElementById(inputId);
@@ -158,7 +159,7 @@ const COPIED_MS = 2000;
 /**
  * The header's "Copy link" icon button (desktop; on phones the "⋯" menu has
  * the field). Copies the group link: the icon turns into a tick for a moment
- * and a hidden live region says "Link copied". If the browser refuses (no
+ * and a "Link copied" toast shows. If the browser refuses (no
  * permission, no clipboard on plain http), a "Share link" dialog shows the
  * field to copy by hand.
  */
@@ -172,6 +173,7 @@ export function CopyLinkButton({
   const link = useGroupLink(groupId);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
+  const showToast = useToast();
   // Bumped on every copy, so a second copy restarts the tick's timer.
   const [copies, setCopies] = useState(0);
 
@@ -182,10 +184,11 @@ export function CopyLinkButton({
   }, [copied, copies]);
 
   async function copyLink() {
-    // Cleared first, so a second copy changes the live region again.
+    // Cleared first, so a second copy restarts the tick.
     setCopied(false);
     if (await copyText(navigator.clipboard, link)) {
       setCopied(true);
+      showToast("Link copied");
       setCopies((count) => count + 1);
       return;
     }
@@ -203,9 +206,6 @@ export function CopyLinkButton({
       >
         {copied ? <CheckIcon /> : <LinkIcon />}
       </Button>
-      <span role="status" aria-live="polite" className="sr-only">
-        {copied ? "Link copied" : ""}
-      </span>
       <Modal open={manual} onClose={() => setManual(false)} title="Share link">
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">

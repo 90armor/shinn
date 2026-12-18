@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
-import { MoreIcon } from "@/components/Icons";
+import { MoreIcon, PencilIcon, ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
@@ -112,6 +112,7 @@ export function GroupHeader({
                   setShareRequest((count) => count + 1);
                 }}
               >
+                <ShareIcon />
                 Share summary
               </Button>
             )}
@@ -122,6 +123,7 @@ export function GroupHeader({
                 setSettingsRequest((count) => count + 1);
               }}
             >
+              <PencilIcon />
               Settings
             </Button>
           </div>

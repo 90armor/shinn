@@ -6,9 +6,11 @@ import { Card } from "@/components/Card";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
+import { CloseIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { Skeleton } from "@/components/Skeleton";
 import { Table } from "@/components/Table";
 import { Tabs } from "@/components/Tabs";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
@@ -16,6 +18,7 @@ import { CURRENCY_CODES } from "@/lib/currency";
 import { formatMoney, type Money } from "@/lib/money";
 import { DrawerDemo } from "./DrawerDemo";
 import { ModalDemo } from "./ModalDemo";
+import { ToastDemo } from "./ToastDemo";
 
 export const metadata: Metadata = {
   title: "Components (dev)",
@@ -161,6 +164,22 @@ export default function ComponentsPage() {
           </Button>
           <Button disabled variant="danger">
             Danger disabled
+          </Button>
+        </div>
+        {/* Icons: alone when plain (with aria-label and title), else before
+            the word. quiet: a ✕ with no fill. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button>
+            <PlusIcon />
+            Add expense
+          </Button>
+          <Button
+            variant="quiet"
+            aria-label="Close"
+            title="Close"
+            className="px-0"
+          >
+            <CloseIcon />
           </Button>
         </div>
       </Section>
@@ -380,6 +399,23 @@ export default function ComponentsPage() {
 
       <Section title="Drawer">
         <DrawerDemo />
+      </Section>
+
+      <Section title="Toast">
+        <ToastDemo />
+      </Section>
+
+      <Section title="Skeleton">
+        <div
+          className="flex items-center gap-3"
+          role="status"
+          aria-label="Loading"
+        >
+          <Skeleton round className="size-8" />
+          <Skeleton className="h-4 w-40" />
+          <div className="flex-1" />
+          <Skeleton className="h-11 w-28" />
+        </div>
       </Section>
     </main>
   );
