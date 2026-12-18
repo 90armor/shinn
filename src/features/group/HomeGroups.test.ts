@@ -88,6 +88,20 @@ describe("HomeGroupsView with groups", () => {
     },
   );
 
+  it("spans the tile over the summary rows only when there is an overview", () => {
+    const tile = (html: string) =>
+      html.match(/<span aria-hidden="true" class="([^"]*)">TB<\/span>/)![1];
+    expect(tile(view([TRIP]))).not.toContain("row-span");
+    const withOverview = tile(
+      view([TRIP], {
+        [TRIP.id]: { summary: "MMK · 2 members", status: "empty", toSettle: 0 },
+      }),
+    ).split(" ");
+    expect(withOverview).toEqual(
+      expect.arrayContaining(["row-span-3", "sm:row-span-2"]),
+    );
+  });
+
   it("has a New group bar for phones only, and the note", () => {
     const html = view([TRIP]);
     const bar = html.match(
