@@ -26,8 +26,9 @@ type SegmentedControlBaseProps = {
   layout?: "stacked" | "row";
   /**
    * Longer words in a narrow space (Add expense's Split, "Exact amounts"):
-   * labels never wrap; below sm smaller text and padding, and columns
-   * sized to their words (then evened out) instead of equal.
+   * labels never wrap, columns are sized to their words (then the spare
+   * room is shared out) instead of equal, each keeps room for its bold
+   * text, and below sm the text and padding are smaller.
    */
   compact?: boolean;
 };
@@ -76,10 +77,11 @@ export function SegmentedControl({
   const bar = (
     <div
       className={cx(
-        "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
-        // Compact on a phone: columns sized to their words, then the spare
-        // room shared out, so "Exact amounts" fits on one line at 320px.
-        compact && "max-sm:auto-cols-auto",
+        "grid grid-flow-col gap-1 rounded-lg bg-field p-1 forced-colors:border",
+        // Compact: columns sized to their words, then the spare room shared
+        // out, so bold "Exact amounts" never spills out of an equal column
+        // (and fits on one line at 320px).
+        compact ? "auto-cols-auto" : "auto-cols-fr",
         error && "inset-ring-2 inset-ring-danger",
       )}
     >
@@ -114,9 +116,14 @@ export function SegmentedControl({
           />
           {option.icon}
           <span
+            // Compact: an invisible bold copy holds the bold width, so the
+            // words don't shift when the selection moves.
+            data-label={compact ? option.label : undefined}
             className={cx(
               "min-w-0 break-words",
               option.icon !== undefined && "sr-only",
+              compact &&
+                "inline-flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]",
             )}
           >
             {option.label}

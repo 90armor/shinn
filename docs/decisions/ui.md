@@ -88,6 +88,14 @@ Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdY
 - 404: no card, centred like the home welcome: a decorative "404" in `border-strong`, the heading, the same help text, "Go to your groups" (primary, `/`) and "+ New group" (secondary); stacked full width on phones.
 - Icon buttons (user: change every button that can take an icon, by the header's rule: icon alone where plain, icon + text where not): the phone bar's Menu is ☰ alone (named "Menu"); the Menu drawer and every Modal close from a ✕ (`quiet` Button, named "Close menu" / "Close") at the top right, beside the logo or at the end of the title row, and the Modal footer holds only the real actions (user's choice A; supersedes "Close stays" in Sheet closes on a swipe down: the ✕ is that Close). Icon + text: + Add expense, ↻ Repeat…, + Add member, + New group, Copy text, ✎ Edit, bin Delete… / Remove… / Delete group…, ↶ Undo, and the ⋯ sheet's Share summary and Settings. Text only: Save, Back, Mark as paid / Paid, the confirm buttons, Try again, Today.
 
+## Date picker, Split bar and ✕ polish
+
+2026-12-18, user: the calendar looked plain and heavy, the Split bar's selected pill cramped, and the ✕ did not fit the cards. Mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq (90Armor account), approved as shown.
+
+- Calendar: month on the left, Today + ‹ › together on the right (Today was alone in a footer row, now gone); the arrows are `quiet` round icon buttons, not `secondary` boxes; days are 40px circles inside 44px cells (the target), teal when chosen; today, when not chosen, teal text with a dot (was a grey border); days that can't be picked stay disabled but faded with no hover; the panel is rounder with the segment lift. Keyboard, labels and the phone width are unchanged.
+- Split bar (`SegmentedControl compact`): the cause was equal columns, too narrow for bold "Exact amounts" on desktop, so it spilled out of its pill. Compact now sizes columns to their words at every width (as phones already did) and keeps each label's bold width, so nothing shifts on a change. Currency and Theme bars are unchanged.
+- ✕ (Modal, Drawer): a new Button `size="icon"`, a 44px circle, so its hover fill is round like the arrows instead of a square; still `-mr-3` so the cross lines up with the content edge.
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

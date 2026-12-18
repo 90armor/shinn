@@ -41,6 +41,19 @@ describe("Modal", () => {
     expect(html.indexOf(close)).toBeLessThan(html.indexOf("Body"));
   });
 
+  // A round 44px button (its hover fill a circle, not a square), the cross
+  // still on the content's right edge.
+  it("draws the ✕ as a 44px circle lined up with the content edge", () => {
+    const classes =
+      closeButton(render())
+        .match(/class="([^"]*)"/)?.[1]
+        .split(" ") ?? [];
+    expect(classes).toEqual(
+      expect.arrayContaining(["size-11", "rounded-full", "-mr-3"]),
+    );
+    expect(classes).not.toContain("rounded-md");
+  });
+
   it("has no footer without actions, and only the actions in it", () => {
     expect(render()).not.toMatch(/>Close<\/button>/);
     const html = render({

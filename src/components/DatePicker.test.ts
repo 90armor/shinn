@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DatePicker, type DatePickerProps } from "./DatePicker";
+import { DatePicker, DayCircle, type DatePickerProps } from "./DatePicker";
 
 // Server-render to an HTML string: runs in the node test environment, no
 // jsdom. Only the first render (calendar closed) is visible here; opening,
@@ -101,5 +101,63 @@ describe("DatePicker", () => {
       /<span id="[^"]*-value"[^>]*>/,
     );
     expect(value).toContain("truncate");
+  });
+});
+
+// The calendar's day look (the calendar itself only renders when open, so
+// this server render covers the circle; picking is E2E).
+describe("DayCircle", () => {
+  function circle(props: Partial<Parameters<typeof DayCircle>[0]> = {}) {
+    const html = renderToStaticMarkup(
+      createElement(DayCircle, {
+        day: 9,
+        selected: false,
+        today: false,
+        disabled: false,
+        ...props,
+      }),
+    );
+    return (attr(html, "class") ?? "").split(" ");
+  }
+
+  it("is a 40px circle with the focus ring of its button", () => {
+    expect(circle()).toEqual(
+      expect.arrayContaining([
+        "size-10",
+        "rounded-full",
+        "group-focus-visible:outline-focus",
+        "group-hover:bg-field",
+      ]),
+    );
+  });
+
+  it("fills the chosen day teal, with an outline in forced colors", () => {
+    const classes = circle({ selected: true, today: true });
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "bg-primary",
+        "text-on-primary",
+        "forced-colors:outline-2",
+      ]),
+    );
+    expect(classes).not.toContain("after:bg-primary");
+  });
+
+  it("marks today, when not chosen, by teal text, a dot and a forced-colors edge", () => {
+    expect(circle({ today: true })).toEqual(
+      expect.arrayContaining([
+        "text-primary",
+        "after:bg-primary",
+        "forced-colors:border",
+      ]),
+    );
+  });
+
+  it("fades a day that can't be picked, with no hover fill", () => {
+    const classes = circle({ disabled: true });
+    expect(classes).toEqual(
+      expect.arrayContaining(["text-muted", "opacity-50"]),
+    );
+    expect(classes).not.toContain("group-hover:bg-field");
   });
 });

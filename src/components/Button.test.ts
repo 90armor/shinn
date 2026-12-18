@@ -46,6 +46,14 @@ describe("buttonClassName", () => {
     expect(value).not.toContain("border-border-strong");
   });
 
+  it("draws size icon as a 44px circle, text sizes as rounded rectangles", () => {
+    const icon = classes(buttonClassName({ variant: "quiet", size: "icon" }));
+    expect(icon).toEqual(expect.arrayContaining(["size-11", "rounded-full"]));
+    expect(icon).not.toContain("rounded-md");
+    expect(classes(buttonClassName())).toContain("rounded-md");
+    expect(classes(buttonClassName({ size: "lg" }))).toContain("rounded-md");
+  });
+
   it("appends an extra className last", () => {
     expect(buttonClassName({ className: "w-full" }).endsWith(" w-full")).toBe(
       true,

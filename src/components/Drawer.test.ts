@@ -43,6 +43,8 @@ describe("Drawer", () => {
       )?.[0] ?? "";
     expect(close).toContain('aria-label="Close menu"');
     expect(close).toContain("absolute top-4 right-4");
+    // A 44px circle, like the Modal's ✕ and the calendar arrows.
+    expect(close).toMatch(/class="[^"]*\bsize-11\b[^"]*\brounded-full\b/);
     expect(close).toMatch(
       /<svg aria-hidden="true"[^>]*><path d="M5 5l10 10M15 5L5 15"/,
     );
