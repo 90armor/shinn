@@ -64,7 +64,13 @@ describe("MembersSection", () => {
         /<span class="[^"]*\bfont-semibold\b[^"]*">5\.00 <span[^>]*>USD<\/span>/,
       );
       expect(item).not.toMatch(/text-owed?\b[^"]*">5\.00/);
+      expect(item).toMatch(/class="text-xs [^"]*">(gets back|owes)</);
     }
+    // Settled up: the words alone, at the row's text size, no bold amount.
+    expect(raw[2]).toMatch(/class="text-sm text-muted">settled up</);
+    expect(raw[2]).toContain(
+      '<span class="flex shrink-0 flex-col-reverse items-end text-right"><span class="text-sm text-muted">settled up</span></span>',
+    );
   });
 
   it('with expenses: "In N of M expenses" counts the payer and the people sharing', () => {

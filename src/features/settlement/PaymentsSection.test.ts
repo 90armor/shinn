@@ -70,13 +70,13 @@ describe("PaymentsSection", () => {
       /<span class="[^"]*\bfont-semibold\b[^"]*">30\.00 <span[^>]*>USD<\/span><\/span>/,
     );
     expect(amount).toBeGreaterThan(item.indexOf("</time>"));
-    expect(amount).toBeLessThan(item.indexOf(">Undo</button>"));
+    expect(amount).toBeLessThan(item.indexOf(">Undo</span></button>"));
   });
 
   it("gives each payment its own Undo button, named by the line", () => {
     const html = render();
     expect(html).toMatch(
-      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung USD 30.00"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
+      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung USD 30.00"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?<span[^>]*>Undo<\/span><\/button>/,
     );
     expect(html).toContain(
       'aria-label="Undo payment: Aung paid Bo Bo USD 12.34"',
