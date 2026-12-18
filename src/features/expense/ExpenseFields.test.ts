@@ -270,10 +270,11 @@ describe("ExpenseFields layout (mockup C-Expense)", () => {
     }
   });
 
+  // Columns sized to their words (compact), so "Exact amounts" fits its pill.
   it("draws Split as one segmented bar of three that never wraps", () => {
     const html = render("MMK", { splitMode: "shares" });
     const split = html.match(
-      /<legend[^>]*>Split<\/legend><div class="grid auto-cols-fr grid-flow-col[^"]*">([\s\S]*?)<\/fieldset>/,
+      /<legend[^>]*>Split<\/legend><div class="grid grid-flow-col[^"]*auto-cols-auto[^"]*">([\s\S]*?)<\/fieldset>/,
     );
     expect(split).not.toBeNull();
     const labels = split![1].match(/<label class="[^"]*"/g) ?? [];

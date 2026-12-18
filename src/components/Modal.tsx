@@ -160,7 +160,8 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
               title="Close"
               onClick={onClose}
               data-modal-close=""
-              className="-mr-3 shrink-0 px-0"
+              size="icon"
+              className="-mr-3 shrink-0"
             >
               <CloseIcon />
             </Button>

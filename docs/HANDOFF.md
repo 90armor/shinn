@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-18, toasts, skeleton, 404 and icon buttons (feat/ui-polish-g, review PR G).
+Last updated: 2026-12-18, date picker, Split bar and ✕ polish (feat/picker-polish).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -62,6 +62,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 27. Home page (2026-12-18, PR F): the user found the home page too bare and picked direction A, "Rich rows", from the PR F mockups (https://claude.ai/artifact/5Dx24F1pjNxqup8Rvx5zop, owned by the 90Armor account). With groups: "Your groups", "N groups on this device", one card of rows: initials tile, name, the group header's line ("MMK · 4 members · 188,000 spent", user: one format with the header, not the mockup's), the last-updated day at the right, a status pill with words ("3 to settle", "Settled up", "No expenses yet"; under the summary on phones). Phones: the note and a fixed "+ New group" bottom bar; from md New group sits by the heading and the sidebar has the note. First visit: "Split group costs and see who pays whom", three steps, Create a group, "No login · Share the link to invite · MMK, USD and more"; no sample who-pays-whom card (user). A blank main area until JS runs is fine (user), and the note says "…open it elsewhere." in both places (user). The overview comes from `getGroupsOverview` in `service.ts` (user chose the zoned service, with tests, over logic in the action). Details: `docs/decisions/groups-members.md` › Home groups list.
 28. Toasts, skeleton, 404, icon buttons (2026-12-18, PR G; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account): **every save shows a toast**, one style (user): bottom centre, 4 s, ink fill, one at a time; "Payment marked" has **Undo** (user); errors stay in the form; "Group created" keeps its notice. The group page loads as a grey skeleton of its shapes. The 404 page has no card: "404", heading, text, "Go to your groups" + "+ New group". The user asked to turn **every button that can take an icon** into one: ☰ Menu alone on phones; a ✕ closes the Menu drawer and **every dialog and sheet from its title row** (user's choice A over keeping the footer Close; supersedes decision 14's footer Close); icon + text on Add expense, Repeat…, Add member, New group, Copy text, Edit, Delete… / Remove… / Delete group…, Undo and the ⋯ sheet's buttons. Details: `docs/decisions/ui.md` › Toasts, loading skeleton, 404 and icon buttons.
 29. Amount column on Members and Payments (2026-12-18, user): both tabs show the amount like an Expenses row, bold, right-aligned, "2.30 USD" with the currency small (`AmountText` `font-semibold`). Members: the amount in ink, "owes" / "gets back" small in the money colour **under** it (first in the DOM, so it still reads "owes 2.30 USD"); "settled up" alone, muted. Payments: "Shun paid Phyo" over the time, the amount, then the Undo button (icon alone below sm, for room at 320px); the Undo button's name and dialog keep the full "Shun paid Phyo USD 2.30". Supersedes decision 25's "gets back 73,000 MMK" one line.
+30. Date picker, Split bar and ✕ (2026-12-18, user: "looks bad", polish it as a UI specialist; mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq, 90Armor account): the calendar has the month on the left and Today + round ‹ › on the right, no footer; days are 40px circles (teal chosen; today teal with a dot); future days stay disabled but quieter. The Split bar sizes columns to their words at every width (bold "Exact amounts" spilled out of an equal column) and keeps the bold width so words don't shift. Every ✕ is a round 44px `size="icon"` Button. Details: `docs/decisions/ui.md` › Date picker, Split bar and ✕ polish.
 
 ### Merged PRs
 
@@ -89,6 +90,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #83 | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
 | #84 | Home page Your groups list with each group's summary and status, and a first-visit welcome                |
 | #85 | Toasts after every save (Undo on Payment marked), group page skeleton, new 404 page, icon buttons with ✕  |
+| #86 | Members and Payments show the amount bold and right-aligned, like Expenses                                |
 
 ### Next
 
@@ -104,7 +106,8 @@ Follow `README.md` › Phase 5, in this order:
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
 9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: done in #84 (decision 27). G: in progress, see item 10.
 10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): done in #85. The review PRs A–G are all done.
-11. Amount column on Members and Payments (decision 29): branch `feat/amount-columns`, PR waiting on the user. After it: **ask the user** what is next.
+11. Amount column on Members and Payments (decision 29): done in #86.
+12. Date picker, Split bar and ✕ polish (decision 30): branch `feat/picker-polish`, PR waiting on the user. After it: **ask the user** what is next.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

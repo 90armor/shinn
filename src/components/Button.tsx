@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "quiet";
-type Size = "md" | "lg";
+type Size = "md" | "lg" | "icon";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -20,8 +20,10 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-  md: "min-h-11 px-4 text-sm",
-  lg: "min-h-12 px-6 text-base",
+  md: "min-h-11 rounded-md px-4 text-sm",
+  lg: "min-h-12 rounded-md px-6 text-base",
+  // An icon alone (the ✕, the calendar's month arrows): a 44px circle.
+  icon: "size-11 rounded-full",
 };
 
 export type ButtonStyle = {
@@ -37,7 +39,7 @@ export function buttonClassName({
   className,
 }: ButtonStyle = {}): string {
   return cx(
-    "inline-flex min-w-11 items-center justify-center gap-2 rounded-md font-medium transition-colors",
+    "inline-flex min-w-11 items-center justify-center gap-2 font-medium transition-colors",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variantClasses[variant],

@@ -173,12 +173,7 @@ export default function ComponentsPage() {
             <PlusIcon />
             Add expense
           </Button>
-          <Button
-            variant="quiet"
-            aria-label="Close"
-            title="Close"
-            className="px-0"
-          >
+          <Button variant="quiet" aria-label="Close" title="Close" size="icon">
             <CloseIcon />
           </Button>
         </div>
@@ -244,6 +239,17 @@ export default function ComponentsPage() {
             options={currencyOptions}
             defaultValue="USD"
             disabled
+          />
+          <SegmentedControl
+            label="Split (compact)"
+            name="demo-segment-compact"
+            options={[
+              { value: "equal", label: "Equally" },
+              { value: "exact", label: "Exact amounts" },
+              { value: "shares", label: "Shares" },
+            ]}
+            defaultValue="exact"
+            compact
           />
         </div>
       </Section>

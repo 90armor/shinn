@@ -97,7 +97,16 @@ export function MoreIcon() {
   );
 }
 
-/** A chevron pointing right: opens more (an Expenses list row). */
+/** A chevron pointing left: the calendar's previous month. */
+export function ChevronLeftIcon() {
+  return (
+    <Icon>
+      <path d="M12 5l-5 5 5 5" />
+    </Icon>
+  );
+}
+
+/** A chevron pointing right: opens more (an Expenses list row), the calendar's next month. */
 export function ChevronRightIcon() {
   return (
     <Icon>

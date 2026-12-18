@@ -149,7 +149,37 @@ describe("SegmentedControl", () => {
     }
     const bar = (html: string) =>
       classes(html.match(/<div class="grid [^"]*"/)![0]);
-    expect(bar(render())).not.toContain("max-sm:auto-cols-auto");
-    expect(bar(render({ compact: true }))).toContain("max-sm:auto-cols-auto");
+    expect(bar(render())).toContain("auto-cols-fr");
+    expect(bar(render())).not.toContain("auto-cols-auto");
+  });
+
+  // Equal columns let bold "Exact amounts" spill out of its pill on desktop:
+  // compact sizes columns to their words at every width, and keeps room for
+  // the bold text so the words don't shift on a change.
+  it("compact: columns sized to their words at every width, bold width kept", () => {
+    const bar = (html: string) =>
+      classes(html.match(/<div class="grid [^"]*"/)![0]);
+    const compactBar = bar(render({ compact: true }));
+    expect(compactBar).toContain("auto-cols-auto");
+    expect(compactBar).not.toContain("auto-cols-fr");
+    expect(compactBar).not.toContain("max-sm:auto-cols-auto");
+    const html = render({ compact: true });
+    for (const label of ["MMK", "USD", "KHR"]) {
+      const span = html.match(
+        new RegExp(
+          `<span data-label="${label}" class="([^"]*)">${label}</span>`,
+        ),
+      );
+      expect(span).not.toBeNull();
+      expect(span![1].split(" ")).toEqual(
+        expect.arrayContaining([
+          "after:content-[attr(data-label)]",
+          "after:font-semibold",
+          "after:invisible",
+          "after:h-0",
+        ]),
+      );
+    }
+    expect(render()).not.toContain("data-label");
   });
 });

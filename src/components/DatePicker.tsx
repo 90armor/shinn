@@ -14,6 +14,7 @@ import {
 import { cx } from "@/lib/cx";
 import { formatCalendarDate, toLocalIsoDate } from "@/lib/time";
 import { Button } from "./Button";
+import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
 
 export type DatePickerProps = {
   label: string;
@@ -218,7 +219,8 @@ export function DatePicker({
           id={panelId}
           onKeyDown={onPanelKeyDown}
           className={cx(
-            "flex flex-col gap-2 rounded-md border border-border bg-surface p-2 shadow-card",
+            // A popover look, though inline: rounder, with the segment lift.
+            "flex flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-segment",
             // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
             // calendar spans it (--modal-padding; no margin outside a Modal,
             // the rest still applies) with no side border, keeping 4px for
@@ -232,29 +234,40 @@ export function DatePicker({
               "relative z-10 ml-[calc(-100%-0.75rem)] w-[calc(200%+0.75rem)] max-sm:mr-0 max-sm:ml-[calc(-100%-0.75rem-var(--modal-padding,0px))] max-sm:w-[calc(200%+0.75rem+2*var(--modal-padding,0px))]",
           )}
         >
-          <div className="flex items-center justify-between gap-2 max-sm:px-1">
-            <Button
-              variant="secondary"
-              aria-label="Previous month"
-              disabled={!canGoBack}
-              onClick={() => stepMonth(-1)}
-            >
-              <span aria-hidden="true">‹</span>
-            </Button>
+          {/* The month on the left; Today and the month arrows together on
+              the right (no footer row). */}
+          <div className="flex items-center gap-1 pl-2 max-sm:px-1">
             <h3
               id={headingId}
               aria-live="polite"
-              className="text-sm font-semibold"
+              className="min-w-0 flex-1 text-base font-semibold"
             >
               {formatMonthYear(shownMonth)}
             </h3>
             <Button
-              variant="secondary"
+              variant="ghost"
+              disabled={!todayPickable}
+              onClick={() => pick(today)}
+            >
+              Today
+            </Button>
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label="Previous month"
+              disabled={!canGoBack}
+              onClick={() => stepMonth(-1)}
+            >
+              <ChevronLeftIcon />
+            </Button>
+            <Button
+              variant="quiet"
+              size="icon"
               aria-label="Next month"
               disabled={!canGoForward}
               onClick={() => stepMonth(1)}
             >
-              <span aria-hidden="true">›</span>
+              <ChevronRightIcon />
             </Button>
           </div>
           <table
@@ -269,7 +282,7 @@ export function DatePicker({
                   <th
                     key={long}
                     scope="col"
-                    className="pb-1 text-xs font-medium text-muted"
+                    className="h-7 text-xs font-medium tracking-wide text-muted uppercase"
                   >
                     <abbr title={long} className="no-underline">
                       {short}
@@ -296,19 +309,16 @@ export function DatePicker({
                           aria-label={formatLongDate(day)}
                           aria-current={day === today ? "date" : undefined}
                           onClick={() => pick(day)}
-                          className={cx(
-                            "flex min-h-11 w-full items-center justify-center rounded-md text-sm tabular-nums",
-                            FOCUS_RING,
-                            "disabled:cursor-not-allowed disabled:opacity-40",
-                            day === value
-                              ? "bg-primary font-semibold text-on-primary"
-                              : "text-ink not-disabled:hover:bg-field",
-                            day === today &&
-                              day !== value &&
-                              "border border-border-strong font-semibold",
-                          )}
+                          // The 44px cell is the target; the circle inside is
+                          // the look (and carries the focus ring).
+                          className="group flex min-h-11 w-full items-center justify-center outline-none disabled:cursor-not-allowed"
                         >
-                          {Number(day.slice(8))}
+                          <DayCircle
+                            day={Number(day.slice(8))}
+                            selected={day === value}
+                            today={day === today}
+                            disabled={!selectable(day)}
+                          />
                         </button>
                       )}
                     </td>
@@ -317,15 +327,6 @@ export function DatePicker({
               ))}
             </tbody>
           </table>
-          <div className="flex justify-end max-sm:px-1">
-            <Button
-              variant="secondary"
-              disabled={!todayPickable}
-              onClick={() => pick(today)}
-            >
-              Today
-            </Button>
-          </div>
         </div>
       )}
       {hint && (
@@ -339,6 +340,42 @@ export function DatePicker({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A day's 40px circle: teal when chosen; today (not chosen) teal text with a
+ * dot under it; days that can't be picked faded, with no hover.
+ */
+export function DayCircle({
+  day,
+  selected,
+  today,
+  disabled,
+}: {
+  day: number;
+  selected: boolean;
+  today: boolean;
+  disabled: boolean;
+}) {
+  return (
+    <span
+      className={cx(
+        "relative flex size-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors",
+        "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus",
+        selected
+          ? "bg-primary font-semibold text-on-primary forced-colors:outline-2"
+          : disabled
+            ? "text-muted opacity-50"
+            : "text-ink group-hover:bg-field",
+        today &&
+          !selected &&
+          // Forced colors drop the teal and the dot: an edge marks today.
+          "font-semibold text-primary after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-primary forced-colors:border",
+      )}
+    >
+      {day}
+    </span>
   );
 }
 

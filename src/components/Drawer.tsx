@@ -61,7 +61,8 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
           title="Close menu"
           onClick={onClose}
           data-drawer-close=""
-          className="absolute top-4 right-4 px-0"
+          size="icon"
+          className="absolute top-4 right-4"
         >
           <CloseIcon />
         </Button>
