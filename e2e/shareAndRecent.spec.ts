@@ -220,7 +220,8 @@ test("home: first visit, then a row with the group's summary and status, and the
   const box2 = (await bar.boundingBox())!;
   expect(box2.y + box2.height).toBeGreaterThan(812 - 40);
 
-  // Mark it paid, then back home (a fresh load): "Settled up".
+  // Mark it paid, then back home through "‹ Groups" again: the home page was
+  // kept hidden (<Activity>), and showing it asks the server again.
   await row.click();
   await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
   // The home page stays mounted but hidden (<Activity>): its bar with it.
@@ -237,7 +238,8 @@ test("home: first visit, then a row with the group's summary and status, and the
     .getByRole("button", { name: "Mark as paid", exact: true })
     .click();
   await expect(settle).toBeHidden();
-  await page.goto("/");
+  await page.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(page).toHaveURL("/");
   await expect(row).toContainText("Settled up");
 
   // The bar opens New group.

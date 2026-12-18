@@ -193,7 +193,11 @@ function GroupRow({
     >
       <span
         aria-hidden="true"
-        className="row-span-3 grid size-10 place-items-center self-center rounded-md bg-field text-sm font-semibold text-primary group-hover:bg-surface sm:row-span-2"
+        className={cx(
+          "grid size-10 place-items-center self-center rounded-md bg-field text-sm font-semibold text-primary group-hover:bg-surface",
+          // Beside the name, summary and pill (phones) or name and summary.
+          overview && "row-span-3 sm:row-span-2",
+        )}
       >
         {initials(group.name)}
       </span>
@@ -220,7 +224,8 @@ function GroupRow({
 const PILL_TONE: Record<GroupOverview["status"], string> = {
   settle: "bg-owe-subtle text-owe",
   settled: "bg-owed-subtle text-owed",
-  empty: "bg-field text-muted",
+  // On the hovered row (field) the pill turns surface, so its shape stays.
+  empty: "bg-field text-muted group-hover:bg-surface",
 };
 
 /** Words in every state, so colour is never the only signal. */

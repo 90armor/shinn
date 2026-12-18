@@ -48,6 +48,18 @@ describe("toGroupOverview", () => {
     ).toEqual({ summary: "MMK · 2 members", status: "settle", toSettle: 1 });
   });
 
+  it("is settled when payments squared up and every expense was then deleted", () => {
+    expect(
+      toGroupOverview({
+        currency: "MMK",
+        memberCount: 2,
+        expenseAmounts: [],
+        settlements: [{}, {}],
+        transferCount: 0,
+      }),
+    ).toEqual({ summary: "MMK · 2 members", status: "settled", toSettle: 0 });
+  });
+
   it("is empty with no expenses and no payments", () => {
     expect(
       toGroupOverview({
