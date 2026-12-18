@@ -1,6 +1,6 @@
 import type { CurrencyCode } from "@/lib/currency";
 import { sumMoney, type Money } from "@/lib/money";
-import { groupSummaryLine } from "./groupSummary";
+import { groupSummaryLine, showGetStarted } from "./groupSummary";
 
 /**
  * One row of the home page's groups list, beside the name and date: the
@@ -20,7 +20,7 @@ export type GroupOverviewInput = Readonly<{
   currency: CurrencyCode;
   memberCount: number;
   expenseAmounts: readonly Money[];
-  settlementCount: number;
+  settlements: readonly unknown[];
   transferCount: number;
 }>;
 
@@ -29,7 +29,7 @@ export function toGroupOverview({
   currency,
   memberCount,
   expenseAmounts,
-  settlementCount,
+  settlements,
   transferCount,
 }: GroupOverviewInput): GroupOverview {
   const summary = groupSummaryLine(
@@ -37,9 +37,9 @@ export function toGroupOverview({
     memberCount,
     sumMoney(expenseAmounts, currency),
   );
-  // Like the group page's Get started card: payments left after every
-  // expense was deleted still count, so the balance decides.
-  if (expenseAmounts.length === 0 && settlementCount === 0) {
+  // The group page's Get started rule: payments left after every expense
+  // was deleted still count, so the balance decides.
+  if (showGetStarted({ expenses: expenseAmounts, settlements })) {
     return { summary, status: "empty", toSettle: 0 };
   }
   return transferCount > 0

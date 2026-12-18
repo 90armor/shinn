@@ -63,6 +63,31 @@ describe("HomeGroupsView with groups", () => {
     expect(html.match(/to settle|Settled up|No expenses yet/g)).toHaveLength(1);
   });
 
+  it.each([
+    ["settle", 1, "1 to settle", "bg-owe-subtle text-owe", true],
+    ["settled", 0, "Settled up", "bg-owed-subtle text-owed", true],
+    ["empty", 0, "No expenses yet", "bg-field text-muted", false],
+  ] as const)(
+    "draws the %s pill in its colours, with its words",
+    (status, toSettle, label, tone, dot) => {
+      const html = view([TRIP], {
+        [TRIP.id]: { summary: "MMK · 2 members", status, toSettle },
+      });
+      // The pill: rounded-full with padding (the dot inside has none).
+      const pill = html.match(
+        new RegExp(
+          `<span class="([^"]*rounded-full[^"]*px-2\\.5[^"]*)">([\\s\\S]*?)${label}</span>`,
+        ),
+      );
+      expect(pill).not.toBeNull();
+      expect(pill![1].split(" ")).toEqual(
+        expect.arrayContaining(tone.split(" ")),
+      );
+      // The dot is decoration on settle and settled only.
+      expect(pill![2].includes('aria-hidden="true"')).toBe(dot);
+    },
+  );
+
   it("has a New group bar for phones only, and the note", () => {
     const html = view([TRIP]);
     const bar = html.match(

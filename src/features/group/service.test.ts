@@ -813,6 +813,29 @@ describe("group service (temp SQLite with migrations applied)", () => {
       });
     });
 
+    it("leaves out a group that fails to load and answers the others", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const real = await group("Trip", "MMK", ["Aung"]);
+      // A stored currency the app does not support: getGroup fails (UNEXPECTED).
+      const { id: broken } = await testDb.db.group.create({
+        data: { name: "Old", currency: "XXX" },
+        select: { id: true },
+      });
+
+      expect(await getGroupsOverview(testDb.db, [broken, real.id])).toEqual({
+        ok: true,
+        value: {
+          [real.id]: {
+            summary: "MMK · 1 member",
+            status: "empty",
+            toSettle: 0,
+          },
+        },
+      });
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
     it.each([
       ["not an array", MISSING_ID],
       ["a malformed id", ["not-a-uuid"]],
@@ -828,6 +851,19 @@ describe("group service (temp SQLite with migrations applied)", () => {
 });
 
 describe("group service (database failure)", () => {
+  it("getGroupsOverview leaves out every id when the db fails, and logs", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = {
+      group: { findUnique: () => Promise.reject(new Error("boom")) },
+    } as unknown as PrismaClient;
+    expect(await getGroupsOverview(failing, [MISSING_ID])).toEqual({
+      ok: true,
+      value: {},
+    });
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   const boom = () => Promise.reject(new Error("boom: disk I/O error"));
   // renameGroup and deleteGroup run in a transaction, so $transaction must fail too.
   const failingDb = {

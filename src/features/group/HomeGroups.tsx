@@ -113,9 +113,6 @@ export function HomeGroupsView({
   return <GroupsList groups={groups} overview={overview} />;
 }
 
-const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-
 function GroupsList({
   groups,
   overview,
@@ -191,10 +188,8 @@ function GroupRow({
   return (
     <Link
       href={`/groups/${group.id}`}
-      className={cx(
-        "group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:-outline-offset-2",
-        FOCUS_RING,
-      )}
+      // The ring sits inside the row: the list clips what is outside it.
+      className="group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"

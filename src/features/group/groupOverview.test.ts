@@ -10,7 +10,7 @@ describe("toGroupOverview", () => {
         currency: "MMK",
         memberCount: 4,
         expenseAmounts: [mmk(120000n), mmk(68000n)],
-        settlementCount: 1,
+        settlements: [{}],
         transferCount: 3,
       }),
     ).toEqual({
@@ -26,7 +26,7 @@ describe("toGroupOverview", () => {
         currency: "USD",
         memberCount: 1,
         expenseAmounts: [{ amount: 1250n, currency: "USD" }],
-        settlementCount: 0,
+        settlements: [],
         transferCount: 0,
       }),
     ).toEqual({
@@ -42,7 +42,7 @@ describe("toGroupOverview", () => {
         currency: "MMK",
         memberCount: 2,
         expenseAmounts: [],
-        settlementCount: 1,
+        settlements: [{}],
         transferCount: 1,
       }),
     ).toEqual({ summary: "MMK · 2 members", status: "settle", toSettle: 1 });
@@ -54,7 +54,7 @@ describe("toGroupOverview", () => {
         currency: "MMK",
         memberCount: 6,
         expenseAmounts: [],
-        settlementCount: 0,
+        settlements: [],
         transferCount: 0,
       }),
     ).toEqual({ summary: "MMK · 6 members", status: "empty", toSettle: 0 });
