@@ -87,6 +87,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #82 | Members tab rows as one button: initials, In N of M expenses, gets back / owes, Edit member dialog        |
 | #83 | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
 | #84 | Home page Your groups list with each group's summary and status, and a first-visit welcome                |
+| #85 | Toasts after every save (Undo on Payment marked), group page skeleton, new 404 page, icon buttons with ✕  |
 
 ### Next
 
@@ -101,7 +102,7 @@ Follow `README.md` › Phase 5, in this order:
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
 9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: done in #84 (decision 27). G: in progress, see item 10.
-10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): branch feat/ui-polish-g, not pushed yet. After it the review PRs A–G are all done: **ask the user** what is next.
+10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): PR #85, waiting on CI and the user's merge. After it the review PRs A–G are all done: **ask the user** what is next.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
