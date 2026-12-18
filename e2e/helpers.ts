@@ -224,3 +224,12 @@ export async function openEditExpense(
   await expect(edit).toBeVisible();
   return edit;
 }
+
+/**
+ * The toast region (Toast.tsx): bottom centre, inside the open dialog while
+ * one is open. No role or label tells it from a form's own status line, hence
+ * the data attribute.
+ */
+export function toast(page: Page): Locator {
+  return page.locator("[data-toast-region]");
+}

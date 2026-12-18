@@ -141,8 +141,12 @@ describe("ExpenseItem row", () => {
   it("opens on the detail view: the description as title, Delete… and Edit", () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Dinner<\/h2>/);
-    expect(html).toMatch(/<button type="button"[^>]*>Delete…<\/button>/);
-    expect(html).toMatch(/<button type="button"[^>]*>Edit<\/button>/);
+    expect(html).toMatch(
+      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Delete…<\/button>/,
+    );
+    expect(html).toMatch(
+      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Edit<\/button>/,
+    );
     expect(html).toContain("Who owes what");
     // The edit form and the delete confirmation are other views.
     expect(html).not.toContain('name="amount"');

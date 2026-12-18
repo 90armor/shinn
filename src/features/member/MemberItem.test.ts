@@ -96,7 +96,9 @@ describe("MemberItem", () => {
     const html = render();
     const [beforeDialog, dialog] = html.split("<dialog");
     expect(beforeDialog).not.toContain("Remove");
-    expect(dialog).toMatch(/<button type="button"[^>]*>Remove…<\/button>/);
+    expect(dialog).toMatch(
+      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Remove…<\/button>/,
+    );
     // Only the rename form until Remove… switches the view.
     expect(dialog.match(/<form/g)).toHaveLength(1);
     expect(dialog).not.toContain("Remove member");

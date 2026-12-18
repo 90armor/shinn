@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "quiet";
 type Size = "md" | "lg";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -15,6 +15,8 @@ const variantClasses: Record<Variant, string> = {
     "bg-field text-ink not-disabled:hover:bg-border forced-colors:border",
   ghost: "text-primary underline-offset-4 not-disabled:hover:underline",
   danger: "bg-danger text-on-primary not-disabled:hover:bg-danger-hover",
+  // An icon alone with no fill (a dialog's or the drawer's ✕): muted until hover.
+  quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
 };
 
 const sizeClasses: Record<Size, string> = {

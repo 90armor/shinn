@@ -2,9 +2,10 @@
 
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { ChevronRightIcon } from "@/components/Icons";
+import { ChevronRightIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
 import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { removeMemberAction, renameMemberAction } from "./actions";
@@ -52,11 +53,11 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
   const renameFormId = useId();
   const removeFormId = useId();
   const [renameState, renameAction, renamePending] = useActionState(
-    renameMemberAction,
+    useToastOnSuccess(renameMemberAction, "Member renamed"),
     initialRenameMemberFormState(groupId, memberId, memberName),
   );
   const [removeState, removeAction, removePending] = useActionState(
-    removeMemberAction,
+    useToastOnSuccess(removeMemberAction, "Member removed"),
     initialRemoveMemberFormState(groupId, memberId),
   );
 
@@ -131,6 +132,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
                 variant="secondary"
                 onClick={() => setView("remove")}
               >
+                <TrashIcon />
                 Remove…
               </Button>
               <Button

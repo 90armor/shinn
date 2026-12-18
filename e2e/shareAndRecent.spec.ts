@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
+import {
+  addExpenseOpener,
+  openDialog,
+  toast,
+  waitForHydration,
+} from "./helpers";
 
 const RECENT_GROUPS_KEY = "shinn.recentGroups";
 
@@ -68,14 +73,14 @@ test("create a group: notice, Share link field, Copy link copies origin + path o
   const copy = share.getByRole("button", { name: "Copy link" });
   await waitForHydration(copy);
   await copy.click();
-  await expect(share.getByRole("status")).toHaveText("Link copied");
+  await expect(toast(page)).toHaveText("Link copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
 
   // A second copy must change the live region again, or screen readers
-  // announce nothing: the status clears, then says "Link copied" again.
+  // announce nothing: the toast clears, then says "Link copied" again.
   // Text changes are recorded by a MutationObserver (no accessible selector
   // sees a transient empty state).
-  await share.getByRole("status").evaluate((status) => {
+  await toast(page).evaluate((status) => {
     const seen: string[] = [];
     (window as unknown as { statusSeen: string[] }).statusSeen = seen;
     new MutationObserver(() => seen.push(status.textContent ?? "")).observe(
@@ -104,9 +109,10 @@ test("create a group: notice, Share link field, Copy link copies origin + path o
   const headerCopy = page.getByRole("button", { name: "Copy link" });
   await waitForHydration(headerCopy);
   await headerCopy.click();
-  await expect(page.getByRole("status")).toHaveText("Link copied");
+  await expect(toast(page)).toHaveText("Link copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-  await expect(page.getByRole("status")).toHaveText("", { timeout: 5_000 });
+  // The toast goes after 4 s.
+  await expect(toast(page)).toHaveText("", { timeout: 5_000 });
 });
 
 test("a visited group is listed on the home page and the link opens it", async ({
@@ -149,7 +155,7 @@ test("a missing group shows the custom 404 and leaves the recent list", async ({
   await expect(page).toHaveTitle("Group not found · Shinn");
   await waitForRecent(page, gone, false);
 
-  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await page.getByRole("link", { name: "Go to your groups" }).click();
   // In main: the sidebar has a "Your groups" region too (from md).
   const recent = page
     .getByRole("main")

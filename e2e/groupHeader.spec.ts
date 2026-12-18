@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
+import {
+  addExpenseOpener,
+  openDialog,
+  toast,
+  waitForHydration,
+} from "./helpers";
 
 // The group header (review PR A): the compact Share link field, the total
 // spent in the meta line, and on phones a "‹ Groups" + "⋯" bar in place of
@@ -118,7 +123,8 @@ test.describe("phone", () => {
     let menu = await openMenu();
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await menu.getByRole("button", { name: "Copy link" }).click();
-    await expect(menu.getByRole("status")).toHaveText("Link copied");
+    // The toast shows inside the open sheet (the rest of the page is inert).
+    await expect(toast(page)).toHaveText("Link copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       `${baseURL}${path}`,
     );

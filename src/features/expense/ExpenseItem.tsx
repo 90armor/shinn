@@ -3,9 +3,10 @@
 import { useActionState, useId, useState } from "react";
 import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
-import { ChevronRightIcon } from "@/components/Icons";
+import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import { cx } from "@/lib/cx";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
@@ -77,11 +78,11 @@ export function ExpenseItem({
   const deleteFormId = useId();
 
   const [editState, editAction, editPending] = useActionState(
-    updateExpenseAction,
+    useToastOnSuccess(updateExpenseAction, "Expense saved"),
     initialEditExpenseFormState(groupId, expense),
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
-    deleteExpenseAction,
+    useToastOnSuccess(deleteExpenseAction, "Expense deleted"),
     initialDeleteExpenseFormState(groupId, expense.id),
   );
 
@@ -176,9 +177,11 @@ export function ExpenseItem({
                   setView("delete");
                 }}
               >
+                <TrashIcon />
                 Delete…
               </Button>
               <Button key="edit" onClick={() => setView("edit")}>
+                <PencilIcon />
                 Edit
               </Button>
             </>
@@ -192,6 +195,7 @@ export function ExpenseItem({
                   setView("delete");
                 }}
               >
+                <TrashIcon />
                 Delete…
               </Button>
               <Button

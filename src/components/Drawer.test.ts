@@ -34,4 +34,18 @@ describe("Drawer", () => {
     expect(render()).not.toMatch(/^<dialog[^>]* open/);
     expect(render({ open: true })).not.toMatch(/^<dialog[^>]* open/);
   });
+
+  // Mockup D-Menu: a ✕ at the top right, beside the nav's logo (PR G).
+  it("closes from a ✕ icon button named Close menu, the first focus", () => {
+    const close =
+      render().match(
+        /<button[^>]*data-drawer-close=""[^>]*>[\s\S]*?<\/button>/,
+      )?.[0] ?? "";
+    expect(close).toContain('aria-label="Close menu"');
+    expect(close).toContain("absolute top-4 right-4");
+    expect(close).toMatch(
+      /<svg aria-hidden="true"[^>]*><path d="M5 5l10 10M15 5L5 15"/,
+    );
+    expect(close).not.toMatch(/>Close</);
+  });
 });

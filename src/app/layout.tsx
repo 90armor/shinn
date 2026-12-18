@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { ToastProvider } from "@/components/Toast";
 import { GroupsNav, GroupsNavShell } from "@/features/group/GroupsNav";
 import { RefreshGroupDates } from "@/features/group/RefreshGroupDates";
 import { THEME_SCRIPT } from "@/features/theme/theme";
@@ -41,11 +42,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* GroupsNav reads the pathname: with cacheComponents a layout needs
             a Suspense boundary for that (use-pathname.md). The fallback is the
             same frame without the list, so the prerendered shell has it. */}
-        <Suspense fallback={<GroupsNavShell />}>
-          <GroupsNav />
-        </Suspense>
-        <RefreshGroupDates />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        {/* Toasts (Toast.tsx): a save anywhere, the group deleted before
+            going home included, shows its note here. */}
+        <ToastProvider>
+          <Suspense fallback={<GroupsNavShell />}>
+            <GroupsNav />
+          </Suspense>
+          <RefreshGroupDates />
+          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        </ToastProvider>
       </body>
     </html>
   );

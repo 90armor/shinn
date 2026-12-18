@@ -2,8 +2,9 @@
 
 import { useId, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/Button";
-import { ShareIcon } from "@/components/Icons";
+import { CopyIcon, ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { useToast } from "@/components/Toast";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
@@ -24,7 +25,8 @@ export type ShareSummaryProps = {
 };
 
 type Scope = "expense" | "balance";
-type CopyStatus = "idle" | "copied" | "manual";
+// A successful copy shows a toast; only the fallback text stays here.
+type CopyStatus = "idle" | "manual";
 
 const SCOPES = [
   { value: "expense", label: "This expense" },
@@ -33,7 +35,6 @@ const SCOPES = [
 
 const STATUS_TEXT: Record<CopyStatus, string> = {
   idle: "",
-  copied: "Copied",
   manual: "Select the text and copy it",
 };
 
@@ -58,6 +59,7 @@ export function ShareSummary({
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Scope>("expense");
   const [status, setStatus] = useState<CopyStatus>("idle");
+  const showToast = useToast();
   // Bumped on every open: the SegmentedControl (uncontrolled radios) remounts
   // on "This expense", matching the state reset below.
   const [opened, setOpened] = useState(0);
@@ -96,10 +98,10 @@ export function ShareSummary({
   }
 
   async function copy() {
-    // Cleared first, so a second copy changes the live region again (ShareGroup).
+    // Clear the fallback text first; a copy that works shows a toast.
     setStatus("idle");
     if (await copyText(navigator.clipboard, text)) {
-      setStatus("copied");
+      showToast("Summary copied");
       return;
     }
     const preview = document.getElementById(textId);
@@ -125,7 +127,12 @@ export function ShareSummary({
         open={open}
         onClose={() => setOpen(false)}
         title="Share summary"
-        actions={<Button onClick={copy}>Copy text</Button>}
+        actions={
+          <Button onClick={copy}>
+            <CopyIcon />
+            Copy text
+          </Button>
+        }
       >
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">

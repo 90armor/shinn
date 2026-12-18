@@ -68,6 +68,8 @@ describe("ShareSummary", () => {
     const html = render();
     expect(html).toContain("This expense");
     expect(html).toContain("Who pays whom");
-    expect(html).toMatch(/<button[^>]*>Copy text<\/button>/);
+    expect(html).toMatch(
+      /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Copy text<\/button>/,
+    );
   });
 });

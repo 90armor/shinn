@@ -105,7 +105,7 @@ describe("HomeGroupsView with groups", () => {
   it("has a New group bar for phones only, and the note", () => {
     const html = view([TRIP]);
     const bar = html.match(
-      /<div class="([^"]*)"><a [^>]*href="\/groups\/new"[^>]*><span aria-hidden="true">\+<\/span>New group<\/a><\/div>/g,
+      /<div (?:data-bottom-bar="" )?class="([^"]*)"><a [^>]*href="\/groups\/new"[^>]*><svg aria-hidden="true"(?:(?!<\/svg>).)*<\/svg>New group<\/a><\/div>/g,
     );
     // Two New group links: the header's (from md) and the bar's (below md).
     expect(bar).toHaveLength(2);

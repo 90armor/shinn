@@ -1,0 +1,209 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+
+/** How long a toast stays (mockup C-States: "bottom centre, 4 s"). */
+export const TOAST_MS = 4000;
+
+/**
+ * Wait before a toast shows, so the viewport has moved out of a Modal that
+ * closes on the same save (see ToastProvider) and its live region is in the
+ * page before the text arrives, which screen readers need to announce it.
+ */
+export const TOAST_DELAY_MS = 100;
+
+export type ToastAction = {
+  /** The visible word, e.g. "Undo". */
+  label: string;
+  /** The accessible name when the word alone is vague ("Undo payment"). */
+  ariaLabel?: string;
+  onAction: () => void;
+};
+
+export type ShowToast = (message: string, action?: ToastAction) => void;
+
+type Toast = { id: number; message: string; action?: ToastAction };
+
+// The no-op default lets components that show toasts render without the
+// provider (unit tests render them alone).
+const ToastContext = createContext<ShowToast>(() => {});
+
+/** `showToast(message, action?)`: a short note after a save or a copy. */
+export function useToast(): ShowToast {
+  return useContext(ToastContext);
+}
+
+export type ToastFor<S> =
+  string | ((state: S) => { message: string; action?: ToastAction });
+
+/**
+ * Wraps a form action for useActionState: once it finishes without an error,
+ * shows the toast. Called from the action, not from an effect, because a
+ * save often unmounts the form that made it (a deleted row, a paid line).
+ * Errors stay in the form, never in a toast.
+ */
+export function useToastOnSuccess<S extends { error: unknown }>(
+  action: (prevState: S, formData: FormData) => Promise<S>,
+  toast: ToastFor<S>,
+): (prevState: S, formData: FormData) => Promise<S> {
+  return toastOnSuccess(action, toast, useToast());
+}
+
+/** useToastOnSuccess without React: the wrapper itself. */
+export function toastOnSuccess<S extends { error: unknown }>(
+  action: (prevState: S, formData: FormData) => Promise<S>,
+  toast: ToastFor<S>,
+  showToast: ShowToast,
+): (prevState: S, formData: FormData) => Promise<S> {
+  return async (prevState, formData) => {
+    const state = await action(prevState, formData);
+    if (state.error === null) {
+      const { message, action: toastAction } =
+        typeof toast === "string" ? { message: toast } : toast(state);
+      showToast(message, toastAction);
+    }
+    return state;
+  };
+}
+
+/**
+ * The topmost open modal <dialog>, or null. While a Modal is open the rest
+ * of the page is inert (no clicks, hidden from screen readers), and nothing
+ * can sit above the top layer, so the toast is rendered inside that dialog.
+ */
+function topModalDialog(): Element | null {
+  try {
+    const open = document.querySelectorAll("dialog:modal");
+    return open.length > 0 ? open[open.length - 1] : null;
+  } catch {
+    // A browser without :modal: only <dialog open>, the Modal and Drawer.
+    const open = document.querySelectorAll("dialog[open]");
+    return open.length > 0 ? open[open.length - 1] : null;
+  }
+}
+
+/**
+ * Holds the one toast (a new one replaces the old), bottom centre for
+ * TOAST_MS. Ink fill and paper text, so it flips in dark mode. Its region
+ * (role="status", polite) follows the topmost open Modal or Drawer, else the
+ * body; `--toast-bottom` (globals.css) lifts it over a fixed bottom bar.
+ */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<Toast | null>(null);
+  // Hovered or focused: the toast waits, so its Undo can be reached (WCAG
+  // 2.2.1); it gets the full time again when left.
+  const [paused, setPaused] = useState(false);
+  const [target, setTarget] = useState<Element | null>(null);
+  const nextId = useRef(0);
+  const showTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Follows dialogs opening and closing (their `open` attribute), and an
+  // open one leaving the page with its form (the Get started card's Add
+  // expense, replaced after the first expense): hence childList too. The
+  // same element again does not re-render.
+  useEffect(() => {
+    const update = () => setTarget(topModalDialog() ?? document.body);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!toast || paused) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast, paused]);
+
+  useEffect(() => () => clearTimeout(showTimer.current), []);
+
+  const showToast = useCallback<ShowToast>((message, action) => {
+    clearTimeout(showTimer.current);
+    // Cleared first, so the same text twice is announced twice.
+    setToast(null);
+    showTimer.current = setTimeout(() => {
+      nextId.current += 1;
+      setToast({ id: nextId.current, message, action });
+    }, TOAST_DELAY_MS);
+  }, []);
+
+  return (
+    <ToastContext.Provider value={showToast}>
+      {children}
+      {target &&
+        createPortal(
+          <ToastViewport
+            toast={toast}
+            onAction={() => {
+              toast?.action?.onAction();
+              setToast(null);
+              setPaused(false);
+            }}
+            onPause={setPaused}
+          />,
+          target,
+        )}
+    </ToastContext.Provider>
+  );
+}
+
+export function ToastViewport({
+  toast,
+  onAction,
+  onPause = () => {},
+}: {
+  toast: Toast | null;
+  onAction: () => void;
+  /** true while the pointer or focus is on the toast. */
+  onPause?: (paused: boolean) => void;
+}) {
+  return (
+    // data-toast-region: E2E finds it by this; its role and (empty) text
+    // alone don't tell it from a form's own status line.
+    <div
+      role="status"
+      aria-live="polite"
+      data-toast-region=""
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6"
+    >
+      {toast && (
+        <div
+          key={toast.id}
+          onPointerEnter={() => onPause(true)}
+          onPointerLeave={() => onPause(false)}
+          onFocus={() => onPause(true)}
+          onBlur={() => onPause(false)}
+          className="pointer-events-auto flex min-h-12 items-center gap-4 rounded-xl bg-ink py-1 pr-1.5 pl-4.5 text-sm text-paper shadow-modal motion-safe:animate-toast-in max-sm:w-full sm:max-w-md"
+        >
+          <span className="min-w-0 flex-1 py-2 break-words">
+            {toast.message}
+          </span>
+          {toast.action && (
+            <button
+              type="button"
+              aria-label={toast.action.ariaLabel}
+              onClick={onAction}
+              className="min-h-11 shrink-0 rounded-md bg-paper/15 px-3 font-medium text-paper hover:bg-paper/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+            >
+              {toast.action.label}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

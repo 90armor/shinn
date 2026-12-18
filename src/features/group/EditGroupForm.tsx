@@ -2,9 +2,10 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { PencilIcon } from "@/components/Icons";
+import { PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
+import { useToastOnSuccess } from "@/components/Toast";
 import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
@@ -56,11 +57,11 @@ export function EditGroupForm({
   const editFormId = useId();
   const deleteFormId = useId();
   const [editState, editAction, editPending] = useActionState(
-    renameGroupAction,
+    useToastOnSuccess(renameGroupAction, "Group renamed"),
     initialRenameGroupFormState(groupId, name),
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
-    deleteGroupAction,
+    useToastOnSuccess(deleteGroupAction, "Group deleted"),
     initialDeleteGroupFormState(groupId),
   );
 
@@ -153,6 +154,7 @@ export function EditGroupForm({
                 variant="secondary"
                 onClick={() => setView("delete")}
               >
+                <TrashIcon />
                 Delete group…
               </Button>
               <Button

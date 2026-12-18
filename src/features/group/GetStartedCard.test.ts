@@ -51,7 +51,9 @@ describe("GetStartedCard", () => {
     expect(step(html, 1)).toMatch(/aria-hidden="true"[^>]*>1<\/span>/);
     expect(step(html, 1)).not.toContain("Done");
     expect(step(html, 2)).toContain("Add a member first.");
-    expect(outsideDialogs(html)).not.toMatch(/>Add expense<\/button>/);
+    expect(outsideDialogs(html)).not.toMatch(
+      />(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/,
+    );
   });
 
   it("with members: step 1 is done and points to the Members tab, with no buttons of its own", () => {
@@ -66,7 +68,9 @@ describe("GetStartedCard", () => {
   it("with members: step 2 is numbered 2 and has the Add expense button", () => {
     const second = step(render([AUNG]), 2);
     expect(second).toMatch(/aria-hidden="true"[^>]*>2<\/span>/);
-    expect(second).toMatch(/<button type="button"[^>]*>Add expense<\/button>/);
+    expect(second).toMatch(
+      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Add expense<\/button>/,
+    );
     expect(second).not.toContain("Add a member first.");
   });
 });

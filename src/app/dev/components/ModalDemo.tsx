@@ -22,8 +22,7 @@ export function ModalDemo() {
       <Button onClick={() => setOpen(true)}>Open modal</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Example modal">
         <p className="text-muted">
-          Press Esc or the Close button to dismiss. Focus stays inside while it
-          is open.
+          Press Esc or the ✕ to dismiss. Focus stays inside while it is open.
         </p>
       </Modal>
 

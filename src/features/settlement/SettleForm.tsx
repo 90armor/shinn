@@ -1,13 +1,19 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
+import {
+  useToast,
+  useToastOnSuccess,
+  type ShowToast,
+} from "@/components/Toast";
 import type { Member } from "@/features/member/service";
 import { formatMoney, type Money } from "@/lib/money";
-import { settleAction } from "./actions";
+import { settleAction, undoPaymentAction } from "./actions";
 import {
   initialSettleFormState,
+  initialUndoPaymentFormState,
   settleFormError,
   toAmountFieldValue,
   type SettleFormState,
@@ -20,14 +26,25 @@ type Props = { groupId: string; from: Member; to: Member; amount: Money };
  * that `from` paid `to` the full suggested `amount`. On success the Modal
  * closes and the page refreshes; the line usually disappears, but the
  * recomputed balance can contain the same line again. On error the Modal
- * stays open with the alert. It can be undone from PaymentsSection.
+ * stays open with the alert. A "Payment marked" toast offers Undo; it can
+ * also be undone from PaymentsSection.
  */
 export function SettleForm({ groupId, from, to, amount }: Props) {
   const [open, setOpen] = useState(false);
   const formId = useId();
   const amountValue = toAmountFieldValue(amount);
+  const showToast = useToast();
   const [state, formAction, pending] = useActionState(
-    settleAction,
+    useToastOnSuccess(settleAction, ({ settlementId }) => ({
+      message: "Payment marked",
+      action: settlementId
+        ? {
+            // Just "Undo": the toast's text names what it undoes.
+            label: "Undo",
+            onAction: () => undoFromToast(groupId, settlementId, showToast),
+          }
+        : undefined,
+    })),
     initialSettleFormState(groupId, from.id, to.id, amountValue),
   );
   // Close on success, whatever the keys: the recomputed balance can contain a
@@ -42,6 +59,7 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
   // Same dismissal as AddMemberForm: the state the user closed the Modal on
   // keeps its error hidden on reopen; a finished submit shows again.
   const [dismissed, setDismissed] = useState<SettleFormState | null>(null);
+
   const error = state !== dismissed ? settleFormError(state) : undefined;
   const line = `${from.name} pays ${to.name} ${formatMoney(amount)}`;
 
@@ -93,5 +111,41 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
         </form>
       </Modal>
     </>
+  );
+}
+
+/**
+ * The "Payment marked" toast's Undo: the same action as the Payments tab's
+ * Undo, then a toast with the outcome. A failure is a toast too, "Error:"
+ * first: there is no form here to hold an alert (DESIGN_SYSTEM.md).
+ */
+export function undoFromToast(
+  groupId: string,
+  settlementId: string,
+  showToast: ShowToast,
+) {
+  startTransition(() =>
+    undoPayment(groupId, settlementId, showToast, undoPaymentAction),
+  );
+}
+
+/** undoFromToast's work, with the action passed in (unit tests). */
+export async function undoPayment(
+  groupId: string,
+  settlementId: string,
+  showToast: ShowToast,
+  undo: typeof undoPaymentAction,
+) {
+  const formData = new FormData();
+  formData.set("groupId", groupId);
+  formData.set("settlementId", settlementId);
+  const result = await undo(
+    initialUndoPaymentFormState(groupId, settlementId),
+    formData,
+  );
+  showToast(
+    result.error === null
+      ? "Payment undone"
+      : "Error: could not undo. Try again under Payments.",
   );
 }
