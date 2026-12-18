@@ -99,7 +99,7 @@ Follow `README.md` › Phase 5, in this order:
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
 9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: in progress, see item 10.
-10. PR F, the home groups list (decision 27): branch `feat/home-groups-list`, waiting on review and the user's merge. **Next:** G (toasts, skeleton, 404, ☰).
+10. PR F, the home groups list (decision 27): PR #84, waiting on CI and the user's merge. **Next:** G (toasts, skeleton, 404, ☰).
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
