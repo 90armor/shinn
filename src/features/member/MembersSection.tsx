@@ -21,7 +21,8 @@ export type MembersSectionProps = {
  * The group page's Members tab: no heading (the tab names it). Each row is
  * one button (MemberItem) with the member's initials, the name, "In N of M
  * expenses" once there is an expense, the member's net when `nets` is given
- * ("gets back 73,000 MMK" / "owes 27,000 MMK" / "settled up", right-aligned)
+ * (the amount bold and right-aligned as in Expenses, "gets back" / "owes"
+ * small under it, or "settled up")
  * and a chevron; it opens "Edit member" (rename, Remove…). "Add member" opens
  * a separate Modal, so no Modal is ever opened inside another.
  */
@@ -61,21 +62,27 @@ export function MembersSection({
                       </span>
                     )}
                   </span>{" "}
-                  {/* Right-aligned on every width. On phones the words sit
-                      over the amount, so a long name keeps its room; from sm
-                      up they share one line. */}
+                  {/* As the Expenses rows: the amount bold and right-aligned,
+                      the words small in the money colour under it. In the DOM
+                      the words come first (flex-col-reverse), so it reads
+                      "owes 2.30 USD". Settled up: the muted words alone. */}
                   {status && (
-                    <span
-                      className={cx(
-                        "flex shrink-0 flex-col items-end text-right text-sm sm:flex-row sm:items-baseline sm:gap-1",
-                        status.className,
-                      )}
-                    >
-                      <span>{status.label}</span>
+                    <span className="flex shrink-0 flex-col-reverse items-end text-right">
+                      <span
+                        className={cx(
+                          status.amount ? "text-xs" : "text-sm",
+                          status.className,
+                        )}
+                      >
+                        {status.label}
+                      </span>
                       {status.amount && (
                         <>
                           {" "}
-                          <AmountText money={status.amount} />
+                          <AmountText
+                            money={status.amount}
+                            className="font-semibold"
+                          />
                         </>
                       )}
                     </span>

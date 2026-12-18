@@ -1,4 +1,5 @@
 import type { Member } from "@/features/member/service";
+import { AmountText } from "@/components/AmountText";
 import { formatMoney } from "@/lib/money";
 import { formatRelativeTime } from "@/lib/time";
 import type { Settlement } from "./service";
@@ -16,7 +17,8 @@ export type PaymentsSectionProps = {
 };
 
 /**
- * Recorded payments ("Mark as paid"), newest first, each with an Undo button
+ * Recorded payments ("Mark as paid"), newest first: "Bo Bo paid Aung" over
+ * the relative time, the amount bold on the right (as in Expenses), an Undo button
  * + confirm Modal. Names come from the members the page already loaded: a
  * member with a payment can't be removed (FK Restrict), so every id is there.
  * On the page, data where one is missing never reaches this section
@@ -41,15 +43,14 @@ export function PaymentsSection({
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {settlements.map((settlement) => {
-            const line = `${name(settlement.fromId)} paid ${name(settlement.toId)} ${formatMoney(settlement.amount)}`;
+            const who = `${name(settlement.fromId)} paid ${name(settlement.toId)}`;
+            // The whole line, for the Undo button's name and its dialog.
+            const line = `${who} ${formatMoney(settlement.amount)}`;
             const instant = settlement.createdAt.toISOString();
             return (
-              <li
-                key={settlement.id}
-                className="flex items-center justify-between gap-4 py-1"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="min-w-0 break-words">{line}</span>
+              <li key={settlement.id} className="flex items-center gap-3 py-1">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="min-w-0 break-words">{who}</span>
                   <time
                     dateTime={instant}
                     title={instant}
@@ -58,6 +59,11 @@ export function PaymentsSection({
                     {formatRelativeTime(settlement.createdAt, now)}
                   </time>
                 </div>
+                {/* As the Expenses rows: bold, right-aligned, currency small. */}
+                <AmountText
+                  money={settlement.amount}
+                  className="font-semibold"
+                />
                 <UndoPaymentForm
                   groupId={groupId}
                   settlementId={settlement.id}

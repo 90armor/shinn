@@ -1115,7 +1115,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   const payments = await openTab(page, "Payments");
   await expect(payments.getByRole("listitem")).toHaveCount(1);
   await expect(payments.getByRole("listitem")).toContainText(
-    "Bo Bo paid Aung USD 5.00",
+    /^Bo Bo paid Aung.*5\.00 USD/,
   );
 
   const dialog = await openDialog(
