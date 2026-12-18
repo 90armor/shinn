@@ -58,10 +58,19 @@ describe("PaymentsSection", () => {
   it("lists payments in the given order with names, amount and relative time", () => {
     const items = [...render().matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => m[0]);
     expect(items).toHaveLength(2);
-    expect(items[0]).toContain("Bo Bo paid Aung USD 30.00");
+    expect(items[0]).toContain(">Bo Bo paid Aung</span>");
     expect(items[0]).toContain(">5 min ago</time>");
-    expect(items[1]).toContain("Aung paid Bo Bo USD 12.34");
+    expect(items[1]).toContain(">Aung paid Bo Bo</span>");
     expect(items[1]).toContain(">20 Nov 2026</time>");
+  });
+
+  it("shows the amount bold on the right as in Expenses, before the Undo button", () => {
+    const item = render().match(/<li[\s\S]*?<\/li>/)?.[0] ?? "";
+    const amount = item.search(
+      /<span class="[^"]*\bfont-semibold\b[^"]*">30\.00 <span[^>]*>USD<\/span><\/span>/,
+    );
+    expect(amount).toBeGreaterThan(item.indexOf("</time>"));
+    expect(amount).toBeLessThan(item.indexOf(">Undo</button>"));
   });
 
   it("gives each payment its own Undo button, named by the line", () => {
@@ -82,7 +91,7 @@ describe("PaymentsSection", () => {
     const html = render({ members: [long, BO_BO] });
     expect(html).toMatch(
       new RegExp(
-        `<span class="[^"]*min-w-0 break-words[^"]*">Bo Bo paid ${long.name} USD 30.00</span>`,
+        `<span class="[^"]*min-w-0 break-words[^"]*">Bo Bo paid ${long.name}</span>`,
       ),
     );
   });
@@ -91,6 +100,6 @@ describe("PaymentsSection", () => {
     // The page never gets here (toBalanceView throws on such data first); the
     // section itself still renders on its own.
     const html = render({ members: [AUNG] });
-    expect(html).toContain("Unknown member paid Aung USD 30.00");
+    expect(html).toContain(">Unknown member paid Aung</span>");
   });
 });

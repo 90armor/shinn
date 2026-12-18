@@ -38,7 +38,7 @@ describe("MembersSection", () => {
     expect(html.search(OPENER)).toBeGreaterThan(html.lastIndexOf("</li>"));
   });
 
-  it("with nets: words and an unsigned amount in the money colours, never a doubled sign", () => {
+  it("with nets: an unsigned bold amount, the words in the money colours, never a doubled sign", () => {
     const usd = (amount: bigint) => ({ amount, currency: "USD" as const });
     const html = render({
       members: [AUNG, BO_BO, CHIT],
@@ -54,8 +54,17 @@ describe("MembersSection", () => {
     expect(items[2]).toContain("settled up");
     expect(html).not.toMatch(/is owed|[+−]/);
     const raw = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
-    expect(raw[0]).toMatch(/class="[^"]*\btext-owed\b[^"]*"><span>gets back</);
-    expect(raw[1]).toMatch(/class="[^"]*\btext-owe\b[^"]*"><span>owes</);
+    // As the Expenses rows: the amount bold (ink, not the money colour); the
+    // words, first in the DOM so they read "owes 5.00 USD", shown under it.
+    expect(raw[0]).toMatch(/class="[^"]*\btext-owed\b[^"]*">gets back</);
+    expect(raw[1]).toMatch(/class="[^"]*\btext-owe\b[^"]*">owes</);
+    for (const item of raw.slice(0, 2)) {
+      expect(item).toMatch(/flex-col-reverse/);
+      expect(item).toMatch(
+        /<span class="[^"]*\bfont-semibold\b[^"]*">5\.00 <span[^>]*>USD<\/span>/,
+      );
+      expect(item).not.toMatch(/text-owed?\b[^"]*">5\.00/);
+    }
   });
 
   it('with expenses: "In N of M expenses" counts the payer and the people sharing', () => {
@@ -114,7 +123,9 @@ describe("MembersSection", () => {
       new RegExp(`<span class="min-w-0 break-words">${name}</span>`),
     );
     const net =
-      html.match(/<span class="([^"]*)"><span>gets back<\/span>/)?.[1] ?? "";
+      html.match(
+        /<span class="([^"]*)"><span class="[^"]*">gets back<\/span>/,
+      )?.[1] ?? "";
     expect(net).toMatch(/\bshrink-0\b/);
     expect(net).toMatch(/\btext-right\b/);
   });
