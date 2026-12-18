@@ -4,7 +4,7 @@ import { toLocalIsoDate } from "@/lib/time";
 import { idSchema } from "@/lib/validation";
 
 /**
- * "Recent groups on this device": device-only state, kept in the browser's
+ * This device's groups (the sidebar and home page lists): device-only state, kept in the browser's
  * localStorage, never in the DB (docs/FEATURE_PATTERN.md; docs/decisions.md ›
  * Recent groups). Everything here is pure; the storage is passed in.
  */

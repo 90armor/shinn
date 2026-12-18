@@ -8,12 +8,15 @@ import {
 import { idSchema, parseWith } from "@/lib/validation";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { listActivity } from "@/features/activity/service";
+import { addExpense } from "@/features/expense/service";
 import { listMembers } from "@/features/member/service";
+import { addSettlement } from "@/features/settlement/service";
 import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroup,
   deleteGroup,
   getGroup,
+  getGroupsOverview,
   getGroupsUpdatedAt,
   renameGroup,
 } from "./service";
@@ -713,6 +716,112 @@ describe("group service (temp SQLite with migrations applied)", () => {
       ],
     ])("rejects %s with VALIDATION", async (_, input) => {
       const result = await getGroupsUpdatedAt(testDb.db, input);
+      expect(result.ok || result.error.code).toBe("VALIDATION");
+    });
+  });
+
+  describe("getGroupsOverview", () => {
+    async function group(name: string, currency: string, members: string[]) {
+      const created = await createGroup(testDb.db, {
+        name,
+        currency,
+        members,
+      });
+      if (!created.ok) throw new Error("expected ok");
+      const listed = await listMembers(testDb.db, created.value.id);
+      if (!listed.ok) throw new Error("expected ok");
+      return { id: created.value.id, members: listed.value };
+    }
+
+    async function expense(
+      groupId: string,
+      payerId: string,
+      amount: string,
+      participantIds: string[],
+    ) {
+      const added = await addExpense(testDb.db, {
+        groupId,
+        payerId,
+        amount,
+        description: "Coffee",
+        date: "2026-12-11",
+        timeZone: "Asia/Yangon",
+        participantIds,
+      });
+      if (!added.ok) throw new Error("expected ok");
+    }
+
+    it("gives each group its own summary line and status", async () => {
+      const trip = await group("Trip", "USD", ["Aung", "Bo Bo", "Ellie"]);
+      const [aung, bobo, ellie] = trip.members;
+      // Aung pays 30.00 for three: Bo Bo and Ellie each owe him 10.00.
+      await expense(trip.id, aung.id, "30.00", [aung.id, bobo.id, ellie.id]);
+      const house = await group("House", "MMK", ["Su", "Nay"]);
+      const [su, nay] = house.members;
+      // Su pays 10,000 for both; Nay pays her 5,000 back: settled.
+      await expense(house.id, su.id, "10,000", [su.id, nay.id]);
+      const paid = await addSettlement(testDb.db, {
+        groupId: house.id,
+        fromId: nay.id,
+        toId: su.id,
+        amount: "5,000",
+      });
+      if (!paid.ok) throw new Error("expected ok");
+      const empty = await group("Badminton", "MMK", ["Ko Ko"]);
+
+      expect(
+        await getGroupsOverview(testDb.db, [trip.id, house.id, empty.id]),
+      ).toEqual({
+        ok: true,
+        value: {
+          [trip.id]: {
+            summary: "USD · 3 members · 30.00 spent",
+            status: "settle",
+            toSettle: 2,
+          },
+          [house.id]: {
+            summary: "MMK · 2 members · 10,000 spent",
+            status: "settled",
+            toSettle: 0,
+          },
+          [empty.id]: {
+            summary: "MMK · 1 member",
+            status: "empty",
+            toSettle: 0,
+          },
+        },
+      });
+    });
+
+    it("leaves out ids with no group, and an empty list is empty", async () => {
+      const real = await group("Trip", "MMK", ["Aung"]);
+      expect(await getGroupsOverview(testDb.db, [MISSING_ID, real.id])).toEqual(
+        {
+          ok: true,
+          value: {
+            [real.id]: {
+              summary: "MMK · 1 member",
+              status: "empty",
+              toSettle: 0,
+            },
+          },
+        },
+      );
+      expect(await getGroupsOverview(testDb.db, [])).toEqual({
+        ok: true,
+        value: {},
+      });
+    });
+
+    it.each([
+      ["not an array", MISSING_ID],
+      ["a malformed id", ["not-a-uuid"]],
+      [
+        "more than RECENT_GROUPS_MAX ids",
+        Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => MISSING_ID),
+      ],
+    ])("rejects %s with VALIDATION", async (_, input) => {
+      const result = await getGroupsOverview(testDb.db, input);
       expect(result.ok || result.error.code).toBe("VALIDATION");
     });
   });

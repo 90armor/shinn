@@ -1,0 +1,326 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { buttonClassName } from "@/components/Button";
+import {
+  CoinIcon,
+  InfoIcon,
+  LinkIcon,
+  LockIcon,
+  ReceiptIcon,
+  SettleIcon,
+  UsersIcon,
+} from "@/components/Icons";
+import { cx } from "@/lib/cx";
+import { initials } from "@/lib/initials";
+import { groupsOverviewAction } from "./actions";
+import { overviewStatusLabel, type GroupOverview } from "./groupOverview";
+import {
+  byLastUpdated,
+  deviceStorage,
+  parseRecentGroups,
+  readRecentGroupsRaw,
+  subscribeRecentGroups,
+  type RecentGroup,
+} from "./recentGroups";
+import { UpdatedDay } from "./UpdatedDay";
+
+/** The list changed in another tab or this one; module-level, so the reference is stable. */
+const subscribe = (onChange: () => void) =>
+  subscribeRecentGroups(window, onChange);
+
+type Overview = Readonly<Record<string, GroupOverview>>;
+
+/**
+ * The home page: this device's groups (localStorage), or the first-visit
+ * welcome when there are none. The server snapshot is `undefined`, unlike the
+ * browser's `null` for "nothing stored", so the server and hydration renders
+ * show neither (the user accepted a blank main area until JS runs). Each
+ * row's overview (summary line, status) comes from the server after.
+ */
+export function HomeGroups() {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => readRecentGroupsRaw(deviceStorage),
+    () => undefined,
+  );
+  const groups = useMemo(
+    () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
+    [raw],
+  );
+  const overview = useGroupsOverview(groups);
+  return <HomeGroupsView groups={groups} overview={overview} />;
+}
+
+/**
+ * Asks the server for the groups' overviews: when the set of ids changes
+ * (not when only a date does), and when the tab is shown again. A page left
+ * and revealed again (cacheComponents' <Activity>) re-runs the effect, so it
+ * asks again. An answer older than the latest request is dropped.
+ */
+function useGroupsOverview(groups: readonly RecentGroup[] | null): Overview {
+  const [overview, setOverview] = useState<Overview>({});
+  const idsKey = groups
+    ? groups
+        .map((g) => g.id)
+        .sort()
+        .join(",")
+    : "";
+
+  useEffect(() => {
+    if (idsKey === "") return;
+    const ids = idsKey.split(",");
+    let latest = 0;
+    let active = true;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      const request = ++latest;
+      groupsOverviewAction(ids).then(
+        (answer) => {
+          if (active && request === latest) setOverview(answer);
+        },
+        () => {}, // Offline or a server error: the rows keep what they show.
+      );
+    };
+    load();
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [idsKey]);
+
+  return overview;
+}
+
+/** null: storage not read yet (nothing); []: first visit; else the list. */
+export function HomeGroupsView({
+  groups,
+  overview,
+}: {
+  groups: readonly RecentGroup[] | null;
+  overview: Overview;
+}) {
+  if (groups === null) return null;
+  if (groups.length === 0) return <FirstVisit />;
+  return <GroupsList groups={groups} overview={overview} />;
+}
+
+const FOCUS_RING =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+function GroupsList({
+  groups,
+  overview,
+}: {
+  groups: readonly RecentGroup[];
+  overview: Overview;
+}) {
+  const count = groups.length;
+  return (
+    <section
+      aria-labelledby="home-groups-heading"
+      // Room below md for the fixed New group bar.
+      className="flex w-full max-w-2xl flex-col gap-4 pb-24 md:pb-0"
+    >
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1
+            id="home-groups-heading"
+            className="text-2xl font-semibold tracking-tight"
+          >
+            Your groups
+          </h1>
+          <p className="text-sm text-muted">
+            {count} {count === 1 ? "group" : "groups"} on this device
+          </p>
+        </div>
+        {/* From md; below md the bottom bar has it. A wrapper, because cx
+            does not merge Tailwind classes (hidden vs the button's inline-flex). */}
+        <div className="hidden shrink-0 md:block">
+          <NewGroupLink />
+        </div>
+      </div>
+      <ul className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+        {groups.map((group) => (
+          <li key={group.id} className="border-border not-first:border-t">
+            <GroupRow group={group} overview={overview[group.id]} />
+          </li>
+        ))}
+      </ul>
+      {/* The sidebar shows this note from md. */}
+      <p className="flex gap-2 text-sm text-muted md:hidden">
+        <InfoIcon />
+        <span>
+          Groups opened on this device. Share a group&apos;s link to open it
+          elsewhere.
+        </span>
+      </p>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-4 md:hidden">
+        <NewGroupLink className="min-h-12 w-full text-base" />
+      </div>
+    </section>
+  );
+}
+
+function NewGroupLink({ className }: { className?: string }) {
+  return (
+    <Link href="/groups/new" className={buttonClassName({ className })}>
+      <span aria-hidden="true">+</span>New group
+    </Link>
+  );
+}
+
+function GroupRow({
+  group,
+  overview,
+}: {
+  group: RecentGroup;
+  overview: GroupOverview | undefined;
+}) {
+  // A grid: the tile, the name over the summary, the date at the right. The
+  // status pill sits under the date from sm; on a phone it goes under the
+  // summary, so the name keeps its width (at 320px it broke inside words).
+  return (
+    <Link
+      href={`/groups/${group.id}`}
+      className={cx(
+        "group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:-outline-offset-2",
+        FOCUS_RING,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="row-span-3 grid size-10 place-items-center self-center rounded-md bg-field text-sm font-semibold text-primary group-hover:bg-surface sm:row-span-2"
+      >
+        {initials(group.name)}
+      </span>
+      <span className="col-start-2 min-w-0 font-semibold break-words">
+        {group.name}
+      </span>
+      <span className="col-start-3 row-start-1 justify-self-end">
+        <UpdatedDay updatedAt={group.updatedAt} />
+      </span>
+      {overview && (
+        <>
+          <span className="col-span-2 col-start-2 text-sm text-muted sm:col-span-1">
+            {overview.summary}
+          </span>
+          <span className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-2 sm:justify-self-end">
+            <StatusPill overview={overview} />
+          </span>
+        </>
+      )}
+    </Link>
+  );
+}
+
+const PILL_TONE: Record<GroupOverview["status"], string> = {
+  settle: "bg-owe-subtle text-owe",
+  settled: "bg-owed-subtle text-owed",
+  empty: "bg-field text-muted",
+};
+
+/** Words in every state, so colour is never the only signal. */
+function StatusPill({ overview }: { overview: GroupOverview }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        PILL_TONE[overview.status],
+      )}
+    >
+      {overview.status !== "empty" && (
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      )}
+      {overviewStatusLabel(overview)}
+    </span>
+  );
+}
+
+const STEPS: readonly { icon: ReactNode; title: string; text: string }[] = [
+  {
+    icon: <UsersIcon />,
+    title: "Create a group",
+    text: "Name it and add the people in it.",
+  },
+  {
+    icon: <ReceiptIcon />,
+    title: "Add expenses",
+    text: "Who paid, who shared, split equally, by amount or by shares.",
+  },
+  {
+    icon: <SettleIcon />,
+    title: "Settle up",
+    text: "Shinn works out the fewest payments. Mark them paid.",
+  },
+];
+
+/**
+ * No groups on this device: what Shinn does, three steps and Create a group.
+ * Phones: text, steps, button. From md two columns: text and button on the
+ * left, the steps on the right.
+ */
+function FirstVisit() {
+  return (
+    <div className="my-auto grid w-full max-w-4xl gap-6 md:grid-cols-2 md:gap-x-12 md:gap-y-6">
+      <div className="flex flex-col gap-3 md:self-end">
+        <p className="text-sm font-medium text-primary">
+          Shared expenses, sorted
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+          Split group costs and see who pays whom
+        </h1>
+        <p className="text-muted">
+          For trips, house bills and the office coffee run. Add what everyone
+          paid; Shinn tells each person what to send.
+        </p>
+      </div>
+      <ol className="flex flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
+        {STEPS.map((step) => (
+          <li key={step.title} className="flex gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-field text-primary">
+              {step.icon}
+            </span>
+            <span className="flex flex-col">
+              <span className="font-semibold">{step.title}</span>
+              <span className="text-sm text-muted">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-col gap-4 md:self-start">
+        <Link
+          href="/groups/new"
+          className={buttonClassName({
+            size: "lg",
+            className: "w-full md:w-auto md:self-start",
+          })}
+        >
+          Create a group
+        </Link>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <LockIcon />
+            No login
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <LinkIcon />
+            Share the link to invite
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CoinIcon />
+            MMK, USD and more
+          </span>
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -1456,7 +1456,8 @@ test("Edit group: a rename closes the dialog and updates title, tab, activity an
   await page.goto("/");
   await expect(
     page
-      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("main")
+      .getByRole("region", { name: "Your groups" })
       .getByRole("link", { name: "ပုဂံ ခရီးစဉ်" }),
   ).toBeVisible();
 });
@@ -1674,7 +1675,10 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await last.getByRole("button", { name: "Delete group", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Shinn" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Split group costs and see who pays whom",
+    }),
   ).toBeVisible();
   expect(await recentIds()).not.toContain(groupId);
   await expect(
