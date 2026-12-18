@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { activityRow, recordActivity } from "@/features/activity/service";
+import { toBalanceView } from "@/features/balance/balanceView";
+import { listExpenses } from "@/features/expense/service";
+import { listMembers } from "@/features/member/service";
+import { listSettlements } from "@/features/settlement/service";
 import { memberNameKey } from "@/features/member/schema";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
+import { toGroupOverview, type GroupOverview } from "./groupOverview";
 import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroupSchema,
@@ -226,4 +231,60 @@ export async function getGroupsUpdatedAt(
   } catch (error) {
     return fail(unexpected("getGroupsUpdatedAt failed", error));
   }
+}
+
+/**
+ * The home page's overview of this device's groups: for each id, the group
+ * header's summary line and where the group stands (groupOverview.ts).
+ * Malformed input or more than RECENT_GROUPS_MAX ids -> VALIDATION; an id with
+ * no group, or one whose rows fail to load, is left out.
+ */
+export async function getGroupsOverview(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<Record<string, GroupOverview>>> {
+  const ids = parseWith(groupIdsSchema, input);
+  if (!ids.ok) return ids;
+
+  const overview: Record<string, GroupOverview> = {};
+  for (const id of ids.value) {
+    const one = await getGroupOverview(db, id);
+    if (one) overview[id] = one;
+  }
+  return ok(overview);
+}
+
+/**
+ * One group's overview, loaded as the group page loads it (expenses, then
+ * settlements, then members, so every member id in the first two is in the
+ * last: a member with either can't be removed). null when the group is gone
+ * or a load fails; the services and toBalanceView have logged a failure.
+ */
+async function getGroupOverview(
+  db: PrismaClient,
+  id: string,
+): Promise<GroupOverview | null> {
+  const group = await getGroup(db, id);
+  if (!group.ok) return null;
+  const expenses = await listExpenses(db, id);
+  if (!expenses.ok) return null;
+  const settlements = await listSettlements(db, id);
+  if (!settlements.ok) return null;
+  const members = await listMembers(db, id);
+  if (!members.ok) return null;
+  const balance = toBalanceView({
+    groupId: id,
+    currency: group.value.currency,
+    members: members.value,
+    expenses: expenses.value,
+    settlements: settlements.value,
+  });
+  if (!balance.ok) return null;
+  return toGroupOverview({
+    currency: group.value.currency,
+    memberCount: members.value.length,
+    expenseAmounts: expenses.value.map((expense) => expense.amount),
+    settlements: settlements.value,
+    transferCount: balance.value.transfers.length,
+  });
 }

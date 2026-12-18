@@ -144,12 +144,14 @@ test.describe("desktop sidebar", () => {
     // The home page list has the same order and dates.
     await nav.getByRole("link", { name: "Shinn home" }).click();
     const recent = page
-      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("main")
+      .getByRole("region", { name: "Your groups" })
       .getByRole("link")
       .filter({ hasText: new RegExp(`E2E dated .* ${tag}`) });
+    // A home row also holds the initials, the summary line and the status.
     await expect(recent).toHaveText([
-      new RegExp(`^${renamed}\\s*\\d{1,2}:\\d{2} [AP]M$`),
-      new RegExp(`^${newer}\\s*\\d{1,2}:\\d{2} [AP]M$`),
+      new RegExp(`${renamed}.*\\d{1,2}:\\d{2} [AP]M`),
+      new RegExp(`${newer}.*\\d{1,2}:\\d{2} [AP]M`),
     ]);
   });
 
@@ -163,7 +165,8 @@ test.describe("desktop sidebar", () => {
     await createGroup(page, `E2E elsewhere newer ${tag}`);
     await page.goto("/");
     const recent = page
-      .getByRole("region", { name: "Recent groups on this device" })
+      .getByRole("main")
+      .getByRole("region", { name: "Your groups" })
       .getByRole("link")
       .filter({ hasText: tag });
     await expect(recent.first()).toContainText("newer");

@@ -1,0 +1,148 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { HomeGroups, HomeGroupsView } from "./HomeGroups";
+
+const TRIP = {
+  id: "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+  name: "Trip to Bagan",
+};
+const HOUSE = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "အိမ်စရိတ်" };
+
+const view = (
+  groups: Parameters<typeof HomeGroupsView>[0]["groups"],
+  overview: Parameters<typeof HomeGroupsView>[0]["overview"] = {},
+) => renderToStaticMarkup(createElement(HomeGroupsView, { groups, overview }));
+
+describe("HomeGroupsView with groups", () => {
+  it("lists each group as a link to its page, in order, under the h1 Your groups", () => {
+    const html = view([TRIP, HOUSE]);
+    expect(html).toMatch(
+      /<section aria-labelledby="home-groups-heading"[^>]*>[\s\S]*<h1 id="home-groups-heading"[^>]*>Your groups<\/h1>/,
+    );
+    expect(html).toContain(">2 groups on this device<");
+    const links = [
+      ...html.matchAll(
+        /<a [^>]*href="(\/groups\/[0-9a-f-]{36})"[^>]*>([\s\S]*?)<\/a>/g,
+      ),
+    ];
+    expect(links.map((m) => m[1])).toEqual([
+      `/groups/${TRIP.id}`,
+      `/groups/${HOUSE.id}`,
+    ]);
+    // The initials tile (aria-hidden), then the name in its own wrapping span.
+    expect(links[0][2]).toMatch(
+      /<span aria-hidden="true"[^>]*>TB<\/span><span class="[^"]*min-w-0[^"]*break-words[^"]*">Trip to Bagan<\/span>/,
+    );
+    expect(links[1][2]).toContain(">အိမ်စရိတ်</span>");
+  });
+
+  it("says 1 group for one", () => {
+    expect(view([TRIP])).toContain(">1 group on this device<");
+  });
+
+  it("shows the last-updated day only for a group that has one", () => {
+    const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
+    const html = view([{ ...TRIP, updatedAt }, HOUSE]);
+    expect(html).toMatch(
+      new RegExp(`<time dateTime="${updatedAt}"[^>]*>Thu 10 Dec</time>`),
+    );
+    expect(html.match(/<time /g)).toHaveLength(1);
+  });
+
+  it("adds the summary line and status pill once the overview has the group", () => {
+    const html = view([TRIP, HOUSE], {
+      [TRIP.id]: {
+        summary: "USD · 3 members · 30.00 spent",
+        status: "settle",
+        toSettle: 2,
+      },
+    });
+    expect(html).toContain(">USD · 3 members · 30.00 spent<");
+    expect(html).toMatch(/text-owe[^"]*"[^>]*>[\s\S]*?2 to settle<\/span>/);
+    expect(html.match(/to settle|Settled up|No expenses yet/g)).toHaveLength(1);
+  });
+
+  it.each([
+    ["settle", 1, "1 to settle", "bg-owe-subtle text-owe", true],
+    ["settled", 0, "Settled up", "bg-owed-subtle text-owed", true],
+    ["empty", 0, "No expenses yet", "bg-field text-muted", false],
+  ] as const)(
+    "draws the %s pill in its colours, with its words",
+    (status, toSettle, label, tone, dot) => {
+      const html = view([TRIP], {
+        [TRIP.id]: { summary: "MMK · 2 members", status, toSettle },
+      });
+      // The pill: rounded-full with padding (the dot inside has none).
+      const pill = html.match(
+        new RegExp(
+          `<span class="([^"]*rounded-full[^"]*px-2\\.5[^"]*)">([\\s\\S]*?)${label}</span>`,
+        ),
+      );
+      expect(pill).not.toBeNull();
+      expect(pill![1].split(" ")).toEqual(
+        expect.arrayContaining(tone.split(" ")),
+      );
+      // The dot is decoration on settle and settled only.
+      expect(pill![2].includes('aria-hidden="true"')).toBe(dot);
+    },
+  );
+
+  it("spans the tile over the summary rows only when there is an overview", () => {
+    const tile = (html: string) =>
+      html.match(/<span aria-hidden="true" class="([^"]*)">TB<\/span>/)![1];
+    expect(tile(view([TRIP]))).not.toContain("row-span");
+    const withOverview = tile(
+      view([TRIP], {
+        [TRIP.id]: { summary: "MMK · 2 members", status: "empty", toSettle: 0 },
+      }),
+    ).split(" ");
+    expect(withOverview).toEqual(
+      expect.arrayContaining(["row-span-3", "sm:row-span-2"]),
+    );
+  });
+
+  it("has a New group bar for phones only, and the note", () => {
+    const html = view([TRIP]);
+    const bar = html.match(
+      /<div class="([^"]*)"><a [^>]*href="\/groups\/new"[^>]*><span aria-hidden="true">\+<\/span>New group<\/a><\/div>/g,
+    );
+    // Two New group links: the header's (from md) and the bar's (below md).
+    expect(bar).toHaveLength(2);
+    const barClass = bar![1].match(/class="([^"]*)"/)![1].split(" ");
+    expect(barClass).toEqual(
+      expect.arrayContaining(["fixed", "bottom-0", "md:hidden"]),
+    );
+    expect(html).toContain(
+      "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.",
+    );
+  });
+});
+
+describe("HomeGroupsView first visit", () => {
+  it("shows the welcome, three steps and Create a group with no groups", () => {
+    const html = view([]);
+    expect(html).toMatch(
+      /<h1[^>]*>Split group costs and see who pays whom<\/h1>/,
+    );
+    expect(html).not.toContain("Your groups");
+    expect(html.match(/<li/g)).toHaveLength(3);
+    expect(html).toMatch(
+      /<a [^>]*href="\/groups\/new"[^>]*>Create a group<\/a>/,
+    );
+  });
+});
+
+describe("HomeGroupsView before storage is read", () => {
+  it("renders nothing", () => {
+    expect(view(null)).toBe("");
+  });
+});
+
+describe("HomeGroups", () => {
+  // localStorage exists only in the browser: the server render (and so the
+  // hydration render) shows neither the list nor the first visit.
+  it("renders nothing on the server", () => {
+    expect(renderToStaticMarkup(createElement(HomeGroups))).toBe("");
+  });
+});

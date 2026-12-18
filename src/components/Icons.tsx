@@ -105,3 +105,64 @@ export function ChevronRightIcon() {
     </Icon>
   );
 }
+
+/** A circled "i": a note that explains (the home page's groups note). */
+export function InfoIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 9v5M10 6.5v.01" />
+    </Icon>
+  );
+}
+
+/** Two people: a group and its members. */
+export function UsersIcon() {
+  return (
+    <Icon>
+      <circle cx="7.5" cy="7" r="2.75" />
+      <circle cx="14" cy="8" r="2.25" />
+      <path d="M2.5 16c.8-2.9 2.6-4.4 5-4.4s4.2 1.5 5 4.4" />
+      <path d="M12.5 12.2c2.4-.4 4.1.9 5 3.6" />
+    </Icon>
+  );
+}
+
+/** A receipt card: an expense. */
+export function ReceiptIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="4" width="14" height="12" rx="2" />
+      <path d="M3 8h14M6.5 12h3.5" />
+    </Icon>
+  );
+}
+
+/** An arrow to a bar: settle up. */
+export function SettleIcon() {
+  return (
+    <Icon>
+      <path d="M3.5 10h9M9.5 6.5l3.5 3.5-3.5 3.5M16 4.5v11" />
+    </Icon>
+  );
+}
+
+/** A padlock: no login needed. */
+export function LockIcon() {
+  return (
+    <Icon>
+      <rect x="4" y="9" width="12" height="8" rx="2" />
+      <path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
+    </Icon>
+  );
+}
+
+/** A coin: money, currencies. */
+export function CoinIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 6.5v7M12 8.25h-2.6a1.25 1.25 0 0 0 0 2.5h1.2a1.25 1.25 0 0 1 0 2.5H8" />
+    </Icon>
+  );
+}

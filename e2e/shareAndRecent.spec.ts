@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { waitForHydration } from "./helpers";
+import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
 
 const RECENT_GROUPS_KEY = "shinn.recentGroups";
 
@@ -116,9 +116,10 @@ test("a visited group is listed on the home page and the link opens it", async (
   await waitForRecent(page, id, true);
 
   await page.goto("/");
-  const recent = page.getByRole("region", {
-    name: "Recent groups on this device",
-  });
+  // In main: the sidebar has a "Your groups" region too (from md).
+  const recent = page
+    .getByRole("main")
+    .getByRole("region", { name: "Your groups" });
   await recent.getByRole("link", { name: "E2E recent" }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
   await expect(
@@ -149,9 +150,113 @@ test("a missing group shows the custom 404 and leaves the recent list", async ({
   await waitForRecent(page, gone, false);
 
   await page.getByRole("link", { name: "Go to the home page" }).click();
-  const recent = page.getByRole("region", {
-    name: "Recent groups on this device",
-  });
+  // In main: the sidebar has a "Your groups" region too (from md).
+  const recent = page
+    .getByRole("main")
+    .getByRole("region", { name: "Your groups" });
   await expect(recent.getByRole("link", { name: "Kept trip" })).toBeVisible();
   await expect(recent.getByRole("link", { name: "Gone trip" })).toHaveCount(0);
+});
+
+test("home: first visit, then a row with the group's summary and status, and the phone New group bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const main = page.getByRole("main");
+
+  // First visit (no groups on this device): the welcome and Create a group.
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Split group costs and see who pays whom",
+    }),
+  ).toBeVisible();
+  await expect(main.getByRole("listitem")).toHaveCount(3);
+  await expect(
+    main.getByRole("link", { name: "Create a group", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your groups" })).toHaveCount(
+    0,
+  );
+
+  // A USD group of two; Aung pays 20.00 for both, so Bo Bo owes him 10.00.
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E home row");
+  await page.getByRole("radio", { name: "USD" }).check();
+  for (const member of ["Aung", "Bo Bo"]) {
+    await box.fill(member);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+  const id = new URL(page.url()).pathname.split("/")[2];
+  const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await dialog.getByLabel("Amount (USD)").fill("20.00");
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung", exact: true })
+    .check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+  await waitForRecent(page, id, true);
+
+  // Home through the in-app "‹ Groups" link: the row has the group header's
+  // line and "1 to settle".
+  await page.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  const row = main
+    .getByRole("region", { name: "Your groups" })
+    .getByRole("link", { name: /E2E home row/ });
+  await expect(row).toContainText("USD · 2 members · 20.00 spent");
+  await expect(row).toContainText("1 to settle");
+  await expect(main.getByText("1 group on this device")).toBeVisible();
+
+  // The phone bar's New group is on screen, at the bottom edge.
+  const bar = main.getByRole("link", { name: "New group", exact: true });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const box2 = (await bar.boundingBox())!;
+  expect(box2.y + box2.height).toBeGreaterThan(812 - 40);
+
+  // Mark it paid, then back home through "‹ Groups" again: the home page was
+  // kept hidden (<Activity>), and showing it asks the server again.
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
+  // The home page stays mounted but hidden (<Activity>): its bar with it.
+  await expect(bar).toBeHidden();
+  const settle = await openDialog(
+    page,
+    page.getByRole("button", {
+      name: "Mark as paid: Bo Bo pays Aung USD 10.00",
+      exact: true,
+    }),
+    "Mark as paid?",
+  );
+  await settle
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(settle).toBeHidden();
+  await page.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await expect(row).toContainText("Settled up");
+
+  // The bar opens New group.
+  await bar.click();
+  await expect(page).toHaveURL("/groups/new");
+
+  // From md the bar is hidden; New group sits by the heading instead (role
+  // queries skip hidden elements, so one link is left in main).
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const header = main.getByRole("link", { name: "New group", exact: true });
+  await expect(header).toHaveCount(1);
+  const heading = (await main
+    .getByRole("heading", { level: 1, name: "Your groups" })
+    .boundingBox())!;
+  const link = (await header.boundingBox())!;
+  expect(
+    Math.abs(link.y + link.height - (heading.y + heading.height)),
+  ).toBeLessThan(40);
 });

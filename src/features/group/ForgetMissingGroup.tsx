@@ -12,7 +12,7 @@ import {
 
 /**
  * On the 404 page: if this is a group page (the group was deleted or never
- * existed), drop it from "Recent groups on this device". Renders nothing.
+ * existed), drop it from this device's groups lists. Renders nothing.
  */
 export function ForgetMissingGroup() {
   const pathname = usePathname();

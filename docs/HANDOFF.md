@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-17, Add expense form (feat/expense-form, review PR E).
+Last updated: 2026-12-18, Home groups list (feat/home-groups-list, review PR F).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -59,6 +59,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 24. Expenses list and Expense detail (2026-12-17, PR C): the list is grouped under date headings, `Today · Thu 17 Dec`, `Yesterday · Wed 16 Dec`, else `Mon 14 Dec` (the year added for another year), from the browser's today (the server render shows the plain day first); no row repeats its date. Each row is one button: the description over `Paid by Su · split 4 ways` (`for Aung` for one person, `split by amount`, `split by shares`), the amount as "65,000 MMK" (PR B's style), then `›`. It opens an Expense detail view in the row's Modal (bottom sheet on phones): the date, the big amount, chips `Paid by …` and `Split equally · 3 people`, then "Who owes what": each sharing person's initials, name, note (exact) or share count (shares), their part and under it `owes <payer>` or, for the payer, `gets back <rest>` (`paid` if it was all theirs). Footer: Close, Delete…, Edit; Edit switches the same Modal to the edit form, and the delete confirmation's Back returns to the view it came from. Not taken from the mockup: its DEC/14 date tile (Su chose headings), glow, fonts, the "History" box and the people not in the expense. Details: `docs/decisions/expenses.md` › Expenses list and Expense detail.
 25. Members tab (2026-12-17, PR D): each row is one button, like an Expenses row: initials, the name, "In N of M expenses" (payer or sharer, counted once; shown once there is an expense), the net right-aligned as "gets back 73,000 MMK" / "owes 27,000 MMK" / "settled up" (no +/− with the words, Su; PR B's amount style), then `›`. It opens "Edit member": rename, and Remove… which switches it to "Remove member?" with Back. Su chose the row + dialog over a "Rename" link so the amount stays at the right edge on phones (there the words sit over the amount). Text only, no bar chart (Su). Details: `docs/decisions/groups-members.md` › Rename and delete › Members tab.
 26. Add expense form (2026-12-17, PR E; Edit uses the same fields): Amount and Date side by side (two equal columns, phones too), Amount in big semibold text; the calendar still opens inline but spans the whole Amount | Date row (`DatePicker rightOfPair`; under 360px the calendar icon hides so "17 Dec 2026" fits). Description below them. Paid by and Shared by are pills (`RadioGroup` / `CheckboxGroup` `appearance="pills"`: rounded, teal `primary` fill with `on-primary` text and a ✓ when chosen, so it is never colour alone (the mockup's Paid by has no ✓; added after code review); native inputs stretched over the pill, 44px targets). Su chose Shared by as pills too. Split is a SegmentedControl `compact` (Equally | Exact amounts | Shares): labels never wrap; below sm smaller text and columns sized to their words, so it stays one row at 320px. The "at most 9,999,999,999" amount rule shows only with an Amount error. No glow or font from the redesign mockup.
+27. Home page (2026-12-18, PR F): the user found the home page too bare and picked direction A, "Rich rows", from the PR F mockups (https://claude.ai/artifact/5Dx24F1pjNxqup8Rvx5zop, owned by the 90Armor account). With groups: "Your groups", "N groups on this device", one card of rows: initials tile, name, the group header's line ("MMK · 4 members · 188,000 spent", user: one format with the header, not the mockup's), the last-updated day at the right, a status pill with words ("3 to settle", "Settled up", "No expenses yet"; under the summary on phones). Phones: the note and a fixed "+ New group" bottom bar; from md New group sits by the heading and the sidebar has the note. First visit: "Split group costs and see who pays whom", three steps, Create a group, "No login · Share the link to invite · MMK, USD and more"; no sample who-pays-whom card (user). A blank main area until JS runs is fine (user), and the note says "…open it elsewhere." in both places (user). The overview comes from `getGroupsOverview` in `service.ts` (user chose the zoned service, with tests, over logic in the action). Details: `docs/decisions/groups-members.md` › Home groups list.
 
 ### Merged PRs
 
@@ -89,7 +90,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 
 Follow `README.md` › Phase 5, in this order:
 
-1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). Left for later: the phone header ("‹ Groups" + "⋯" menu with Share summary, Copy link, Settings; own PR, after Share summary) and the home page as a "Your groups" list (mockup D-Home; own PR). The slide-up animation is also later (user).
+1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). The phone header came in #79 and the home groups list in PR F (item 10). The slide-up animation is later (user).
 2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
 3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
 4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
@@ -97,8 +98,8 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: in progress, see item 10.
-10. PR E, the Add expense form (decision 26): PR #83, waiting on CI and Su's merge. **Next:** F (home groups list), then G (toasts, skeleton, 404, ☰).
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: in progress, see item 10.
+10. PR F, the home groups list (decision 27): PR #84, waiting on CI and the user's merge. **Next:** G (toasts, skeleton, 404, ☰).
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
