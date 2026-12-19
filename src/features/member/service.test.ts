@@ -403,7 +403,7 @@ describe("member service (temp SQLite with migrations applied)", () => {
 
     // Settlement -> Member FKs are Restrict too. These members have no
     // expenses, so only the settlement FK can refuse the delete. This happens
-    // through the UI: deleting an expense keeps its payments (#68), so the
+    // through the UI: deleting an expense keeps its payments (shinn#68), so the
     // message names the payment, not an expense.
     describe("with settlements", () => {
       const CONFLICT = {
