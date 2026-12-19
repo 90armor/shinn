@@ -52,9 +52,8 @@ function isNameKeyConflict(error: unknown): boolean {
  * "ForeignKeyConstraintViolation". SQLite does not name the key. Member is
  * referenced by Expense.payerId, ExpenseParticipant.memberId,
  * Settlement.fromId and Settlement.toId, so this means "paid for or shares an
- * expense, or paid or received a settlement". The CONFLICT message names only
- * expenses: through the UI, a member in a settlement always has an expense
- * (docs/decisions.md).
+ * expense, or paid or received a settlement". removeMember then reads which
+ * one it is for the message (inUseMessage).
  */
 function isMemberInUse(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
@@ -69,6 +68,40 @@ function isMemberInUse(error: unknown): boolean {
     meta?.modelName === "Member" &&
     meta?.driverAdapterError?.cause?.kind === "ForeignKeyConstraintViolation"
   );
+}
+
+const IN_EXPENSE_MESSAGE =
+  "This member paid for or shares an expense and can't be removed.";
+const IN_PAYMENT_MESSAGE =
+  "This member paid or received a payment and can't be removed. Undo the payment first.";
+
+/**
+ * The CONFLICT message for a member whose delete a foreign key refused.
+ * SQLite does not name the key, so this reads whether the member paid for or
+ * shares an expense; if not, only a payment can hold them (deleting an expense
+ * keeps its payments). A member with both gets the expense message; once
+ * their expenses are deleted, the next try names the payment. Read after the
+ * rollback, so it only picks the words; if the read fails, the expense message
+ * is kept (docs/decisions.md › Member removal message after an expense is
+ * deleted).
+ */
+async function inUseMessage(
+  db: PrismaClient,
+  groupId: string,
+  memberId: string,
+): Promise<string> {
+  try {
+    const expenses = await db.expense.count({
+      where: {
+        groupId,
+        OR: [{ payerId: memberId }, { participants: { some: { memberId } } }],
+      },
+    });
+    return expenses > 0 ? IN_EXPENSE_MESSAGE : IN_PAYMENT_MESSAGE;
+  } catch (error) {
+    console.error("[member] reading why a member is in use failed:", error);
+    return IN_EXPENSE_MESSAGE;
+  }
 }
 
 /**
@@ -145,6 +178,7 @@ export async function listMembers(
  * for or shares an expense, or paid or received a settlement -> CONFLICT: the
  * FK (Restrict) refuses the delete, so the DB decides and no expense or
  * settlement can slip in between; the transaction rolls back, so no entry.
+ * The message names the expense, or the payment when there is no expense.
  */
 export async function removeMember(
   db: PrismaClient,
@@ -178,10 +212,7 @@ export async function removeMember(
   } catch (error) {
     if (isMemberInUse(error)) {
       return fail(
-        appError(
-          "CONFLICT",
-          "This member paid for or shares an expense and can't be removed.",
-        ),
+        appError("CONFLICT", await inUseMessage(db, groupId, memberId)),
       );
     }
     return fail(unexpected("removeMember failed", error));

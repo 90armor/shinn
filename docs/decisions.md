@@ -38,6 +38,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 - `src/lib/limits.ts`: int64 sum bound → money.md › Amount cap and the int64 sum bound; split rows and the 1 MB Server Action body → expense-split.md
 - The cap in money.md (expenses.md) and "no int64 overflow, as decided for expenses" (balance-settle.md) → money.md › Amount cap and the int64 sum bound
 - Member removal with settlements (`src/features/member/service.ts`) → balance-settle.md
+- Member removal message after an expense is deleted (`src/features/member/service.ts`) → balance-settle.md (Settle)
 - E2E hydration and double submit → e2e.md
 - Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals)
 
