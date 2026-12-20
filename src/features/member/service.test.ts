@@ -402,15 +402,16 @@ describe("member service (temp SQLite with migrations applied)", () => {
     });
 
     // Settlement -> Member FKs are Restrict too. These members have no
-    // expenses, so only the settlement FK can refuse the delete. The message
-    // is the existing one (SQLite does not say which FK refused).
+    // expenses, so only the settlement FK can refuse the delete. This happens
+    // through the UI: deleting an expense keeps its payments (shinn#68), so the
+    // message names the payment, not an expense.
     describe("with settlements", () => {
       const CONFLICT = {
         ok: false,
         error: {
           code: "CONFLICT",
           message:
-            "This member paid for or shares an expense and can't be removed.",
+            "This member paid or received a payment and can't be removed. Undo the payment first.",
         },
       };
 
@@ -445,6 +446,68 @@ describe("member service (temp SQLite with migrations applied)", () => {
           1,
         );
         expect(await testDb.db.settlement.count()).toBe(1);
+      });
+
+      it("names the expense when the member has both an expense and a payment", async () => {
+        const aung = await add(groupA, "Aung");
+        const mya = await add(groupA, "Mya");
+        await testDb.db.expense.create({
+          data: {
+            groupId: groupA,
+            payerId: aung.id,
+            amount: 1000n,
+            date: "2026-12-11",
+            participants: { create: [{ memberId: mya.id }] },
+          },
+        });
+        await settlement(mya.id, aung.id);
+
+        expect(
+          await removeMember(testDb.db, { groupId: groupA, memberId: mya.id }),
+        ).toEqual({
+          ok: false,
+          error: {
+            code: "CONFLICT",
+            message:
+              "This member paid for or shares an expense and can't be removed.",
+          },
+        });
+        expect(await testDb.db.member.count({ where: { id: mya.id } })).toBe(1);
+      });
+
+      it("keeps the expense message and logs when reading why fails", async () => {
+        const aung = await add(groupA, "Aung");
+        const mya = await add(groupA, "Mya");
+        await settlement(mya.id, aung.id);
+        const errorSpy = vi
+          .spyOn(console, "error")
+          .mockImplementation(() => {});
+        const countSpy = vi
+          .spyOn(testDb.db.expense, "count")
+          .mockRejectedValueOnce(new Error("boom"));
+
+        try {
+          expect(
+            await removeMember(testDb.db, {
+              groupId: groupA,
+              memberId: mya.id,
+            }),
+          ).toEqual({
+            ok: false,
+            error: {
+              code: "CONFLICT",
+              message:
+                "This member paid for or shares an expense and can't be removed.",
+            },
+          });
+          expect(errorSpy).toHaveBeenCalledWith(
+            expect.stringContaining("[member]"),
+            expect.any(Error),
+          );
+        } finally {
+          countSpy.mockRestore();
+          errorSpy.mockRestore();
+        }
       });
 
       it("still removes a member who is in no settlement", async () => {

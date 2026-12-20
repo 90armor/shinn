@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-18, date picker, Split bar and ✕ polish (feat/picker-polish).
+Last updated: 2026-12-19, member removal message when only a payment is left (fix/member-removal-payment-message).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -108,6 +108,7 @@ Follow `README.md` › Phase 5, in this order:
 10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): done in #85. The review PRs A–G are all done.
 11. Amount column on Members and Payments (decision 29): done in #86.
 12. Date picker, Split bar and ✕ polish (decision 30): branch `feat/picker-polish`, PR waiting on the user. After it: **ask the user** what is next.
+13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Branch `fix/member-removal-payment-message`, PR waiting on the user. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 
