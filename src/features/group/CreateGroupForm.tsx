@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
 import { Input } from "@/components/Input";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
@@ -13,6 +14,8 @@ import {
   fieldError,
   formError,
   initialCreateGroupFormState,
+  readCreateGroupForm,
+  toCreateGroupFormState,
 } from "./formState";
 
 const currencyOptions = CURRENCY_CODES.map((code) => ({
@@ -20,9 +23,19 @@ const currencyOptions = CURRENCY_CODES.map((code) => ({
   label: code,
 }));
 
+const createGroupInBrowser = keepFormOnFailure(
+  createGroupAction,
+  (error, formData) =>
+    toCreateGroupFormState(error, readCreateGroupForm(formData)),
+);
+
 export function CreateGroupForm() {
+  // The server render needs the raw Server Action: only that gives the HTML a
+  // form POST that works before or without JavaScript. The browser gets the
+  // wrapped one. See docs/decisions/forms-and-pages.md, "Create group kept
+  // when the request fails".
   const [state, formAction, pending] = useActionState(
-    createGroupAction,
+    typeof window === "undefined" ? createGroupAction : createGroupInBrowser,
     initialCreateGroupFormState,
   );
   const topError = formError(state);

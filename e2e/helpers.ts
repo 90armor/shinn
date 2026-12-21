@@ -233,3 +233,17 @@ export async function openEditExpense(
 export function toast(page: Page): Locator {
   return page.locator("[data-toast-region]");
 }
+
+/** keepFormOnFailure's shared message (CONNECTION_ERROR), as a form shows it. */
+export const UNCONFIRMED = /^Error: Could not confirm this went through\./;
+
+/** Every Server Action's request fails, as with no connection, until undone. */
+export async function failActions(page: Page): Promise<() => Promise<void>> {
+  const url = "**/groups/*";
+  await page.route(url, (route) =>
+    route.request().headers()["next-action"]
+      ? route.abort("internetdisconnected")
+      : route.continue(),
+  );
+  return () => page.unroute(url);
+}

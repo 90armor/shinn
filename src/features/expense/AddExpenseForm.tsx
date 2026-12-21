@@ -24,10 +24,10 @@ import { repeatChoices } from "./repeatChoices";
 import { RepeatList } from "./RepeatList";
 import type { Expense } from "./service";
 
-// Adding is the one action that a retry can do twice, if the first request was
-// saved and only its answer got lost, so this says where to look.
+// A retry can save the expense twice, if the first request was saved and only
+// its answer got lost, so this says where to look.
 const UNCONFIRMED_ADD =
-  "Could not confirm this was saved. Check your connection and try again. It may already be saved, so check Expenses for a copy after you add it again.";
+  "Could not confirm this was saved. Check your connection and try again. It may already be saved, so check Expenses for a copy. If it keeps failing, reload the page.";
 
 type Props = {
   groupId: string;

@@ -13,7 +13,8 @@ export const CONNECTION_ERROR =
  * Wraps a Server Action for useActionState: when its request fails (no
  * connection, a server that is down), the form gets an error state from
  * `toState` instead of the page being replaced by error.tsx, which would drop
- * what was typed. Not for Create group (docs/decisions/forms-and-pages.md).
+ * what was typed. A form that must also post without JavaScript gives the
+ * server render the raw action (CreateGroupForm).
  */
 export function keepFormOnFailure<S>(
   action: (prevState: S, formData: FormData) => Promise<S>,

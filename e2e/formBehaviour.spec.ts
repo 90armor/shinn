@@ -5,6 +5,7 @@ import {
   dateField,
   dayText,
   expenseRowButton,
+  failActions,
   longDay,
   memberRowButton,
   openRemoveMember,
@@ -16,6 +17,7 @@ import {
   openTab,
   pickDate,
   toast,
+  UNCONFIRMED,
   utcDay,
   waitForHydration,
 } from "./helpers";
@@ -1788,19 +1790,6 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   ).toBeVisible();
 });
 
-const UNCONFIRMED = /^Error: Could not confirm this went through\./;
-
-/** Every Server Action's request fails, as with no connection, until undone. */
-async function failActions(page: Page): Promise<() => Promise<void>> {
-  const url = "**/groups/*";
-  await page.route(url, (route) =>
-    route.request().headers()["next-action"]
-      ? route.abort("internetdisconnected")
-      : route.continue(),
-  );
-  return () => page.unroute(url);
-}
-
 test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({
   page,
 }) => {
@@ -1822,7 +1811,7 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
 
   // Its own text: a retry can add the expense twice, so it says where to look.
   await expect(dialog.getByRole("alert")).toHaveText(
-    /^Error: Could not confirm this was saved\..*check Expenses for a copy/,
+    /^Error: Could not confirm this was saved\..*check Expenses for a copy.*reload the page/,
   );
   await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("12.50");
   await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
