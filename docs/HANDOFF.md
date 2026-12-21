@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, docs catch-up after #87 and #88 (both merged).
+Last updated: 2026-12-21, Playwright MCP for browser checks (chore/playwright-mcp).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -16,6 +16,7 @@ Last updated: 2026-12-21, docs catch-up after #87 and #88 (both merged).
 | UI rules, tokens                           | `docs/DESIGN_SYSTEM.md`, preview at `/dev/components` (dev only)                                                                                                                                                       |
 | How to build a feature, plan, final report | `docs/FEATURE_PATTERN.md`, `/work` and `/open-pr` skills in `.claude/skills/`                                                                                                                                          |
 | Reviewers                                  | `.claude/agents/code-reviewer.md`, `.claude/agents/work-reviewer.md`                                                                                                                                                   |
+| Browser checks (Playwright MCP)            | `.mcp.json`; when to use it: `CLAUDE.md` › Browser checks (Playwright MCP)                                                                                                                                             |
 | UI mockups                                 | https://claude.ai/artifact/V8PJWHvpWP8imRdTHd5PMz (row B is the chosen direction; row D is phone). This artifact belongs to the 90Armor Claude account. Another account can open it only if the owner shares the link. |
 
 ## How the user likes to work
@@ -112,7 +113,9 @@ Follow `README.md` › Phase 5, in this order:
 12. Date picker, Split bar and ✕ polish (decision 30): done in #87.
 13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Done in #88. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
 
-Next: **ask the user** what comes after #88.
+14. Playwright MCP for browser checks of UI changes (phone/desktop, light/dark): `.mcp.json` and CLAUDE.md › Browser checks, in PR #90 (open, chore/playwright-mcp). Why: `docs/decisions/claude-workflow.md` › Playwright MCP.
+
+Next: **ask the user** what comes after #88 and the Playwright MCP PR.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

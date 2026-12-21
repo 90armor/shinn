@@ -19,7 +19,7 @@ No entries here. The log lives in `docs/decisions/`, one file per area. Read the
 | [e2e.md](decisions/e2e.md)                               | Setup; Browser behaviours                                                                                                |
 | [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history                                                                 |
 | [claude-hooks.md](decisions/claude-hooks.md)             | Settings deny rules; Guard hook; Format hook                                                                             |
-| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Commit trailer; Decisions log                           |
+| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Playwright MCP; Commit trailer; Decisions log           |
 
 ## Names cited in code and docs
 
