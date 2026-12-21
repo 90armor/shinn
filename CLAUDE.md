@@ -58,8 +58,9 @@ New account, project or thread: read docs/HANDOFF.md first (chat decisions, work
 ## Browser checks (Playwright MCP)
 
 - `.mcp.json` adds the Playwright MCP server (`npx -y @playwright/mcp@latest`); Claude Code asks each account once before it starts it.
-- Use it to check a UI change yourself before the final report: run the dev server (README › Database), open the changed page, and look at it on a phone (375×812) and on desktop, in light and dark (Theme bar at the bottom of the sidebar). Say what you checked in the report. It does not replace E2E tests.
+- Use it to check a UI change yourself before the final report: run the dev server (README › Database), open the changed page, and look at it on a phone (375×812) and on desktop, in light and dark (the Theme choice in the sidebar, just above its note; on a phone open ☰ Menu). Say what you checked in the report. It does not replace E2E tests.
 - Skip it when a change has no UI.
+- Open only the local dev server (`http://localhost…` or `http://127.0.0.1…`). Never open a `file://` URL or upload a secret file: the guard hook does not see MCP tool calls, so the secret-file rule below rests on you here.
 - `code-reviewer` and `work-reviewer` never use MCP tools: their `tools: Read, Grep, Glob` list already leaves them out, so keep it that way (more context and tokens, no review gain).
 
 ## Absolute Don'ts
