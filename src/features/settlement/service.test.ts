@@ -56,6 +56,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
       fromId: mya.id,
       toId: aung.id,
       amount: "631192.00",
+      lastPaymentId: "",
       ...overrides,
     };
   }
@@ -88,8 +89,8 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
     });
 
     it("stores the amount as bigint minor units (grouped input too, and the cap)", async () => {
-      await addSettlement(testDb.db, input({ amount: "631,192.00" }));
-      await addSettlement(testDb.db, input({ amount: "9,999,999,999.99" }));
+      const first = await recorded({ amount: "631,192.00" });
+      await recorded({ amount: "9,999,999,999.99", lastPaymentId: first });
 
       const rows = await testDb.db.settlement.findMany({
         orderBy: { amount: "asc" },
@@ -115,6 +116,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
         fromId: inB.id,
         toId: bob.id,
         amount: "10",
+        lastPaymentId: "",
       });
 
       const list = await listSettlements(testDb.db, groupB);
@@ -319,6 +321,116 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
     return result.value.map((s) => s.id);
   }
 
+  // The page a payment is marked from may be old: someone else may have marked
+  // the same line since it loaded. `lastPaymentId` is the newest payment from
+  // the same payer to the same receiver that the page knew about.
+  describe("addSettlement from a page that may be old", () => {
+    const CONFLICT = {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: "A payment between these two was already recorded or undone",
+      },
+    };
+
+    /** Same-millisecond inserts tie, so these rows get explicit times. */
+    async function paidAt(iso: string, fromId = mya.id, toId = aung.id) {
+      const row = await testDb.db.settlement.create({
+        data: {
+          groupId: groupA,
+          fromId,
+          toId,
+          amount: 500n,
+          createdAt: new Date(iso),
+        },
+        select: { id: true },
+      });
+      return row.id;
+    }
+
+    it("refuses the same payment from a page that has not seen the first", async () => {
+      await recorded();
+
+      expect(await addSettlement(testDb.db, input())).toEqual(CONFLICT);
+      expect(await count()).toBe(1);
+      expect(await testDb.db.activity.count()).toBe(1);
+    });
+
+    it("records it once when two people mark it at the same moment", async () => {
+      const results = await Promise.all([
+        addSettlement(testDb.db, input()),
+        addSettlement(testDb.db, input()),
+      ]);
+
+      expect(results.filter((result) => result.ok)).toHaveLength(1);
+      expect(results).toContainEqual(CONFLICT);
+      expect(await count()).toBe(1);
+      expect(await testDb.db.activity.count()).toBe(1);
+    });
+
+    it("records a second real payment from a page that has seen the first", async () => {
+      const first = await recorded();
+      await recorded({ lastPaymentId: first });
+      expect(await count()).toBe(2);
+    });
+
+    it("compares with the newest payment between the two, not an older one", async () => {
+      const older = await paidAt("2026-12-01T00:00:00Z");
+      const newer = await paidAt("2026-12-02T00:00:00Z");
+
+      expect(
+        await addSettlement(testDb.db, input({ lastPaymentId: older })),
+      ).toEqual(CONFLICT);
+      await recorded({ lastPaymentId: newer });
+      expect(await count()).toBe(3);
+    });
+
+    it("ignores payments of other pairs and the opposite direction", async () => {
+      const chit = await member(groupA, "Chit");
+      await paidAt("2026-12-01T00:00:00Z", chit.id, aung.id);
+      await paidAt("2026-12-02T00:00:00Z", mya.id, chit.id);
+      await paidAt("2026-12-03T00:00:00Z", aung.id, mya.id);
+
+      await recorded();
+      expect(await count()).toBe(4);
+    });
+
+    it("records again after the payment the page had seen was undone", async () => {
+      const undone = await recorded();
+      await deleteSettlement(testDb.db, {
+        groupId: groupA,
+        settlementId: undone,
+      });
+
+      await recorded({ lastPaymentId: undone });
+      expect(await count()).toBe(1);
+    });
+
+    it("refuses when the seen payment was undone and an older one is left", async () => {
+      await paidAt("2026-12-01T00:00:00Z");
+      const undone = await paidAt("2026-12-02T00:00:00Z");
+      await deleteSettlement(testDb.db, {
+        groupId: groupA,
+        settlementId: undone,
+      });
+
+      expect(
+        await addSettlement(testDb.db, input({ lastPaymentId: undone })),
+      ).toEqual(CONFLICT);
+      expect(await count()).toBe(1);
+    });
+
+    it.each([["nope"], [undefined]])(
+      "returns VALIDATION for lastPaymentId %j and inserts nothing",
+      async (lastPaymentId) => {
+        expect(
+          await addSettlement(testDb.db, input({ lastPaymentId })),
+        ).toEqual(validation({ lastPaymentId: "Invalid ID" }));
+        expect(await count()).toBe(0);
+      },
+    );
+  });
+
   const PAYMENT_NOT_FOUND = {
     ok: false,
     error: { code: "NOT_FOUND", message: "Payment not found" },
@@ -327,7 +439,7 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
   describe("deleteSettlement", () => {
     it("deletes the payment and leaves the others", async () => {
       const undone = await recorded();
-      const kept = await recorded({ amount: "5" });
+      const kept = await recorded({ amount: "5", lastPaymentId: undone });
 
       expect(
         await deleteSettlement(testDb.db, {

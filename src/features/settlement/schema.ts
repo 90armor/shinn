@@ -9,6 +9,8 @@ export const addSettlementGroupSchema = z.object({ groupId: idSchema });
  * Step 2, built with the group's currency: "from paid to this amount".
  * Membership of both ids in this group is checked by the service against the
  * DB, not here. The same-member rule sits on `toId` so the error has a field.
+ * `lastPaymentId`: the newest payment between the two that the page knew
+ * about, "" when none; the service compares it with the DB.
  */
 export function addSettlementSchema(currency: CurrencyCode) {
   return z
@@ -17,6 +19,7 @@ export function addSettlementSchema(currency: CurrencyCode) {
       fromId: idSchema,
       toId: idSchema,
       amount: positiveAmountSchema(currency),
+      lastPaymentId: z.union([idSchema, z.literal("")], "Invalid ID"),
     })
     .refine((settlement) => settlement.fromId !== settlement.toId, {
       message: "A member can't pay themselves",

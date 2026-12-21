@@ -15,6 +15,7 @@ import {
   shortDayText,
   openTab,
   pickDate,
+  toast,
   utcDay,
   waitForHydration,
 } from "./helpers";
@@ -64,6 +65,30 @@ async function addMember(page: Page, name: string) {
   await expect(
     (await members(page)).getByText(name, { exact: true }),
   ).toBeVisible();
+}
+
+/** An expense shared by one member only: that member owes the whole amount. */
+async function addExpenseFor(
+  page: Page,
+  members: readonly string[],
+  amount: string,
+  payer: string,
+  sharer: string,
+) {
+  const dialog = await openAddExpense(page);
+  await dialog.getByLabel("Amount (USD)").fill(amount);
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: payer, exact: true })
+    .check();
+  const sharedBy = dialog.getByRole("group", { name: "Shared by" });
+  for (const name of members) {
+    await sharedBy
+      .getByRole("checkbox", { name, exact: true })
+      .setChecked(name === sharer);
+  }
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
 }
 
 test("member Modals: a remove closes on success; a duplicate name and an in-use member keep the dialog open", async ({
@@ -462,22 +487,8 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
 
   // Each expense is shared by one member, so splitEqually gives that member
   // the whole amount (n = 1, r = 0): no remainder, no id-order dependence.
-  const addExpense = async (amount: string, payer: string, sharer: string) => {
-    const dialog = await openAddExpense(page);
-    await dialog.getByLabel("Amount (USD)").fill(amount);
-    await dialog
-      .getByRole("radiogroup", { name: "Paid by" })
-      .getByRole("radio", { name: payer, exact: true })
-      .check();
-    const sharedBy = dialog.getByRole("group", { name: "Shared by" });
-    for (const name of names) {
-      await sharedBy
-        .getByRole("checkbox", { name, exact: true })
-        .setChecked(name === sharer);
-    }
-    await dialog.getByRole("button", { name: "Add expense" }).click();
-    await expect(dialog).toBeHidden();
-  };
+  const addExpense = (amount: string, payer: string, sharer: string) =>
+    addExpenseFor(page, names, amount, payer, sharer);
   await addExpense("8", "Ei Ei", "Aung");
   await addExpense("2", "Chit", "Aung");
   await addExpense("6", "Daw Mya", "Bo Bo");
@@ -561,6 +572,88 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   // Server-rendered from the DB (the SSR path).
   await page.reload();
   await after();
+});
+
+test("Mark as paid again on a line that came back is a new payment, not a repeat", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E same line twice");
+  const names = ["Aung", "Bo Bo", "Chit", "Daw Mya", "Ei Ei"];
+  for (const name of names) await addMember(page, name);
+  // The nets of the test above: Aung pays Chit 2.00 comes back once, with the
+  // same key, so React keeps its SettleForm. Its hidden lastPaymentId must
+  // follow the refreshed page, or the second real payment would be refused.
+  await addExpenseFor(page, names, "8", "Ei Ei", "Aung");
+  await addExpenseFor(page, names, "2", "Chit", "Aung");
+  await addExpenseFor(page, names, "6", "Daw Mya", "Bo Bo");
+  await addExpenseFor(page, names, "3", "Chit", "Bo Bo");
+
+  const line = page
+    .getByRole("region", { name: "Who pays whom" })
+    .getByRole("button", {
+      name: "Mark as paid: Aung pays Chit 2.00 USD",
+      exact: true,
+    });
+  const payments = await openTab(page, "Payments");
+  for (const count of [1, 2]) {
+    const dialog = await openDialog(page, line, "Mark as paid?");
+    await dialog
+      .getByRole("button", { name: "Mark as paid", exact: true })
+      .click();
+    await expect(dialog).toBeHidden();
+    await expect(payments.getByRole("listitem")).toHaveCount(count);
+  }
+});
+
+test("the same line marked as paid on two devices is recorded once", async ({
+  page,
+  browser,
+}) => {
+  await createGroup(page, "E2E two devices");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpenseFor(page, ["Aung", "Bo Bo"], "5", "Aung", "Bo Bo");
+
+  // Bo Bo's 5.00 share (n = 1, r = 0): one line, Bo Bo pays Aung 5.00.
+  const other = await browser.newContext();
+  try {
+    const stale = await other.newPage();
+    await stale.goto(page.url());
+    const open = (on: Page) =>
+      openDialog(
+        on,
+        on.getByRole("button", {
+          name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
+          exact: true,
+        }),
+        "Mark as paid?",
+      );
+    const staleDialog = await open(stale); // loaded before the first payment
+
+    const dialog = await open(page);
+    await dialog
+      .getByRole("button", { name: "Mark as paid", exact: true })
+      .click();
+    await expect(page.getByText("Everyone is settled up")).toBeVisible();
+
+    await staleDialog
+      .getByRole("button", { name: "Mark as paid", exact: true })
+      .click();
+    await expect(toast(stale)).toContainText("Not saved");
+    await expect(
+      toast(stale).getByRole("button", { name: "Undo" }),
+    ).toHaveCount(0);
+    await expect(staleDialog).toBeHidden();
+    // Refreshed: settled, not flipped to "Aung pays Bo Bo 5.00 USD".
+    await expect(stale.getByText("Everyone is settled up")).toBeVisible();
+
+    await stale.reload();
+    await expect(
+      (await openTab(stale, "Payments")).getByRole("listitem"),
+    ).toHaveCount(1);
+  } finally {
+    await other.close();
+  }
 });
 
 test("Mark as paid: a rejected settlement keeps the dialog open with the alert", async ({

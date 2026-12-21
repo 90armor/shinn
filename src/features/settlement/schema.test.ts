@@ -12,7 +12,13 @@ const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
 const FROM = "8d1e2f3a-4b5c-4d6e-9f70-a1b2c3d4e5f6";
 const TO = "b7c8d9e0-f1a2-4b3c-8d4e-5f6a7b8c9d0e";
 
-const valid = { groupId: GROUP, fromId: FROM, toId: TO, amount: "33.34" };
+const valid = {
+  groupId: GROUP,
+  fromId: FROM,
+  toId: TO,
+  amount: "33.34",
+  lastPaymentId: "",
+};
 
 function parse(
   overrides: Record<string, unknown> = {},
@@ -58,6 +64,7 @@ describe("addSettlementSchema", () => {
         fromId: FROM,
         toId: TO,
         amount: { amount: 3334n, currency: "USD" },
+        lastPaymentId: "",
       },
     });
     // MMK is whole units: the form's hidden amount is "631192", not "631192.00".
@@ -78,6 +85,7 @@ describe("addSettlementSchema", () => {
       "amount",
       "fromId",
       "groupId",
+      "lastPaymentId",
       "toId",
     ]);
   });
@@ -137,6 +145,28 @@ describe("addSettlementSchema", () => {
         [field]: "Invalid ID",
       });
     });
+  });
+
+  describe("lastPaymentId", () => {
+    const PAYMENT = "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f";
+
+    it.each([
+      ["", ""], // no payment between the two on the page
+      [PAYMENT, PAYMENT],
+      [PAYMENT.toUpperCase(), PAYMENT],
+    ])("accepts %j", (lastPaymentId, expected) => {
+      const result = parse({ lastPaymentId });
+      expect(result.ok && result.value.lastPaymentId).toBe(expected);
+    });
+
+    it.each([["not-an-id"], [" "], [undefined], [42]])(
+      "rejects %j as Invalid ID",
+      (lastPaymentId) => {
+        expect(fieldErrors({ lastPaymentId })).toEqual({
+          lastPaymentId: "Invalid ID",
+        });
+      },
+    );
   });
 
   it("returns every field error at once", () => {

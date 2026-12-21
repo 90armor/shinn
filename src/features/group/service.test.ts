@@ -765,6 +765,7 @@ describe("group service (temp SQLite with migrations applied)", () => {
         fromId: nay.id,
         toId: su.id,
         amount: "5,000",
+        lastPaymentId: "",
       });
       if (!paid.ok) throw new Error("expected ok");
       const empty = await group("Badminton", "MMK", ["Ko Ko"]);

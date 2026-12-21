@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Expense } from "@/features/expense/service";
+import type { Settlement } from "@/features/settlement/service";
 import type { Money } from "@/lib/money";
 import type { BalanceView } from "./balanceView";
 import { WhoPaysWhomCard } from "./WhoPaysWhomCard";
@@ -45,6 +46,7 @@ const render = (
   view: BalanceView,
   members = MEMBERS,
   expenses: readonly Expense[] = [],
+  settlements: readonly Settlement[] = [],
 ): string =>
   renderToStaticMarkup(
     createElement(WhoPaysWhomCard, {
@@ -53,6 +55,7 @@ const render = (
       members,
       view,
       expenses,
+      settlements,
     }),
   );
 
@@ -157,6 +160,31 @@ describe("WhoPaysWhomCard", () => {
     expect(lines[1]).toContain(
       'aria-label="Mark as paid: Chit pays Aung 33.33 USD"',
     );
+  });
+
+  it("tells each line the newest payment between its two members, empty when none", () => {
+    const paid = (id: string, fromId: string, toId: string): Settlement => ({
+      id,
+      fromId,
+      toId,
+      amount: usd(100n),
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    });
+    // Newest first. EXAMPLE_1's lines: Bo Bo -> Aung, Chit -> Aung.
+    const html = render(
+      EXAMPLE_1,
+      MEMBERS,
+      [],
+      [
+        paid("s-3", AUNG.id, CHIT.id), // the opposite direction
+        paid("s-2", BO_BO.id, AUNG.id),
+        paid("s-1", BO_BO.id, AUNG.id),
+      ],
+    );
+    const sent = [
+      ...html.matchAll(/name="lastPaymentId" value="([^"]*)"/g),
+    ].map((match) => match[1]);
+    expect(sent).toEqual(["s-2", ""]);
   });
 
   it("one payment: singular heading", () => {
