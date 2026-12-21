@@ -91,7 +91,7 @@ const OPTIONS: readonly SegmentOption[] = THEMES.map((theme) => ({
 }));
 
 /**
- * System / Light / Dark as a segmented bar of icons, at the bottom of the sidebar (and
+ * System / Light / Dark as a small bar of icons beside the word Theme, at the bottom of the sidebar (and
  * so of the phone Menu drawer). The server can't see the theme, so before
  * hydration no segment is checked; the theme itself is already right by then.
  */
@@ -118,6 +118,8 @@ export function ThemeChoice() {
   return (
     <SegmentedControl
       label="Theme"
+      layout="inline"
+      size="small"
       name={name}
       options={OPTIONS}
       value={current}

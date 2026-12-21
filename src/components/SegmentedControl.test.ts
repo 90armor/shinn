@@ -182,4 +182,56 @@ describe("SegmentedControl", () => {
     }
     expect(render()).not.toContain("data-label");
   });
+  // Theme and Currency (docs/decisions/ui.md): the bar hugs its segments.
+  it("small: the bar is only as wide as its segments, 36px segments with a 44px hit area", () => {
+    const html = render({ size: "small" });
+    const bar = classes(html.match(/<div class="grid [^"]*"/)![0]);
+    expect(bar).toEqual(expect.arrayContaining(["w-fit", "auto-cols-auto"]));
+    expect(bar).not.toContain("auto-cols-fr");
+    const labels = (html.match(/<label class="[^"]*"/g) ?? []).map(classes);
+    expect(labels).toHaveLength(3);
+    for (const c of labels) {
+      expect(c).toEqual(
+        expect.arrayContaining([
+          "min-h-9",
+          "before:absolute",
+          "before:-inset-y-1",
+          "px-3.5",
+        ]),
+      );
+      expect(c).not.toContain("min-h-11");
+    }
+    const plain = (render().match(/<label class="[^"]*"/g) ?? []).map(classes);
+    for (const c of plain) expect(c).toContain("min-h-11");
+  });
+
+  it("small: an icon segment is 44px wide; in a row the bar sits at the right end", () => {
+    const icon = render({
+      size: "small",
+      options: [{ value: "a", label: "Alpha", icon: createElement("svg") }],
+    }).match(/<label[^>]*>/)![0];
+    expect(classes(icon)).toContain("w-11");
+    expect(classes(icon)).not.toContain("px-3.5");
+    const bar = (html: string) =>
+      classes(html.match(/<div class="grid [^"]*"/)![0]);
+    expect(bar(render({ size: "small", layout: "row" }))).toContain("self-end");
+    expect(bar(render({ size: "small" }))).not.toContain("self-end");
+  });
+
+  it("inline: a radiogroup named by a span on the bar's line", () => {
+    const html = render({ layout: "inline", hint: "Hint", error: "Bad" });
+    expect(html).toMatch(/^<div role="radiogroup"/);
+    expect(html).not.toContain("<fieldset");
+    const labelledBy = attr(html, "aria-labelledby");
+    expect(html).toMatch(
+      new RegExp(
+        `<div class="[^"]*justify-between[^"]*"><span id="${labelledBy}"[^>]*>Currency</span><div class="grid`,
+      ),
+    );
+    expect(attr(html, "aria-describedby")?.split(" ")).toHaveLength(2);
+    expect(html).toMatch(/^<div[^>]*aria-invalid="true"/);
+    // No fieldset to disable them: each radio is disabled itself.
+    for (const input of radios(render({ layout: "inline", disabled: true })))
+      expect(input).toContain('disabled=""');
+  });
 });

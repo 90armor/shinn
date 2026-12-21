@@ -46,13 +46,14 @@ export function CreateGroupForm() {
           label="Group name"
           name="name"
           autoComplete="off"
-          placeholder="Trip to Bagan"
+          placeholder="Enter a group name"
           hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
           defaultValue={state.values.name}
           error={fieldError(state, "name")}
         />
         <SegmentedControl
           layout="row"
+          size="small"
           label="Currency"
           name="currency"
           options={currencyOptions}

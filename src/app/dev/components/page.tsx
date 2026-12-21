@@ -251,6 +251,14 @@ export default function ComponentsPage() {
             defaultValue="exact"
             compact
           />
+          <SegmentedControl
+            label="Currency (small, inline)"
+            name="demo-segment-small"
+            options={currencyOptions}
+            defaultValue="USD"
+            layout="inline"
+            size="small"
+          />
         </div>
       </Section>
 
@@ -275,6 +283,7 @@ export default function ComponentsPage() {
             label="Currency"
             name="demo-row-segment"
             options={currencyOptions}
+            size="small"
             defaultValue="MMK"
             hint="Can't change later"
           />
