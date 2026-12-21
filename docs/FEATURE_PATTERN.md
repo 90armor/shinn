@@ -34,6 +34,7 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - React 19 resets uncontrolled fields after an action, so every field's `defaultValue`/`defaultChecked` comes from `state.values`. Both text and choices are then redisplayed after a failed submit.
 - Disable the submit button while `pending` (no double-create).
 - Wrap the form's action in `keepFormOnFailure` (`src/components/`): a failed request then shows an error in the form instead of replacing the page and dropping what was typed. A form that must also post without JavaScript gives the server render the raw action, see docs/decisions/forms-and-pages.md › Create group kept when the request fails.
+- A form that can be longer than a phone screen puts `useShowError(state)` (`src/components/`) on its `<form>`: a failed submit then scrolls to its first error.
 
 ## Pages that read the DB (Cache Components)
 

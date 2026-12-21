@@ -41,6 +41,58 @@ async function box(locator: Locator) {
   return b;
 }
 
+test("phone: a failed Add or Edit expense scrolls to its error", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const add = await openAddExpense(page, ["Aung", "Bo Bo", "Chit", "Mya"]);
+  const amount = add.getByLabel(/^Amount/);
+  const save = add.getByRole("button", { name: "Add expense" });
+  await amount.fill("9000");
+  await add
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+
+  // Down: the sum's error is the last line of the form.
+  const wrongSum = async (form: Locator) => {
+    await form.getByRole("radio", { name: "Exact amounts" }).check();
+    await form
+      .getByRole("group", { name: "Exact amounts" })
+      .getByRole("textbox", { name: "Aung", exact: true })
+      .fill("1000");
+  };
+  await wrongSum(add);
+  await save.click();
+  await expect(add.getByText(/^Error: The amounts add up/)).toBeInViewport({
+    ratio: 1,
+  });
+
+  // Up: Amount is the first field, now scrolled away.
+  await amount.fill("abc");
+  await add.getByRole("textbox", { name: "Mya", exact: true }).focus();
+  await expect(amount).not.toBeInViewport();
+  await save.click();
+  await expect(add.getByText(/^Error: Enter a/)).toBeInViewport({ ratio: 1 });
+
+  await add.getByRole("radio", { name: "Equally" }).check();
+  await amount.fill("9000");
+  await save.click();
+  await expect(add).toBeHidden();
+
+  await page.getByRole("button", { name: /^No description/ }).click();
+  await page
+    .getByRole("dialog", { name: "No description" })
+    .getByRole("button", { name: "Edit" })
+    .click();
+  const edit = page.getByRole("dialog", { name: "Edit expense" });
+  await wrongSum(edit);
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit.getByText(/^Error: The amounts add up/)).toBeInViewport({
+    ratio: 1,
+  });
+});
+
 for (const size of SIZES) {
   test(`${size.name}: Amount beside Date, Split in one row, calendar across both`, async ({
     page,

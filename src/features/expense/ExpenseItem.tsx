@@ -9,6 +9,7 @@ import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { cx } from "@/lib/cx";
+import { useShowError } from "@/components/useShowError";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import {
@@ -91,6 +92,7 @@ export function ExpenseItem({
     ),
     initialEditExpenseFormState(groupId, expense),
   );
+  const editFormRef = useShowError(editState);
   const [deleteState, deleteAction, deletePending] = useActionState(
     useToastOnSuccess(
       keepFormOnFailure(deleteExpenseAction, (error, formData) =>
@@ -257,6 +259,7 @@ export function ExpenseItem({
         ) : view === "edit" ? (
           <form
             key={opened}
+            ref={editFormRef}
             id={editFormId}
             action={editAction}
             className="flex flex-col gap-4"

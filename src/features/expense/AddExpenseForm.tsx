@@ -6,6 +6,7 @@ import { PlusIcon, RepeatIcon } from "@/components/Icons";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
+import { useShowError } from "@/components/useShowError";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import { addExpenseAction } from "./actions";
@@ -76,6 +77,7 @@ export function AddExpenseForm({
     ),
     initialAddExpenseFormState(groupId),
   );
+  const formRef = useShowError(state);
   // useActionState returns its stored initial state object until a submit
   // finishes, so seen === state on every render before that (Strict Mode's
   // double render included). A finished submit is the only source of a new
@@ -175,6 +177,7 @@ export function AddExpenseForm({
       >
         <form
           key={formKey}
+          ref={formRef}
           id={formId}
           action={formAction}
           className="flex flex-col gap-4"
