@@ -81,6 +81,9 @@ test("phone: a failed Add or Edit expense scrolls to its error", async ({
   await save.click();
   await expect(add).toBeHidden();
 
+  // The pointer rests where the button was, so on the toast, which then stays
+  // and covers the row. A finger does not hover; a fresh page has no toast.
+  await page.reload();
   const edit = await openEditExpense(
     page,
     page.getByRole("tabpanel", { name: /^Expenses/ }),
