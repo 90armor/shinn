@@ -10,7 +10,7 @@ export function Skeleton({
   round = false,
 }: {
   className?: string;
-  /** A circle (initials) instead of the rounded block. */
+  /** Full-round (initials, buttons) instead of the rounded block. */
   round?: boolean;
 }) {
   return (

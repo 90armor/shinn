@@ -144,6 +144,7 @@ export function EditGroupForm({
       {/* Disabled once deleted: nothing to edit while the page is leaving. */}
       <Button
         variant="secondary"
+        size="icon"
         className={cx("shrink-0", triggerClassName)}
         aria-label="Edit group"
         title="Edit group"

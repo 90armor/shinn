@@ -16,7 +16,7 @@ describe("not-found page", () => {
       /<a class="[^"]*bg-primary[^"]*" href="\/">Go to your groups<\/a>/,
     );
     expect(html).toMatch(
-      /<a class="[^"]*bg-field[^"]*" href="\/groups\/new"><svg aria-hidden="true"(?:(?!<\/svg>).)*<\/svg>New group<\/a>/,
+      /<a class="[^"]*bg-button[^"]*" href="\/groups\/new"><svg aria-hidden="true"(?:(?!<\/svg>).)*<\/svg>New group<\/a>/,
     );
     // Stacked full width on phones, side by side from sm.
     expect(html).toContain("flex w-full flex-col gap-3 sm:w-auto sm:flex-row");

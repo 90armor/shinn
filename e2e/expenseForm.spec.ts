@@ -18,12 +18,15 @@ const SIZES = [
   { name: "phone 320", width: 320, height: 640 },
 ];
 
-async function openAddExpense(page: Page): Promise<Locator> {
+async function openAddExpense(
+  page: Page,
+  members = ["Aung", "Bo Bo", "Chit"],
+): Promise<Locator> {
   await page.goto("/groups/new");
   const box = page.getByLabel("Who's in it?", { exact: true });
   await waitForHydration(box);
   await page.getByLabel("Group name").fill("Coffee run");
-  for (const member of ["Aung", "Bo Bo", "Chit"]) {
+  for (const member of members) {
     await box.fill(member);
     await box.press("Enter");
   }
@@ -83,6 +86,45 @@ for (const size of SIZES) {
     expect(day.width).toBeGreaterThanOrEqual(size.width < 350 ? 38 : 44);
   });
 }
+
+// The name pills look 36px tall; a before: layer stretches each hit area to
+// 44px, and rows of pills sit close enough that the areas must not overlap.
+test("phone 320: a tap 3px above or below a 36px name pill still picks it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  // Long enough to wrap, so two rows of pills meet.
+  const dialog = await openAddExpense(page, [
+    "Aung Kyaw Moe",
+    "Thandar Hlaing",
+    "Chit Su Wai",
+  ]);
+  const radios = dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio");
+  await expect(radios).toHaveCount(3);
+  const rows = new Set<number>();
+  for (const radio of await radios.all()) {
+    const pill = radio.locator("..");
+    await pill.scrollIntoViewIfNeeded();
+    const b = await box(pill);
+    rows.add(await pill.evaluate((el) => (el as HTMLElement).offsetTop));
+    expect(Math.round(b.height)).toBe(36);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    for (const y of [b.y - 3, b.y + b.height + 3]) {
+      const value = await page.evaluate(
+        ([x, y]) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest("label")
+            ?.querySelector("input")?.value,
+        [b.x + b.width / 2, y],
+      );
+      expect(value).toBe(await radio.getAttribute("value"));
+    }
+  }
+  expect(rows.size).toBeGreaterThan(1);
+});
 
 // Browser-only parts: the ✓ follows :checked (CSS :has()), and the amount
 // rule appears after a failed submit. The markup is unit-tested.

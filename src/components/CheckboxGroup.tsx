@@ -21,7 +21,7 @@ export type CheckboxGroupProps = {
   hint?: string;
   error?: string;
   disabled?: boolean;
-  /** "chips" (default): a native checkbox in a soft chip; "pills": teal when checked, with a ✓ (RadioGroup's ChoiceAppearance). */
+  /** "chips" (default): a native checkbox in a soft chip; "pills": a stronger grey when checked, with a ✓ (RadioGroup's ChoiceAppearance). */
   appearance?: ChoiceAppearance;
 };
 

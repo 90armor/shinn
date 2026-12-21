@@ -35,23 +35,22 @@ describe("buttonClassName", () => {
     },
   );
 
-  // Mockup C-Kit: secondary is a soft field fill with no border, so a row of
+  // Secondary is a grey fill (button, stronger than a field) with no border, so a row of
   // Rename / Remove / Mark as paid does not draw bright outlines in dark.
-  it("draws secondary as a field fill with an edge only in forced colors", () => {
+  it("draws secondary as a grey fill with an edge only in forced colors", () => {
     const value = classes(buttonClassName({ variant: "secondary" }));
-    expect(value).toContain("bg-field");
-    expect(value).toContain("not-disabled:hover:bg-border");
+    expect(value).toContain("bg-button");
+    expect(value).toContain("not-disabled:hover:bg-button-hover");
     expect(value).toContain("forced-colors:border");
     expect(value).not.toContain("border");
     expect(value).not.toContain("border-border-strong");
   });
 
-  it("draws size icon as a 44px circle, text sizes as rounded rectangles", () => {
+  it("draws size icon as a 44px circle, text sizes as full-round pills", () => {
     const icon = classes(buttonClassName({ variant: "quiet", size: "icon" }));
     expect(icon).toEqual(expect.arrayContaining(["size-11", "rounded-full"]));
-    expect(icon).not.toContain("rounded-md");
-    expect(classes(buttonClassName())).toContain("rounded-md");
-    expect(classes(buttonClassName({ size: "lg" }))).toContain("rounded-md");
+    expect(classes(buttonClassName())).toContain("rounded-full");
+    expect(classes(buttonClassName({ size: "lg" }))).toContain("rounded-full");
   });
 
   it("appends an extra className last", () => {

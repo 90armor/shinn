@@ -103,8 +103,8 @@ describe("Tabs", () => {
     ]);
   });
 
-  // Underline tabs (A+B): ink, semibold and a teal bar; no segment fill.
-  it("marks the open tab by ink text and a teal bar, not a segment fill", () => {
+  // Underline tabs (A+B): ink, semibold and a primary bar; no segment fill.
+  it("marks the open tab by ink text and a primary bar, not a segment fill", () => {
     const tab = elementsWithRole(render(), "tab")[0];
     const value = (attr(tab, "class") ?? "").split(" ");
     expect(value).toEqual(

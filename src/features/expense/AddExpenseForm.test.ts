@@ -239,7 +239,7 @@ describe("AddExpenseForm", () => {
       const html = render("MMK", [expense("e-1", "Coffee")]);
       const [beforeDialog] = html.split("<dialog");
       expect(beforeDialog).toMatch(
-        /<button type="button"[^>]*bg-field[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
+        /<button type="button"[^>]*bg-button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
       );
       expect(beforeDialog.indexOf("Repeat…")).toBeLessThan(
         beforeDialog.indexOf(">Add expense<"),
