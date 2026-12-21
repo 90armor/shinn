@@ -1803,8 +1803,14 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
 test("a page left with its dialog open has it closed on return, and it opens again", async ({
   page,
 }) => {
-  // Reached in-app (createGroup redirects), so Back keeps the page hidden.
-  await createGroup(page, "E2E left dialog");
+  // Hydrated first, so the redirect is an in-app navigation and Back keeps the
+  // group page hidden; a click before that posts the form and loads a new page.
+  await page.goto("/groups/new");
+  const create = page.getByRole("button", { name: "Create group" });
+  await waitForHydration(create);
+  await page.getByLabel("Group name").fill("E2E left dialog");
+  await create.click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   const groupUrl = page.url();
   const editGroup = page.getByRole("button", { name: "Edit group" });
   const dialog = await openDialog(page, editGroup, "Edit group");
