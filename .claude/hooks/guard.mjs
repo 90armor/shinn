@@ -732,15 +732,206 @@ function checkGit(argv, ctx) {
   }
 }
 
-/** @param {string[]} argv */
-function checkGh(argv) {
+// ---------------------------------------------------------------- gh pr merge
+
+// Claude may merge only in this form (CLAUDE.md › Git Workflow › Merging):
+//   gh pr merge <number> --squash --match-head-commit <40-hex sha> [--delete-branch]
+// and only when GitHub itself says the PR is open on main, not a draft, its
+// head is that sha, every check passed and no code zone file is in it.
+const MERGE_FORM =
+  "gh pr merge <number> --squash --match-head-commit <sha> [--delete-branch]";
+// The required checks of the protect-main ruleset (.github/workflows/ci.yml).
+const REQUIRED_CHECKS = ["CI", "e2e", "docker-smoke", "audit"];
+// CODEOWNERS zones that hold only docs: a PR touching them may still be merged
+// by Claude. Every other zone is a code zone, and its PRs the user merges.
+const DOC_ZONES = [
+  "/README.md",
+  "/docs/FEATURE_PATTERN.md",
+  "/docs/DESIGN_SYSTEM.md",
+  "/src/lib/README.md",
+  "/docs/decisions/",
+];
+
+/** @param {string} dir @param {string[]} args */
+function ghOut(dir, args) {
+  try {
+    return execFileSync("gh", args, {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 8000,
+    });
+  } catch {
+    throw new Block(
+      `could not ask GitHub about the PR (gh ${args.slice(0, 2).join(" ")} failed), so the merge is blocked to be safe`,
+    );
+  }
+}
+
+/**
+ * CODEOWNERS patterns in the three forms it allows (see its header): `/file`,
+ * `/dir/`, and `*` inside one segment.
+ * @param {string} pattern @param {string} file a repo-relative path, no leading /
+ */
+function zoneMatches(pattern, file) {
+  const p = pattern.replace(/^\//, "");
+  if (p.endsWith("/")) return file.startsWith(p);
+  const re = p
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join("[^/]*");
+  return new RegExp(`^${re}$`).test(file);
+}
+
+/** Code zone patterns, read from main (a PR could edit its own copy). @param {string} dir */
+function codeZones(dir) {
+  const text = ghOut(dir, [
+    "api",
+    "-H",
+    "Accept: application/vnd.github.raw+json",
+    "repos/{owner}/{repo}/contents/.github/CODEOWNERS?ref=main",
+  ]);
+  const patterns = text
+    .split("\n")
+    .map((line) => line.replace(/#.*/, "").trim().split(/\s+/)[0])
+    .filter(Boolean);
+  // A pattern in a form zoneMatches does not read could match more than it
+  // thinks, so it blocks instead of being skipped (fail closed).
+  const odd = patterns.find((p) => !p.startsWith("/") || p.includes("**"));
+  if (odd)
+    throw new Block(
+      `CODEOWNERS on main has a pattern the guard cannot read (${odd}), so the merge is blocked`,
+    );
+  const zones = patterns.filter((p) => !DOC_ZONES.includes(p));
+  if (zones.length === 0)
+    throw new Block(
+      "CODEOWNERS on main lists no zones, so the merge is blocked",
+    );
+  return zones;
+}
+
+/** @param {string[]} args the words after `gh pr merge` @param {string[]} dirs */
+function checkMerge(args, dirs) {
+  const bad = (/** @type {string} */ why) =>
+    new Block(`gh pr merge ${why}; the only allowed form is: ${MERGE_FORM}`);
+  let number = "";
+  let sha = "";
+  let squash = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--squash" || a === "-s") squash = true;
+    else if (a === "--delete-branch" || a === "-d") continue;
+    else if (a === "--match-head-commit") sha = args[++i] ?? "";
+    else if (a.startsWith("--match-head-commit="))
+      sha = a.slice("--match-head-commit=".length);
+    else if (/^\d+$/.test(a) && !number) number = a;
+    else throw bad(`with ${a}`);
+  }
+  if (!number) throw bad("without a PR number");
+  if (!squash) throw bad("without --squash");
+  if (!/^[0-9a-f]{40}$/.test(sha))
+    throw bad("without --match-head-commit and a full 40-character sha");
+
+  if (dirs.length !== 1)
+    throw new Block(
+      "gh pr merge where the guard cannot tell which folder it runs in; run it as its own command",
+    );
+  const dir = dirs[0];
+  /** @type {any} */
+  let pr;
+  try {
+    pr = JSON.parse(
+      ghOut(dir, [
+        "pr",
+        "view",
+        number,
+        "--json",
+        "state,isDraft,baseRefName,headRefOid,changedFiles,files,statusCheckRollup",
+      ]),
+    );
+  } catch (error) {
+    if (error instanceof Block) throw error;
+    throw new Block(
+      "could not read the PR from GitHub, so the merge is blocked",
+    );
+  }
+  if (pr.state !== "OPEN") throw new Block(`PR ${number} is not open`);
+  if (pr.isDraft) throw new Block(`PR ${number} is a draft`);
+  if (pr.baseRefName !== "main")
+    throw new Block(`PR ${number} does not merge into main`);
+  if (pr.headRefOid !== sha)
+    throw new Block(
+      `PR ${number}'s head is ${pr.headRefOid}, not the checked ${sha}; check the new commits and wait for their CI`,
+    );
+
+  /** @type {any[]} */
+  const checks = pr.statusCheckRollup ?? [];
+  const passed = (/** @type {any} */ c) =>
+    c.__typename === "StatusContext"
+      ? c.state === "SUCCESS"
+      : c.status === "COMPLETED" &&
+        ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(c.conclusion);
+  const notPassed = checks.filter((c) => !passed(c));
+  if (notPassed.length > 0)
+    throw new Block(
+      `PR ${number} has checks that did not pass (yet): ${notPassed.map((c) => c.name ?? c.context).join(", ")}`,
+    );
+  const missing = REQUIRED_CHECKS.filter(
+    (name) =>
+      !checks.some((c) => c.name === name && c.conclusion === "SUCCESS"),
+  );
+  if (missing.length > 0)
+    throw new Block(`PR ${number} has no passed run of: ${missing.join(", ")}`);
+
+  // GitHub gives a renamed file's new path only, so the old one (maybe in a
+  // zone) is unknown: a rename blocks.
+  /** @type {any[]} */
+  const changed = pr.files ?? [];
+  const renamed = changed.filter((f) => f.changeType === "RENAMED");
+  if (renamed.length > 0)
+    throw new Block(
+      `PR ${number} renames files (${renamed.map((f) => f.path).join(", ")}), whose old paths GitHub does not list, so the user merges it`,
+    );
+  const files = changed.map((f) => f.path);
+  if (files.length !== pr.changedFiles)
+    throw new Block(
+      `PR ${number} changes ${pr.changedFiles} files but GitHub listed ${files.length}, so its zones cannot be checked`,
+    );
+  const zones = codeZones(dir);
+  const zoned = files.filter((file) =>
+    zones.some((zone) => zoneMatches(zone, file)),
+  );
+  if (zoned.length > 0)
+    throw new Block(
+      `PR ${number} changes code-zone files (${zoned.join(", ")}), so the user merges it`,
+    );
+}
+
+/** @param {string[]} argv @param {Context} ctx @param {string[]} words */
+function checkGh(argv, ctx, words) {
+  // `gh api` can merge too: only `gh pr merge` is checked, so block the rest.
+  if (argv.includes("api")) {
+    const text = argv.join(" ");
+    if (
+      /\/pulls\/[^/\s]+\/merge|mergePullRequest|PullRequestAutoMerge/.test(text)
+    )
+      throw new Block("merging through gh api; use " + MERGE_FORM);
+  }
   const positionals = [];
-  for (let i = 1; i < argv.length; i++) {
+  for (let i = 1; i < argv.length && positionals.length < 2; i++) {
     if (argv[i] === "-R" || argv[i] === "--repo") i++;
     else if (!argv[i].startsWith("-")) positionals.push(argv[i]);
   }
-  if (positionals[0] === "pr" && positionals[1] === "merge")
-    throw new Block("gh pr merge (merging is the user's step)");
+  if (positionals[0] !== "pr" || positionals[1] !== "merge") return;
+  if (argv[1] !== "pr" || argv[2] !== "merge")
+    throw new Block(`gh pr merge with options before merge; use ${MERGE_FORM}`);
+  const args = argv.slice(3);
+  // GH_REPO / GH_HOST would point gh at another repo than the guard asks about.
+  if (words.some((w) => /^GH_(REPO|HOST)=/.test(w)))
+    throw new Block("gh pr merge with GH_REPO or GH_HOST set");
+  if (args.some((a) => a === "-R" || a.startsWith("--repo")))
+    throw new Block("gh pr merge with --repo; run it inside this repository");
+  checkMerge(args, ctx.dirs);
 }
 
 /** @param {string[]} argv @param {Command} command @param {Context} ctx @param {number} depth */
@@ -766,7 +957,7 @@ function checkArgv(argv, command, ctx, depth) {
         throw new Block(`${name} code that names an env file; ${ENV_HINT}`);
   } else if (name === "rm") checkRm(argv);
   else if (name === "git") checkGit(argv, ctx);
-  else if (name === "gh") checkGh(argv);
+  else if (name === "gh") checkGh(argv, ctx, command.words);
 }
 
 /** @param {string} script @param {Context} ctx @param {number} depth */

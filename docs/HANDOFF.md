@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, forms polish: Edit group shows the currency read-only, the Amount placeholder is a plain "0", a Paid by error marks the label, not each pill (fix/form-polish).
+Last updated: 2026-12-21, Claude may merge a PR when the user says "merge" for it, through `/merge`; code-zone PRs stay the user's (chore/self-merge).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -22,7 +22,7 @@ Last updated: 2026-12-21, forms polish: Edit group shows the currency read-only,
 ## How the user likes to work
 
 - Talk to the user in Burmese, short and simple. PR bodies follow the repo template (Burmese headings).
-- Order for every PR: plan → user's OK → code → checks → ask before push → ask before opening the PR. Merging is always the user's job.
+- Order for every PR: plan → user's OK → code → checks → ask before push → ask before opening the PR. Merging: Claude merges a PR only when the user says "merge" for that PR, through `/merge`; a PR that touches a code zone the user merges (CLAUDE.md › Git Workflow › Merging).
 - One implementation PR per thread. Keep design talk in its own thread.
 - Warn the user before the context fills: say so when usage passes about 70%, or when the next task (a full `/work` PR with E2E and reviewers is roughly 100–150k tokens) could push past auto-compact. Suggest a fresh thread then.
 - When working remotely on the user's Mac, keep it awake for the whole task.
@@ -134,6 +134,8 @@ Follow `README.md` › Phase 5, in this order:
 
 17. Compact Theme and Currency segments, Group name placeholder (decision 34): done in #96.
 
+18. Claude merges PRs (2026-12-21, user's OK; plan https://claude.ai/artifact/R9TtnJkD9iFsxQCQJFSsLS): `/merge` skill, guard check of the merge command against GitHub, CLAUDE.md › Git Workflow › Merging (chore/self-merge). Why: `docs/decisions/claude-workflow.md` › Claude merges PRs. Next in that plan: per-PR HANDOFF entry files, so parallel PRs stop conflicting in this file (chore/handoff-entries).
+
 Next: the UI polish series (item 16) is done; ask the user what comes next. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
@@ -141,4 +143,4 @@ Next: the UI polish series (item 16) is done; ask the user what comes next. The 
 - After a token change in `globals.css`, move `.next/cache/turbopack` aside before `build`, or E2E and screenshots use the old CSS.
 - Next 16 `cacheComponents` keeps left pages mounted in `<Activity>`, so component state survives Back.
 - Running `next dev` with a SQLite file inside the repo causes a reload loop (the file watcher sees DB writes).
-- `/work` and `/open-pr` can only be started by the user typing them.
+- `/work` and `/open-pr` can only be started by the user typing them. `/merge` has no such limit: in a project thread the user's "merge" message starts it.

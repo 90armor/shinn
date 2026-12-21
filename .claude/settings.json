@@ -11,7 +11,7 @@
       "Read(./.env.test)",
       "Read(./.env.*.local)"
     ],
-    "ask": ["Bash(git push *)", "Bash(gh pr create *)"],
+    "ask": ["Bash(git push *)", "Bash(gh pr create *)", "Bash(gh pr merge *)"],
     "allow": [
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -34,7 +34,7 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
-            "timeout": 10,
+            "timeout": 30,
             "onFailure": "block"
           }
         ]

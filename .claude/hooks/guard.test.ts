@@ -114,6 +114,8 @@ function run(row: Row, env?: Record<string, string>) {
   );
 }
 
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
 const BLOCK: Row[] = [
   // rm -rf, any flag form, wrapped or chained
   bash("rm -rf build"),
@@ -243,10 +245,31 @@ const BLOCK: Row[] = [
   bash("cd ../wt && cd ../m*/.. && git commit -m x", "main"),
   bash("pushd ../main && git commit -m x", "wt"),
 
-  // gh pr merge, any form
+  // gh pr merge in any form but the allowed one (checked before GitHub is
+  // asked, so these never run gh), and merging through gh api
   bash("gh pr merge 41 --squash"),
   bash("gh pr merge"),
   bash("gh pr merge -R 90armor/shinn 41 --auto --squash"),
+  bash(`gh pr merge 41 --squash --match-head-commit ${SHA} --admin`),
+  bash(`gh pr merge 41 --squash --match-head-commit ${SHA} --auto`),
+  bash(`gh pr merge 41 --merge --match-head-commit ${SHA}`),
+  bash(`gh pr merge 41 --rebase --match-head-commit ${SHA}`),
+  bash(`gh pr merge --squash --match-head-commit ${SHA}`),
+  bash(`gh pr merge feat/x --squash --match-head-commit ${SHA}`),
+  bash("gh pr merge 41 --squash --match-head-commit abc123"),
+  bash(`gh pr merge 41 --squash --match-head-commit ${SHA} -R 90armor/shinn`),
+  bash(`gh pr -R 90armor/shinn merge 41 --squash --match-head-commit ${SHA}`),
+  bash(`gh pr merge 41 42 --squash --match-head-commit ${SHA}`),
+  bash(`GH_REPO=x/y gh pr merge 41 --squash --match-head-commit ${SHA}`),
+  bash(`env GH_HOST=x gh pr merge 41 --squash --match-head-commit ${SHA}`),
+  bash(`cd ../main; gh pr merge 41 --squash --match-head-commit ${SHA}`),
+  bash("gh api -X PUT repos/90armor/shinn/pulls/41/merge"),
+  bash(
+    "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+  ),
+  bash(
+    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+  ),
 
   // throwing away tracked or untracked work
   bash("git reset --hard"),
@@ -440,5 +463,159 @@ describe("guard hook fails closed", () => {
     const { status, stderr } = runHook("not json");
     expect(status).toBe(2);
     expect(stderr).toContain("the guard itself failed");
+  });
+});
+
+// The allowed merge form asks GitHub about the PR. A stub `gh` first on PATH
+// answers instead: `gh pr view` prints GH_STUB_PR, `gh api` prints this
+// repo's CODEOWNERS, and GH_STUB_FAIL=1 makes every call fail.
+describe("guard hook and the allowed gh pr merge", () => {
+  const MERGE = `gh pr merge 41 --squash --match-head-commit ${SHA} --delete-branch`;
+  const CODEOWNERS = fileURLToPath(
+    new URL("../../.github/CODEOWNERS", import.meta.url),
+  );
+  let bin = "";
+  let prFile = "";
+
+  beforeAll(() => {
+    bin = path.join(base, "bin");
+    mkdirSync(bin);
+    prFile = path.join(base, "pr.json");
+    writeFileSync(
+      path.join(bin, "gh"),
+      [
+        "#!/bin/sh",
+        '[ -n "$GH_STUB_FAIL" ] && exit 1',
+        'case "$1 $2" in',
+        '  "pr view") cat "$GH_STUB_PR" ;;',
+        '  api*) cat "$GH_STUB_CODEOWNERS" ;;',
+        "  *) exit 1 ;;",
+        "esac",
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+  });
+
+  const check = (name: string) => ({
+    __typename: "CheckRun",
+    name,
+    status: "COMPLETED",
+    conclusion: "SUCCESS",
+  });
+  const green = {
+    state: "OPEN",
+    isDraft: false,
+    baseRefName: "main",
+    headRefOid: SHA,
+    changedFiles: 3,
+    files: [
+      { path: "src/app/page.tsx" },
+      { path: "docs/HANDOFF.md" },
+      { path: "docs/decisions/ui.md" },
+    ],
+    statusCheckRollup: ["CI", "e2e", "docker-smoke", "audit"].map(check),
+  };
+
+  function merge(pr: object, env: Record<string, string> = {}) {
+    writeFileSync(prFile, JSON.stringify(pr));
+    return run(bash(MERGE), {
+      PATH: `${bin}:${process.env.PATH}`,
+      GH_STUB_PR: prFile,
+      GH_STUB_CODEOWNERS: CODEOWNERS,
+      ...env,
+    });
+  }
+  const withFiles = (...paths: string[]) => ({
+    ...green,
+    changedFiles: paths.length,
+    files: paths.map((p) => ({ path: p })),
+  });
+
+  it("allows a green, open PR on main with no code-zone file", () => {
+    const { status, stderr } = merge(green);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+  });
+
+  it.each([
+    ["merged already", { ...green, state: "MERGED" }, "not open"],
+    ["a draft", { ...green, isDraft: true }, "draft"],
+    ["into another base", { ...green, baseRefName: "dev" }, "main"],
+    ["a newer head", { ...green, headRefOid: "f".repeat(40) }, "head"],
+    [
+      "a check still running",
+      {
+        ...green,
+        statusCheckRollup: [
+          ...green.statusCheckRollup.slice(1),
+          { ...check("CI"), status: "IN_PROGRESS", conclusion: "" },
+        ],
+      },
+      "did not pass",
+    ],
+    [
+      "a failed check",
+      {
+        ...green,
+        statusCheckRollup: [
+          ...green.statusCheckRollup.slice(1),
+          { ...check("CI"), conclusion: "FAILURE" },
+        ],
+      },
+      "did not pass",
+    ],
+    [
+      "a missing required check",
+      { ...green, statusCheckRollup: green.statusCheckRollup.slice(1) },
+      "no passed run of: CI",
+    ],
+    ["no checks yet", { ...green, statusCheckRollup: [] }, "no passed run"],
+    ["a money file", withFiles("src/lib/money.ts"), "code-zone"],
+    [
+      "a feature schema",
+      withFiles("src/features/expense/schema.ts"),
+      "code-zone",
+    ],
+    [
+      "a migration",
+      withFiles("prisma/migrations/1/migration.sql"),
+      "code-zone",
+    ],
+    ["the guard", withFiles(".claude/hooks/guard.mjs"), "code-zone"],
+    ["CI", withFiles(".github/workflows/ci.yml"), "code-zone"],
+    ["CLAUDE.md", withFiles("CLAUDE.md"), "code-zone"],
+    ["package.json", withFiles("package.json"), "code-zone"],
+    ["a file list cut short", { ...green, changedFiles: 120 }, "listed 3"],
+    [
+      "a rename",
+      {
+        ...green,
+        changedFiles: 1,
+        files: [{ path: "src/lib/moneyFormat.ts", changeType: "RENAMED" }],
+      },
+      "renames",
+    ],
+  ])("blocks %s", (_, pr, reason) => {
+    const { status, stderr } = merge(pr);
+    expect(status).toBe(2);
+    expect(stderr).toContain(reason);
+  });
+
+  it.each([
+    ["a pattern without a leading /", "*.sql @x\n"],
+    ["a ** pattern", "/docs/**/x.md @x\n"],
+  ])("blocks when CODEOWNERS on main has %s", (_, text) => {
+    const owners = path.join(base, "CODEOWNERS.odd");
+    writeFileSync(owners, text);
+    const { status, stderr } = merge(green, { GH_STUB_CODEOWNERS: owners });
+    expect(status).toBe(2);
+    expect(stderr).toContain("cannot read");
+  });
+
+  it("blocks when GitHub cannot be asked", () => {
+    const { status, stderr } = merge(green, { GH_STUB_FAIL: "1" });
+    expect(status).toBe(2);
+    expect(stderr).toContain("could not ask GitHub");
   });
 });

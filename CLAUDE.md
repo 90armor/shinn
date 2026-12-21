@@ -43,6 +43,7 @@ New account, project or thread: read docs/HANDOFF.md first (chat decisions, work
 - Create a branch with `git switch --no-track -c <prefix>/<name> origin/main` (`git config branch.<prefix>/<name>.merge` must be empty); merge only through a PR — prefix: `feat/` | `fix/` | `chore/`.
 - One feature/fix = one branch = one PR; keep PRs small.
 - Commit message prefix: `feat:` / `fix:` / `chore:`; write them short and clear. The PR title becomes the squash commit, so it must be one line, with a prefix, that describes the whole PR.
+- Merging: Claude merges a PR only when the user's own message says "merge" for that PR, through `/merge` (`.claude/skills/merge/SKILL.md`), and only as `gh pr merge <N> --squash --match-head-commit <sha>` once every check passed on that sha. A PR that touches a code zone (any `.github/CODEOWNERS` zone except the doc zones README.md, FEATURE_PATTERN, DESIGN_SYSTEM, src/lib/README.md and docs/decisions/) is the user's to merge. CI fixes: at most 3 rounds, then ask. Why: docs/decisions.md › Claude merges PRs.
 
 ## Working Rules
 
@@ -66,6 +67,6 @@ New account, project or thread: read docs/HANDOFF.md first (chat decisions, work
 ## Absolute Don'ts
 
 - Never read or open any `.env*` file (as in `.gitignore` — `.env`, `.env.local`, … secret files) — `.env.example` may be read and edited.
-- Never push directly to `main`. Never run `git push --force`, `rm -rf`, destructive git commands or `gh pr merge` (merging is the user's job).
+- Never push directly to `main`. Never run `git push --force`, `rm -rf` or destructive git commands. Never merge outside Git Workflow › Merging (no `--admin`, `--auto`, merge through `gh api`, or a code-zone PR).
 - `.claude/hooks/guard.mjs` (PreToolUse) enforces the rules above by blocking such tool calls. If blocked, do not try again in another form, through a variable or with a script — ask the user. What it cannot catch: docs/decisions.md › Guard hook.
 - Never add a dependency/package the user did not ask for.
