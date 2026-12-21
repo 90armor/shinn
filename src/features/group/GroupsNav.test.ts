@@ -87,7 +87,7 @@ describe("NavContent", () => {
 
   it("has the Theme choice just above the note", () => {
     const html = render();
-    const theme = html.search(/<legend[^>]*>Theme<\/legend>/);
+    const theme = html.search(/<span id="[^"]*"[^>]*>Theme<\/span>/);
     const note = html.indexOf("Groups opened on this device");
     expect(theme).toBeGreaterThan(-1);
     expect(theme).toBeLessThan(note);

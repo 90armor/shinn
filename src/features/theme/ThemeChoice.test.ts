@@ -9,11 +9,13 @@ const html = renderToStaticMarkup(createElement(ThemeChoice));
 const radios = html.match(/<input[^>]*>/g) ?? [];
 
 describe("ThemeChoice", () => {
+  // The word Theme sits on the bar's line ("inline" layout), so it names the
+  // group from a <span>: a fieldset's legend can't sit beside its content.
   it("is a radiogroup named Theme", () => {
-    expect(html).toMatch(/^<fieldset[^>]*role="radiogroup"/);
+    expect(html).toMatch(/^<div role="radiogroup"/);
     const labelledBy = html.match(/aria-labelledby="([^"]+)"/)?.[1];
     expect(html).toMatch(
-      new RegExp(`<legend id="${labelledBy}"[^>]*>Theme</legend>`),
+      new RegExp(`<span id="${labelledBy}"[^>]*>Theme</span>`),
     );
   });
 

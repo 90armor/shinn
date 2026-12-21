@@ -13,7 +13,7 @@ type SegmentedControlBaseProps = {
   /** Shown as the fieldset legend. */
   label: string;
   name: string;
-  /** 2–4 short, exclusive options (e.g. currency codes), in equal columns. */
+  /** 2–4 short, exclusive options (e.g. currency codes), in equal columns (sized to their words when `compact` or `size="small"`). */
   options: readonly SegmentOption[];
   hint?: string;
   error?: string;
@@ -22,8 +22,10 @@ type SegmentedControlBaseProps = {
    * "row": settings-style FieldRow (label + hint left, bar right). The group
    * is then a `<div role="radiogroup">` named by a `<span>`: a fieldset's
    * legend can't be laid out beside its content.
+   * "inline": the label and the bar on one line, the bar at the right end
+   * (the sidebar's Theme); also a `<div role="radiogroup">`.
    */
-  layout?: "stacked" | "row";
+  layout?: "stacked" | "row" | "inline";
   /**
    * Longer words in a narrow space (Add expense's Split, "Exact amounts"):
    * labels never wrap, columns are sized to their words (then the spare
@@ -31,6 +33,12 @@ type SegmentedControlBaseProps = {
    * text, and below sm the text and padding are smaller.
    */
   compact?: boolean;
+  /**
+   * "small": the bar is only as wide as its segments (36px tall in a 44px
+   * bar; an icon segment 44px wide), and in a row it sits at the right end.
+   * Each segment's hit area is stretched to the bar's full 44px height.
+   */
+  size?: "default" | "small";
 };
 
 /** Uncontrolled (a form field) or controlled; the types never allow a value with no handler. */
@@ -67,7 +75,9 @@ export function SegmentedControl({
   disabled,
   layout = "stacked",
   compact = false,
+  size = "default",
 }: SegmentedControlProps) {
+  const small = size === "small";
   const id = useId();
   const legendId = `${id}-legend`;
   const hintId = hint ? `${id}-hint` : undefined;
@@ -81,7 +91,9 @@ export function SegmentedControl({
         // Compact: columns sized to their words, then the spare room shared
         // out, so bold "Exact amounts" never spills out of an equal column
         // (and fits on one line at 320px).
-        compact ? "auto-cols-auto" : "auto-cols-fr",
+        compact || small ? "auto-cols-auto" : "auto-cols-fr",
+        small && "w-fit shrink-0",
+        small && layout === "row" && "self-end",
         error && "inset-ring-2 inset-ring-danger",
       )}
     >
@@ -90,7 +102,14 @@ export function SegmentedControl({
           key={option.value}
           title={option.icon === undefined ? undefined : option.label}
           className={cx(
-            "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-3 text-base text-muted",
+            "relative flex min-w-0 cursor-pointer items-center justify-center rounded-md text-base text-muted",
+            small
+              ? // 36px tall, hit area stretched over the bar's padding to 44px.
+                cx(
+                  "min-h-9 before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']",
+                  option.icon === undefined ? "px-3.5" : "w-11",
+                )
+              : "min-h-11 px-3",
             // Selected: fill, shadow and bold, no outline, so it never relies
             // on the fill alone (white on the light field is only 1.17:1).
             "has-checked:bg-segment has-checked:font-semibold has-checked:text-ink has-checked:shadow-segment",
@@ -110,7 +129,7 @@ export function SegmentedControl({
                   checked: option.value === value,
                   onChange: () => onValueChange(option.value),
                 })}
-            // The row layout has no fieldset to disable its radios.
+            // The row and inline layouts have no fieldset to disable its radios.
             disabled={disabled}
             className="absolute inset-0 cursor-pointer appearance-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed"
           />
@@ -143,6 +162,31 @@ export function SegmentedControl({
     </p>
   );
 
+  if (layout === "inline") {
+    return (
+      <div
+        role="radiogroup"
+        aria-labelledby={legendId}
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+        className="flex min-w-0 flex-col gap-1.5"
+      >
+        {/* Never wraps: in the 240px sidebar a wider font (Linux CI) pushed
+            the bar under the word. The word gives way, never the bar. */}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            id={legendId}
+            className="min-w-0 break-words text-sm font-medium text-ink"
+          >
+            {label}
+          </span>
+          {bar}
+        </div>
+        {hintElement}
+        {errorElement}
+      </div>
+    );
+  }
   if (layout === "row") {
     return (
       <div
