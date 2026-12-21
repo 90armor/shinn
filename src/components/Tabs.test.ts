@@ -41,15 +41,18 @@ describe("Tabs", () => {
   });
 
   // Guards the markup only; e2e/phoneLayout.spec.ts proves the layout at
-  // 375px and 320px (one row, equal widths, no text spilling over).
-  it("lays the tab row out as equal columns that never scroll sideways", () => {
-    const classes = attr(elementsWithRole(render(), "tablist")[0], "class");
-    expect(classes?.split(" ")).toEqual(
-      expect.arrayContaining(["grid", "grid-flow-col", "auto-cols-fr"]),
+  // 320px, 360px and 375px (one row, sideways scroll only under 360px).
+  it("lays the tabs out in one row that slides sideways, with a line under it", () => {
+    const html = render();
+    const list = elementsWithRole(html, "tablist")[0];
+    expect(attr(list, "class")?.split(" ")).toEqual(
+      expect.arrayContaining(["flex", "min-w-max", "sm:w-max"]),
     );
-    // Sideways scroll only from sm up (a fallback there), never on a phone.
-    expect(classes?.split(" ")).not.toContain("overflow-x-auto");
-    expect(classes?.split(" ")).toContain("sm:overflow-x-auto");
+    // The scroller wraps the tablist: it has the line and the sideways scroll.
+    const scroller = html.match(/<div class="([^"]*)"><div[^>]*role="tablist"/);
+    expect(scroller?.[1].split(" ")).toEqual(
+      expect.arrayContaining(["overflow-x-auto", "border-b", "border-border"]),
+    );
   });
 
   it("shows the count after the label, and no count when none is given", () => {
@@ -100,17 +103,37 @@ describe("Tabs", () => {
     ]);
   });
 
-  // Same selected look as SegmentedControl: segment fill and shadow, no outline.
-  it("marks the open tab by fill and shadow, with no outline", () => {
+  // Underline tabs (A+B): ink, semibold and a teal bar; no segment fill.
+  it("marks the open tab by ink text and a teal bar, not a segment fill", () => {
     const tab = elementsWithRole(render(), "tab")[0];
     const value = (attr(tab, "class") ?? "").split(" ");
     expect(value).toEqual(
       expect.arrayContaining([
-        "aria-selected:bg-segment",
-        "aria-selected:shadow-segment",
+        "aria-selected:text-ink",
+        "aria-selected:font-semibold",
+        "aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
       ]),
     );
-    expect(value.filter((c) => c.includes("inset-ring"))).toEqual([]);
+    expect(value.filter((c) => c.includes("bg-segment"))).toEqual([]);
+  });
+
+  it("shows each count in a round field badge, ink and bold on the open tab", () => {
+    const badges = [
+      ...render().matchAll(/<span class="([^"]*)">(\d+)<\/span>/g),
+    ];
+    expect(badges.map((m) => m[2])).toEqual(["3", "4"]);
+    for (const [, classes] of badges) {
+      expect(classes.split(" ")).toEqual(
+        expect.arrayContaining([
+          "rounded-full",
+          "bg-field",
+          "text-muted",
+          "group-aria-selected:text-ink",
+          "group-aria-selected:font-semibold",
+        ]),
+      );
+      expect(classes).not.toContain("primary");
+    }
   });
 
   it("falls back to the first tab for an unknown defaultTab", () => {

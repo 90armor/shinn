@@ -250,6 +250,19 @@ describe("AddExpenseForm", () => {
       }
     });
 
+    // Audit item 2: under 360px a half row is too narrow for "+ Add
+    // expense", so the two stack, Add expense on top (e2e/phoneLayout.spec.ts
+    // measures it at 320px).
+    it("stacks under 360px with Add expense first", () => {
+      const html = render("MMK", [expense("e-1", "Coffee")]);
+      const row = html.match(/<div class="([^"]*)"><button type="button"/)?.[1];
+      expect(row?.split(" ")).toContain("max-[359px]:flex-col");
+      const repeat = html.match(
+        /<button type="button" class="([^"]*)"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
+      )?.[1];
+      expect(repeat?.split(" ")).toContain("max-[359px]:order-last");
+    });
+
     it("lists one row per description, newest copy first", () => {
       const html = render("MMK", [
         expense("e-3", "Coffee"),
