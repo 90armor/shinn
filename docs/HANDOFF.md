@@ -69,6 +69,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 33. Lists polish (2026-12-21, UI polish PR 3, audit items 5, 9, 15, 16; same mockups): Activity and Payments sit under day headings like Expenses, by the browser's day; an Activity row's time keeps its own right column on the first line; the Payments Undo button shows "↶ Undo" at every width (supersedes decision 29's icon alone below sm); Members and Expense detail initials are tinted like Who pays whom (owes clay, gets back green, settled grey; the payer green in Expense detail); a long group name in the sidebar and home list stops at 2 lines with "…" (full name on hover) and its time sits on the first line. The Create group name placeholder is not in this PR (the compact Theme/Currency thread has it). Details: `docs/decisions/ui.md` › Lists polish.
 34. Compact Theme and Currency (2026-12-21, user: they took too much room; mockup https://claude.ai/artifact/Y3bWVsouHALBHV8At7d561, 90Armor account): both are `SegmentedControl size="small"`: the bar is only as wide as its segments (36px segments in a 44px bar, each hit area the bar's full height; icon segments 44px wide). Theme puts the word on the bar's line (`layout="inline"`); Currency sits at the right end of its row. The user weighed a dropdown so new currencies need no UI change, and chose the segment for now (one tap, and no new currency is planned); revisit if more currencies come. Create group's Group name placeholder is "Enter a group name" (not the "Trip to Bagan" example). Details: `docs/decisions/ui.md` › Compact Theme and Currency.
 35. Forms polish (2026-12-21, UI polish PR 4, audit items 6, 12, 13; same mockups): Edit group shows the currency under the name as a read-only row with a padlock and "Set when the group was made. It can't change." (decision 7). The Amount placeholder is "0" / "0.00" in normal weight, still muted grey (the mockup's lighter grey is about 3:1, too faint). A Paid by or Shared by error turns the legend red over one message; the pills get no red ring. Details: `docs/decisions/ui.md` › Forms polish.
+36. 404 and toast polish (2026-12-21, UI polish PR 5, audit items 10, 11; same mockups): a missing group link says "Group not found" in the heading and the tab (its own `groups/[id]/not-found.tsx`); other bad addresses say "Page not found" in both. On desktop the toast centres on the main column (right of the sidebar), still on the window inside a dialog. Details: `docs/decisions/ui.md` › 404 and toast polish.
 
 ### Merged PRs
 
@@ -105,6 +106,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #94 | Underline group tabs with count badges, and the group page fits a 320px phone                             |
 | #95 | Activity and Payments under day headings, Undo with its word, tinted initials, long names stop at 2 lines |
 | #96 | Compact Theme and Currency segments, and Group name placeholder says what to type                         |
+| #97 | Edit group shows the currency read-only, Amount placeholder is a plain 0, pill errors mark the label      |
 
 ### Next
 
@@ -128,11 +130,11 @@ Follow `README.md` › Phase 5, in this order:
 
 15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. Done in #91.
 
-16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): done in #92. PR 2, phone group page (items 2, 3, 7, 8, 14, decision 32): done in #94. PR 3, lists (items 5, 9, 15, 16, decision 33): done in #95. PR 4, forms (items 6, 12, 13, decision 35): this PR (fix/form-polish). PR 5 (404 + toast) comes in its own thread.
+16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): done in #92. PR 2, phone group page (items 2, 3, 7, 8, 14, decision 32): done in #94. PR 3, lists (items 5, 9, 15, 16, decision 33): done in #95. PR 4, forms (items 6, 12, 13, decision 35): done in #97. PR 5, 404 + toast (items 10, 11, decision 36): this PR (fix/404-toast). The UI polish series is done.
 
 17. Compact Theme and Currency segments, Group name placeholder (decision 34): done in #96.
 
-Next: the rest of the UI polish plan (item 16), PR 5: 404 + toast (a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column). The phone calendar reaching the screen edges is on purpose (`DatePicker`).
+Next: the UI polish series (item 16) is done; ask the user what comes next. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
 

@@ -43,6 +43,10 @@ test("saves show a toast at the bottom; Payment marked can be undone from it", a
   const box = await toast(page).locator("div").boundingBox();
   const viewport = page.viewportSize()!;
   expect(box!.y + box!.height).toBeGreaterThan(viewport.height - 40);
+  // Centred on the main column, not the window: the sidebar is left of it.
+  const sidebar = await page.locator("aside").first().boundingBox();
+  const mainCentre = (sidebar!.x + sidebar!.width + viewport.width) / 2;
+  expect(Math.abs(box!.x + box!.width / 2 - mainCentre)).toBeLessThan(2);
   await expect(toast(page)).toHaveText("", { timeout: 5_000 });
 
   // Mark as paid: "Payment marked" with Undo; Undo removes the payment.
@@ -148,6 +152,7 @@ test("the 404 page offers Go to your groups and New group", async ({
   await expect(
     page.getByRole("heading", { name: "Page not found", level: 1 }),
   ).toBeVisible();
+  await expect(page).toHaveTitle("Page not found · Shinn");
   await page.getByRole("link", { name: "New group" }).last().click();
   await expect(page).toHaveURL(/\/groups\/new$/);
   await page.goBack();

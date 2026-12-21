@@ -22,3 +22,10 @@ describe("not-found page", () => {
     expect(html).toContain("flex w-full flex-col gap-3 sm:w-auto sm:flex-row");
   });
 });
+
+describe("not-found metadata", () => {
+  it("names the tab like the heading", async () => {
+    const { metadata } = await import("./not-found");
+    expect(metadata.title).toBe("Page not found");
+  });
+});

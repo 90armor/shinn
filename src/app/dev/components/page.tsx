@@ -181,7 +181,7 @@ export default function ComponentsPage() {
 
       <Section title="Input">
         <div className="grid gap-6 sm:grid-cols-2">
-          <Input label="Group name" placeholder="Trip to Bagan" />
+          <Input label="Group name" placeholder="Enter a group name" />
           <Input
             label="Amount"
             hint="Up to 2 decimal places."
@@ -268,7 +268,7 @@ export default function ComponentsPage() {
             layout="row"
             label="Group name"
             name="demo-row-name"
-            placeholder="Trip to Bagan"
+            placeholder="Enter a group name"
             hint="Up to 60 characters"
           />
           <Input

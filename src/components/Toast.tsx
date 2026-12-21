@@ -93,7 +93,9 @@ function topModalDialog(): Element | null {
 
 /**
  * Holds the one toast (a new one replaces the old), bottom centre for
- * TOAST_MS. Ink fill and paper text, so it flips in dark mode. Its region
+ * TOAST_MS, centred on the main column from md (the sidebar, GroupsNav's
+ * w-60, is left of it; in a dialog, on the window). Ink fill and paper text,
+ * so it flips in dark mode. Its region
  * (role="status", polite) follows the topmost open Modal or Drawer, else the
  * body; `--toast-bottom` (globals.css) lifts it over a fixed bottom bar.
  */
@@ -178,7 +180,7 @@ export function ToastViewport({
       role="status"
       aria-live="polite"
       data-toast-region=""
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6"
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63"
     >
       {toast && (
         <div

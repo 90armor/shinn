@@ -150,7 +150,7 @@ test("a missing group shows the custom 404 and leaves the recent list", async ({
 
   await page.goto(`/groups/${gone}`);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Page not found" }),
+    page.getByRole("heading", { level: 1, name: "Group not found" }),
   ).toBeVisible();
   await expect(page).toHaveTitle("Group not found · Shinn");
   await waitForRecent(page, gone, false);
