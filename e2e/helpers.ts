@@ -235,7 +235,7 @@ export function toast(page: Page): Locator {
 }
 
 /** keepFormOnFailure's shared message (CONNECTION_ERROR), as a form shows it. */
-export const UNCONFIRMED = /^Error: Could not confirm this went through\./;
+export const CONNECTION_FAILED = /^Error: Connection problem\. Try again\. /;
 
 /** Every Server Action's request fails, as with no connection, until undone. */
 export async function failActions(page: Page): Promise<() => Promise<void>> {

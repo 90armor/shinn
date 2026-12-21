@@ -5,7 +5,7 @@ import {
   memberRowButton,
   openRemoveMember,
   openTab,
-  UNCONFIRMED,
+  CONNECTION_FAILED,
   waitForHydration,
 } from "./helpers";
 
@@ -96,7 +96,7 @@ test("Create group with no connection keeps everything typed, and a retry create
   const reconnect = await failActions(page);
   const create = page.getByRole("button", { name: "Create group" });
   await create.click();
-  await expect(page.getByText(UNCONFIRMED)).toBeVisible();
+  await expect(page.getByText(CONNECTION_FAILED)).toBeVisible();
   await expect(page.getByLabel("Group name")).toHaveValue(
     "E2E no connection, new",
   );

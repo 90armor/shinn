@@ -2,12 +2,12 @@ import { unstable_rethrow } from "next/navigation";
 import { appError, type AppError } from "@/lib/appError";
 
 /**
- * "Could not confirm", not "not saved": the request may have reached the
- * server and only its answer got lost. Reloading helps after a deploy, when
- * the page's old action is gone. The forms put "Error: " before it.
+ * Does not say "not saved": the request may have reached the server and only
+ * its answer got lost. Reloading helps after a deploy, when the page's old
+ * action is gone. The forms put "Error: " before it.
  */
 export const CONNECTION_ERROR =
-  "Could not confirm this went through. Check your connection and try again. If it keeps failing, reload the page.";
+  "Connection problem. Try again. If it keeps failing, reload the page.";
 
 /**
  * Wraps a Server Action for useActionState: when its request fails (no
