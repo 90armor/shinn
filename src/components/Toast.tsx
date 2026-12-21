@@ -200,7 +200,7 @@ export function ToastViewport({
               type="button"
               aria-label={toast.action.ariaLabel}
               onClick={onAction}
-              className="min-h-11 shrink-0 rounded-md bg-paper/15 px-3 font-medium text-paper hover:bg-paper/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+              className="min-h-11 shrink-0 rounded-full bg-paper/15 px-3 font-medium text-paper hover:bg-paper/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
             >
               {toast.action.label}
             </button>

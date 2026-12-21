@@ -51,9 +51,11 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
     if (!dialog) return;
     // Guards keep this safe when Strict Mode runs the effect twice.
     if (open && !dialog.open) {
-      // showModal() focuses the first [autofocus] descendant. React's autoFocus
-      // prop never writes that attribute on the client, so set it here.
-      dialog.querySelector("[data-modal-close]")?.setAttribute("autofocus", "");
+      // showModal() focuses the first [autofocus] descendant, else the first
+      // button (the ✕, which then opens looking chosen). The title takes it: a
+      // screen reader starts there, and a phone's keyboard stays down. React's
+      // autoFocus prop never writes the attribute on the client, so set it here.
+      dialog.querySelector("[data-modal-title]")?.setAttribute("autofocus", "");
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
@@ -140,20 +142,24 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onLostPointerCapture={endDrag}
-          className="flex flex-col px-(--modal-padding) pt-(--modal-padding) max-sm:touch-none max-sm:pt-2"
+          className="flex flex-col px-(--modal-padding) pt-3 max-sm:touch-none max-sm:pt-2"
         >
           <span
             aria-hidden="true"
-            className="mb-4 h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
+            className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
           />
           <div className="flex items-start justify-between gap-2">
             <h2
               id={titleId}
-              className="min-w-0 py-2 text-lg font-semibold break-words"
+              tabIndex={-1}
+              data-modal-title=""
+              className="min-w-0 py-2 text-lg font-semibold break-words outline-none"
             >
               {title}
             </h2>
-            {/* -mr-3: the icon lines up with the content's right edge. */}
+            {/* -mr-3: the icon lines up with the content's right edge, and the
+                button is 12px from the right, as the row's pt-3 is from the
+                top. */}
             <Button
               variant="quiet"
               aria-label="Close"

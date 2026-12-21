@@ -28,10 +28,11 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
     if (!dialog) return;
     // Guards keep this safe when Strict Mode runs the effect twice.
     if (open && !dialog.open) {
-      // As in Modal: Close gets initial focus (React's autoFocus never writes
-      // the attribute that showModal() looks for).
+      // As in Modal, focus must not start on the ✕. No visible title here, so
+      // the panel takes it (React's autoFocus never writes the attribute that
+      // showModal() looks for).
       dialog
-        .querySelector("[data-drawer-close]")
+        .querySelector("[data-drawer-panel]")
         ?.setAttribute("autofocus", "");
       dialog.showModal();
     }
@@ -54,7 +55,11 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       onClick={closeOnBackdrop}
       className="m-0 h-dvh max-h-none w-[300px] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
     >
-      <div className="relative flex h-full flex-col gap-4 overflow-y-auto p-4">
+      <div
+        tabIndex={-1}
+        data-drawer-panel=""
+        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 outline-none"
+      >
         <Button
           variant="quiet"
           aria-label="Close menu"

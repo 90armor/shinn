@@ -10,8 +10,8 @@ test.use({ colorScheme: "dark" });
 
 const THEME_KEY = "shinn.theme";
 // Computed body background = the paper token (docs/DESIGN_SYSTEM.md).
-const LIGHT_PAPER = "rgb(250, 248, 244)";
-const DARK_PAPER = "rgb(23, 25, 26)"; // #17191a
+const LIGHT_PAPER = "rgb(250, 250, 250)";
+const DARK_PAPER = "rgb(10, 10, 10)"; // #0a0a0a
 
 // The sidebar's copy at desktop width (the Menu drawer's copy is closed).
 function themeButton(page: Page, name: string) {

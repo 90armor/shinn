@@ -113,13 +113,39 @@ test("dialogs close from the ✕ in their title row, with no footer Close", asyn
 }) => {
   await groupOfTwo(page, "E2E dialog close");
   const add = await openDialog(page, addExpenseOpener(page), "Add expense");
-  await expect(add.getByRole("button", { name: "Close" })).toBeFocused();
   await expect(add.getByRole("button", { name: "Close" })).not.toHaveText(
     "Close",
   );
   await add.getByRole("button", { name: "Close" }).click();
   await expect(add).toBeHidden();
 });
+
+for (const [name, viewport, handle] of [
+  ["phone", { width: 375, height: 812 }, 3],
+  ["desktop", { width: 1280, height: 900 }, 0],
+] as const) {
+  test(`${name}: a dialog's ✕ sits in its top right corner, level with the title`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await groupOfTwo(page, "E2E close corner");
+    const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+    const dialog = (await add.boundingBox())!;
+    const close = (await add
+      .getByRole("button", { name: "Close" })
+      .boundingBox())!;
+    const title = (await add
+      .getByRole("heading", { name: "Add expense" })
+      .boundingBox())!;
+    const right = dialog.x + dialog.width - (close.x + close.width);
+    const top = close.y - dialog.y;
+    // The same gap to both edges (a phone's drag handle adds 3px).
+    expect(Math.abs(top - right - handle)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(close.y + close.height / 2 - (title.y + title.height / 2)),
+    ).toBeLessThanOrEqual(1);
+  });
+}
 
 test.describe("phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
@@ -133,6 +159,9 @@ test.describe("phone", () => {
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
     const close = drawer.getByRole("button", { name: "Close menu" });
+    // Focus starts on the panel, so the ✕ does not open looking chosen.
+    await expect(drawer.locator("[data-drawer-panel]")).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(close).toBeFocused();
     // Top right, on the logo's row.
     const logo = await drawer

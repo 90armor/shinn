@@ -135,9 +135,10 @@ export function ShareGroup({
           className="min-w-0 flex-1 self-stretch truncate rounded-sm bg-transparent text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           onFocus={(event) => event.currentTarget.select()}
         />
-        {/* Same fill as the field, so only the icon shows until hover. */}
+        {/* No fill of its own: only the icon shows, darker on hover. */}
         <Button
-          variant="secondary"
+          variant="quiet"
+          size="icon"
           aria-label="Copy link"
           title="Copy link"
           className="shrink-0"
@@ -199,6 +200,7 @@ export function CopyLinkButton({
     <>
       <Button
         variant="secondary"
+        size="icon"
         aria-label="Copy link"
         title="Copy link"
         className={cx("shrink-0", className)}

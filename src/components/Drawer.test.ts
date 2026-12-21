@@ -36,7 +36,7 @@ describe("Drawer", () => {
   });
 
   // Mockup D-Menu: a ✕ at the top right, beside the nav's logo (PR G).
-  it("closes from a ✕ icon button named Close menu, the first focus", () => {
+  it("closes from a ✕ icon button named Close menu", () => {
     const close =
       render().match(
         /<button[^>]*data-drawer-close=""[^>]*>[\s\S]*?<\/button>/,

@@ -108,7 +108,7 @@ describe("CheckboxGroup", () => {
       expect(labels).toHaveLength(3);
       for (const label of labels) {
         expect(label).toContain("rounded-full");
-        expect(label).toContain("has-checked:bg-primary");
+        expect(label).toContain("has-checked:bg-chosen");
       }
       const boxes = checkboxes(html);
       expect(boxes.every((b) => b.includes('type="checkbox"'))).toBe(true);

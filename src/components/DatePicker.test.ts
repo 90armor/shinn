@@ -131,7 +131,7 @@ describe("DayCircle", () => {
     );
   });
 
-  it("fills the chosen day teal, with an outline in forced colors", () => {
+  it("fills the chosen day with primary, with an outline in forced colors", () => {
     const classes = circle({ selected: true, today: true });
     expect(classes).toEqual(
       expect.arrayContaining([
@@ -143,7 +143,7 @@ describe("DayCircle", () => {
     expect(classes).not.toContain("after:bg-primary");
   });
 
-  it("marks today, when not chosen, by teal text, a dot and a forced-colors edge", () => {
+  it("marks today, when not chosen, by primary text, a dot and a forced-colors edge", () => {
     expect(circle({ today: true })).toEqual(
       expect.arrayContaining([
         "text-primary",

@@ -24,9 +24,9 @@ export function GroupPageSkeleton() {
         <div className="flex items-start justify-between gap-3">
           <Skeleton className="h-8 w-48 max-w-[60%]" />
           <div className="flex gap-2 max-md:hidden">
-            <Skeleton className="h-11 w-28" />
-            <Skeleton className="h-11 w-11" />
-            <Skeleton className="h-11 w-11" />
+            <Skeleton round className="h-11 w-28" />
+            <Skeleton round className="h-11 w-11" />
+            <Skeleton round className="h-11 w-11" />
           </div>
         </div>
         <Skeleton className="h-4 w-64 max-w-[80%]" />
@@ -44,13 +44,13 @@ export function GroupPageSkeleton() {
               <Skeleton className={`h-4 ${width} max-w-[40%]`} />
               <div className="flex-1" />
               <Skeleton className="h-4 w-20 max-sm:hidden" />
-              <Skeleton className="h-11 w-16 sm:w-28" />
+              <Skeleton round className="h-11 w-16 sm:w-28" />
             </div>
           ))}
         </div>
         <div className="flex gap-2 max-[359px]:flex-col sm:justify-end">
-          <Skeleton className="h-11 flex-1 sm:w-28 sm:flex-none" />
-          <Skeleton className="h-11 flex-1 sm:w-36 sm:flex-none" />
+          <Skeleton round className="h-11 flex-1 sm:w-28 sm:flex-none" />
+          <Skeleton round className="h-11 flex-1 sm:w-36 sm:flex-none" />
         </div>
       </div>
       <div className="flex flex-col gap-4">

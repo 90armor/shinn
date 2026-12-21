@@ -74,8 +74,10 @@ const PAIRS: [string, string, number][] = [
   ["primary", "field", TEXT],
   ["danger", "field", TEXT],
   ["ink", "segment", TEXT],
-  // Secondary button: ink on its field fill, and on its border-colored hover.
-  ["ink", "border", TEXT],
+  // Secondary button and its hover, and the chosen pill.
+  ["ink", "button", TEXT],
+  ["ink", "button-hover", TEXT],
+  ["ink", "chosen", TEXT],
   // Control borders and the focus ring (WCAG 1.4.11).
   ["border-strong", "field", NON_TEXT],
   ["border-strong", "surface", NON_TEXT],

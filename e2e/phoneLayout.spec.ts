@@ -215,8 +215,7 @@ test("from sm up the Modal is a centred dialog that a drag doesn't close", async
   expect(before.x).toBeCloseTo(1280 - before.x - before.width, 0);
   expect(before.y).toBeCloseTo(800 - before.y - before.height, 0);
 
-  // The dialog is taller than its content box and starts scrolled to Close
-  // (initial focus), so bring the title into view first.
+  // The dialog can be taller than the window: bring the title into view first.
   const heading = dialog.getByRole("heading", { name: "Add expense" });
   await heading.scrollIntoViewIfNeeded();
   const title = (await heading.boundingBox())!;

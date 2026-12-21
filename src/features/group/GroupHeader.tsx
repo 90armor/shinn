@@ -68,8 +68,10 @@ export function GroupHeader({
           <span aria-hidden="true">‹</span>Groups
         </Link>
         <Button
-          variant="ghost"
+          variant="quiet"
+          size="icon"
           aria-label="Group menu"
+          title="Group menu"
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}

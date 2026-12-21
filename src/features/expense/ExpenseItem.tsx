@@ -187,7 +187,7 @@ export function ExpenseItem({
           // Outside the <form> (Modal footer), so tied to it with form={id}.
           // Keys: the secondary button (Delete… / Back) shares one key, so the
           // same node stays focused when a keyboard user switches views. The
-          // main buttons get their own keys, so React never turns the teal
+          // main buttons get their own keys, so React never turns the primary
           // Save into the red Delete expense with a colour transition.
           view === "detail" ? (
             <>

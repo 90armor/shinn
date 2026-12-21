@@ -12,16 +12,16 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<Variant, string> = {
   primary: "bg-primary text-on-primary not-disabled:hover:bg-primary-hover",
   secondary:
-    "bg-field text-ink not-disabled:hover:bg-border forced-colors:border",
+    "bg-button text-ink not-disabled:hover:bg-button-hover forced-colors:border",
   ghost: "text-primary underline-offset-4 not-disabled:hover:underline",
   danger: "bg-danger text-on-primary not-disabled:hover:bg-danger-hover",
-  // An icon alone with no fill (a dialog's or the drawer's ✕): muted until hover.
+  // An icon alone with no fill (the ✕, ⋯, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
 };
 
 const sizeClasses: Record<Size, string> = {
-  md: "min-h-11 rounded-md px-4 text-sm",
-  lg: "min-h-12 rounded-md px-6 text-base",
+  md: "min-h-11 rounded-full px-4 text-sm",
+  lg: "min-h-12 rounded-full px-6 text-base",
   // An icon alone (the ✕, the calendar's month arrows): a 44px circle.
   icon: "size-11 rounded-full",
 };

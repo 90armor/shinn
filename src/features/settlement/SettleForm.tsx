@@ -96,7 +96,7 @@ export function SettleForm({
         variant="secondary"
         aria-label={`Mark as paid: ${line}`}
         onClick={() => setOpen(true)}
-        className="shrink-0 max-sm:px-3"
+        className="shrink-0"
       >
         {/* Short on phones, so the line stays one line; the label says all. */}
         <span className="sm:hidden">Paid</span>

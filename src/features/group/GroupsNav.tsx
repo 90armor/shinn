@@ -88,12 +88,12 @@ export function GroupsNav() {
           <>
             <Button
               variant="secondary"
+              size="icon"
               aria-label="Menu"
               title="Menu"
               aria-expanded={menuOpen}
               aria-controls={drawerId}
               onClick={() => setMenuOpen(true)}
-              className="px-0"
             >
               <MenuIcon />
             </Button>
@@ -125,9 +125,9 @@ export function GroupsNavShell() {
         menu={
           <Button
             variant="secondary"
+            size="icon"
             aria-label="Menu"
             title="Menu"
-            className="px-0"
           >
             <MenuIcon />
           </Button>

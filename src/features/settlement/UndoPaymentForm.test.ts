@@ -20,7 +20,7 @@ function render(): string {
 describe("UndoPaymentForm", () => {
   it("opens from a secondary Undo button named by the line", () => {
     expect(render()).toMatch(
-      /<button type="button" class="[^"]*bg-field[^"]*" aria-label="Undo payment: Bo Bo paid Aung 30.00 USD">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
+      /<button type="button" class="[^"]*bg-button[^"]*" aria-label="Undo payment: Bo Bo paid Aung 30.00 USD">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
     );
   });
 

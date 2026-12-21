@@ -344,7 +344,7 @@ export function DatePicker({
 }
 
 /**
- * A day's 40px circle: teal when chosen; today (not chosen) teal text with a
+ * A day's 40px circle: primary when chosen; today (not chosen) primary text with a
  * dot under it; days that can't be picked faded, with no hover.
  */
 export function DayCircle({
@@ -370,7 +370,7 @@ export function DayCircle({
             : "text-ink group-hover:bg-field",
         today &&
           !selected &&
-          // Forced colors drop the teal and the dot: an edge marks today.
+          // Forced colors drop the fill and the dot: an edge marks today.
           "font-semibold text-primary after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-primary forced-colors:border",
       )}
     >

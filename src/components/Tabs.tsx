@@ -130,7 +130,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                   // Inside the scrolling row, so the ring sits inside the tab.
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                   "not-aria-selected:hover:text-ink",
-                  // Open: ink, semibold and a 2px teal bar on the row's line.
+                  // Open: ink, semibold and a 2px primary bar on the row's line.
                   "aria-selected:font-semibold aria-selected:text-ink aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
                   // Forced colors drop shadows; an underline stays.
                   "forced-colors:aria-selected:underline",
