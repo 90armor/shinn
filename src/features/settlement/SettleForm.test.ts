@@ -19,6 +19,7 @@ function render(props: Partial<Parameters<typeof SettleForm>[0]> = {}): string {
       from: BO_BO,
       to: AUNG,
       amount: MMK_631192,
+      lastPaymentId: "",
       ...props,
     }),
   );
@@ -74,6 +75,13 @@ describe("SettleForm", () => {
     expect(hiddenValue(html, "toId")).toBe(AUNG.id);
   });
 
+  it("sends the newest payment the page has seen, empty when there is none", () => {
+    expect(hiddenValue(render(), "lastPaymentId")).toBe("");
+    expect(hiddenValue(render({ lastPaymentId: "s-1" }), "lastPaymentId")).toBe(
+      "s-1",
+    );
+  });
+
   it("sends an MMK amount over 1,000 as a plain decimal, but shows it grouped", () => {
     const html = render();
     expect(hiddenValue(html, "amount")).toBe("631192");
@@ -81,11 +89,17 @@ describe("SettleForm", () => {
     expect(dialogBody).toContain("Bo Bo paid Aung 631,192 MMK.");
   });
 
-  it("keeps all four fields inside the form in the dialog", () => {
+  it("keeps all five fields inside the form in the dialog", () => {
     const html = render();
     const dialogBody = html.slice(html.indexOf("<dialog"));
     const form = tag(dialogBody, /<form[^>]*>[\s\S]*?<\/form>/);
-    for (const name of ["groupId", "fromId", "toId", "amount"]) {
+    for (const name of [
+      "groupId",
+      "fromId",
+      "toId",
+      "amount",
+      "lastPaymentId",
+    ]) {
       expect(form).toMatch(new RegExp(`<input type="hidden" name="${name}"`));
     }
   });

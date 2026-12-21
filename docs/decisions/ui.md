@@ -128,6 +128,10 @@ Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdY
 - 404: no card, centred like the home welcome: a decorative "404" in `border-strong`, the heading, the same help text, "Go to your groups" (primary, `/`) and "+ New group" (secondary); stacked full width on phones.
 - Icon buttons (user: change every button that can take an icon, by the header's rule: icon alone where plain, icon + text where not): the phone bar's Menu is ☰ alone (named "Menu"); the Menu drawer and every Modal close from a ✕ (`quiet` Button, named "Close menu" / "Close") at the top right, beside the logo or at the end of the title row, and the Modal footer holds only the real actions (user's choice A; supersedes "Close stays" in Sheet closes on a swipe down: the ✕ is that Close). Icon + text: + Add expense, ↻ Repeat…, + Add member, + New group, Copy text, ✎ Edit, bin Delete… / Remove… / Delete group…, ↶ Undo, and the ⋯ sheet's Share summary and Settings. Text only: Save, Back, Mark as paid / Paid, the confirm buttons, Try again, Today.
 
+### Second toast for something not saved
+
+Mark as paid on a line whose payments changed since the page loaded says "Not saved: …" in a toast, not in the form: a second exception to "Errors stay in the form" in Toasts above, next to the toast's own Undo failing. Why: the page refreshes and the line usually goes, with its Modal; details in `docs/decisions/balance-settle.md` › Same payment marked twice. (fix/duplicate-payment)
+
 ## Date picker, Split bar and ✕ polish
 
 2026-12-18, user: the calendar looked plain and heavy, the Split bar's selected pill cramped, and the ✕ did not fit the cards. Mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq (90Armor account), approved as shown.

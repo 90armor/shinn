@@ -15,11 +15,19 @@ import {
   initialSettleFormState,
   initialUndoPaymentFormState,
   settleFormError,
+  settleToastMessage,
   toAmountFieldValue,
   type SettleFormState,
 } from "./formState";
 
-type Props = { groupId: string; from: Member; to: Member; amount: Money };
+type Props = {
+  groupId: string;
+  from: Member;
+  to: Member;
+  amount: Money;
+  /** The newest payment from `from` to `to` on this page, "" when none. */
+  lastPaymentId: string;
+};
 
 /**
  * "Mark as paid" button + confirm Modal for one "Who pays whom" line: records
@@ -27,16 +35,24 @@ type Props = { groupId: string; from: Member; to: Member; amount: Money };
  * closes and the page refreshes; the line usually disappears, but the
  * recomputed balance can contain the same line again. On error the Modal
  * stays open with the alert. A "Payment marked" toast offers Undo; it can
- * also be undone from PaymentsSection.
+ * also be undone from PaymentsSection. If a payment between the two was
+ * recorded or undone after this page loaded, nothing is saved: the Modal
+ * closes, the page refreshes and the toast says so.
  */
-export function SettleForm({ groupId, from, to, amount }: Props) {
+export function SettleForm({
+  groupId,
+  from,
+  to,
+  amount,
+  lastPaymentId,
+}: Props) {
   const [open, setOpen] = useState(false);
   const formId = useId();
   const amountValue = toAmountFieldValue(amount);
   const showToast = useToast();
   const [state, formAction, pending] = useActionState(
-    useToastOnSuccess(settleAction, ({ settlementId }) => ({
-      message: "Payment marked",
+    useToastOnSuccess(settleAction, ({ settlementId, changed }) => ({
+      message: settleToastMessage({ changed }),
       action: settlementId
         ? {
             // Just "Undo": the toast's text names what it undoes.
@@ -45,7 +61,7 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
           }
         : undefined,
     })),
-    initialSettleFormState(groupId, from.id, to.id, amountValue),
+    initialSettleFormState(groupId, from.id, to.id, amountValue, lastPaymentId),
   );
   // Close on success, whatever the keys: the recomputed balance can contain a
   // line with this line's key, which keeps this mounted (docs/decisions.md).
@@ -108,6 +124,7 @@ export function SettleForm({ groupId, from, to, amount }: Props) {
           <input type="hidden" name="fromId" value={from.id} />
           <input type="hidden" name="toId" value={to.id} />
           <input type="hidden" name="amount" value={amountValue} />
+          <input type="hidden" name="lastPaymentId" value={lastPaymentId} />
         </form>
       </Modal>
     </>

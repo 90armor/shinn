@@ -1,5 +1,5 @@
 import { recordActivity } from "@/features/activity/service";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
@@ -25,6 +25,14 @@ export type Settlement = Readonly<{
 }>;
 
 const NOT_A_MEMBER = "Choose a member of this group";
+const PAYMENT_CHANGED =
+  "A payment between these two was already recorded or undone";
+
+/** Newest first; the id breaks a tie. The page and the check must agree on it. */
+const NEWEST_FIRST = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Prisma.SettlementOrderByWithRelationInput[];
 
 /** Logs the details on the server; the caller only ever sees a generic message. */
 function unexpected(context: string, error: unknown): AppError {
@@ -46,6 +54,9 @@ function unsupportedCurrency(groupId: string, currency: string): AppError {
  * and the insert see the same data. A member's groupId never changes, and a
  * member with a settlement can't be deleted (FK Restrict), so the check
  * cannot go stale. Same member, amount <= 0 or above the cap -> VALIDATION.
+ * The page may be old: if the newest payment from this payer to this receiver
+ * is not the one the page knew about (`lastPaymentId`), the same money may
+ * already be recorded -> CONFLICT, nothing inserted.
  */
 export async function addSettlement(
   db: PrismaClient,
@@ -69,7 +80,7 @@ export async function addSettlement(
 
         const parsed = parseWith(addSettlementSchema(group.currency), input);
         if (!parsed.ok) return parsed;
-        const { fromId, toId, amount } = parsed.value;
+        const { fromId, toId, amount, lastPaymentId } = parsed.value;
 
         // Scoped by groupId: a member of another group is not found here.
         // The names are the activity log's snapshot.
@@ -85,6 +96,15 @@ export async function addSettlement(
         if (toName === undefined) fields.toId = NOT_A_MEMBER;
         if (fromName === undefined || toName === undefined) {
           return fail(appError("VALIDATION", "Invalid input", fields));
+        }
+
+        const newest = await tx.settlement.findFirst({
+          where: { groupId, fromId, toId },
+          orderBy: NEWEST_FIRST,
+          select: { id: true },
+        });
+        if (newest && newest.id !== lastPaymentId) {
+          return fail(appError("CONFLICT", PAYMENT_CHANGED));
         }
 
         const row = await tx.settlement.create({
@@ -118,7 +138,7 @@ export async function listSettlements(
   try {
     const rows = await db.settlement.findMany({
       where: { groupId: groupId.value },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      orderBy: NEWEST_FIRST,
       select: {
         id: true,
         fromId: true,

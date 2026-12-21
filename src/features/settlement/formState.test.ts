@@ -5,9 +5,11 @@ import { parseAmount, type Money } from "@/lib/money";
 import {
   initialSettleFormState,
   initialUndoPaymentFormState,
+  newestPaymentId,
   readSettleForm,
   readUndoPaymentForm,
   settleFormError,
+  settleToastMessage,
   toAmountFieldValue,
   toSettleFormState,
   toUndoPaymentFormState,
@@ -25,16 +27,17 @@ const VALUES = {
   fromId: "m-from",
   toId: "m-to",
   amount: "631192.00",
+  lastPaymentId: "s-1",
 };
 
 describe("settle form state", () => {
   it("starts with no error and the line's values", () => {
     expect(
-      initialSettleFormState("g-1", "m-from", "m-to", "631192.00"),
+      initialSettleFormState("g-1", "m-from", "m-to", "631192.00", "s-1"),
     ).toEqual({ error: null, values: VALUES });
   });
 
-  it("reads the four hidden fields as sent and ignores other keys", () => {
+  it("reads the five hidden fields as sent and ignores other keys", () => {
     expect(
       readSettleForm(
         formData([
@@ -42,6 +45,7 @@ describe("settle form state", () => {
           ["fromId", "m-from"],
           ["toId", "m-to"],
           ["amount", "631192.00"],
+          ["lastPaymentId", "s-1"],
           ["createdAt", "2020-01-01"],
         ]),
       ),
@@ -56,7 +60,13 @@ describe("settle form state", () => {
           ["amount", new Blob(["1"])],
         ]),
       ),
-    ).toEqual({ groupId: "g-1", fromId: "", toId: "", amount: "" });
+    ).toEqual({
+      groupId: "g-1",
+      fromId: "",
+      toId: "",
+      amount: "",
+      lastPaymentId: "",
+    });
   });
 
   it("keeps the sent values and the error after a failure", () => {
@@ -100,8 +110,55 @@ describe("settle form state", () => {
 
   it("shows nothing when there is no error", () => {
     expect(
-      settleFormError(initialSettleFormState("g-1", "a", "b", "1.00")),
+      settleFormError(initialSettleFormState("g-1", "a", "b", "1.00", "")),
     ).toBeUndefined();
+  });
+});
+
+describe("a payment that changed since the page loaded", () => {
+  const changed = toSettleFormState(
+    appError("CONFLICT", "A payment between these two was already recorded"),
+    VALUES,
+  );
+
+  it("is not an error in the form: the Modal closes and a toast says it", () => {
+    expect(changed).toEqual({ error: null, values: VALUES, changed: true });
+    expect(settleToastMessage(changed)).toBe(
+      "Not saved: a payment between these two was already recorded or undone. Check Payments.",
+    );
+  });
+
+  it("offers no Undo (no settlementId)", () => {
+    expect(changed.settlementId).toBeUndefined();
+  });
+
+  it("says Payment marked after a save", () => {
+    expect(settleToastMessage({})).toBe("Payment marked");
+  });
+});
+
+describe("newestPaymentId", () => {
+  const paid = (id: string, fromId: string, toId: string) => ({
+    id,
+    fromId,
+    toId,
+  });
+  // Newest first, as listSettlements returns them.
+  const settlements = [
+    paid("s-5", "b", "a"), // the opposite direction
+    paid("s-4", "a", "c"),
+    paid("s-3", "a", "b"),
+    paid("s-2", "c", "b"),
+    paid("s-1", "a", "b"),
+  ];
+
+  it("is the first payment from the payer to the receiver", () => {
+    expect(newestPaymentId(settlements, "a", "b")).toBe("s-3");
+  });
+
+  it("is empty when that pair has no payment", () => {
+    expect(newestPaymentId(settlements, "b", "c")).toBe("");
+    expect(newestPaymentId([], "a", "b")).toBe("");
   });
 });
 

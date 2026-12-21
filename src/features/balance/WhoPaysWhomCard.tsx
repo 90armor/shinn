@@ -3,6 +3,8 @@ import { Initials } from "@/components/Initials";
 import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
 import type { Expense } from "@/features/expense/service";
 import type { Member } from "@/features/member/service";
+import { newestPaymentId } from "@/features/settlement/formState";
+import type { Settlement } from "@/features/settlement/service";
 import { SettleForm } from "@/features/settlement/SettleForm";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatAmount } from "@/lib/money";
@@ -15,6 +17,8 @@ export type WhoPaysWhomCardProps = {
   view: BalanceView;
   /** Newest first, for Repeat… next to Add expense. */
   expenses: readonly Expense[];
+  /** Newest first: each line's form says which payment this page has seen. */
+  settlements: readonly Settlement[];
 };
 
 /**
@@ -33,6 +37,7 @@ export function WhoPaysWhomCard({
   members,
   view,
   expenses,
+  settlements,
 }: WhoPaysWhomCardProps) {
   const count = view.transfers.length;
   return (
@@ -112,6 +117,11 @@ export function WhoPaysWhomCard({
                 from={transfer.from}
                 to={transfer.to}
                 amount={transfer.amount}
+                lastPaymentId={newestPaymentId(
+                  settlements,
+                  transfer.from.id,
+                  transfer.to.id,
+                )}
               />
             </li>
           ))}
