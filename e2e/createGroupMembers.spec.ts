@@ -78,6 +78,90 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
   await expect(box).toHaveValue("Su");
 });
 
+test("chips on several lines: each ×'s tap area reaches only its own chip, on a phone and on desktop", async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 320, height: 700 },
+    { width: 375, height: 812 },
+    { width: 1280, height: 860 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/groups/new");
+    const box = page.getByLabel("Who's in it?", { exact: true });
+    await waitForHydration(box);
+    for (const name of [
+      "Aung",
+      "Su",
+      "Phyo Wai",
+      "Min",
+      "Thandar",
+      "Ko Ko",
+      "Ellie",
+      "Zaw",
+      "Hnin Wai",
+      "Kyaw",
+      "Mya",
+      "Nilar",
+      "Tun Tun",
+      "Yadanar",
+    ]) {
+      await box.fill(name);
+      await box.press("Enter");
+    }
+    await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(
+      14,
+    );
+
+    // Every point of each ×'s hit area (the button grown by its before:
+    // layer, read from the page) and of the text box must hit that element.
+    const misses = await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        'input[placeholder="Add a name"]',
+      )!;
+      const targets: [Element, DOMRect][] = [
+        ...document.querySelectorAll('button[aria-label^="Remove "]'),
+      ].map((button) => {
+        const r = button.getBoundingClientRect();
+        const before = getComputedStyle(button, "::before");
+        const top = parseFloat(before.top);
+        const left = parseFloat(before.left);
+        const bottom = parseFloat(before.bottom);
+        const right = parseFloat(before.right);
+        return [
+          button,
+          new DOMRect(
+            r.x + left,
+            r.y + top,
+            r.width - left - right,
+            r.height - top - bottom,
+          ),
+        ];
+      });
+      targets.push([input, input.getBoundingClientRect()]);
+      const found: string[] = [];
+      for (const [el, area] of targets) {
+        for (let x = area.left + 1; x < area.right; x += 2) {
+          for (let y = area.top + 1; y < area.bottom; y += 2) {
+            const hitControl = document
+              .elementFromPoint(x, y)
+              ?.closest(
+                'button[aria-label^="Remove "], input[placeholder="Add a name"]',
+              );
+            if (hitControl && hitControl !== el) {
+              found.push(
+                `${el.getAttribute("aria-label") ?? "text box"} → ${hitControl.getAttribute("aria-label") ?? "text box"}`,
+              );
+            }
+          }
+        }
+      }
+      return [...new Set(found)];
+    });
+    expect(misses, `${viewport.width}px`).toEqual([]);
+  }
+});
+
 test("Get started on a new group: Members tab open under the card, then the first expense brings the who-pays-whom card and the Expenses tab", async ({
   page,
 }) => {

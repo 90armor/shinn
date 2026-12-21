@@ -84,13 +84,15 @@ export function MemberChipsInput({
         )
       }
     >
-      {/* A click on the empty part of the box focuses the text box. */}
+      {/* A click on the empty part of the box focuses the text box. The 12px
+          row gap makes a row 44px tall (32px chip + gap), so the ×'s 44px
+          tap areas on wrapped rows do not overlap. */}
       <div
         onClick={(event) => {
           if (event.target === event.currentTarget) inputRef.current?.focus();
         }}
         className={cx(
-          "flex min-h-11 flex-wrap items-center gap-1.5 rounded-md bg-field p-1.5 forced-colors:border",
+          "flex min-h-11 flex-wrap items-center gap-x-1.5 gap-y-3 rounded-md bg-field p-1.5 forced-colors:border",
           "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus",
           error && "inset-ring-2 inset-ring-danger",
         )}

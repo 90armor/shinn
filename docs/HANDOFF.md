@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, Playwright MCP for browser checks (chore/playwright-mcp).
+Last updated: 2026-12-21, chip × tap areas no longer overlap on wrapped rows (fix/chip-remove-tap-areas).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -94,6 +94,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #86 | Members and Payments show the amount bold and right-aligned, like Expenses                                |
 | #87 | Calendar with Today and round arrows in its header, a Split bar that fits its words, round ✕ buttons      |
 | #88 | Member removal names the payment when only a payment is left                                              |
+| #90 | Playwright MCP for browser checks of UI changes, local dev server only                                    |
 
 ### Next
 
@@ -113,11 +114,11 @@ Follow `README.md` › Phase 5, in this order:
 12. Date picker, Split bar and ✕ polish (decision 30): done in #87.
 13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Done in #88. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
 
-14. Playwright MCP for browser checks of UI changes (phone/desktop, light/dark): `.mcp.json` and CLAUDE.md › Browser checks, in PR #90 (open, chore/playwright-mcp). Why: `docs/decisions/claude-workflow.md` › Playwright MCP.
+14. Playwright MCP for browser checks of UI changes (phone/desktop, light/dark): `.mcp.json` and CLAUDE.md › Browser checks, done in #90. Why: `docs/decisions/claude-workflow.md` › Playwright MCP.
 
-Next: **ask the user** what comes after #88 and the Playwright MCP PR.
+15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. This PR (fix/chip-remove-tap-areas).
 
-Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
+Next: **ask the user** which items of the 2026-12-21 UI walkthrough to fix (thread "chip ×"; each needs its own plan and OK). Medium: at 320px the hero's "Add expense" wraps to two lines; at 375px a who-pays-whom row cuts the payee's name even for short two-word names; money is written two ways ("4,625 MMK" in lists, "MMK 4,625" in Activity, Repeat and the Mark as paid dialog; Expense detail's "gets back 112,500" has no currency); a long Activity line drops its time under it on the left. Small: Edit group shows no read-only currency (decision 7); "split 4 / ways" breaks on phones; a divider under the last row of the Get started and hero cards; long group names take 4 lines in the sidebar; a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column; the bold "1,000" Amount placeholder looks like a value; on a Paid by error every pill gets a red ring. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
 
