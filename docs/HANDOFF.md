@@ -2,9 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, Claude may merge a PR when the user says "merge" for it, through `/merge`; code-zone PRs stay the user's (chore/self-merge).
-
-**Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
+**Keep it current, without editing this file:** a finished feature or fix adds one new entry file in `docs/handoff/` instead (format and folding: `docs/handoff/README.md`). Parallel PRs then never change the same lines here. After this file, read the entries in `docs/handoff/`, newest first: they hold everything newer than this file. A `chore/fold-handoff` PR moves them into this file from time to time.
 
 ## Where things are
 
@@ -33,6 +31,8 @@ Last updated: 2026-12-21, Claude may merge a PR when the user says "merge" for i
 Started 2026-12-15 because the user did not like the old UI. Process: discuss → mockups → confirm → code, in small PRs, each with a plan the user approves first. Do not re-ask these decisions.
 
 ### Confirmed decisions
+
+Numbered when folded in. Decisions newer than the last fold are in `docs/handoff/` entries.
 
 1. Sidebar: logo, "+ New group", this device's group list. On phones it becomes a Menu drawer.
 2. Fields: no border, soft fill, settings-style rows (label and hint on the left). Currency is a segmented control.
@@ -107,8 +107,14 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #95 | Activity and Payments under day headings, Undo with its word, tinted initials, long names stop at 2 lines |
 | #96 | Compact Theme and Currency segments, and Group name placeholder says what to type                         |
 | #97 | Edit group shows the currency read-only, Amount placeholder is a plain 0, pill errors mark the label      |
+| #98 | A missing group's 404 says Group not found like its tab; desktop toasts centre on the main column         |
+| #99 | Claude may merge a PR when the user says merge, through `/merge` and a guard check against GitHub         |
+
+Later PRs: `gh pr list --state merged`, and their `docs/handoff/` entries.
 
 ### Next
+
+Newer items and the current next step: the newest `docs/handoff/` entries.
 
 Follow `README.md` › Phase 5, in this order:
 
@@ -139,6 +145,8 @@ Follow `README.md` › Phase 5, in this order:
 Next: the UI polish series (item 16) is done; ask the user what comes next. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
+
+New lessons go in a `docs/handoff/` entry until the next fold.
 
 - After a token change in `globals.css`, move `.next/cache/turbopack` aside before `build`, or E2E and screenshots use the old CSS.
 - Next 16 `cacheComponents` keeps left pages mounted in `<Activity>`, so component state survives Back.
