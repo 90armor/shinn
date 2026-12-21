@@ -2,6 +2,7 @@ import { useId } from "react";
 import { cx } from "@/lib/cx";
 import {
   PillCheck,
+  legendClassName,
   pillInputClassName,
   pillLabelClassName,
   type ChoiceAppearance,
@@ -51,16 +52,16 @@ export function CheckboxGroup({
       // long unbreakable label would make it wider than its container.
       className="flex min-w-0 flex-col gap-1.5"
     >
-      <legend id={legendId} className="mb-1.5 text-sm font-medium text-ink">
+      <legend
+        id={legendId}
+        className={legendClassName(appearance, Boolean(error))}
+      >
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) =>
           appearance === "pills" ? (
-            <label
-              key={option.value}
-              className={pillLabelClassName(Boolean(error))}
-            >
+            <label key={option.value} className={pillLabelClassName()}>
               <input
                 type="checkbox"
                 name={name}

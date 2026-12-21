@@ -156,10 +156,24 @@ describe("RadioGroup", () => {
       ).toHaveLength(3);
     });
 
-    it("keeps the fieldset, legend and error ring", () => {
+    // One red message and a red legend; the pills keep their look (a red
+    // ring on every pill was too heavy, UI review item 13, 2026-12-21).
+    it("marks an error on the legend and one message, not on each pill", () => {
       const html = render({ appearance: "pills", error: "Pick one" });
       expect(html).toMatch(/^<fieldset role="radiogroup"/);
       expect(html).toContain("Error: Pick one");
+      expect(html).not.toContain("inset-ring-danger");
+      expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-danger\b[^"]*"/);
+    });
+
+    it("keeps the legend ink without an error", () => {
+      const html = render({ appearance: "pills" });
+      expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-ink\b[^"]*"/);
+    });
+
+    it("keeps chips' legend ink with an error (only pills move it)", () => {
+      const html = render({ error: "Pick one" });
+      expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-ink\b[^"]*"/);
       expect(html).toContain("inset-ring-danger");
     });
 

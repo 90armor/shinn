@@ -103,6 +103,14 @@ Dragging the sheet's handle or title down with the main button closes it past a 
 - Initials in the Members tab and Expense detail are tinted like Who pays whom: owes clay, gets back green, settled up grey (Members, from `memberStatus().tone`); in Expense detail the payer green and the others clay. The words still say it, so colour is never the only signal.
 - A long group name in the sidebar and the home list stops at 2 lines with "…" (`line-clamp-2`; the full name in the link's `title`), and the time sits on the name's first line (baseline), not in the middle of the lines.
 
+### Forms polish (UI polish PR 4)
+
+2026-12-21, audit items 6, 12, 13 (mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm board "Dialogs (phone sheets)", 90Armor account). (fix/form-polish)
+
+- Edit group shows the currency under the name, read-only (decision 7): a thin-edged row with "Currency", "Set when the group was made. It can't change." and a padlock + code on the right. It is text, not a field, so nothing posts it; `GroupHeader` passes the group's currency to `EditGroupForm`.
+- Add expense's Amount placeholder is "0" ("0.00" for USD), not the "1,000" sample, and a `large` Input's placeholder is normal weight (`placeholder:font-normal`), so an empty field never looks filled. It stays `text-muted`, not the mockup's lighter grey: `border-strong` is about 3:1 on the field and placeholder text should read at 4.5:1.
+- A pill group's error (Paid by, Shared by) no longer rings each pill: the legend turns `text-danger` over the one "Error: …" line, and `aria-invalid` stays as before. A ring per pill was too heavy. Chips and single fields keep their inside ring.
+
 ## Toasts, loading skeleton, 404 and icon buttons
 
 Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account).

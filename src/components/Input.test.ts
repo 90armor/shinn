@@ -31,4 +31,12 @@ describe("fieldInputClassName", () => {
     );
     expect(large).not.toContain("text-base");
   });
+
+  // An empty large field must not look filled: its placeholder is normal
+  // weight (UI review item 12, 2026-12-21), muted like every placeholder.
+  it("keeps a large field's placeholder normal weight", () => {
+    expect(fieldInputClassName(false, true).split(" ")).toContain(
+      "placeholder:font-normal",
+    );
+  });
 });

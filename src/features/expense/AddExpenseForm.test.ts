@@ -214,9 +214,9 @@ describe("AddExpenseForm", () => {
   // The amount rule ("at most …") shows only with an Amount error
   // (ExpenseFields.test.ts); a fresh form has no hint under Amount.
   it.each<[CurrencyCode, string, string]>([
-    ["MMK", "numeric", "1,000"],
-    ["KHR", "numeric", "1,000"],
-    ["USD", "decimal", "1,000.00"],
+    ["MMK", "numeric", "0"],
+    ["KHR", "numeric", "0"],
+    ["USD", "decimal", "0.00"],
   ])(
     "%s amount field: inputMode %j, placeholder %j, no hint before an error",
     (currency, inputMode, placeholder) => {

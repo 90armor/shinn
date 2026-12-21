@@ -2,10 +2,11 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { PencilIcon, TrashIcon } from "@/components/Icons";
+import { LockIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
+import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
@@ -23,6 +24,8 @@ import { LeaveDeletedGroup } from "./LeaveDeletedGroup";
 export type EditGroupFormProps = {
   groupId: string;
   name: string;
+  /** Shown read-only (decision 7): a group's currency never changes. */
+  currency: CurrencyCode;
   /** Classes for the Edit button (hidden on phones, where "⋯" opens it). */
   triggerClassName?: string;
   /** Bumped by the phone "⋯" menu (its "Settings"): each new value opens the Modal. */
@@ -45,6 +48,7 @@ const ALERT =
 export function EditGroupForm({
   groupId,
   name,
+  currency,
   triggerClassName,
   openRequest = 0,
 }: EditGroupFormProps) {
@@ -215,6 +219,20 @@ export function EditGroupForm({
               }
               error={showEditErrors ? fieldError(editState, "name") : undefined}
             />
+            {/* Read-only (decision 7): text, not a field, so nothing posts
+                it; the padlock and the line say why it can't change. */}
+            <div className="flex items-center justify-between gap-3 rounded-md px-3.5 py-3 inset-ring inset-ring-border">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="text-sm font-medium text-ink">Currency</p>
+                <p className="text-sm text-muted">
+                  Set when the group was made. It can&apos;t change.
+                </p>
+              </div>
+              <p className="flex shrink-0 items-center gap-1.5 font-semibold text-ink">
+                <LockIcon />
+                {currency}
+              </p>
+            </div>
           </form>
         ) : (
           <form

@@ -21,7 +21,11 @@ export function fieldInputClassName(error?: boolean, large?: boolean): string {
     // Borderless: a soft fill at rest, surface while focused; an error
     // is a ring inside the field, so nothing moves.
     "min-h-11 rounded-md bg-field px-3 text-ink placeholder:text-muted",
-    large ? "text-xl font-semibold tabular-nums" : "text-base",
+    // A large field's placeholder stays normal weight, so empty never
+    // looks filled.
+    large
+      ? "text-xl font-semibold tabular-nums placeholder:font-normal"
+      : "text-base",
     "focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
     // forced-colors: the fill is dropped there, so draw an edge.
     "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 forced-colors:border",

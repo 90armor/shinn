@@ -24,6 +24,7 @@ function render({ withExpense = true, justCreated = false } = {}): string {
     createElement(GroupHeader, {
       groupId: GROUP_ID,
       name: "Office",
+      currency: "MMK",
       summary: "MMK · 1 member · 6,000 spent",
       newestExpense: withExpense ? EXPENSE : undefined,
       transfers: [],
