@@ -40,7 +40,7 @@ Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Wh
 - Member removal with settlements (balance-settle.md › Member removal message after an expense is deleted) → balance-settle.md
 - Member removal message after an expense is deleted (`src/features/member/service.ts`) → balance-settle.md (Settle)
 - E2E hydration and double submit → e2e.md
-- Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals); closed for Mark as paid: balance-settle.md › Mark as paid reopens on an error
+- Parked gap: a Modal closed while pending (Remove, Mark as paid) → balance-settle.md (Settle), forms-and-pages.md (Group page layout and Modals); closed: Remove reopens on an error too (`MemberItem.tsx`), Mark as paid: balance-settle.md › Mark as paid reopens on an error
 
 ## Open follow-ups
 
