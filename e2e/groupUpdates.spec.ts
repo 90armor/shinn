@@ -8,6 +8,7 @@ import {
 import {
   addExpenseOpener,
   isGroupCheck,
+  isServerAction,
   openDialog,
   openTab,
   waitForHydration,
@@ -164,6 +165,37 @@ test("a check without a connection leaves the page as it is, and a later one cat
     ),
   ).toBe(true);
   await friend.context().close();
+});
+
+test("a check that hangs is not joined by more, so a save waits for one at most", async ({
+  page,
+}) => {
+  const url = await createGroup(page, "E2E updates hang");
+  await addExpense(page, "Mine");
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (isGroupCheck(route.request())) await gate;
+    await route.continue();
+  });
+  const checks = collectChecks(page);
+  await page.clock.runFor(4 * CHECK_MS);
+  await expect.poll(() => checks.length).toBe(1);
+
+  // The save goes out right after it: queued checks would come first.
+  await openDialog(page, addExpenseOpener(page), "Add expense");
+  const save = page.waitForRequest(isServerAction);
+  const dialog = page.getByRole("dialog", { name: "Add expense" });
+  await dialog.getByRole("textbox", { name: /^Amount/ }).fill("900");
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  release();
+  await save;
+  expect(checks).toHaveLength(1);
+  await expect(expensesTab(page, 2)).toBeVisible();
 });
 
 test("a check that finds no change does not send the page again", async ({

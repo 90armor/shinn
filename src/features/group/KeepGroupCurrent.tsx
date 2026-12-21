@@ -10,8 +10,9 @@ const CHECK_MS = 15_000;
  * On the group page (renders nothing): asks the server whether the group
  * changed since `updatedAt` (ISO instant, what the page shows), and the page
  * re-renders if so. Every CHECK_MS while the tab is visible, when the tab is
- * shown again, and when Back shows a page Next had kept hidden. Not while a
- * dialog is open: the row it belongs to could go, with what was typed.
+ * shown again, and when Back shows a page Next had kept hidden. No check is
+ * sent while a dialog is open: the row it belongs to could go, with what was
+ * typed. (An answer already on its way still can; a known limit.)
  * Effect-only: the logic is groupChanged (unit-tested); E2E covers the rest.
  */
 export function KeepGroupCurrent({

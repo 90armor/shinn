@@ -66,6 +66,15 @@ export function isGroupCheck(request: Request): boolean {
   );
 }
 
+/** Any other Server Action: a save, or the groups lists' own questions. */
+export function isServerAction(request: Request): boolean {
+  return (
+    request.method() === "POST" &&
+    request.headers()["next-action"] !== undefined &&
+    !isGroupCheck(request)
+  );
+}
+
 /**
  * Counts Server Action calls: Next.js sends each one as a POST with the
  * `next-action` header (ACTION_HEADER in next/dist/client/components/
@@ -76,10 +85,7 @@ export function isGroupCheck(request: Request): boolean {
 export function countServerActions(page: Page): { readonly count: number } {
   const counter = { count: 0 };
   page.on("request", (request) => {
-    if (isGroupCheck(request)) return;
-    if (request.method() === "POST" && request.headers()["next-action"]) {
-      counter.count += 1;
-    }
+    if (isServerAction(request)) counter.count += 1;
   });
   return counter;
 }

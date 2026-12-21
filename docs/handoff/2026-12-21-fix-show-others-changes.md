@@ -12,4 +12,4 @@
 
 ## Lessons
 
-- E2E: the group page sends a timed Server Action. `countServerActions` leaves it out (`isGroupCheck`); a test that counts requests in another way must too. `page.clock.install()` + `runFor` moves the 15 s without waiting.
+- E2E: the group page sends a timed Server Action. Count or hold saves with `countServerActions` or `isServerAction` (e2e/helpers.ts), which leave it out. `page.clock.install()` + `runFor` moves the 15 s without waiting.
