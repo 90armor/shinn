@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type PointerEvent,
   type ReactNode,
@@ -65,6 +66,16 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
       dialog.style.transform = "";
     }
   }, [open]);
+
+  // Next keeps a page that was left, hidden (Activity), and a dialog still
+  // modal there blocks every click on the next page. So it closes when its
+  // page is hidden (preserving-ui-state.md), and its "close" event runs
+  // onClose. A Modal mounted already open would close in dev (Strict Mode runs
+  // this once); all of them start closed.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   function moveSheet(dragY: number) {
     const dialog = dialogRef.current;
