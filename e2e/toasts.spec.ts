@@ -106,6 +106,12 @@ test("a toast shows above an open dialog, inside it, so it is not inert", async 
   await expect(share.locator("[data-toast-region]")).toHaveText(
     "Summary copied",
   );
+  // Closing a dialog keeps it. Under 4 s, when it leaves by itself.
+  await share.getByRole("button", { name: "Close" }).click();
+  await expect(share).toBeHidden();
+  await expect(page.getByText("Summary copied")).toBeVisible({
+    timeout: 1_000,
+  });
 });
 
 test("dialogs close from the ✕ in their title row, with no footer Close", async ({
@@ -149,6 +155,33 @@ for (const [name, viewport, handle] of [
 
 test.describe("phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
+
+  test("a save's toast leaves when a dialog opens, so it never covers the dialog's button", async ({
+    page,
+  }) => {
+    await groupOfTwo(page, "E2E toast leaves");
+    const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+    const save = add.getByRole("button", { name: "Add expense" });
+    const fill = async () => {
+      await add.getByLabel("Amount (MMK)").fill("2000");
+      await add
+        .getByRole("radiogroup", { name: "Paid by" })
+        .getByRole("radio", { name: "Aung", exact: true })
+        .check();
+    };
+    await fill();
+    await save.click();
+    await expect(add).toBeHidden();
+    await expect(toast(page)).toHaveText("Expense added");
+
+    // Short timeouts: after 4 s the toast leaves by itself.
+    await openDialog(page, addExpenseOpener(page), "Add expense");
+    await expect(toast(page)).toHaveText("", { timeout: 1_000 });
+    await fill();
+    await save.click({ timeout: 1_000 });
+    await expect(add).toBeHidden();
+    await expect(page.getByRole("tab", { name: "Expenses 2" })).toBeVisible();
+  });
 
   test("the ☰ Menu opens the drawer and its ✕ closes it", async ({ page }) => {
     await page.goto("/");

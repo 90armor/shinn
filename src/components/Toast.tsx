@@ -29,21 +29,27 @@ export type ToastAction = {
   onAction: () => void;
 };
 
-export type ShowToast = (message: string, action?: ToastAction) => void;
+/**
+ * What a toast has besides its message: a button, or "failed" when it says
+ * that something did not work, so it stays when a dialog opens.
+ */
+export type ToastExtra = ToastAction | "failed";
 
-type Toast = { id: number; message: string; action?: ToastAction };
+export type ShowToast = (message: string, extra?: ToastExtra) => void;
+
+type Toast = { id: number; message: string; extra?: ToastExtra };
 
 // The no-op default lets components that show toasts render without the
 // provider (unit tests render them alone).
 const ToastContext = createContext<ShowToast>(() => {});
 
-/** `showToast(message, action?)`: a short note after a save or a copy. */
+/** `showToast(message, extra?)`: a short note after a save or a copy. */
 export function useToast(): ShowToast {
   return useContext(ToastContext);
 }
 
 export type ToastFor<S> =
-  string | ((state: S) => { message: string; action?: ToastAction });
+  string | ((state: S) => { message: string; extra?: ToastExtra });
 
 /**
  * Wraps a form action for useActionState: once it finishes without an error,
@@ -68,9 +74,9 @@ export function toastOnSuccess<S extends { error: unknown }>(
   return async (prevState, formData) => {
     const state = await action(prevState, formData);
     if (state.error === null) {
-      const { message, action: toastAction } =
+      const { message, extra } =
         typeof toast === "string" ? { message: toast } : toast(state);
-      showToast(message, toastAction);
+      showToast(message, extra);
     }
     return state;
   };
@@ -99,6 +105,8 @@ function topModalDialog(): Element | null {
  * so it flips in dark mode. Its region
  * (role="status", polite) follows the topmost open Modal or Drawer, else the
  * body; `--toast-bottom` (globals.css) lifts it over a fixed bottom bar.
+ * A dialog opening takes the toast away, or it would cover the dialog's
+ * button; one that says something failed stays, as nothing else says it.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
@@ -114,7 +122,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // expense, replaced after the first expense): hence childList too. The
   // same element again does not re-render.
   useEffect(() => {
-    const update = () => setTarget(topModalDialog() ?? document.body);
+    let last: Element | null = null;
+    const update = () => {
+      const dialog = topModalDialog();
+      if (dialog && dialog !== last) {
+        setToast((shown) => (shown?.extra === "failed" ? shown : null));
+        setPaused(false);
+      }
+      last = dialog;
+      setTarget(dialog ?? document.body);
+    };
     update();
     const observer = new MutationObserver(update);
     observer.observe(document.body, {
@@ -134,13 +151,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => clearTimeout(showTimer.current), []);
 
-  const showToast = useCallback<ShowToast>((message, action) => {
+  const showToast = useCallback<ShowToast>((message, extra) => {
     clearTimeout(showTimer.current);
     // Cleared first, so the same text twice is announced twice.
     setToast(null);
     showTimer.current = setTimeout(() => {
       nextId.current += 1;
-      setToast({ id: nextId.current, message, action });
+      setToast({ id: nextId.current, message, extra });
     }, TOAST_DELAY_MS);
   }, []);
 
@@ -152,7 +169,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <ToastViewport
             toast={toast}
             onAction={() => {
-              toast?.action?.onAction();
+              toastAction(toast)?.onAction();
               setToast(null);
               setPaused(false);
             }}
@@ -162,6 +179,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         )}
     </ToastContext.Provider>
   );
+}
+
+function toastAction(toast: Toast | null): ToastAction | undefined {
+  return toast?.extra === "failed" ? undefined : toast?.extra;
 }
 
 export function ToastViewport({
@@ -174,6 +195,7 @@ export function ToastViewport({
   /** true while the pointer or focus is on the toast. */
   onPause?: (paused: boolean) => void;
 }) {
+  const action = toastAction(toast);
   return (
     // data-toast-region: E2E finds it by this; its role and (empty) text
     // alone don't tell it from a form's own status line.
@@ -195,14 +217,14 @@ export function ToastViewport({
           <span className="min-w-0 flex-1 py-2 break-words">
             {toast.message}
           </span>
-          {toast.action && (
+          {action && (
             <button
               type="button"
-              aria-label={toast.action.ariaLabel}
+              aria-label={action.ariaLabel}
               onClick={onAction}
               className="min-h-11 shrink-0 rounded-full bg-paper/15 px-3 font-medium text-paper hover:bg-paper/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
             >
-              {toast.action.label}
+              {action.label}
             </button>
           )}
         </div>

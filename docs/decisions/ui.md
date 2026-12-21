@@ -142,6 +142,10 @@ Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdY
 
 Mark as paid on a line whose payments changed since the page loaded says "Not saved: …" in a toast, not in the form: a second exception to "Errors stay in the form" in Toasts above, next to the toast's own Undo failing. Why: the page refreshes and the line usually goes, with its Modal; details in `docs/decisions/balance-settle.md` › Same payment marked twice. (fix/duplicate-payment)
 
+### A toast leaves when a dialog opens
+
+When a dialog opens (any one, the ☰ Menu included, on every screen size), the toast that is showing goes away, with or without Undo; one shown from inside an open dialog, or showing when a dialog closes, stays its 4 s. A toast that says something failed ("Error: could not undo…", "Not saved: …") is shown with `"failed"` and stays. Why: on a phone "Expense added" sat exactly on the Add expense button of the next expense (outsider review, item 4). Rejected: lifting it above the dialog's footer, because it then covers fields; clearing failed ones too, because nothing else on the page says it (user's choice). Limit: Undo under "Payment marked" goes with it; the Payments tab still has Undo. Limit: a toast that arrives while another dialog is already open, and a failed one, can still cover a button for 4 s. (fix/toast-leaves-on-open)
+
 ## Date picker, Split bar and ✕ polish
 
 2026-12-18, user: the calendar looked plain and heavy, the Split bar's selected pill cramped, and the ✕ did not fit the cards. Mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq (90Armor account), approved as shown.

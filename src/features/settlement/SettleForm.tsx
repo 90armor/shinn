@@ -62,13 +62,13 @@ export function SettleForm({
       ),
       ({ settlementId, changed }) => ({
         message: settleToastMessage({ changed }),
-        action: settlementId
+        extra: settlementId
           ? {
               // Just "Undo": the toast's text names what it undoes.
               label: "Undo",
               onAction: () => undoFromToast(groupId, settlementId, showToast),
             }
-          : undefined,
+          : "failed",
       }),
     ),
     initialSettleFormState(groupId, from.id, to.id, amountValue, lastPaymentId),
@@ -170,9 +170,6 @@ export async function undoPayment(
   const result = await keepFormOnFailure(undo, (error, sent) =>
     toUndoPaymentFormState(error, readUndoPaymentForm(sent)),
   )(initialUndoPaymentFormState(groupId, settlementId), formData);
-  showToast(
-    result.error === null
-      ? "Payment undone"
-      : "Error: could not undo. Try again under Payments.",
-  );
+  if (result.error === null) showToast("Payment undone");
+  else showToast("Error: could not undo. Try again under Payments.", "failed");
 }

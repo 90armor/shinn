@@ -154,6 +154,7 @@ describe("undoPayment (the Payment marked toast's Undo)", () => {
     await undoPayment("g1", "s1", showToast, undo);
     expect(showToast).toHaveBeenCalledWith(
       "Error: could not undo. Try again under Payments.",
+      "failed",
     );
   });
 
@@ -164,6 +165,7 @@ describe("undoPayment (the Payment marked toast's Undo)", () => {
     await undoPayment("g1", "s1", showToast, undo).catch(() => {});
     expect(showToast).toHaveBeenCalledExactlyOnceWith(
       "Error: could not undo. Try again under Payments.",
+      "failed",
     );
   });
 });

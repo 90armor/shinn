@@ -39,7 +39,7 @@ describe("toastOnSuccess", () => {
       async (): Promise<State> => ({ error: null, id: "p1" }),
       (state) => ({
         message: "Payment marked",
-        action: { label: "Undo", onAction: () => onAction(state.id) },
+        extra: { label: "Undo", onAction: () => onAction(state.id) },
       }),
       showToast,
     );
@@ -75,7 +75,7 @@ describe("ToastViewport", () => {
     const html = render({
       id: 1,
       message: "Payment marked",
-      action: { label: "Undo", ariaLabel: "Undo payment", onAction: () => {} },
+      extra: { label: "Undo", ariaLabel: "Undo payment", onAction: () => {} },
     });
     expect(html).toContain("bg-ink");
     expect(html).toContain("text-paper");
