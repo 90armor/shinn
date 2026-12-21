@@ -120,9 +120,9 @@ test("dialogs close from the ✕ in their title row, with no footer Close", asyn
   await expect(add).toBeHidden();
 });
 
-for (const [name, viewport] of [
-  ["phone", { width: 375, height: 812 }],
-  ["desktop", { width: 1280, height: 900 }],
+for (const [name, viewport, handle] of [
+  ["phone", { width: 375, height: 812 }, 3],
+  ["desktop", { width: 1280, height: 900 }, 0],
 ] as const) {
   test(`${name}: a dialog's ✕ sits in its top right corner, level with the title`, async ({
     page,
@@ -139,8 +139,8 @@ for (const [name, viewport] of [
       .boundingBox())!;
     const right = dialog.x + dialog.width - (close.x + close.width);
     const top = close.y - dialog.y;
-    // The same gap to both edges (a phone's drag handle adds 2px).
-    expect(Math.abs(top - right)).toBeLessThanOrEqual(3);
+    // The same gap to both edges (a phone's drag handle adds 3px).
+    expect(Math.abs(top - right - handle)).toBeLessThanOrEqual(1);
     expect(
       Math.abs(close.y + close.height / 2 - (title.y + title.height / 2)),
     ).toBeLessThanOrEqual(1);
@@ -160,7 +160,7 @@ test.describe("phone", () => {
     await expect(drawer).toBeVisible();
     const close = drawer.getByRole("button", { name: "Close menu" });
     // Focus starts on the panel, so the ✕ does not open looking chosen.
-    await expect(close).not.toBeFocused();
+    await expect(drawer.locator("[data-drawer-panel]")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(close).toBeFocused();
     // Top right, on the logo's row.

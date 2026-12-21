@@ -71,6 +71,7 @@ export function GroupHeader({
           variant="quiet"
           size="icon"
           aria-label="Group menu"
+          title="Group menu"
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}

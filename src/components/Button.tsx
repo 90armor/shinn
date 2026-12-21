@@ -15,7 +15,7 @@ const variantClasses: Record<Variant, string> = {
     "bg-button text-ink not-disabled:hover:bg-button-hover forced-colors:border",
   ghost: "text-primary underline-offset-4 not-disabled:hover:underline",
   danger: "bg-danger text-on-primary not-disabled:hover:bg-danger-hover",
-  // An icon alone with no fill (a dialog's or the drawer's ✕): muted until hover.
+  // An icon alone with no fill (the ✕, ⋯, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
 };
 

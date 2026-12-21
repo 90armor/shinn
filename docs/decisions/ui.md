@@ -61,7 +61,7 @@ Why: the user wanted buttons like other public apps, in black and white, with ht
 
 ### Dialog ✕ in the corner, focus on the title
 
-2026-12-21, user: the ✕ was not in the corner, and it was focused as soon as a dialog opened. The title row's top padding is now 12px (`pt-3`; on a phone 8px and the drag handle, with no gap under the handle), so the 44px ✕ is as far from the top edge as from the right and stays level with the title. Before, it was 24px from the top (30px on a phone) and 12px from the right. Initial focus is the Modal's title (`tabIndex={-1}`, no ring, as nothing can be done on it) and the Drawer's panel; Tab goes to the ✕ next. Why: focus on the ✕ made it look chosen, and Enter closed the dialog. The first field was not chosen because a phone's keyboard would cover the sheet on open. This supersedes "initial focus is Close" in forms-and-pages.md, groups-members.md and e2e.md. (feat/neutral-look)
+2026-12-21, user: the ✕ was not in the corner, and it was focused as soon as a dialog opened. The title row's top padding is now 12px (`pt-3`; on a phone 8px and the drag handle, with no gap under the handle), so the 44px ✕ is as far from the top edge as from the right (3px more on a phone, for the handle) and stays level with the title. Before, it was 24px from the top (30px on a phone) and 12px from the right. Initial focus is the Modal's title (`tabIndex={-1}`, no ring, as nothing can be done on it) and the Drawer's panel; Tab goes to the ✕ next. Why: focus on the ✕ made it look chosen, and Enter closed the dialog. The first field was not chosen because a phone's keyboard would cover the sheet on open. This supersedes "initial focus is Close" in forms-and-pages.md, groups-members.md and e2e.md. (feat/neutral-look)
 
 ## Components
 
