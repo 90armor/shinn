@@ -43,7 +43,7 @@ Each "Who pays whom" line sends the id of the newest payment from its payer to i
 
 ### Mark as paid reopens on an error
 
-SettleForm opens its Modal again when an error arrives, even if the user closed it while the request was pending (`setOpen(state.error !== null)`, as the other forms do). Supersedes the parked gap in Same line after a settlement above. Why: since a failed connection became a form error (docs/decisions/forms-and-pages.md › Form kept when the request fails), a payment that was not saved would otherwise say nothing. (fix/offline-form)
+SettleForm opens its Modal again when an error arrives, even if the user closed it while the request was pending (`setOpen(state.error !== null)`, as the other forms do). Supersedes the parked gap in Same line after a settlement above, its mention under Payment history and undo below, and "Settle … shows it on the next open" in docs/decisions/forms-and-pages.md (Stale error after close + reopen). Why: since a failed connection became a form error (docs/decisions/forms-and-pages.md › Form kept when the request fails), a payment that was not saved would otherwise say nothing. (fix/offline-form)
 
 ## Payment history and undo
 

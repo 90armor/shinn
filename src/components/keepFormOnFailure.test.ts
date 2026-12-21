@@ -56,11 +56,12 @@ describe("keepFormOnFailure", () => {
 
   it("shows no success toast after a failed request", async () => {
     const showToast = vi.fn();
-    await toastOnSuccess(
+    const state = await toastOnSuccess(
       wrap(() => Promise.reject(new TypeError("Failed to fetch"))),
       "Saved",
       showToast,
-    )(START, submitted()).catch(() => {});
+    )(START, submitted());
+    expect(state.error?.code).toBe("UNEXPECTED");
     expect(showToast).not.toHaveBeenCalled();
   });
 
