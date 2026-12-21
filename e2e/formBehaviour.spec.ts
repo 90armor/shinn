@@ -229,7 +229,7 @@ test("Add expense keeps a draft across Close and Esc and is empty after a succes
   }
 });
 
-test("keyboard: focus starts on Close, Tab never reaches the page behind, Esc closes, Enter submits", async ({
+test("keyboard: focus starts on the title, Tab never reaches the page behind, Esc closes, Enter submits", async ({
   page,
 }) => {
   // One member, so the page behind has its own focusable buttons
@@ -238,6 +238,11 @@ test("keyboard: focus starts on Close, Tab never reaches the page behind, Esc cl
   await addMember(page, "Aung");
 
   const dialog = await openAddMember(page);
+  // Not on the ✕: it would open looking chosen, and Enter would close it.
+  await expect(
+    dialog.getByRole("heading", { name: "Add member" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
 
   // Measured in Chromium (probe): Close -> Add member -> <body> (focus in
