@@ -6,6 +6,7 @@ import { Button, buttonClassName } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { useShowError } from "@/components/useShowError";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { createGroupAction } from "./actions";
@@ -38,13 +39,14 @@ export function CreateGroupForm() {
     typeof window === "undefined" ? createGroupAction : createGroupInBrowser,
     initialCreateGroupFormState,
   );
+  const formRef = useShowError(state);
   const topError = formError(state);
 
   // React resets uncontrolled fields after an action; the default* props come
   // from state.values, so the reset restores what the user submitted. The
   // member chips are React state, so they stay as they were.
   return (
-    <form action={formAction} className="flex flex-col gap-7">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-7">
       {topError && (
         <p
           role="alert"
