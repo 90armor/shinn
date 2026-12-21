@@ -1809,7 +1809,7 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
 
-  // Its own text: a retry can add the expense twice, so it says where to look.
+  // Its own text: a retry can add the expense twice, so it says to check for a copy.
   await expect(dialog.getByRole("alert")).toHaveText(
     /^Error: Connection problem\. Try again, then check it wasn't added twice\. .*reload the page/,
   );
