@@ -114,6 +114,31 @@ test("a toast shows above an open dialog, inside it, so it is not inert", async 
   });
 });
 
+test("a hovered toast that a dialog takes away does not leave the next one stuck", async ({
+  page,
+}) => {
+  await groupOfTwo(page, "E2E toast hovered");
+  const addMember = async (name: string) => {
+    const add = page.getByRole("dialog", { name: "Add member" });
+    await add.getByLabel("Name").fill(name);
+    await add.getByRole("button", { name: "Add member" }).click();
+    await expect(add).toBeHidden();
+    await expect(toast(page)).toHaveText("Member added");
+  };
+  const members = await openTab(page, "Members");
+  const opener = members.getByRole("button", { name: "Add member" });
+  await openDialog(page, opener, "Add member");
+  await addMember("Su");
+
+  // Opened from the keyboard, with the pointer still on the toast.
+  await toast(page).locator("div").hover();
+  await opener.press("Enter");
+  await expect(toast(page)).toHaveText("", { timeout: 1_000 });
+  await page.mouse.move(0, 0);
+  await addMember("Mya");
+  await expect(toast(page)).toHaveText("", { timeout: 5_000 });
+});
+
 test("dialogs close from the ✕ in their title row, with no footer Close", async ({
   page,
 }) => {
