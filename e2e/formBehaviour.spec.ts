@@ -1811,7 +1811,11 @@ test("a page left with its dialog open has it closed on return, and it opens aga
 
   await page.goBack();
   await expect(page).toHaveURL(/\/groups\/new$/);
-  // By role: a label also matches the hidden page's field.
+  // New group is on screen (the URL changes first, and the dialog has a
+  // "Group name" too). By role: a label also matches the hidden page's field.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New group" }),
+  ).toBeVisible();
   const name = page.getByRole("textbox", { name: "Group name" });
   await name.click();
   await name.fill("Usable");
