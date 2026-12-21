@@ -229,6 +229,19 @@ describe("SegmentedControl", () => {
       ),
     );
     expect(attr(html, "aria-describedby")?.split(" ")).toHaveLength(2);
+    // One line even in the 240px sidebar with a wider font: no wrap, and the
+    // bar never shrinks.
+    const line = classes(
+      html.match(/<div class="[^"]*justify-between[^"]*"/)![0],
+    );
+    expect(line).not.toContain("flex-wrap");
+    expect(
+      classes(
+        render({ layout: "inline", size: "small" }).match(
+          /<div class="grid [^"]*"/,
+        )![0],
+      ),
+    ).toContain("shrink-0");
     expect(html).toMatch(/^<div[^>]*aria-invalid="true"/);
     // No fieldset to disable them: each radio is disabled itself.
     for (const input of radios(render({ layout: "inline", disabled: true })))

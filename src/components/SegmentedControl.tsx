@@ -92,7 +92,7 @@ export function SegmentedControl({
         // out, so bold "Exact amounts" never spills out of an equal column
         // (and fits on one line at 320px).
         compact || small ? "auto-cols-auto" : "auto-cols-fr",
-        small && "w-fit",
+        small && "w-fit shrink-0",
         small && layout === "row" && "self-end",
         error && "inset-ring-2 inset-ring-danger",
       )}
@@ -171,8 +171,13 @@ export function SegmentedControl({
         aria-invalid={error ? true : undefined}
         className="flex min-w-0 flex-col gap-1.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <span id={legendId} className="text-sm font-medium text-ink">
+        {/* Never wraps: in the 240px sidebar a wider font (Linux CI) pushed
+            the bar under the word. The word gives way, never the bar. */}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            id={legendId}
+            className="min-w-0 break-words text-sm font-medium text-ink"
+          >
             {label}
           </span>
           {bar}
