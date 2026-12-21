@@ -1,4 +1,9 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 
 /**
  * Clicks a Modal opener until its dialog is open. Before React hydrates, the
@@ -48,14 +53,30 @@ export async function openRemoveMember(
 }
 
 /**
+ * KeepGroupCurrent's check (refreshIfChangedAction): the one Server Action
+ * whose body is exactly a group id and a time. Form saves are multipart.
+ */
+export function isGroupCheck(request: Request): boolean {
+  return (
+    request.method() === "POST" &&
+    request.headers()["next-action"] !== undefined &&
+    /^\["[0-9a-f-]{36}","\d{4}-\d\d-\d\dT[\d:.]+Z"\]$/.test(
+      request.postData() ?? "",
+    )
+  );
+}
+
+/**
  * Counts Server Action calls: Next.js sends each one as a POST with the
  * `next-action` header (ACTION_HEADER in next/dist/client/components/
  * app-router-headers.js). A network check, so no accessible selector applies.
- * Read `.count` after the action's visible result.
+ * Read `.count` after the action's visible result. Leaves out the group
+ * page's timed check, which can come at any moment.
  */
 export function countServerActions(page: Page): { readonly count: number } {
   const counter = { count: 0 };
   page.on("request", (request) => {
+    if (isGroupCheck(request)) return;
     if (request.method() === "POST" && request.headers()["next-action"]) {
       counter.count += 1;
     }

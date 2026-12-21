@@ -1,0 +1,227 @@
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type Request,
+} from "@playwright/test";
+import {
+  addExpenseOpener,
+  failActions,
+  isGroupCheck,
+  openDialog,
+  openTab,
+  waitForHydration,
+} from "./helpers";
+
+// What a friend changes shows on an open group page without a reload
+// (KeepGroupCurrent). `page` has Playwright's clock, so 15 s is not waited
+// for; the friend has another browser context.
+
+const CHECK_MS = 15_000;
+
+/** A group with two members, open on `page`; returns its URL. */
+async function createGroup(page: Page, name: string): Promise<string> {
+  await page.clock.install();
+  await page.goto("/groups/new");
+  const create = page.getByRole("button", { name: "Create group" });
+  await waitForHydration(create);
+  await page.getByLabel("Group name").fill(name);
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  for (const member of ["Aung", "Bo Bo"]) {
+    await box.fill(member);
+    await box.press("Enter");
+  }
+  await create.click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  return page.url();
+}
+
+async function openAsFriend(browser: Browser, url: string): Promise<Page> {
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(url);
+  return friend;
+}
+
+async function addExpense(page: Page, description: string) {
+  const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await dialog.getByRole("textbox", { name: /^Amount/ }).fill("900");
+  await dialog.getByLabel("Description (optional)").fill(description);
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The Expenses tab with its count, visible whichever tab is open. */
+function expensesTab(page: Page, count: number) {
+  return page.getByRole("tab", { name: `Expenses ${count}` });
+}
+
+/** What the browser does when the tab is hidden or shown again. */
+async function setTabShown(page: Page, shown: boolean) {
+  await page.evaluate(
+    (state) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+    shown ? "visible" : "hidden",
+  );
+}
+
+function collectChecks(page: Page): Request[] {
+  const checks: Request[] = [];
+  page.on("request", (request) => {
+    if (isGroupCheck(request)) checks.push(request);
+  });
+  return checks;
+}
+
+test("a friend's expense shows within 15 s on the tab that is open, and when the browser tab is shown again", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates");
+  // Not the first expense: that one swaps the page's cards and tabs.
+  await addExpense(page, "Mine");
+  await openTab(page, "Members");
+  const friend = await openAsFriend(browser, url);
+
+  await addExpense(friend, "Lunch");
+  await expect(expensesTab(page, 1)).toBeVisible();
+  await page.clock.runFor(CHECK_MS);
+  await expect(expensesTab(page, 2)).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^Members/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // A hidden tab asks nothing, however long; shown again, it catches up.
+  await setTabShown(page, false);
+  const checks = collectChecks(page);
+  await addExpense(friend, "Taxi");
+  await page.clock.runFor(4 * CHECK_MS);
+  expect(checks).toHaveLength(0);
+  await setTabShown(page, true);
+  await expect(expensesTab(page, 3)).toBeVisible();
+  await friend.context().close();
+});
+
+test("an open dialog is left alone, and the change shows after it closes", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates dialog");
+  await addExpense(page, "Mine");
+  const friend = await openAsFriend(browser, url);
+
+  const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  const description = dialog.getByLabel("Description (optional)");
+  await description.fill("Half typed");
+  const checks = collectChecks(page);
+  await addExpense(friend, "Lunch");
+  await page.clock.runFor(2 * CHECK_MS);
+  expect(checks).toHaveLength(0);
+  await expect(description).toHaveValue("Half typed");
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await page.clock.runFor(CHECK_MS);
+  await expect(expensesTab(page, 2)).toBeVisible();
+  await friend.context().close();
+});
+
+test("a check without a connection leaves the page as it is, and a later one catches up", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates offline");
+  await addExpense(page, "Mine");
+  const friend = await openAsFriend(browser, url);
+  await addExpense(friend, "Lunch");
+
+  const reconnect = await failActions(page);
+  // A full page load would drop this mark.
+  await page.evaluate(() => {
+    (window as unknown as { __noReload: boolean }).__noReload = true;
+  });
+  const failed = page.waitForEvent("requestfailed", isGroupCheck);
+  await page.clock.runFor(CHECK_MS);
+  await failed;
+  await expect(expensesTab(page, 1)).toBeVisible();
+
+  await reconnect();
+  await page.clock.runFor(CHECK_MS);
+  await expect(expensesTab(page, 2)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __noReload?: boolean }).__noReload,
+    ),
+  ).toBe(true);
+  await friend.context().close();
+});
+
+test("a check that finds no change does not send the page again", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E updates same");
+  await addExpense(page, "Mine");
+  const checked = page.waitForEvent("requestfinished", isGroupCheck);
+  await page.clock.runFor(CHECK_MS);
+  const response = await (await checked).response();
+  expect(response?.status()).toBe(200);
+  expect(await response?.text()).not.toContain("E2E updates same");
+});
+
+test("a group a friend deleted turns into Group not found", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates deleted");
+  const friend = await openAsFriend(browser, url);
+  const edit = await openDialog(
+    friend,
+    friend.getByRole("button", { name: "Edit group" }),
+    "Edit group",
+  );
+  await edit.getByRole("button", { name: "Delete group…" }).click();
+  await friend
+    .getByRole("dialog", { name: "Delete group?" })
+    .getByRole("button", { name: "Delete group", exact: true })
+    .click();
+  await expect(friend).toHaveURL(/\/$/);
+
+  await page.clock.runFor(CHECK_MS);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Group not found" }),
+  ).toBeVisible();
+  await friend.context().close();
+});
+
+test("Back to a group page asks at once, also after a page was left with its dialog open", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates back");
+  await addExpense(page, "Mine");
+  const friend = await openAsFriend(browser, url);
+
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Edit group" }),
+    "Edit group",
+  );
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New group" }),
+  ).toBeVisible();
+  await addExpense(friend, "Lunch");
+  await page.goForward();
+  await expect(expensesTab(page, 2)).toBeVisible();
+  await friend.context().close();
+});
