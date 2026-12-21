@@ -1783,16 +1783,48 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
       name: "Split group costs and see who pays whom",
     }),
   ).toBeVisible();
+  // toBeVisible, not only the text: a toast inside a hidden dialog has it too.
+  await expect(toast(page).getByText("Group deleted")).toBeVisible();
   expect(await recentIds()).not.toContain(groupId);
   await expect(
     page.getByRole("link", { name: "E2E delete group" }),
   ).toHaveCount(0);
+  // The left page (kept hidden by Next) doesn't block this one.
+  await page.getByRole("link", { name: "Create a group" }).click();
+  await expect(page).toHaveURL(/\/groups\/new$/);
 
   // The old link is the custom 404 (the group and its rows are gone).
   await page.goto(groupUrl);
   await expect(
     page.getByRole("heading", { level: 1, name: "Group not found" }),
   ).toBeVisible();
+});
+
+test("a page left with its dialog open has it closed on return, and it opens again", async ({
+  page,
+}) => {
+  // Reached in-app (createGroup redirects), so Back keeps the page hidden.
+  await createGroup(page, "E2E left dialog");
+  const groupUrl = page.url();
+  const editGroup = page.getByRole("button", { name: "Edit group" });
+  const dialog = await openDialog(page, editGroup, "Edit group");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/groups\/new$/);
+  // By role: a label also matches the hidden page's field.
+  const name = page.getByRole("textbox", { name: "Group name" });
+  await name.click();
+  await name.fill("Usable");
+  await expect(name).toHaveValue("Usable");
+
+  await page.goForward();
+  await expect(page).toHaveURL(groupUrl);
+  // The group is on screen again before the dialog is checked.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "E2E left dialog" }),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await openDialog(page, editGroup, "Edit group");
 });
 
 test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({

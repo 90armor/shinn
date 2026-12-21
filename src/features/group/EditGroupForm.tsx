@@ -47,8 +47,8 @@ const ALERT =
  * Save: success closes the Modal and the page refreshes; an error keeps it
  * open. Delete: an error keeps the confirmation open; success mounts
  * LeaveDeletedGroup, which drops the group from this device's recent list and
- * goes home. The Modal is left as it is: open with "Deleting…" until the
- * navigation replaces the page, or closed if the user closed it meanwhile.
+ * goes home. The Modal stays open with "Deleting…" until then, and closes
+ * itself when the page is left; or the user closed it meanwhile.
  */
 export function EditGroupForm({
   groupId,
