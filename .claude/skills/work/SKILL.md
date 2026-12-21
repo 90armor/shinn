@@ -31,4 +31,4 @@ Write the plan per FEATURE_PATTERN › Plan, then run `work-reviewer` per FEATUR
 
 ## Push, PR, merge
 
-Never push or open a PR on your own: CLAUDE.md › Git Workflow (the user starts `/open-pr` or says so). Never merge: CLAUDE.md › Absolute Don'ts.
+Never push or open a PR on your own: CLAUDE.md › Git Workflow (the user starts `/open-pr` or says so). Never merge here: merging is `/merge`, only when the user says "merge" (CLAUDE.md › Git Workflow › Merging).
