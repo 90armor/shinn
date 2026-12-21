@@ -2,17 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
 
 // UI review 2026-12-21, items 6, 12 and 13 (mockup "Dialogs (phone sheets)"):
-// what only a browser can show. The markup itself is in the unit tests.
+// what only a browser can show (computed styles). The markup, and item 6
+// (Edit group's read-only currency), are in the unit tests.
 test.describe.configure({ mode: "parallel" });
 
-async function createGroup(page: Page, currency: "MMK" | "USD" = "MMK") {
+async function createGroup(page: Page) {
   await page.goto("/groups/new");
   const box = page.getByLabel("Who's in it?", { exact: true });
   await waitForHydration(box);
   await page.getByLabel("Group name").fill("Form polish");
-  if (currency !== "MMK") {
-    await page.getByRole("radio", { name: currency }).check();
-  }
   for (const member of ["Aung", "Bo Bo"]) {
     await box.fill(member);
     await box.press("Enter");
@@ -63,24 +61,3 @@ test("Paid by error: red legend and message, pills without a ring", async ({
     );
   }
 });
-
-// Item 6 (decision 7): Edit group shows the currency, read-only.
-for (const currency of ["MMK", "USD"] as const) {
-  test(`Edit group shows the ${currency} currency read-only`, async ({
-    page,
-  }) => {
-    await createGroup(page, currency);
-    const dialog = await openDialog(
-      page,
-      page.getByRole("button", { name: "Edit group" }),
-      "Edit group",
-    );
-    await expect(dialog.getByText("Currency", { exact: true })).toBeVisible();
-    await expect(
-      dialog.getByText("Set when the group was made. It can't change."),
-    ).toBeVisible();
-    await expect(dialog.getByText(currency, { exact: true })).toBeVisible();
-    // Only the name is a field.
-    await expect(dialog.getByRole("textbox")).toHaveCount(1);
-  });
-}

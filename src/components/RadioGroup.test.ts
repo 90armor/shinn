@@ -171,6 +171,12 @@ describe("RadioGroup", () => {
       expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-ink\b[^"]*"/);
     });
 
+    it("keeps chips' legend ink with an error (only pills move it)", () => {
+      const html = render({ error: "Pick one" });
+      expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-ink\b[^"]*"/);
+      expect(html).toContain("inset-ring-danger");
+    });
+
     it("leaves the default chips unchanged", () => {
       expect(render()).not.toContain("rounded-full");
     });
