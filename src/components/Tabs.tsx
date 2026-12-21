@@ -107,7 +107,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
         <div
           role="tablist"
           aria-label={label}
-          className="flex w-full min-w-max justify-between gap-2 sm:w-max sm:justify-start sm:gap-5"
+          className="flex w-full min-w-max justify-between gap-1 sm:w-max sm:justify-start sm:gap-5"
         >
           {tabs.map((tab, index) => {
             const open = tab.id === openId;
@@ -126,7 +126,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 onClick={() => setPicked(tab.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
                 className={cx(
-                  "group inline-flex h-11 shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-muted sm:text-[15px]",
+                  "group inline-flex h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap text-muted sm:gap-1.5 sm:text-[15px]",
                   // Inside the scrolling row, so the ring sits inside the tab.
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                   "not-aria-selected:hover:text-ink",
@@ -146,7 +146,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 </span>
                 {tab.count !== undefined && (
                   // A quiet round badge: the open tab's number ink and bold.
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-field px-1.5 text-xs font-medium tabular-nums text-muted group-aria-selected:font-semibold group-aria-selected:text-ink">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-field px-1 text-xs sm:px-1.5 font-medium tabular-nums text-muted group-aria-selected:font-semibold group-aria-selected:text-ink">
                     {tab.count}
                   </span>
                 )}
