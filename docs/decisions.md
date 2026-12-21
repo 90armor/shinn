@@ -2,31 +2,31 @@
 
 No entries here. The log lives in `docs/decisions/`, one file per area. Read the area file for the work you are doing. Add a new entry at the end of its section in that file (to change a decision in a condensed file, edit it in place); a new area is a new file plus a row in this table. Entry format and the condensing rules: `docs/FEATURE_PATTERN.md` › Decisions log.
 
-| File                                                     | Sections                                                                                                                          |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [tooling.md](decisions/tooling.md)                       | Prisma setup; Project layout and lint; Dependency pins; Next.js and TypeScript config; CI; public/ folder                         |
-| [database.md](decisions/database.md)                     | SQLite and Prisma models; Server-only code; Test and dev databases                                                                |
-| [docker.md](decisions/docker.md)                         | Dev and production images; Database in Docker; CI docker-smoke job; Runner image contents and smoke additions                     |
-| [money.md](decisions/money.md)                           | Money type and currencies; Parsing and formatting amounts; zod; Whole-unit MMK/KHR                                                |
-| [ui.md](decisions/ui.md)                                 | Design tokens; Components; Get started card; Group page hero + tabs; Phone layout; /dev/components; Observed build cache          |
-| [forms-and-pages.md](decisions/forms-and-pages.md)       | Services and validation; Form helpers; Cache Components; Group page layout and Modals                                             |
-| [groups-members.md](decisions/groups-members.md)         | Create group; Members; Name limits; Share link, recent groups, page titles; Uppercase ids; Rename and delete                      |
-| [expenses.md](decisions/expenses.md)                     | Expense model and add; Table and phone layout; Edit and delete; Repeat an expense                                                 |
-| [expense-split.md](decisions/expense-split.md)           | Equal split; Unequal split                                                                                                        |
-| [expense-date.md](decisions/expense-date.md)             | Expense date; Date range; Date picker                                                                                             |
-| [balance-settle.md](decisions/balance-settle.md)         | Balance logic; Balance view; Settle; Payment history and undo                                                                     |
-| [scope-and-activity.md](decisions/scope-and-activity.md) | v1 scope; Activity log                                                                                                            |
-| [e2e.md](decisions/e2e.md)                               | Setup; Browser behaviours                                                                                                         |
-| [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history                                                                          |
-| [claude-hooks.md](decisions/claude-hooks.md)             | Settings deny rules; Guard hook; Format hook                                                                                      |
-| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Playwright MCP; Commit trailer; Decisions log; Claude merges PRs |
+| File                                                     | Sections                                                                                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [tooling.md](decisions/tooling.md)                       | Prisma setup; Project layout and lint; Dependency pins; Next.js and TypeScript config; CI; public/ folder                                          |
+| [database.md](decisions/database.md)                     | SQLite and Prisma models; Server-only code; Test and dev databases                                                                                 |
+| [docker.md](decisions/docker.md)                         | Dev and production images; Database in Docker; CI docker-smoke job; Runner image contents and smoke additions                                      |
+| [money.md](decisions/money.md)                           | Money type and currencies; Parsing and formatting amounts; zod; Whole-unit MMK/KHR                                                                 |
+| [ui.md](decisions/ui.md)                                 | Design tokens; Components; Get started card; Group page hero + tabs; Phone layout; /dev/components; Observed build cache                           |
+| [forms-and-pages.md](decisions/forms-and-pages.md)       | Services and validation; Form helpers; Cache Components; Group page layout and Modals                                                              |
+| [groups-members.md](decisions/groups-members.md)         | Create group; Members; Name limits; Share link, recent groups, page titles; Uppercase ids; Rename and delete                                       |
+| [expenses.md](decisions/expenses.md)                     | Expense model and add; Table and phone layout; Edit and delete; Repeat an expense                                                                  |
+| [expense-split.md](decisions/expense-split.md)           | Equal split; Unequal split                                                                                                                         |
+| [expense-date.md](decisions/expense-date.md)             | Expense date; Date range; Date picker                                                                                                              |
+| [balance-settle.md](decisions/balance-settle.md)         | Balance logic; Balance view; Settle; Payment history and undo                                                                                      |
+| [scope-and-activity.md](decisions/scope-and-activity.md) | v1 scope; Activity log                                                                                                                             |
+| [e2e.md](decisions/e2e.md)                               | Setup; Browser behaviours                                                                                                                          |
+| [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history                                                                                           |
+| [claude-hooks.md](decisions/claude-hooks.md)             | Settings deny rules; Guard hook; Format hook                                                                                                       |
+| [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Playwright MCP; Commit trailer; Decisions log; Claude merges PRs; Handoff entries |
 
 ## Names cited in code and docs
 
 Comments and docs cite "docs/decisions.md" or "docs/decisions.md › <name>". Where each name lives:
 
 - Guard hook, Format hook → claude-hooks.md
-- Human review zones, Claude merges PRs → claude-workflow.md
+- Human review zones, Claude merges PRs, Handoff entries → claude-workflow.md
 - Delete group, Share link, Page titles and noindex, recent groups → groups-members.md
 - Phone layout for expenses → expenses.md
 - Known limitations (settle), Same line after a settlement → balance-settle.md

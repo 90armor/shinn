@@ -6,7 +6,7 @@
 
 Shinn — a public web app (v1) that works out balances for shared group expenses. For the scope and the v1 feature list see README.md › v1 Scope (only 9 features — nothing beyond these).
 
-New account, project or thread: read docs/HANDOFF.md first (chat decisions, work in progress, how the user works).
+New account, project or thread: read docs/HANDOFF.md first, then the entries in docs/handoff/ newest first (chat decisions, work in progress, how the user works).
 
 ## Stack
 
@@ -54,7 +54,7 @@ New account, project or thread: read docs/HANDOFF.md first (chat decisions, work
 - Do not do more than was asked (no over-engineering, unnecessary refactors or speculative features).
 - Install/scaffold the stack only in an approved phase.
 - If anything is unclear, ask instead of guessing.
-- When a feature/fix is finished, update docs/HANDOFF.md in the same PR (merged PRs, what's next, new decisions or lessons), so work can move between Claude accounts.
+- When a feature/fix is finished, add a docs/handoff/ entry in the same PR (new decisions, what's next, lessons; format: docs/handoff/README.md), so work can move between Claude accounts. Do not edit docs/HANDOFF.md itself; only a fold PR does.
 
 ## Browser checks (Playwright MCP)
 
