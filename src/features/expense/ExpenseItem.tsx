@@ -5,6 +5,7 @@ import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
 import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { cx } from "@/lib/cx";
@@ -28,6 +29,10 @@ import {
   editExpenseFormError,
   initialDeleteExpenseFormState,
   initialEditExpenseFormState,
+  readDeleteExpenseForm,
+  readEditExpenseForm,
+  toDeleteExpenseFormState,
+  toEditExpenseFormState,
   type DeleteExpenseFormState,
   type EditExpenseFormState,
 } from "./formState";
@@ -78,11 +83,21 @@ export function ExpenseItem({
   const deleteFormId = useId();
 
   const [editState, editAction, editPending] = useActionState(
-    useToastOnSuccess(updateExpenseAction, "Expense saved"),
+    useToastOnSuccess(
+      keepFormOnFailure(updateExpenseAction, (error, formData) =>
+        toEditExpenseFormState(error, readEditExpenseForm(formData)),
+      ),
+      "Expense saved",
+    ),
     initialEditExpenseFormState(groupId, expense),
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
-    useToastOnSuccess(deleteExpenseAction, "Expense deleted"),
+    useToastOnSuccess(
+      keepFormOnFailure(deleteExpenseAction, (error, formData) =>
+        toDeleteExpenseFormState(error, readDeleteExpenseForm(formData)),
+      ),
+      "Expense deleted",
+    ),
     initialDeleteExpenseFormState(groupId, expense.id),
   );
 
