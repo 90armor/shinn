@@ -21,7 +21,7 @@ export type WhoPaysWhomCardProps = {
  * The group page's hero, once the group has an expense or a payment (Get
  * started stands in before that): how many payments settle everything, the
  * group's one main "Add expense", then each payment (who pays whom, in ink)
- * as one row (initials "A → B", names, the amount as a right-aligned
+ * as one row (initials "A → B", the names (wrapping, never cut), the amount as a right-aligned
  * column, "65,000 MMK" with the currency small and muted; on phones the
  * names sit over the amount) with its own "Mark as paid" button ("Paid" on
  * phones) + confirm Modal (SettleForm). Each
@@ -72,7 +72,7 @@ export function WhoPaysWhomCard({
             // so SettleForm closes its own Modal on success.
             <li
               key={`${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`}
-              className="flex min-h-14 items-center gap-2 border-b border-border py-2 sm:gap-3"
+              className="flex min-h-14 items-center gap-2 border-b border-border py-2 last:border-b-0 sm:gap-3"
             >
               {/* Decoration: the names say the same. */}
               <span aria-hidden="true" className="flex shrink-0 items-center">
@@ -82,18 +82,23 @@ export function WhoPaysWhomCard({
                 </span>
                 <Initials name={transfer.to.name} tone="owed" />
               </span>
-              {/* Names never wrap: long ones end in "…" (the full line is
-                  the title, and the button's label). From sm up the amount is
-                  its own right-aligned column (`contents`: one element still
-                  holds the text "A pays B amount"); on phones the names sit
-                  over the amount, so neither squeezes the other out; only a
-                  huge amount on a narrow phone breaks onto a second line. */}
+              {/* Names are never cut: the line wraps between the names and
+                  "pays", never inside a name that fits a line (inline-block),
+                  and only a name longer than the line breaks inside. From sm
+                  up the amount is its own right-aligned column (`contents`:
+                  one element still holds the text "A pays B amount"); on
+                  phones the names sit over the amount, so neither squeezes
+                  the other out; only a huge amount on a narrow phone breaks
+                  onto a second line. */}
               <span className="flex min-w-0 flex-1 flex-col sm:contents">
-                <span
-                  className="truncate text-sm text-ink sm:min-w-0 sm:flex-1 sm:text-base"
-                  title={`${transfer.from.name} pays ${transfer.to.name}`}
-                >
-                  {`${transfer.from.name} pays ${transfer.to.name}`}
+                <span className="text-sm break-words text-ink sm:min-w-0 sm:flex-1 sm:text-base">
+                  <span className="inline-block max-w-full">
+                    {transfer.from.name}
+                  </span>{" "}
+                  <span className="text-muted">pays</span>{" "}
+                  <span className="inline-block max-w-full">
+                    {transfer.to.name}
+                  </span>
                 </span>{" "}
                 <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
                   {formatAmount(transfer.amount)}{" "}

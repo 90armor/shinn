@@ -128,9 +128,10 @@ describe("ExpensesSection", () => {
     const [dinner, noDescription] = listItems(
       render({ expenses: [DINNER, NO_DESCRIPTION] }),
     );
-    expect(dinner).toContain("Paid by Aung · split 2 ways");
+    const text = (html: string) => html.replace(/<[^>]*>/g, "");
+    expect(text(dinner)).toContain("Paid by Aung · split 2 ways");
     expect(dinner).toMatch(/<h2[^>]*>Dinner<\/h2>/);
-    expect(noDescription).toContain("Paid by Bo Bo · for Bo Bo");
+    expect(text(noDescription)).toContain("Paid by Bo Bo · for Bo Bo");
     expect(noDescription).toMatch(/<h2[^>]*>No description<\/h2>/);
   });
 });

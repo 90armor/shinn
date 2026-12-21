@@ -116,7 +116,6 @@ export function ExpenseItem({
 
   const amount = formatMoney(expense.amount);
   const description = expense.description ?? NO_DESCRIPTION_TEXT;
-  const subtitle = `Paid by ${expense.payer.name} · ${splitShort(expense)}`;
   const what =
     expense.description === null
       ? `This expense of ${amount}`
@@ -139,7 +138,15 @@ export function ExpenseItem({
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-medium break-words">{description}</span>
-          <span className="text-sm break-words text-muted">{subtitle}</span>
+          {/* Breaks only after the "·", never inside "split 4 ways": each
+              part is an inline-block, so it moves to the next line whole
+              (a part longer than a line still wraps inside). */}
+          <span className="text-sm break-words text-muted">
+            <span className="inline-block max-w-full">{`Paid by ${expense.payer.name} ·`}</span>{" "}
+            <span className="inline-block max-w-full">
+              {splitShort(expense)}
+            </span>
+          </span>
         </span>
         <AmountText money={expense.amount} className="font-semibold" />
         <span className="text-muted">

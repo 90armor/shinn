@@ -28,7 +28,7 @@ export type TabsProps = {
 };
 
 /**
- * WAI-ARIA tabs (automatic activation): a segmented tab row, then one panel
+ * WAI-ARIA tabs (automatic activation): an underline tab row, then one panel
  * per tab. ←/→ move to and open the previous/next tab (wrapping), Home/End the
  * first/last; only the open tab is in the Tab order (roving tabindex).
  *
@@ -98,51 +98,62 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Below sm one row of equal columns across the full width, so every
-          tab shows on a phone (mockup D); from sm a row as wide as its tabs,
-          scrolling sideways if they ever don't fit. */}
-      <div
-        role="tablist"
-        aria-label={label}
-        className="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-field p-1 sm:flex sm:max-w-full sm:self-start sm:overflow-x-auto forced-colors:border"
-      >
-        {tabs.map((tab, index) => {
-          const open = tab.id === openId;
-          return (
-            <button
-              key={tab.id}
-              ref={(element) => {
-                buttons.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={tabId(index)}
-              aria-selected={open}
-              aria-controls={panelId(index)}
-              tabIndex={open ? 0 : -1}
-              onClick={() => setPicked(tab.id)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              className={cx(
-                // Below sm: smaller text, and a count too long for the
-                // column wraps under the label instead of spilling over.
-                "inline-flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-1 rounded-md px-1 py-1 text-[13px] leading-tight font-medium text-muted",
-                "sm:shrink-0 sm:flex-nowrap sm:gap-x-1.5 sm:px-3.5 sm:py-0 sm:text-sm sm:whitespace-nowrap",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                "not-aria-selected:hover:text-ink",
-                // Open: fill, shadow and ink, no outline, as SegmentedControl's
-                // selected segment (the fill alone is too faint on the light field).
-                "aria-selected:bg-segment aria-selected:text-ink aria-selected:shadow-segment",
-                // Forced colors drop fills and shadows; an outline stays.
-                "forced-colors:aria-selected:outline-2",
-              )}
-            >
-              {tab.label}
-              {tab.count !== undefined && (
-                <span className="tabular-nums">{tab.count}</span>
-              )}
-            </button>
-          );
-        })}
+      {/* Underline tabs: words on the page, one thin line under the row.
+          Below sm the tabs spread across the width (14px text); when they
+          don't fit (under about 360px) the row slides sideways, reaching the
+          screen edges (the page's px-4), so a tab cut at the edge shows
+          there is more. From sm up the row is as wide as its tabs. */}
+      <div className="-mx-4 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div
+          role="tablist"
+          aria-label={label}
+          className="flex w-full min-w-max justify-between gap-1 sm:w-max sm:justify-start sm:gap-5"
+        >
+          {tabs.map((tab, index) => {
+            const open = tab.id === openId;
+            return (
+              <button
+                key={tab.id}
+                ref={(element) => {
+                  buttons.current[index] = element;
+                }}
+                type="button"
+                role="tab"
+                id={tabId(index)}
+                aria-selected={open}
+                aria-controls={panelId(index)}
+                tabIndex={open ? 0 : -1}
+                onClick={() => setPicked(tab.id)}
+                onKeyDown={(event) => onKeyDown(event, index)}
+                className={cx(
+                  "group inline-flex h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap text-muted sm:gap-1.5 sm:text-[15px]",
+                  // Inside the scrolling row, so the ring sits inside the tab.
+                  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                  "not-aria-selected:hover:text-ink",
+                  // Open: ink, semibold and a 2px teal bar on the row's line.
+                  "aria-selected:font-semibold aria-selected:text-ink aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
+                  // Forced colors drop shadows; an underline stays.
+                  "forced-colors:aria-selected:underline",
+                )}
+              >
+                {/* An invisible semibold copy holds the open width, so the
+                    row never shifts when another tab opens. */}
+                <span
+                  data-label={tab.label}
+                  className="inline-flex flex-col after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
+                >
+                  {tab.label}
+                </span>
+                {tab.count !== undefined && (
+                  // A quiet round badge: the open tab's number ink and bold.
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-field px-1 text-xs sm:px-1.5 font-medium tabular-nums text-muted group-aria-selected:font-semibold group-aria-selected:text-ink">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {tabs.map((tab, index) => (
         <div

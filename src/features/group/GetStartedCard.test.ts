@@ -73,4 +73,15 @@ describe("GetStartedCard", () => {
     );
     expect(second).not.toContain("Add a member first.");
   });
+
+  // Audit item 8: the list has a line above and between its steps, none under
+  // the last one (the card's edge is enough).
+  it("draws no line under the last step", () => {
+    const items = outsideDialogs(render([AUNG])).match(/<li class="([^"]*)"/g);
+    expect(items).toHaveLength(2);
+    for (const item of items ?? []) {
+      expect(item).toContain("border-b");
+      expect(item).toContain("last:border-b-0");
+    }
+  });
 });
