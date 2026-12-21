@@ -143,17 +143,17 @@ describe("formatAmount / formatMoney", () => {
     expect(formatAmount(usd(amount))).toBe(expected);
   });
 
-  it("formatMoney shows the currency code with a plain space", () => {
-    expect(formatMoney(mmk(123450n))).toBe("MMK 123,450");
-    expect(formatMoney(usd(-123450n))).toBe("USD -1,234.50");
-    expect(formatMoney({ amount: 0n, currency: "KHR" })).toBe("KHR 0");
+  it("formatMoney shows the amount first, then the currency code after a plain space", () => {
+    expect(formatMoney(mmk(123450n))).toBe("123,450 MMK");
+    expect(formatMoney(usd(-123450n))).toBe("-1,234.50 USD");
+    expect(formatMoney({ amount: 0n, currency: "KHR" })).toBe("0 KHR");
   });
 
   it("negating zero never prints -0", () => {
     const negZero = negate(mmk(0n));
     expect(negZero.amount).toBe(0n);
     expect(formatAmount(negZero)).toBe("0");
-    expect(formatMoney(negZero)).toBe("MMK 0");
+    expect(formatMoney(negZero)).toBe("0 MMK");
     expect(formatAmount(negate(usd(0n)))).toBe("0.00");
   });
 });
@@ -215,8 +215,8 @@ describe("whole-unit currencies (MMK, KHR: no decimals)", () => {
   });
 
   it("formatMoney never shows decimals", () => {
-    expect(formatMoney(mmk(631192n))).toBe("MMK 631,192");
-    expect(formatMoney({ amount: -5n, currency: "KHR" })).toBe("KHR -5");
+    expect(formatMoney(mmk(631192n))).toBe("631,192 MMK");
+    expect(formatMoney({ amount: -5n, currency: "KHR" })).toBe("-5 KHR");
   });
 });
 

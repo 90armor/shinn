@@ -457,8 +457,8 @@ describe("split: exact amounts", () => {
   });
 
   it.each([
-    [["600", "300", ""], "The amounts add up to MMK 900, not MMK 1,000"],
-    [["600", "401", ""], "The amounts add up to MMK 1,001, not MMK 1,000"],
+    [["600", "300", ""], "The amounts add up to 900 MMK, not 1,000 MMK"],
+    [["600", "401", ""], "The amounts add up to 1,001 MMK, not 1,000 MMK"],
   ])(
     "amounts %j that do not add up to the total: the section error",
     (rows, message) => {

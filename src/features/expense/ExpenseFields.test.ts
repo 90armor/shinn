@@ -32,7 +32,7 @@ const ERRORS: Partial<Record<AddExpenseField, string>> = {
   "exactAmounts.2": "Amount cannot be negative",
   "shareCounts.0": "Enter a whole number from 1 to 100",
   "exactAmounts.3": "Not shown: no row was sent at index 3",
-  exactAmounts: "The amounts add up to MMK 599, not MMK 1,000",
+  exactAmounts: "The amounts add up to 599 MMK, not 1,000 MMK",
 };
 
 // Server-render to an HTML string (node test environment, no jsdom).
@@ -146,7 +146,7 @@ describe("ExpenseFields split rows", () => {
     expect(names.map(valueOf("exactAmounts"))).toEqual(["600", "-1", "", ""]);
     expect(names.map(valueOf("exactNotes"))).toEqual(["Latte", "", "", ""]);
     expect(
-      html.split("Error: The amounts add up to MMK 599, not MMK 1,000"),
+      html.split("Error: The amounts add up to 599 MMK, not 1,000 MMK"),
     ).toHaveLength(2);
   });
 

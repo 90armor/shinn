@@ -37,7 +37,7 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "COFFEE · Tue 15 Dec",
-        "M1 paid USD 8.70",
+        "M1 paid 8.70 USD",
         RULE,
         "M1  3.00 · Coconut coffee (paid)",
         "M2  3.20 · Latte",
@@ -61,7 +61,7 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "HOTEL, 2 NIGHTS · Sat 12 Dec",
-        "M2 paid MMK 100,000",
+        "M2 paid 100,000 MMK",
         "Split equally between 3",
         RULE,
         "M1  33,334",
@@ -92,7 +92,7 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "EXPENSE · Mon 14 Dec",
-        "M1 paid MMK 3,000",
+        "M1 paid 3,000 MMK",
         "Split by shares",
         RULE,
         "M1  2,000 (paid)",
@@ -115,7 +115,7 @@ describe("expenseSummaryText", () => {
     expect(expenseSummaryText(expense, LINK)).toBe(
       [
         "TAXI · Mon 14 Dec",
-        "M1 paid MMK 5,000",
+        "M1 paid 5,000 MMK",
         "Split equally between 1",
         RULE,
         "M2  5,000",

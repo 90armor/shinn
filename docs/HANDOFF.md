@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, chip × tap areas no longer overlap on wrapped rows (fix/chip-remove-tap-areas).
+Last updated: 2026-12-21, money is written one way everywhere, amount first: "4,625 MMK" (fix/money-format).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -64,6 +64,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 28. Toasts, skeleton, 404, icon buttons (2026-12-18, PR G; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account): **every save shows a toast**, one style (user): bottom centre, 4 s, ink fill, one at a time; "Payment marked" has **Undo** (user); errors stay in the form; "Group created" keeps its notice. The group page loads as a grey skeleton of its shapes. The 404 page has no card: "404", heading, text, "Go to your groups" + "+ New group". The user asked to turn **every button that can take an icon** into one: ☰ Menu alone on phones; a ✕ closes the Menu drawer and **every dialog and sheet from its title row** (user's choice A over keeping the footer Close; supersedes decision 14's footer Close); icon + text on Add expense, Repeat…, Add member, New group, Copy text, Edit, Delete… / Remove… / Delete group…, Undo and the ⋯ sheet's buttons. Details: `docs/decisions/ui.md` › Toasts, loading skeleton, 404 and icon buttons.
 29. Amount column on Members and Payments (2026-12-18, user): both tabs show the amount like an Expenses row, bold, right-aligned, "2.30 USD" with the currency small (`AmountText` `font-semibold`). Members: the amount in ink, "owes" / "gets back" small in the money colour **under** it (first in the DOM, so it still reads "owes 2.30 USD"); "settled up" alone, muted. Payments: "Shun paid Phyo" over the time, the amount, then the Undo button (icon alone below sm, for room at 320px); the Undo button's name and dialog keep the full "Shun paid Phyo USD 2.30". Supersedes decision 25's "gets back 73,000 MMK" one line.
 30. Date picker, Split bar and ✕ (2026-12-18, user: "looks bad", polish it as a UI specialist; mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq, 90Armor account): the calendar has the month on the left and Today + round ‹ › on the right, no footer; days are 40px circles (teal chosen; today teal with a dot); future days stay disabled but quieter. The Split bar sizes columns to their words at every width (bold "Exact amounts" spilled out of an equal column) and keeps the bold width so words don't shift. Every ✕ is a round 44px `size="icon"` Button. Details: `docs/decisions/ui.md` › Date picker, Split bar and ✕ polish.
+31. Money format (2026-12-21, user OK on the UI polish plan, audit item 4; mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm boards 2–3, 90Armor account): every amount reads amount first, then the code: "4,625 MMK", "30.00 USD". `formatMoney` now gives that order, so Activity, Repeat…, Mark as paid, toasts, aria labels, error messages and the Share summary text all follow; Expense detail's payer line is "gets back 112,500 MMK". Older decision texts that quote "MMK 1,234" (docs/decisions/*.md) describe the order of their time.
 
 ### Merged PRs
 
@@ -95,6 +96,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #87 | Calendar with Today and round arrows in its header, a Split bar that fits its words, round ✕ buttons      |
 | #88 | Member removal names the payment when only a payment is left                                              |
 | #90 | Playwright MCP for browser checks of UI changes, local dev server only                                    |
+| #91 | Chip × tap areas no longer overlap when chips wrap onto more lines                                        |
 
 ### Next
 
@@ -116,9 +118,11 @@ Follow `README.md` › Phase 5, in this order:
 
 14. Playwright MCP for browser checks of UI changes (phone/desktop, light/dark): `.mcp.json` and CLAUDE.md › Browser checks, done in #90. Why: `docs/decisions/claude-workflow.md` › Playwright MCP.
 
-15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. This PR (fix/chip-remove-tap-areas).
+15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. Done in #91.
 
-Next: **ask the user** which items of the 2026-12-21 UI walkthrough to fix (thread "chip ×"; each needs its own plan and OK). Medium: at 320px the hero's "Add expense" wraps to two lines; at 375px a who-pays-whom row cuts the payee's name even for short two-word names; money is written two ways ("4,625 MMK" in lists, "MMK 4,625" in Activity, Repeat and the Mark as paid dialog; Expense detail's "gets back 112,500" has no currency); a long Activity line drops its time under it on the left. Small: Edit group shows no read-only currency (decision 7); "split 4 / ways" breaks on phones; a divider under the last row of the Get started and hero cards; long group names take 4 lines in the sidebar; a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column; the bold "1,000" Amount placeholder looks like a value; on a Paid by error every pill gets a red ring. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
+16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): this PR (fix/money-format). PRs 2–5 (phone group page, lists, forms, 404 + toast) come in their own threads.
+
+Next: the rest of the UI polish plan (item 16), PRs 2–5. Still open from the walkthrough: at 320px the hero's "Add expense" wraps to two lines; at 375px a who-pays-whom row cuts the payee's name even for short two-word names; a long Activity line drops its time under it on the left. Small: Edit group shows no read-only currency (decision 7); "split 4 / ways" breaks on phones; a divider under the last row of the Get started and hero cards; long group names take 4 lines in the sidebar; a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column; the bold "1,000" Amount placeholder looks like a value; on a Paid by error every pill gets a red ring. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
 

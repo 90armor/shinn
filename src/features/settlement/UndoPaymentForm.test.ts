@@ -12,7 +12,7 @@ function render(): string {
     createElement(UndoPaymentForm, {
       groupId: GROUP_ID,
       settlementId: PAYMENT_ID,
-      line: "Bo Bo paid Aung USD 30.00",
+      line: "Bo Bo paid Aung 30.00 USD",
     }),
   );
 }
@@ -20,7 +20,7 @@ function render(): string {
 describe("UndoPaymentForm", () => {
   it("opens from a secondary Undo button named by the line", () => {
     expect(render()).toMatch(
-      /<button type="button" class="[^"]*bg-field[^"]*" aria-label="Undo payment: Bo Bo paid Aung USD 30.00" title="Undo">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?<span class="max-sm:hidden">Undo<\/span><\/button>/,
+      /<button type="button" class="[^"]*bg-field[^"]*" aria-label="Undo payment: Bo Bo paid Aung 30.00 USD" title="Undo">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?<span class="max-sm:hidden">Undo<\/span><\/button>/,
     );
   });
 
@@ -34,7 +34,7 @@ describe("UndoPaymentForm", () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Undo payment\?<\/h2>/);
     expect(html).toContain(
-      "Bo Bo paid Aung USD 30.00 will be removed. The balance will show it as owed again.",
+      "Bo Bo paid Aung 30.00 USD will be removed. The balance will show it as owed again.",
     );
   });
 

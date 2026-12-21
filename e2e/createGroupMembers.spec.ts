@@ -212,7 +212,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
     "Members2",
   );
 
-  // The first expense from the card: USD 10.00 paid by Aung, shared by both.
+  // The first expense from the card: 10.00 USD paid by Aung, shared by both.
   const expenseDialog = await openDialog(
     page,
     card.getByRole("button", { name: "Add expense" }),
@@ -225,7 +225,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
     .check();
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
 
-  // splitEqually(1000, 2) = 500 each: Chit pays Aung USD 5.00.
+  // splitEqually(1000, 2) = 500 each: Chit pays Aung 5.00 USD.
   await expect(card).toHaveCount(0);
   const hero = page.getByRole("region", { name: "Who pays whom" });
   await expect(
@@ -233,7 +233,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
   ).toBeVisible();
   await expect(
     hero.getByRole("button", {
-      name: "Mark as paid: Chit pays Aung USD 5.00",
+      name: "Mark as paid: Chit pays Aung 5.00 USD",
       exact: true,
     }),
   ).toBeVisible();
@@ -294,13 +294,13 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
   await page.keyboard.press("ArrowLeft");
   await expect(tab("Activity")).toHaveAttribute("aria-selected", "true");
 
-  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung USD 5.00.
+  // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung 5.00 USD.
   // Mark as paid refreshes the page; Activity stays the open tab and shows it.
   const settleDialog = await openDialog(
     page,
     page
       .getByRole("region", { name: "Who pays whom" })
-      .getByRole("button", { name: "Mark as paid: Bo Bo pays Aung USD 5.00" }),
+      .getByRole("button", { name: "Mark as paid: Bo Bo pays Aung 5.00 USD" }),
     "Mark as paid?",
   );
   await settleDialog
@@ -314,7 +314,7 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
   await expect(
     page
       .getByRole("tabpanel", { name: "Activity" })
-      .getByText("Recorded a payment: Bo Bo paid Aung USD 5.00"),
+      .getByText("Recorded a payment: Bo Bo paid Aung 5.00 USD"),
   ).toBeVisible();
 });
 

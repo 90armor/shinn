@@ -58,7 +58,7 @@ describe("describeActivity", () => {
         },
         "MMK",
       ),
-    ).toBe("Added expense “Dinner” MMK 45,500 — paid by Bo Bo, shared by 3");
+    ).toBe("Added expense “Dinner” 45,500 MMK — paid by Bo Bo, shared by 3");
   });
 
   it("expense.added without a description, shared by one member", () => {
@@ -75,7 +75,7 @@ describe("describeActivity", () => {
         },
         "USD",
       ),
-    ).toBe("Added an expense of USD 12.34 — paid by Aung, shared by 1");
+    ).toBe("Added an expense of 12.34 USD — paid by Aung, shared by 1");
   });
 
   it("payment.recorded shows who paid whom and how much", () => {
@@ -87,7 +87,7 @@ describe("describeActivity", () => {
         },
         "MMK",
       ),
-    ).toBe("Recorded a payment: Bo Bo paid Aung MMK 23,667");
+    ).toBe("Recorded a payment: Bo Bo paid Aung 23,667 MMK");
   });
 
   it("an unreadable row gets a generic text", () => {
@@ -111,7 +111,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
 
   it("shows the amount change with an arrow", () => {
     expect(describeActivity(updated({}), "MMK")).toBe(
-      "Edited expense “Dinner”: MMK 45,500 → MMK 50,000 — paid by Bo Bo, shared by 3",
+      "Edited expense “Dinner”: 45,500 MMK → 50,000 MMK — paid by Bo Bo, shared by 3",
     );
   });
 
@@ -121,7 +121,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         updated({ before: { description: "Dinner", amount: "50000" } }),
         "MMK",
       ),
-    ).toBe("Edited expense “Dinner” MMK 50,000 — paid by Bo Bo, shared by 3");
+    ).toBe("Edited expense “Dinner” 50,000 MMK — paid by Bo Bo, shared by 3");
   });
 
   it("shows a renamed description, and no description as an expense", () => {
@@ -131,7 +131,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         "MMK",
       ),
     ).toBe(
-      "Edited expense “Dinnr” → “Dinner” MMK 50,000 — paid by Bo Bo, shared by 3",
+      "Edited expense “Dinnr” → “Dinner” 50,000 MMK — paid by Bo Bo, shared by 3",
     );
     expect(
       describeActivity(
@@ -141,7 +141,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         }),
         "MMK",
       ),
-    ).toBe("Edited an expense of MMK 50,000 — paid by Bo Bo, shared by 3");
+    ).toBe("Edited an expense of 50,000 MMK — paid by Bo Bo, shared by 3");
   });
 
   it("shows a description added or removed as (no description)", () => {
@@ -154,7 +154,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         "MMK",
       ),
     ).toBe(
-      "Edited expense “Dinner” → (no description) MMK 50,000 — paid by Bo Bo, shared by 3",
+      "Edited expense “Dinner” → (no description) 50,000 MMK — paid by Bo Bo, shared by 3",
     );
     expect(
       describeActivity(
@@ -162,7 +162,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         "MMK",
       ),
     ).toBe(
-      "Edited expense (no description) → “Dinner” MMK 50,000 — paid by Bo Bo, shared by 3",
+      "Edited expense (no description) → “Dinner” 50,000 MMK — paid by Bo Bo, shared by 3",
     );
   });
 
@@ -176,7 +176,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         "MMK",
       ),
     ).toBe(
-      "Edited an expense: MMK 45,500 → MMK 50,000 — paid by Bo Bo, shared by 3",
+      "Edited an expense: 45,500 MMK → 50,000 MMK — paid by Bo Bo, shared by 3",
     );
   });
 
@@ -194,7 +194,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         },
         "MMK",
       ),
-    ).toBe("Deleted expense “Dinner” MMK 45,500 — paid by Bo Bo, shared by 3");
+    ).toBe("Deleted expense “Dinner” 45,500 MMK — paid by Bo Bo, shared by 3");
     expect(
       describeActivity(
         {
@@ -208,7 +208,7 @@ describe("describeActivity: expense.updated and expense.deleted", () => {
         },
         "USD",
       ),
-    ).toBe("Deleted an expense of USD 12.34 — paid by Aung, shared by 1");
+    ).toBe("Deleted an expense of 12.34 USD — paid by Aung, shared by 1");
   });
 });
 
@@ -222,6 +222,6 @@ describe("describeActivity: payment.undone", () => {
         },
         "MMK",
       ),
-    ).toBe("Undid a payment: Bo Bo paid Aung MMK 23,667");
+    ).toBe("Undid a payment: Bo Bo paid Aung 23,667 MMK");
   });
 });
