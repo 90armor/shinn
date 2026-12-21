@@ -20,14 +20,17 @@ function render(): string {
 describe("UndoPaymentForm", () => {
   it("opens from a secondary Undo button named by the line", () => {
     expect(render()).toMatch(
-      /<button type="button" class="[^"]*bg-field[^"]*" aria-label="Undo payment: Bo Bo paid Aung 30.00 USD" title="Undo">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?<span class="max-sm:hidden">Undo<\/span><\/button>/,
+      /<button type="button" class="[^"]*bg-field[^"]*" aria-label="Undo payment: Bo Bo paid Aung 30.00 USD">(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
     );
   });
 
-  it("shows the icon alone below sm, so the payment row keeps room on a 320px phone", () => {
-    const button = render().match(/<button[^>]*title="Undo"[^>]*>/)?.[0] ?? "";
+  it("shows the word Undo at every width, not the icon alone (easy to miss)", () => {
+    const button =
+      render().match(/<button[^>]*aria-label="Undo payment:[^>]*>/)?.[0] ?? "";
     expect(button).toMatch(/\bmax-sm:px-3\b/);
-    expect(render()).toContain('<span class="max-sm:hidden">Undo</span>');
+    expect(render()).not.toContain("max-sm:hidden");
+    // The word is on the button, so no tooltip repeats it.
+    expect(button).not.toContain("title=");
   });
 
   it("asks to confirm and says what happens to the balance", () => {

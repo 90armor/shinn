@@ -1,5 +1,6 @@
 import type { Member } from "@/features/member/service";
 import { AmountText } from "@/components/AmountText";
+import { DayGroups } from "@/components/DayGroups";
 import { formatMoney } from "@/lib/money";
 import { formatRelativeTime } from "@/lib/time";
 import type { Settlement } from "./service";
@@ -17,7 +18,8 @@ export type PaymentsSectionProps = {
 };
 
 /**
- * Recorded payments ("Mark as paid"), newest first: "Bo Bo paid Aung" over
+ * Recorded payments ("Mark as paid"), newest first under day headings
+ * (DayGroups, as the Expenses list): "Bo Bo paid Aung" over
  * the relative time, the amount bold on the right (as in Expenses), an Undo button
  * + confirm Modal. Names come from the members the page already loaded: a
  * member with a payment can't be removed (FK Restrict), so every id is there.
@@ -41,38 +43,43 @@ export function PaymentsSection({
       {settlements.length === 0 ? (
         <p className="text-muted">{NO_PAYMENTS_TEXT}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
-          {settlements.map((settlement) => {
+        <DayGroups
+          itemClassName="flex items-center gap-3 py-1"
+          items={settlements.map((settlement) => {
             const who = `${name(settlement.fromId)} paid ${name(settlement.toId)}`;
             // The whole line, for the Undo button's name and its dialog.
             const line = `${who} ${formatMoney(settlement.amount)}`;
             const instant = settlement.createdAt.toISOString();
-            return (
-              <li key={settlement.id} className="flex items-center gap-3 py-1">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="min-w-0 break-words">{who}</span>
-                  <time
-                    dateTime={instant}
-                    title={instant}
-                    className="text-sm text-muted"
-                  >
-                    {formatRelativeTime(settlement.createdAt, now)}
-                  </time>
-                </div>
-                {/* As the Expenses rows: bold, right-aligned, currency small. */}
-                <AmountText
-                  money={settlement.amount}
-                  className="font-semibold"
-                />
-                <UndoPaymentForm
-                  groupId={groupId}
-                  settlementId={settlement.id}
-                  line={line}
-                />
-              </li>
-            );
+            return {
+              key: settlement.id,
+              instant,
+              content: (
+                <>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="min-w-0 break-words">{who}</span>
+                    <time
+                      dateTime={instant}
+                      title={instant}
+                      className="text-sm text-muted"
+                    >
+                      {formatRelativeTime(settlement.createdAt, now)}
+                    </time>
+                  </div>
+                  {/* As the Expenses rows: bold, right-aligned, currency small. */}
+                  <AmountText
+                    money={settlement.amount}
+                    className="font-semibold"
+                  />
+                  <UndoPaymentForm
+                    groupId={groupId}
+                    settlementId={settlement.id}
+                    line={line}
+                  />
+                </>
+              ),
+            };
           })}
-        </ul>
+        />
       )}
     </div>
   );

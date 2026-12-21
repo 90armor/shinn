@@ -55,17 +55,24 @@ describe("NavContent", () => {
       [`/groups/${TRIP.id}`, TRIP.name],
       [`/groups/${HOUSE.id}`, HOUSE.name],
     ]);
-    // Long names wrap (docs/DESIGN_SYSTEM.md › Rules).
+    // Long names wrap, at most 2 lines with "…"; the full name on hover.
     expect(html).toContain(
-      `<span class="min-w-0 break-words">${TRIP.name}</span>`,
+      `<span class="line-clamp-2 min-w-0 break-words">${TRIP.name}</span>`,
     );
+    const link =
+      html.match(new RegExp(`<a [^>]*href="/groups/${TRIP.id}"[^>]*>`))?.[0] ??
+      "";
+    expect(link).toContain(`title="${TRIP.name}"`);
+    // The time sits on the name's first line, not in the middle of 2 lines.
+    expect(link).toMatch(/\bitems-baseline\b/);
+    expect(link).not.toMatch(/\bitems-center\b/);
   });
 
   it("shows each group's last-updated day under its name, as a <time>", () => {
     const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
     const html = render({ groups: [{ ...TRIP, updatedAt }, HOUSE] });
     expect(html).toContain(
-      `<span class="min-w-0 break-words">${TRIP.name}</span><time dateTime="${updatedAt}"`,
+      `<span class="line-clamp-2 min-w-0 break-words">${TRIP.name}</span><time dateTime="${updatedAt}"`,
     );
     expect(html).toMatch(/<time [^>]*>Thu 10 Dec<\/time><\/a>/);
     // No time yet (an older list): just the name.

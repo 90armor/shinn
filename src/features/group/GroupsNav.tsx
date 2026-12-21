@@ -226,15 +226,21 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
                   <Link
                     href={`/groups/${group.id}`}
                     aria-current={current ? "page" : undefined}
+                    // The name stops at 2 lines; the whole name on hover.
+                    title={group.name}
                     onClick={onNavigate}
                     className={cx(
-                      "flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-ink hover:bg-field",
+                      // items-baseline: the time sits on the name's first
+                      // line; py-2.5 keeps a one-line row 44px tall.
+                      "flex min-h-11 items-baseline justify-between gap-3 rounded-md px-3 py-2.5 text-ink hover:bg-field",
                       FOCUS_RING,
                       current && "bg-field font-semibold",
                     )}
                   >
                     {/* Own element: bare text in a flex box can't shrink below its longest word. */}
-                    <span className="min-w-0 break-words">{group.name}</span>
+                    <span className="line-clamp-2 min-w-0 break-words">
+                      {group.name}
+                    </span>
                     <UpdatedDay updatedAt={group.updatedAt} />
                   </Link>
                 </li>

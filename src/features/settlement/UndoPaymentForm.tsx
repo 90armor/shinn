@@ -52,18 +52,17 @@ export function UndoPaymentForm({
   return (
     <>
       {/* shrink-0: a direct flex item of the payment row; a long line must
-          not squeeze it below its text width. Below sm the icon alone (the
-          aria-label names it, the title is its tooltip), so the names keep
-          room beside the amount on a 320px phone. */}
+          not squeeze it below its text width. The word shows at every width
+          (the icon alone was easy to miss); below sm less padding, so the
+          names keep room beside the amount on a 320px phone. */}
       <Button
         variant="secondary"
         className="shrink-0 max-sm:px-3"
         aria-label={`Undo payment: ${line}`}
-        title="Undo"
         onClick={() => setOpen(true)}
       >
         <UndoIcon />
-        <span className="max-sm:hidden">Undo</span>
+        Undo
       </Button>
       {/* Generic title: Modal's heading has no break-words, so the possibly
           long names go in the body instead. */}

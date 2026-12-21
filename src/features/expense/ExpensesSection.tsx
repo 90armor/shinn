@@ -1,5 +1,6 @@
 import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
+import { groupRuns } from "@/lib/runs";
 import { DateHeading } from "./DateHeading";
 import { ExpenseItem } from "./ExpenseItem";
 import type { Expense } from "./service";
@@ -7,17 +8,6 @@ import type { Expense } from "./service";
 // Names the group page's Members tab; change it together with that tab.
 export const ADD_MEMBER_FIRST_TEXT =
   "Add a member in Members before adding an expense.";
-
-/** Runs of expenses on the same day, in the given (newest first) order. */
-function byDate(expenses: readonly Expense[]): [string, Expense[]][] {
-  const days: [string, Expense[]][] = [];
-  for (const expense of expenses) {
-    const last = days.at(-1);
-    if (last && last[0] === expense.date) last[1].push(expense);
-    else days.push([expense.date, [expense]]);
-  }
-  return days;
-}
 
 export type ExpensesSectionProps = {
   groupId: string;
@@ -48,23 +38,25 @@ export function ExpensesSection({
       ) : expenses.length === 0 ? (
         <p className="text-muted">No expenses yet.</p>
       ) : (
-        byDate(expenses).map(([date, dayExpenses]) => (
-          <section key={date} className="flex flex-col gap-1">
-            <DateHeading date={date} />
-            <ul className="flex flex-col divide-y divide-border">
-              {dayExpenses.map((expense) => (
-                <li key={expense.id}>
-                  <ExpenseItem
-                    groupId={groupId}
-                    currency={currency}
-                    members={members}
-                    expense={expense}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        groupRuns(expenses, (expense) => expense.date).map(
+          ([date, dayExpenses]) => (
+            <section key={date} className="flex flex-col gap-1">
+              <DateHeading date={date} />
+              <ul className="flex flex-col divide-y divide-border">
+                {dayExpenses.map((expense) => (
+                  <li key={expense.id}>
+                    <ExpenseItem
+                      groupId={groupId}
+                      currency={currency}
+                      members={members}
+                      expense={expense}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+        )
       )}
     </div>
   );

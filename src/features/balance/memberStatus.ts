@@ -6,6 +6,8 @@ export type MemberStatus = {
   /** The amount after the words, always positive; null when settled up. */
   amount: Money | null;
   className: string;
+  /** The Initials tone, the same colours as Who pays whom. */
+  tone: "owed" | "owe" | "neutral";
 };
 
 /**
@@ -20,6 +22,7 @@ export function memberStatus(net: Money): MemberStatus {
       label: "gets back",
       amount: net,
       className: "font-medium text-owed",
+      tone: "owed",
     };
   }
   if (net.amount < 0n) {
@@ -27,7 +30,13 @@ export function memberStatus(net: Money): MemberStatus {
       label: "owes",
       amount: negate(net),
       className: "font-medium text-owe",
+      tone: "owe",
     };
   }
-  return { label: "settled up", amount: null, className: "text-muted" };
+  return {
+    label: "settled up",
+    amount: null,
+    className: "text-muted",
+    tone: "neutral",
+  };
 }
