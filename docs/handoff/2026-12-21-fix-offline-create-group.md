@@ -8,4 +8,4 @@
 
 ## Next
 
-- Item 2 is done. The review's items 3 (other people's changes don't show until a reload) and 4 (the toast covers Add expense on phones; the exact-amounts error is off screen) are next.
+- Item 2 is done. The review's items 3 (other people's changes don't show until a reload) and 4 (the toast covers Add expense on phones; the exact-amounts error is off screen) are next. With item 4, look at Create group too: its error is at the top, so on a phone with many names (14 at 375×667) it is off screen above the button.

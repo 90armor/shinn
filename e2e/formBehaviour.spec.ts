@@ -1811,7 +1811,7 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
 
   // Its own text: a retry can add the expense twice, so it says where to look.
   await expect(dialog.getByRole("alert")).toHaveText(
-    /^Error: Could not confirm this was saved\..*check Expenses for a copy.*reload the page/,
+    /^Error: Could not confirm this was saved\..*check Expenses for a copy after you add it again\..*reload the page/,
   );
   await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("12.50");
   await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
