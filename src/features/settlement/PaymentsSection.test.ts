@@ -64,19 +64,33 @@ describe("PaymentsSection", () => {
     expect(items[1]).toContain(">20 Nov 2026</time>");
   });
 
+  it("puts the payments under day headings, as the Expenses list does", () => {
+    const sections = render().match(/<section[\s\S]*?<\/section>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    // Server render: the UTC day; the browser adds "Today" / "Yesterday".
+    expect(sections[0]).toMatch(
+      /<h3[^>]*><time dateTime="2026-11-30">Mon 30 Nov<\/time><\/h3>/,
+    );
+    expect(sections[0]).toContain(">Bo Bo paid Aung</span>");
+    expect(sections[1]).toMatch(
+      /<h3[^>]*><time dateTime="2026-11-20">Fri 20 Nov<\/time><\/h3>/,
+    );
+    expect(sections[1]).toContain(">Aung paid Bo Bo</span>");
+  });
+
   it("shows the amount bold on the right as in Expenses, before the Undo button", () => {
     const item = render().match(/<li[\s\S]*?<\/li>/)?.[0] ?? "";
     const amount = item.search(
       /<span class="[^"]*\bfont-semibold\b[^"]*">30\.00 <span[^>]*>USD<\/span><\/span>/,
     );
     expect(amount).toBeGreaterThan(item.indexOf("</time>"));
-    expect(amount).toBeLessThan(item.indexOf(">Undo</span></button>"));
+    expect(amount).toBeLessThan(item.indexOf("Undo</button>"));
   });
 
   it("gives each payment its own Undo button, named by the line", () => {
     const html = render();
     expect(html).toMatch(
-      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung 30.00 USD"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?<span[^>]*>Undo<\/span><\/button>/,
+      /<button type="button"[^>]*aria-label="Undo payment: Bo Bo paid Aung 30.00 USD"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Undo<\/button>/,
     );
     expect(html).toContain(
       'aria-label="Undo payment: Aung paid Bo Bo 12.34 USD"',

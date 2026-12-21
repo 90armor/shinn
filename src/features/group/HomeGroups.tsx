@@ -193,6 +193,8 @@ function GroupRow({
   return (
     <Link
       href={`/groups/${group.id}`}
+      // The name stops at 2 lines; the whole name on hover.
+      title={group.name}
       // The ring sits inside the row: the list clips what is outside it.
       className="group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
@@ -206,10 +208,12 @@ function GroupRow({
       >
         {initials(group.name)}
       </span>
-      <span className="col-start-2 min-w-0 font-semibold break-words">
+      {/* self-baseline on the name and the day: the day sits on the name's
+          first line, not in the middle of two. */}
+      <span className="col-start-2 line-clamp-2 min-w-0 self-baseline font-semibold break-words">
         {group.name}
       </span>
-      <span className="col-start-3 row-start-1 justify-self-end">
+      <span className="col-start-3 row-start-1 self-baseline justify-self-end">
         <UpdatedDay updatedAt={group.updatedAt} />
       </span>
       {overview && (

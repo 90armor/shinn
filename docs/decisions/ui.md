@@ -87,6 +87,16 @@ Dragging the sheet's handle or title down with the main button closes it past a 
 - Who-pays-whom names are no longer cut with "…" (supersedes the truncate exception of review PR B): each name is an `inline-block`, so "Thandar Win pays / Phyo Wai" breaks between parts, "pays" is muted, and the `title` is gone. Expenses rows' "Paid by Su · split 4 ways" breaks only after the "·" the same way.
 - No line under the last row of the Get started and who-pays-whom lists (`last:border-b-0`): the card's edge is enough.
 
+### Lists polish (UI polish PR 3)
+
+2026-12-21, audit items 5, 9, 15, 16 (mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm boards "Activity, Members and Payments tabs" and "Desktop", 90Armor account). (fix/lists-undo-initials)
+
+- Activity and Payments sit under day headings, the same as Expenses ("Today · Mon 21 Dec"). Their rows carry an instant, not a calendar date, so the day is the browser's: `DayGroups` (`src/components`) groups by the UTC day on the server render and again by the local day in the browser, like `DateHeading`'s "Today". Rows keep their relative time ("1 h ago").
+- An Activity row is a grid: the text, then the time in its own right column on the first line. With `flex-wrap` a long line pushed the time onto a line of its own at the left.
+- The Payments Undo button shows "↶ Undo" at every width (the icon alone on phones was easy to miss); only its padding shrinks below `sm`. Supersedes "icon alone below sm" in decision 29 (HANDOFF).
+- Initials in the Members tab and Expense detail are tinted like Who pays whom: owes clay, gets back green, settled up grey (Members, from `memberStatus().tone`); in Expense detail the payer green and the others clay. The words still say it, so colour is never the only signal.
+- A long group name in the sidebar and the home list stops at 2 lines with "…" (`line-clamp-2`; the full name in the link's `title`), and the time sits on the name's first line (baseline), not in the middle of the lines.
+
 ## Toasts, loading skeleton, 404 and icon buttons
 
 Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account).

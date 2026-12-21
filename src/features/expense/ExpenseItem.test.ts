@@ -184,6 +184,16 @@ describe("ExpenseDetail", () => {
     expect(items[1]).toMatch(/class="[^"]*text-owed"[^>]*>gets back 617 MMK</);
   });
 
+  it("tints the initials like Who pays whom: the payer green, the others clay", () => {
+    const html = renderDetail(DINNER);
+    expect(html).toMatch(
+      /<span class="[^"]*bg-owe-subtle text-owe">AU<\/span>/,
+    );
+    expect(html).toMatch(
+      /<span class="[^"]*bg-owed-subtle text-owed">BB<\/span>/,
+    );
+  });
+
   it("shows exact notes and share counts under the names", () => {
     const exact = renderDetail({
       ...DINNER,
