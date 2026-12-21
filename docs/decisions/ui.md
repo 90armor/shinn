@@ -78,6 +78,15 @@ Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body sc
 
 Dragging the sheet's handle or title down with the main button closes it past a quarter of its height or on a quick flick (`src/lib/sheetSwipe.ts`), the same as Close; otherwise it springs back. Close stays (a ✕ in the title row since PR G), and the mockup's top "Cancel" is not added. Why: the user chose a working handle over a visual-only one, and a swipe alone fails WCAG 2.5.1. Limit: no backdrop close, no slide-up animation (user: later); the reset when the sheet closes mid-drag has no test (in Chromium pointerup resets it anyway). (feat/phone-layout)
 
+### Phone group page polish (UI polish PR 2)
+
+2026-12-21, from the Playwright MCP walkthrough (audit items 2, 3, 7, 8, 14; mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm boards "Group page on phones" and "Group tabs: options", 90Armor account; user picked the tabs A+B). (fix/phone-group-page)
+
+- Group tabs are underline tabs, not a segmented track: the open tab ink and semibold with a 2px teal bar, one thin line under the row, counts in quiet round `bg-field` badges (the open tab's number ink and bold; the user found a teal badge too loud). Why: at 375px the selected segment almost touched its words and the track's edge, and at 320px "Expenses / 3" wrapped. Below `sm` the tabs spread across the width with 14px text; under about 360px the row slides sideways (a cut tab at the screen edge shows there is more) instead of wrapping. Supersedes "equal columns" and "a count wraps under the label" in Phone layout: bottom sheet and tab grid, and the open-tab part of Selected segment and open tab without an outline (segments keep it). Segments stay for choices in forms (Currency, Split, Theme). Not taken alone: A, a roomier segment track (only its count badge was kept); rejected: C, teal pills (look like the Paid by pills).
+- Under 360px the hero's "+ Add expense" takes the full width with Repeat… under it (`max-[359px]:flex-col`, Repeat… `order-last`), since half a 320px card wrapped "Add expense". There the visual order (Add, Repeat) differs from the DOM and Tab order (Repeat, Add); accepted for the narrowest phones only.
+- Who-pays-whom names are no longer cut with "…" (supersedes the truncate exception of review PR B): each name is an `inline-block`, so "Thandar Win pays / Phyo Wai" breaks between parts, "pays" is muted, and the `title` is gone. Expenses rows' "Paid by Su · split 4 ways" breaks only after the "·" the same way.
+- No line under the last row of the Get started and who-pays-whom lists (`last:border-b-0`): the card's edge is enough.
+
 ## Toasts, loading skeleton, 404 and icon buttons
 
 Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account).

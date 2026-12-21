@@ -6,8 +6,8 @@ import {
   waitForHydration,
 } from "./helpers";
 
-// Phone layout (mockup row D): below `sm` the tab row is one row of equal
-// tabs, a Modal is a bottom sheet that a downward swipe on its handle or
+// Phone layout (mockup row D): below `sm` the underline tab row spreads
+// across the width (sliding sideways under 360px), a Modal is a bottom sheet that a downward swipe on its handle or
 // title closes, and the page's main action is full width. 375px: a common
 // iPhone width; 320px: the narrowest phone we support.
 test.describe.configure({ mode: "parallel" });
@@ -60,13 +60,15 @@ async function expectSheet(page: Page, dialog: Locator) {
     .toEqual([0, viewport.height, viewport.width]);
 }
 
-/** The tab row: one row, equal widths, no text spilling, no page scroll. */
+/**
+ * The tab row (underline tabs): one row, no text spilling, no page scroll.
+ * From 360px every tab fits; narrower, the row slides sideways inside its
+ * own scroller, never the page.
+ */
 async function expectTabsFit(page: Page) {
   const viewport = page.viewportSize()!;
-  const tabs = await page
-    .getByRole("tablist", { name: "Group details" })
-    .getByRole("tab")
-    .all();
+  const list = page.getByRole("tablist", { name: "Group details" });
+  const tabs = await list.getByRole("tab").all();
   expect(tabs).toHaveLength(4);
   const boxes = [];
   for (const tab of tabs) {
@@ -79,11 +81,18 @@ async function expectTabsFit(page: Page) {
       await tab.evaluate((t) => t.scrollWidth <= t.clientWidth),
       name,
     ).toBe(true);
-    expect(box!.x + box!.width, name).toBeLessThanOrEqual(viewport.width);
   }
-  for (const box of boxes) {
-    expect(box.y).toBeCloseTo(boxes[0].y, 0);
-    expect(box.width).toBeCloseTo(boxes[0].width, 0);
+  for (const box of boxes) expect(box.y).toBeCloseTo(boxes[0].y, 0);
+  const scroller = await list.evaluate((l) => ({
+    scroll: l.parentElement!.scrollWidth,
+    client: l.parentElement!.clientWidth,
+  }));
+  // From 360px every tab fits; narrower, the row may slide sideways inside
+  // its own scroller (checked below: never the page).
+  if (viewport.width >= 360) {
+    expect(scroller.scroll).toBeLessThanOrEqual(scroller.client);
+    const last = boxes[boxes.length - 1];
+    expect(last.x + last.width).toBeLessThanOrEqual(viewport.width);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     viewport.width,
@@ -132,8 +141,23 @@ test.describe("phone layout", () => {
     await openTab(page, "Activity");
     await expectTabsFit(page);
 
+    await page.setViewportSize({ width: 360, height: 700 });
+    await expectTabsFit(page);
+
     await page.setViewportSize({ width: 320, height: 700 });
     await expectTabsFit(page);
+    // Under 360px the two stack: Add expense full width on top, Repeat…
+    // under it, each on one line (audit item 2).
+    const repeat = page.getByRole("button", { name: "Repeat…" });
+    const addBox = (await opener.boundingBox())!;
+    const repeatBox = (await repeat.boundingBox())!;
+    expect(repeatBox.y).toBeGreaterThan(addBox.y + addBox.height - 1);
+    expect(addBox.width).toBeCloseTo(repeatBox.width, 0);
+    for (const button of [opener, repeat]) {
+      expect(
+        await button.evaluate((b) => b.getBoundingClientRect().height),
+      ).toBeLessThanOrEqual(44);
+    }
   });
 
   test("a swipe down on the sheet's title closes it; a short one springs back", async ({

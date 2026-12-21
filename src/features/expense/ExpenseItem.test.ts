@@ -76,7 +76,9 @@ describe("ExpenseItem row", () => {
     const button = row(render());
     expect(button).toMatch(/^<button type="button"/);
     expect(button).toContain(
-      '<span class="font-medium break-words">Dinner</span><span class="text-sm break-words text-muted">Paid by Bo Bo · split 2 ways</span>',
+      '<span class="font-medium break-words">Dinner</span>' +
+        // Two inline-blocks: the line breaks only after the "·" (audit item 7).
+        '<span class="text-sm break-words text-muted"><span class="inline-block max-w-full">Paid by Bo Bo ·</span> <span class="inline-block max-w-full">split 2 ways</span></span>',
     );
     // "1,234 MMK": the amount, then the currency small and muted.
     expect(button).toMatch(
@@ -111,7 +113,7 @@ describe("ExpenseItem row", () => {
           },
         }),
       ),
-    ).toContain("Paid by Bo Bo · split by amount<");
+    ).toContain('<span class="inline-block max-w-full">split by amount</span>');
     // The long "Shared by" line with each part is gone from the row.
     expect(render()).not.toContain("Shared by Aung");
   });
@@ -133,7 +135,7 @@ describe("ExpenseItem row", () => {
       /<span class="(?=[^"]*\bmin-w-0\b)(?=[^"]*\bflex-1\b)[^"]*"><span class="font-medium break-words">x{100}<\/span>/,
     );
     expect(button).toContain(
-      `<span class="text-sm break-words text-muted">Paid by ${LONG} · split 2 ways</span>`,
+      `<span class="text-sm break-words text-muted"><span class="inline-block max-w-full">Paid by ${LONG} ·</span> <span class="inline-block max-w-full">split 2 ways</span></span>`,
     );
     expect(button).toContain("whitespace-nowrap");
   });

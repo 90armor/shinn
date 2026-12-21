@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
 
-// Who pays whom rows (review PR B): one line each, initials "A → B", the
-// amount as a right-aligned column, a short "Paid" button on phones.
+// Who pays whom rows (review PR B): initials "A → B", the amount as a
+// right-aligned column, a short "Paid" button on phones. Names are never cut
+// (UI polish PR 2, audit item 3): a long one wraps between the names.
 test.describe.configure({ mode: "parallel" });
 
 // 40 characters, the longest a member name can be.
@@ -48,7 +49,7 @@ const CASES = [
 ];
 
 for (const { width, total } of CASES) {
-  test(`at ${width}px, total ${total}: names on one line, the amount in a column, the button beside them`, async ({
+  test(`at ${width}px, total ${total}: names never cut, the amount in a column, the button beside them`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -59,7 +60,8 @@ for (const { width, total } of CASES) {
     const edges = [];
     for (const line of await lines.all()) {
       const label = (await line.textContent()) ?? "";
-      const names = line.getByTitle(/ pays /);
+      // "A pays B": the first box in the names-and-amount column.
+      const names = line.locator(":scope > span:nth-child(2) > span").first();
       const amount = line.getByText(/^[\d,]+ MMK$/);
       const button = line.getByRole("button", { name: /^Mark as paid: / });
       const [n, a, b] = [
@@ -67,13 +69,26 @@ for (const { width, total } of CASES) {
         (await amount.boundingBox())!,
         (await button.boundingBox())!,
       ];
-      // Names are one line (no wrapping); so is the amount from sm up (on
-      // phones the largest amount may break, never overlap the button).
-      expect(n.height, label).toBeLessThan(30);
+      // Short names fit one line, except beside the largest amount on a
+      // phone (a narrower column; then they wrap between the names, as the
+      // 40-character name may anywhere). The amount is one line from sm up
+      // (on phones the largest amount may break, never overlap the button).
+      if (!label.includes(LONG) && !(phone && huge))
+        expect(n.height, label).toBeLessThan(30);
       if (!phone || !huge) expect(a.height, label).toBeLessThan(30);
+      // Never cut: no "…", nothing hidden.
+      expect(
+        await names.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        label,
+      ).toBe(true);
       // On phones the amount sits under the names, from sm up beside them.
       if (phone) expect(a.y, label).toBeGreaterThanOrEqual(n.y + n.height - 1);
-      else expect(Math.abs(a.y - n.y), label).toBeLessThan(4);
+      // (centred on the row, also when long names take more lines).
+      else
+        expect(
+          Math.abs(a.y + a.height / 2 - (n.y + n.height / 2)),
+          label,
+        ).toBeLessThan(4);
       expect(
         await amount.evaluate((el) => el.scrollWidth <= el.clientWidth),
         label,
@@ -89,13 +104,16 @@ for (const { width, total } of CASES) {
     // A column: same left edge on phones, same right edge from sm up.
     expect(new Set(edges).size).toBe(1);
 
-    // The long name ends in "…" rather than wrapping; the full line is its title.
-    const long = lines.filter({ hasText: LONG });
-    const names = long.getByTitle(`${LONG} pays Aung`);
-    await expect(names).toBeVisible();
-    expect(await names.evaluate((n) => n.scrollWidth > n.clientWidth)).toBe(
-      true,
-    );
+    // The long name is shown whole (it may wrap inside, being longer than
+    // the column); the short name after "pays" stays on one line.
+    const long = lines
+      .filter({ hasText: LONG })
+      .locator(":scope > span:nth-child(2) > span")
+      .first();
+    await expect(long).toHaveText(`${LONG} pays Aung`);
+    const aung = long.locator(":scope > span").last();
+    await expect(aung).toHaveText("Aung");
+    expect((await aung.boundingBox())!.height).toBeLessThan(30);
     // Nothing spills past the page.
     expect(
       await page.evaluate(

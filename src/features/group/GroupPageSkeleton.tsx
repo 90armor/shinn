@@ -37,7 +37,7 @@ export function GroupPageSkeleton() {
           {LINES.map((width) => (
             <div
               key={width}
-              className="flex min-h-14 items-center gap-2 border-b border-border py-2 sm:gap-3"
+              className="flex min-h-14 items-center gap-2 border-b border-border py-2 last:border-b-0 sm:gap-3"
             >
               <Skeleton round className="size-8" />
               <Skeleton round className="size-8" />
@@ -48,13 +48,13 @@ export function GroupPageSkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex gap-2 sm:justify-end">
+        <div className="flex gap-2 max-[359px]:flex-col sm:justify-end">
           <Skeleton className="h-11 flex-1 sm:w-28 sm:flex-none" />
           <Skeleton className="h-11 flex-1 sm:w-36 sm:flex-none" />
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-12 w-full sm:w-96" />
+        <Skeleton className="h-11 w-full sm:w-96" />
         <div className="flex flex-col gap-4">
           {ROWS.map(([title, line]) => (
             <div

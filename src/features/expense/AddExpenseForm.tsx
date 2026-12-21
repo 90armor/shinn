@@ -93,13 +93,15 @@ export function AddExpenseForm({
 
   return (
     <>
-      <div className="flex w-full gap-2 sm:w-auto">
+      {/* Phone: Repeat… and Add expense share the row in equal halves
+          (mockup D-Group); under 360px a half is too narrow for "+ Add
+          expense", so Add expense takes the full width and Repeat… sits
+          under it. From sm up each is as wide as its label. */}
+      <div className="flex w-full gap-2 max-[359px]:flex-col sm:w-auto">
         {choices.length > 0 && (
-          // Phone: Repeat… and Add expense share the row in equal halves
-          // (mockup D-Group); from sm up each is as wide as its label.
           <Button
             variant="secondary"
-            className="flex-1 sm:flex-none"
+            className="flex-1 max-[359px]:order-last sm:flex-none"
             // Off while an add is pending: a pick then would get that
             // submit's close or errors on the repeated draft.
             disabled={pending}

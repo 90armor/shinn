@@ -201,7 +201,7 @@ describe("WhoPaysWhomCard", () => {
     expect(deco).toMatch(/bg-owed-subtle text-owed[^"]*">AU</);
   });
 
-  it("never wraps names: long ones end in … (full text in title); from sm up the amount is its own right-aligned column, on phones under the names", () => {
+  it("never cuts names: each wraps whole (inline-block), a too-long one inside; from sm up the amount is its own right-aligned column, on phones under the names", () => {
     const long = { id: AUNG.id, name: "A".repeat(100) };
     const html = render({
       hasExpenses: true,
@@ -214,14 +214,15 @@ describe("WhoPaysWhomCard", () => {
     const [line] = listItemsHtml(html);
     const names = line.match(
       new RegExp(
-        `<span class="([^"]*)" title="Bo Bo pays ${long.name}">Bo Bo pays ${long.name}</span>`,
+        `<span class="([^"]*)"><span class="inline-block max-w-full">Bo Bo</span> <span class="text-muted">pays</span> <span class="inline-block max-w-full">${long.name}</span></span>`,
       ),
     );
     expect(names?.[1].split(/\s+/)).toEqual(
-      expect.arrayContaining(["truncate", "sm:min-w-0", "sm:flex-1"]),
+      expect.arrayContaining(["break-words", "sm:min-w-0", "sm:flex-1"]),
     );
+    expect(names?.[1]).not.toContain("truncate");
     expect(line).toMatch(
-      /<span class="flex min-w-0 flex-1 flex-col sm:contents"><span[^>]*title=/,
+      /<span class="flex min-w-0 flex-1 flex-col sm:contents"><span class="[^"]*break-words/,
     );
     const amount = line.match(
       /<span class="([^"]*)">1.00 <span class="text-xs font-medium text-muted">USD<\/span><\/span>/,
@@ -250,5 +251,15 @@ describe("WhoPaysWhomCard", () => {
     expect(render(EXAMPLE_1)).toMatch(
       /^<section [^>]*class="[^"]*forced-colors:border[^"]*"/,
     );
+  });
+
+  // Audit item 8: a line between rows, none under the last one.
+  it("draws no line under the last row", () => {
+    const items = render(EXAMPLE_1).match(/<li class="([^"]*)"/g) ?? [];
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item).toContain("border-b");
+      expect(item).toContain("last:border-b-0");
+    }
   });
 });
