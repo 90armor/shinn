@@ -58,6 +58,28 @@ describe("ActivitySection", () => {
     expect(items[1]).toContain(">20 Nov 2026</time>");
   });
 
+  it("puts the entries under day headings, as the Expenses list does", () => {
+    const sections = render().match(/<section[\s\S]*?<\/section>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]).toMatch(
+      /<h3[^>]*><time dateTime="2026-11-30">Mon 30 Nov<\/time><\/h3>/,
+    );
+    expect(sections[0]).toContain("Added member Aung");
+    expect(sections[1]).toMatch(
+      /<h3[^>]*><time dateTime="2026-11-20">Fri 20 Nov<\/time><\/h3>/,
+    );
+    expect(sections[1]).toContain("Created the group “Trip”");
+  });
+
+  // Class check only: it proves the classes are rendered, not the layout.
+  it("keeps the time in its own right column, so a long line wraps under itself", () => {
+    const item = render().match(/<li[^>]*>/)?.[0] ?? "";
+    expect(item).toMatch(/\bgrid\b/);
+    expect(item).toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(item).toMatch(/\bitems-baseline\b/);
+    expect(item).not.toMatch(/\bflex-wrap\b/);
+  });
+
   it("puts the exact UTC instant on <time> for machines and hover", () => {
     const html = render();
     expect(html).toContain(

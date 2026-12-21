@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDateHeading } from "@/lib/calendar";
+import { DayHeading } from "@/components/DayGroups";
 import { useLocalToday } from "./browserClock";
 
 /**
@@ -11,9 +11,5 @@ import { useLocalToday } from "./browserClock";
  */
 export function DateHeading({ date }: { date: string }) {
   const today = useLocalToday();
-  return (
-    <h3 className="text-sm font-semibold text-muted">
-      <time dateTime={date}>{formatDateHeading(date, today)}</time>
-    </h3>
-  );
+  return <DayHeading day={date} today={today} />;
 }

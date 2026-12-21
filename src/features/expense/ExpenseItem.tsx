@@ -317,7 +317,11 @@ export function ExpenseDetail({ expense }: { expense: Expense }) {
           {personShares(expense).map(({ member, share, detail }) => (
             <li key={member.id} className="flex items-center gap-3 py-2">
               <span aria-hidden="true">
-                <Initials name={member.name} tone="neutral" />
+                {/* Tinted like Who pays whom: the payer green, the rest clay. */}
+                <Initials
+                  name={member.name}
+                  tone={member.id === payer.id ? "owed" : "owe"}
+                />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium break-words">{member.name}</span>

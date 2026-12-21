@@ -50,9 +50,14 @@ export function MembersSection({
                   memberId={member.id}
                   memberName={member.name}
                 >
-                  {/* Decoration: the name says the same. */}
+                  {/* Decoration: the name says the same. Tinted like Who
+                      pays whom (owes clay, gets back green, settled grey);
+                      the words under the amount say it too. */}
                   <span aria-hidden="true">
-                    <Initials name={member.name} tone="neutral" />
+                    <Initials
+                      name={member.name}
+                      tone={status ? status.tone : "neutral"}
+                    />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="min-w-0 break-words">{member.name}</span>{" "}

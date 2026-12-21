@@ -37,6 +37,21 @@ describe("HomeGroupsView with groups", () => {
     expect(links[1][2]).toContain(">အိမ်စရိတ်</span>");
   });
 
+  it("stops a long name at 2 lines with the full name on hover, the day on its first line", () => {
+    const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
+    const html = view([{ ...TRIP, updatedAt }]);
+    const link =
+      html.match(new RegExp(`<a [^>]*href="/groups/${TRIP.id}"[^>]*>`))?.[0] ??
+      "";
+    expect(link).toContain(`title="${TRIP.name}"`);
+    expect(html).toMatch(
+      /<span class="[^"]*\bline-clamp-2\b[^"]*\bself-baseline\b[^"]*">Trip to Bagan<\/span>/,
+    );
+    expect(html).toMatch(
+      /<span class="[^"]*\bself-baseline\b[^"]*"><time dateTime=/,
+    );
+  });
+
   it("says 1 group for one", () => {
     expect(view([TRIP])).toContain(">1 group on this device<");
   });

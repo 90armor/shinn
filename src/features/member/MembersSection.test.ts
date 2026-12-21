@@ -118,6 +118,25 @@ describe("MembersSection", () => {
     expect(text(html)).not.toMatch(/\bRename\b/);
   });
 
+  it("tints the initials like Who pays whom: owes clay, gets back green, settled grey", () => {
+    const html = render({
+      members: [AUNG, BO_BO, CHIT],
+      nets: [
+        { ...AUNG, net: { amount: 500n, currency: "USD" } },
+        { ...BO_BO, net: { amount: -500n, currency: "USD" } },
+        { ...CHIT, net: { amount: 0n, currency: "USD" } },
+      ],
+    });
+    const circle = (initials: string) =>
+      html.match(new RegExp(`<span class="([^"]*)">${initials}</span>`))?.[1] ??
+      "";
+    expect(circle("AU")).toContain("bg-owed-subtle text-owed");
+    expect(circle("BB")).toContain("bg-owe-subtle text-owe");
+    expect(circle("CH")).toContain("bg-field text-ink");
+    // No nets given: no direction to show, so grey.
+    expect(render()).toMatch(/<span class="[^"]*bg-field text-ink">AU<\/span>/);
+  });
+
   // Class check only: it proves the classes are rendered, not the layout.
   it("keeps the net from shrinking next to a long name, which wraps instead", () => {
     const name = "a".repeat(100);
