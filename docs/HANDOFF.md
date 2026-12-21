@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-19, member removal message when only a payment is left (fix/member-removal-payment-message).
+Last updated: 2026-12-21, docs catch-up after #87 and #88 (both merged).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -91,6 +91,8 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #84 | Home page Your groups list with each group's summary and status, and a first-visit welcome                |
 | #85 | Toasts after every save (Undo on Payment marked), group page skeleton, new 404 page, icon buttons with ✕  |
 | #86 | Members and Payments show the amount bold and right-aligned, like Expenses                                |
+| #87 | Calendar with Today and round arrows in its header, a Split bar that fits its words, round ✕ buttons      |
+| #88 | Member removal names the payment when only a payment is left                                              |
 
 ### Next
 
@@ -104,11 +106,13 @@ Follow `README.md` › Phase 5, in this order:
 6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
 7. Theme choice in the sidebar: done in #76 (decision 19).
 8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: done in #84 (decision 27). G: in progress, see item 10.
+9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: done in #84 (decision 27). G: done in #85 (item 10).
 10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): done in #85. The review PRs A–G are all done.
 11. Amount column on Members and Payments (decision 29): done in #86.
-12. Date picker, Split bar and ✕ polish (decision 30): branch `feat/picker-polish`, PR waiting on the user. After it: **ask the user** what is next.
-13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Branch `fix/member-removal-payment-message`, PR waiting on the user. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
+12. Date picker, Split bar and ✕ polish (decision 30): done in #87.
+13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Done in #88. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
+
+Next: **ask the user** what comes after #88.
 
 Also open, not yet checked: in `MemberChipsInput` (from #66) the × hit areas may overlap when chips wrap (`gap-1.5`).
 

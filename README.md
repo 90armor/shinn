@@ -128,11 +128,11 @@ CI runs the same command in the `e2e` job and uploads the report only when it fa
   - [x] Per-person note (exact amounts)
   - [x] Share summary
   - [x] Repeat an expense
-  - [ ] UI review against the mockup
+  - [x] UI review against the mockup
     - [x] A: Group header (#79)
     - [x] B: Who-pays-whom rows (#80)
     - [x] C: Expenses list and Expense detail (#81)
     - [x] D: Members tab (#82)
     - [x] E: Add expense form (#83)
-    - [x] F: Home groups list
-    - [ ] G: Toasts, skeleton, 404, ☰
+    - [x] F: Home groups list (#84)
+    - [x] G: Toasts, skeleton, 404, ☰ (#85)
