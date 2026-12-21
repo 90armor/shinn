@@ -133,6 +133,9 @@ test("an open dialog is left alone, and the change shows after it closes", async
   await expect(dialog).toBeHidden();
   await page.clock.runFor(CHECK_MS);
   await expect(expensesTab(page, 2)).toBeVisible();
+  // The draft of a closed Add expense is still there after the refresh.
+  await openDialog(page, addExpenseOpener(page), "Add expense");
+  await expect(description).toHaveValue("Half typed");
   await friend.context().close();
 });
 
