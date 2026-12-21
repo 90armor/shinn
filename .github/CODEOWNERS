@@ -53,6 +53,7 @@
 
 # Agent behaviour
 /.claude/ @90armor
+/.mcp.json @90armor
 /CLAUDE.md @90armor
 /AGENTS.md @90armor
 
