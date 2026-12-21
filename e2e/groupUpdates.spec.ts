@@ -7,7 +7,6 @@ import {
 } from "@playwright/test";
 import {
   addExpenseOpener,
-  failActions,
   isGroupCheck,
   openDialog,
   openTab,
@@ -145,7 +144,8 @@ test("a check without a connection leaves the page as it is, and a later one cat
   const friend = await openAsFriend(browser, url);
   await addExpense(friend, "Lunch");
 
-  const reconnect = await failActions(page);
+  // Every request fails, not only the check: a fallback page load would too.
+  await page.context().setOffline(true);
   // A full page load would drop this mark.
   await page.evaluate(() => {
     (window as unknown as { __noReload: boolean }).__noReload = true;
@@ -155,7 +155,7 @@ test("a check without a connection leaves the page as it is, and a later one cat
   await failed;
   await expect(expensesTab(page, 1)).toBeVisible();
 
-  await reconnect();
+  await page.context().setOffline(false);
   await page.clock.runFor(CHECK_MS);
   await expect(expensesTab(page, 2)).toBeVisible();
   expect(
