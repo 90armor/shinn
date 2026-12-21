@@ -13,10 +13,13 @@ export function useShowError(state: {
   error: unknown;
 }): RefObject<HTMLFormElement | null> {
   const formRef = useRef<HTMLFormElement>(null);
-  // Only a finished submit makes a new state object. Also runs when Back shows
-  // a page Next had kept hidden; the browser then restores the scroll position.
+  // The state whose error was scrolled to: a finished submit makes a new one.
+  // The effect also runs when a page Next had kept hidden is shown again (Back
+  // or a link), and must not go to that old error.
+  const shown = useRef<unknown>(null);
   useEffect(() => {
-    if (state.error === null) return;
+    if (state.error === null || state === shown.current) return;
+    shown.current = state;
     formRef.current
       ?.querySelector('[role="alert"], [id$="-error"]')
       ?.scrollIntoView({ block: "center" });

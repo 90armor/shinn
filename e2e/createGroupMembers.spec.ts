@@ -129,6 +129,33 @@ test("phone: a failed Create group scrolls to its error", async ({ page }) => {
   await expect(page.getByText(CONNECTION_FAILED)).toBeInViewport({ ratio: 1 });
 });
 
+test("phone: coming back to a failed Create group does not scroll to the old error", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E old error");
+  // One name too long: the error is under the names, far down the page.
+  for (const name of [...Array(14).keys(), "x".repeat(41)]) {
+    await box.fill(`${name}`);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  const error = page.getByText(/^Error: /);
+  await expect(error).toBeInViewport({ ratio: 1 });
+
+  const heading = page.getByRole("heading", { level: 1, name: "New group" });
+  await expect(heading).not.toBeInViewport();
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(heading).toBeHidden();
+  await page.getByRole("link", { name: "Create a group" }).click();
+  // The kept page, with its error, from the top like any page a link opens.
+  await expect(error).toBeAttached();
+  await expect(heading).toBeInViewport();
+});
+
 test("Create group works without JavaScript", async ({ browser }) => {
   // The server render must keep a plain form POST: it is also what a click
   // before the scripts have loaded sends.
