@@ -67,7 +67,7 @@ test("Share summary: the newest expense with notes, then who pays whom, copied a
   expect(expenseText).toMatch(/^COFFEE · \w{3} \d{1,2} \w{3}\n/);
   expect(expenseText).toContain(
     [
-      "Aung paid MMK 6,000",
+      "Aung paid 6,000 MMK",
       "━━━━━━━━━━━━━━",
       "Aung  2,500 · Latte (paid)",
       "Bo Bo  3,500 · Tea",

@@ -81,9 +81,9 @@ export function formatAmount(money: Money): string {
   return `${negative ? "-" : ""}${integerPart}${fractionPart}`;
 }
 
-/** "MMK 1,234" / "USD 1,234.50" */
+/** "1,234 MMK" / "1,234.50 USD": the amount first, as everywhere in the UI. */
 export function formatMoney(money: Money): string {
-  return `${money.currency} ${formatAmount(money)}`;
+  return `${formatAmount(money)} ${money.currency}`;
 }
 
 /** Throws on mismatch: with one currency per group, mixing is a programmer bug. */

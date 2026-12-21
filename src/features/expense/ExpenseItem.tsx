@@ -277,7 +277,7 @@ export function ExpenseItem({
  * the amount, chips for who paid and how it is split, then "Who owes what":
  * each sharing person's initials, name, note (exact) or share count
  * (shares), their part, and under it "owes <payer>"; the payer's line says
- * what they get back ("gets back 666"), or "paid" when it was all theirs.
+ * what they get back ("gets back 666 MMK"), or "paid" when it was all theirs.
  */
 export function ExpenseDetail({ expense }: { expense: Expense }) {
   const { payer } = expense;
@@ -344,7 +344,7 @@ export function ExpenseDetail({ expense }: { expense: Expense }) {
 /** The payer's line under their part: what the others owe them for this. */
 function payerLine(total: Money, share: Money): string {
   const back = subtractMoney(total, share);
-  return isZero(back) ? "paid" : `gets back ${formatAmount(back)}`;
+  return isZero(back) ? "paid" : `gets back ${formatMoney(back)}`;
 }
 
 export type EditExpenseBodyProps = ExpenseItemProps & {

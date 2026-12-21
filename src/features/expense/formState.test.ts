@@ -205,7 +205,7 @@ describe("add expense form", () => {
 
     it("keeps the mode and every typed row after an error (React resets the form)", () => {
       const state = stateWith({
-        exactAmounts: "The amounts add up to MMK 900, not MMK 1,000",
+        exactAmounts: "The amounts add up to 900 MMK, not 1,000 MMK",
       });
       expect(state.values).toEqual(exactValues);
       // The rows are filled back by member id.
@@ -215,7 +215,7 @@ describe("add expense form", () => {
     });
 
     it.each([
-      ["exactAmounts", "The amounts add up to MMK 900, not MMK 1,000"],
+      ["exactAmounts", "The amounts add up to 900 MMK, not 1,000 MMK"],
       ["shareCounts", "Enter a share for at least one person"],
       ["exactAmounts.2", "Amount cannot be negative"],
       ["shareCounts.0", "Enter a whole number from 1 to 100"],

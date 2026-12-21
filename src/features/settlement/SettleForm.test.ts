@@ -48,7 +48,7 @@ describe("SettleForm", () => {
     expect(html).toContain("<dialog");
     const opener = tag(beforeDialog, /<button type="button"[^>]*>/);
     expect(attr(opener, "aria-label")).toBe(
-      "Mark as paid: Bo Bo pays Aung MMK 631,192",
+      "Mark as paid: Bo Bo pays Aung 631,192 MMK",
     );
   });
 
@@ -78,7 +78,7 @@ describe("SettleForm", () => {
     const html = render();
     expect(hiddenValue(html, "amount")).toBe("631192");
     const dialogBody = html.slice(html.indexOf("<dialog"));
-    expect(dialogBody).toContain("Bo Bo paid Aung MMK 631,192.");
+    expect(dialogBody).toContain("Bo Bo paid Aung 631,192 MMK.");
   });
 
   it("keeps all four fields inside the form in the dialog", () => {

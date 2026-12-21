@@ -152,10 +152,10 @@ describe("WhoPaysWhomCard", () => {
       { fromId: CHIT.id, toId: AUNG.id, amount: "33.33" },
     ]);
     expect(lines[0]).toContain(
-      'aria-label="Mark as paid: Bo Bo pays Aung USD 33.34"',
+      'aria-label="Mark as paid: Bo Bo pays Aung 33.34 USD"',
     );
     expect(lines[1]).toContain(
-      'aria-label="Mark as paid: Chit pays Aung USD 33.33"',
+      'aria-label="Mark as paid: Chit pays Aung 33.33 USD"',
     );
   });
 

@@ -179,7 +179,7 @@ describe("ExpenseDetail", () => {
     expect(items[0]).toMatch(/>617 <span[^>]*>MMK<\/span>/);
     expect(items[0]).toMatch(/class="[^"]*text-owe"[^>]*>owes Bo Bo</);
     expect(items[1]).toContain(">Bo Bo</span>");
-    expect(items[1]).toMatch(/class="[^"]*text-owed"[^>]*>gets back 617</);
+    expect(items[1]).toMatch(/class="[^"]*text-owed"[^>]*>gets back 617 MMK</);
   });
 
   it("shows exact notes and share counts under the names", () => {
@@ -199,7 +199,7 @@ describe("ExpenseDetail", () => {
       '<span class="text-xs break-words text-muted">&lt;b&gt;Latte&lt;/b&gt;</span>',
     );
     expect(exact).toMatch(/>834 <span[^>]*>MMK<\/span>/);
-    expect(exact).toContain(">gets back 834<");
+    expect(exact).toContain(">gets back 834 MMK<");
     const shares = renderDetail({
       ...DINNER,
       split: {

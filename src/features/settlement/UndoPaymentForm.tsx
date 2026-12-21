@@ -15,7 +15,7 @@ import {
 export type UndoPaymentFormProps = {
   groupId: string;
   settlementId: string;
-  /** "Bo Bo paid Aung USD 30.00" */
+  /** "Bo Bo paid Aung 30.00 USD" */
   line: string;
 };
 

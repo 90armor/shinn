@@ -29,7 +29,7 @@ describe("RepeatList", () => {
     const text = buttons![0].replace(/<[^>]*>/g, "|");
     expect(text).toContain("Coffee");
     expect(text).toContain("Aung paid · 15 Dec 2026");
-    expect(text).toContain("12.50");
+    expect(text).toContain("12.50 USD");
   });
 
   it("names an expense with no description", () => {

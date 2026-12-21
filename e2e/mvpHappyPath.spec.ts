@@ -29,7 +29,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
     await expect(members.getByText(name, { exact: true })).toBeVisible();
   }
 
-  // Add one expense: USD 90.00 paid by Aung, shared by all 3 (the default)
+  // Add one expense: 90.00 USD paid by Aung, shared by all 3 (the default)
   const expenseDialog = await openDialog(
     page,
     addExpenseOpener(page),
@@ -52,7 +52,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(expenseDialog).toBeHidden();
 
   // Balance. splitEqually(9000, 3): q = 3000, r = 0, so everyone's share is
-  // USD 30.00 whatever the (random) id order. Nets: Aung +60.00, Bo Bo and
+  // 30.00 USD whatever the (random) id order. Nets: Aung +60.00, Bo Bo and
   // Chit -30.00. Both debtors pay Aung 30.00; the line order depends on the
   // ids, so the lines are checked as a set.
   const balance = page.getByRole("region", { name: "Who pays whom" });
@@ -64,11 +64,11 @@ test("create a group, add members and an expense, then mark a line as paid", asy
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) });
   const boBoLine = lines.getByRole("button", {
-    name: "Mark as paid: Bo Bo pays Aung USD 30.00",
+    name: "Mark as paid: Bo Bo pays Aung 30.00 USD",
     exact: true,
   });
   const chitLine = lines.getByRole("button", {
-    name: "Mark as paid: Chit pays Aung USD 30.00",
+    name: "Mark as paid: Chit pays Aung 30.00 USD",
     exact: true,
   });
 
@@ -92,7 +92,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   const settleDialog = await openDialog(page, boBoLine, "Mark as paid?");
   await expect(
     settleDialog.getByText(
-      "Bo Bo paid Aung USD 30.00. You can undo it under Payments.",
+      "Bo Bo paid Aung 30.00 USD. You can undo it under Payments.",
     ),
   ).toBeVisible();
   await settleDialog
@@ -114,8 +114,8 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   const activity = (await openTab(page, "Activity")).getByRole("listitem");
   await expect(activity).toHaveCount(6);
   await expect(activity).toContainText([
-    "Recorded a payment: Bo Bo paid Aung USD 30.00",
-    "Added expense “Dinner” USD 90.00 — paid by Aung, shared by 3",
+    "Recorded a payment: Bo Bo paid Aung 30.00 USD",
+    "Added expense “Dinner” 90.00 USD — paid by Aung, shared by 3",
     "Added member Chit",
     "Added member Bo Bo",
     "Added member Aung",

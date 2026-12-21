@@ -287,7 +287,7 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
     });
   }
 
-  // Add expense: USD 10.00 paid by Aung, shared by both (the default).
+  // Add expense: 10.00 USD paid by Aung, shared by both (the default).
   const expenseDialog = await openAddExpense(page);
   await expenseDialog.getByLabel("Amount (USD)").fill("10");
   await expenseDialog
@@ -302,14 +302,14 @@ test("a double-click on a submit button sends one action", async ({ page }) => {
     ).toContainText("10.00 USD");
   });
 
-  // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
+  // splitEqually(1000, 2): q = 500, r = 0, so both shares are 5.00 USD in any
   // id order. Nets: Aung +5.00, Bo Bo -5.00 -> one line. A second settlement
   // would flip it to "Aung pays Bo Bo 5.00 USD".
   const balance = page.getByRole("region", { name: "Who pays whom" });
   const settleDialog = await openDialog(
     page,
     balance.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
       exact: true,
     }),
     "Mark as paid?",
@@ -389,7 +389,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   await expectOverCapValues();
 
   // Exactly the cap: amountMaxMinorUnits("MMK") = 9_999_999_999n
-  // = MMK 9,999,999,999, paid by Aung, shared by Bo Bo only.
+  // = 9,999,999,999 MMK, paid by Aung, shared by Bo Bo only.
   await amount.fill("9,999,999,999");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
@@ -427,7 +427,7 @@ test("an expense at the amount cap shows exact amounts and its line can be marke
   const settleDialog = await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung MMK 9,999,999,999",
+      name: "Mark as paid: Bo Bo pays Aung 9,999,999,999 MMK",
       exact: true,
     }),
     "Mark as paid?",
@@ -523,7 +523,7 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   const settleDialog = await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Aung pays Chit USD 2.00",
+      name: "Mark as paid: Aung pays Chit 2.00 USD",
       exact: true,
     }),
     "Mark as paid?",
@@ -535,7 +535,7 @@ test("Mark as paid closes its dialog when the recomputed balance has the same li
   // Settling Aung->Chit 2: Aung -8, Bo Bo -9, Chit +3, Daw Mya +6, Ei Ei +8.
   // Greedy (again no ties): Bo Bo->Ei Ei 8 (Bo Bo -1), Aung->Daw Mya 6
   // (Aung -2), Aung->Chit 2 (Chit +1), Bo Bo->Chit 1. "Aung pays Chit
-  // USD 2.00" is back with the same key, so React keeps its SettleForm.
+  // 2.00 USD" is back with the same key, so React keeps its SettleForm.
   const after = async () => {
     await expectLines([
       "Bo Bo pays Ei Ei 8.00 USD",
@@ -578,7 +578,7 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
   await expect(expenseDialog).toBeHidden();
 
-  // splitEqually(1000, 2): q = 500, r = 0, so both shares are USD 5.00 in any
+  // splitEqually(1000, 2): q = 500, r = 0, so both shares are 5.00 USD in any
   // id order. Nets: Aung +5.00, Bo Bo -5.00 -> one line.
   const balance = page.getByRole("region", { name: "Who pays whom" });
   const lines = balance.getByRole("list", { name: "Who pays whom" });
@@ -601,7 +601,7 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
   const dialog = await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
       exact: true,
     }),
     "Mark as paid?",
@@ -635,7 +635,7 @@ test("Mark as paid: a rejected settlement keeps the dialog open with the alert",
   await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
       exact: true,
     }),
     "Mark as paid?",
@@ -723,7 +723,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect(await expenseRow(page, "Taxi")).toContainText("30.00 USD");
-  // splitEqually(3000, 2): q = 1500, r = 0, so both shares are USD 15.00.
+  // splitEqually(3000, 2): q = 1500, r = 0, so both shares are 15.00 USD.
   await expect(
     page
       .getByRole("region", { name: "Who pays whom" })
@@ -732,7 +732,7 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText(
-    "Edited expense “Taxi”: USD 10.00 → USD 30.00 — paid by Aung, shared by 2",
+    "Edited expense “Taxi”: 10.00 USD → 30.00 USD — paid by Aung, shared by 2",
   );
 });
 
@@ -783,7 +783,7 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   await note(exact, "Chit").fill("");
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(
-    exact.getByText("The amounts add up to MMK 900, not MMK 1,000"),
+    exact.getByText("The amounts add up to 900 MMK, not 1,000 MMK"),
   ).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(
@@ -803,7 +803,7 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   );
   const hotel = await openExpenseDetail(page, await expenses(page), "Hotel");
   await expect(hotel.getByRole("listitem")).toHaveText([
-    /^AUAung\s*Latte\s*600 MMK\s*gets back 400$/,
+    /^AUAung\s*Latte\s*600 MMK\s*gets back 400 MMK$/,
     /^BBBo Bo\s*400 MMK\s*owes Aung$/,
   ]);
   await hotel.getByRole("button", { name: "Close" }).click();
@@ -846,7 +846,7 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
     "Hotel",
   );
   await expect(hotelShares.getByRole("listitem")).toHaveText([
-    /^AUAung\s*1 share\s*250 MMK\s*gets back 750$/,
+    /^AUAung\s*1 share\s*250 MMK\s*gets back 750 MMK$/,
     /^BBBo Bo\s*1 share\s*250 MMK\s*owes Aung$/,
     /^CHChit\s*2 shares\s*500 MMK\s*owes Aung$/,
   ]);
@@ -906,7 +906,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(
-    "“Lunch” USD 20.00 will be removed from this group and the balance. This can't be undone.",
+    "“Lunch” 20.00 USD will be removed from this group and the balance. This can't be undone.",
   );
 
   // A delete error needs a server rejection: a stale page whose expense is
@@ -934,7 +934,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
   ).toContainText(
-    "Deleted expense “Lunch” USD 20.00 — paid by Bo Bo, shared by 2",
+    "Deleted expense “Lunch” 20.00 USD — paid by Bo Bo, shared by 2",
   );
 
   // Taxi, now the first row, opens with its saved values: Close discarded
@@ -962,7 +962,7 @@ test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edi
   await expect(detail).toContainText("Paid by Aung");
   await expect(detail).toContainText("Split equally · 2 people");
   await expect(detail.getByRole("listitem")).toHaveText([
-    /^AUAung\s*5\.00 USD\s*gets back 5\.00$/,
+    /^AUAung\s*5\.00 USD\s*gets back 5\.00 USD$/,
     /^BBBo Bo\s*5\.00 USD\s*owes Aung$/,
   ]);
 
@@ -1065,12 +1065,12 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
 
-  // A second tab on the same group, loaded while the expense is USD 10.00.
+  // A second tab on the same group, loaded while the expense is 10.00 USD.
   const other = await context.newPage();
   await other.goto(page.url());
   await expect(await expenseRow(other, "Taxi")).toContainText("10.00 USD");
 
-  // The first tab changes it to USD 30.00.
+  // The first tab changes it to 30.00 USD.
   const dialog = await openEditExpense(page, await expenses(page), "Taxi");
   await dialog.getByLabel("Amount (USD)").fill("30");
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -1080,7 +1080,7 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   await addMember(other, "Chit");
   await expect(await expenseRow(other, "Taxi")).toContainText("30.00 USD");
 
-  // Its Edit form must start from USD 30.00: a form that kept 10.00 would
+  // Its Edit form must start from 30.00 USD: a form that kept 10.00 would
   // silently undo the first tab's change on the next save.
   const stale = await openEditExpense(other, await expenses(other), "Taxi");
   await expect(stale.getByLabel("Amount (USD)")).toHaveValue("30.00");
@@ -1094,14 +1094,14 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   await addMember(page, "Bo Bo");
   await addExpense(page, "10", "Taxi", "Aung");
 
-  // splitEqually(1000, 2): both shares USD 5.00, so Bo Bo pays Aung 5.00.
+  // splitEqually(1000, 2): both shares 5.00 USD, so Bo Bo pays Aung 5.00.
   const lines = page
     .getByRole("region", { name: "Who pays whom" })
     .getByRole("list", { name: "Who pays whom" });
   const settle = await openDialog(
     page,
     lines.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
       exact: true,
     }),
     "Mark as paid?",
@@ -1121,13 +1121,13 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   const dialog = await openDialog(
     page,
     payments.getByRole("button", {
-      name: "Undo payment: Bo Bo paid Aung USD 5.00",
+      name: "Undo payment: Bo Bo paid Aung 5.00 USD",
       exact: true,
     }),
     "Undo payment?",
   );
   await expect(dialog).toContainText(
-    "Bo Bo paid Aung USD 5.00 will be removed. The balance will show it as owed again.",
+    "Bo Bo paid Aung 5.00 USD will be removed. The balance will show it as owed again.",
   );
 
   // An undo error needs a server rejection: a stale page whose payment is
@@ -1157,7 +1157,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   ).toBeVisible();
   await expect(
     (await openTab(page, "Activity")).getByRole("listitem").first(),
-  ).toContainText("Undid a payment: Bo Bo paid Aung USD 5.00");
+  ).toContainText("Undid a payment: Bo Bo paid Aung 5.00 USD");
 });
 
 // The Add expense date starts on the browser's today, which only the browser
@@ -1468,7 +1468,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await createGroup(page, "E2E rename member");
   await addMember(page, "Aung");
   await addMember(page, "Bo Bo");
-  // Aung pays USD 10.00 shared by both (the form's default participants).
+  // Aung pays 10.00 USD shared by both (the form's default participants).
   const expenseDialog = await openAddExpense(page);
   await expenseDialog.getByLabel("Amount (USD)").fill("10");
   await expenseDialog
@@ -1502,7 +1502,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expect(dialog.getByLabel("Member name")).toHaveValue("Bo Bo");
 
   // Rename: the dialog closes and every list shows the new name.
-  // splitEqually(1000, 2) = 500 each, so Chit owes Aung USD 5.00.
+  // splitEqually(1000, 2) = 500 each, so Chit owes Aung 5.00 USD.
   await dialog.getByLabel("Member name").fill("Chit");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog", { name: "Edit member" })).toHaveCount(
@@ -1527,7 +1527,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expect(detail).toBeHidden();
   await expect(
     page.getByRole("region", { name: "Who pays whom" }).getByRole("button", {
-      name: "Mark as paid: Chit pays Aung USD 5.00",
+      name: "Mark as paid: Chit pays Aung 5.00 USD",
       exact: true,
     }),
   ).toBeVisible();
@@ -1565,7 +1565,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   const settle = await openDialog(
     page,
     balance.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung USD 5.00",
+      name: "Mark as paid: Bo Bo pays Aung 5.00 USD",
       exact: true,
     }),
     "Mark as paid?",
