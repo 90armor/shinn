@@ -3,6 +3,7 @@ import {
   addExpenseOpener,
   dateField,
   openDialog,
+  openEditExpense,
   waitForHydration,
 } from "./helpers";
 
@@ -80,12 +81,11 @@ test("phone: a failed Add or Edit expense scrolls to its error", async ({
   await save.click();
   await expect(add).toBeHidden();
 
-  await page.getByRole("button", { name: /^No description/ }).click();
-  await page
-    .getByRole("dialog", { name: "No description" })
-    .getByRole("button", { name: "Edit" })
-    .click();
-  const edit = page.getByRole("dialog", { name: "Edit expense" });
+  const edit = await openEditExpense(
+    page,
+    page.getByRole("tabpanel", { name: /^Expenses/ }),
+    "No description",
+  );
   await wrongSum(edit);
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit.getByText(/^Error: The amounts add up/)).toBeInViewport({

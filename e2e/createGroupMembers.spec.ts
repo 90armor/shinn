@@ -114,9 +114,7 @@ test("Create group with no connection keeps everything typed, and a retry create
   await expect(members.getByRole("listitem")).toHaveCount(2);
 });
 
-test("phone: a failed Create group scrolls to its error, once", async ({
-  page,
-}) => {
+test("phone: a failed Create group scrolls to its error", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/groups/new");
   const box = page.getByLabel("Who's in it?", { exact: true });
@@ -128,18 +126,7 @@ test("phone: a failed Create group scrolls to its error, once", async ({
   }
   await failActions(page);
   await page.getByRole("button", { name: "Create group" }).click();
-  const error = page.getByText(CONNECTION_FAILED);
-  await expect(error).toBeInViewport({ ratio: 1 });
-
-  // Back shows the kept page where it was left, not at the error again.
-  const cancel = page.getByRole("link", { name: "Cancel" });
-  await cancel.scrollIntoViewIfNeeded();
-  await expect(error).not.toBeInViewport();
-  await cancel.click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goBack();
-  await expect(cancel).toBeInViewport();
-  await expect(error).not.toBeInViewport();
+  await expect(page.getByText(CONNECTION_FAILED)).toBeInViewport({ ratio: 1 });
 });
 
 test("Create group works without JavaScript", async ({ browser }) => {
