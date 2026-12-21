@@ -39,7 +39,7 @@ describe("toastOnSuccess", () => {
       async (): Promise<State> => ({ error: null, id: "p1" }),
       (state) => ({
         message: "Payment marked",
-        action: { label: "Undo", onAction: () => onAction(state.id) },
+        extra: { label: "Undo", onAction: () => onAction(state.id) },
       }),
       showToast,
     );
@@ -75,7 +75,7 @@ describe("ToastViewport", () => {
     const html = render({
       id: 1,
       message: "Payment marked",
-      action: { label: "Undo", ariaLabel: "Undo payment", onAction: () => {} },
+      extra: { label: "Undo", ariaLabel: "Undo payment", onAction: () => {} },
     });
     expect(html).toContain("bg-ink");
     expect(html).toContain("text-paper");
@@ -87,6 +87,12 @@ describe("ToastViewport", () => {
 
   it("has no button without an action", () => {
     expect(render({ id: 2, message: "Link copied" })).not.toContain("<button");
+  });
+
+  it("shows a failed one as its message alone, with no button", () => {
+    const html = render({ id: 3, message: "Not saved: x", extra: "failed" });
+    expect(html).toContain(">Not saved: x</span>");
+    expect(html).not.toContain("<button");
   });
 
   it("stays 4 seconds (mockup)", () => {

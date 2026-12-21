@@ -651,6 +651,14 @@ test("the same line marked as paid on two devices is recorded once", async ({
       toast(stale).getByRole("button", { name: "Undo" }),
     ).toHaveCount(0);
     await expect(staleDialog).toBeHidden();
+    // Unlike a save's toast it stays when a dialog opens: nothing else says it.
+    const edit = await openDialog(
+      stale,
+      stale.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+    await expect(edit.getByText("Not saved")).toBeVisible({ timeout: 1_000 });
+    await edit.getByRole("button", { name: "Close" }).click();
     // Refreshed: settled, not flipped to "Aung pays Bo Bo 5.00 USD".
     await expect(stale.getByText("Everyone is settled up")).toBeVisible();
 
