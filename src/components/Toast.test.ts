@@ -89,6 +89,12 @@ describe("ToastViewport", () => {
     expect(render({ id: 2, message: "Link copied" })).not.toContain("<button");
   });
 
+  it("shows a failed one as its message alone, with no button", () => {
+    const html = render({ id: 3, message: "Not saved: x", extra: "failed" });
+    expect(html).toContain(">Not saved: x</span>");
+    expect(html).not.toContain("<button");
+  });
+
   it("stays 4 seconds (mockup)", () => {
     expect(TOAST_MS).toBe(4000);
   });
