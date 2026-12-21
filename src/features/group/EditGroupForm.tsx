@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { LockIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import type { CurrencyCode } from "@/lib/currency";
@@ -15,7 +16,11 @@ import {
   deleteGroupFormError,
   initialDeleteGroupFormState,
   initialRenameGroupFormState,
+  readDeleteGroupForm,
+  readRenameGroupForm,
   renameGroupFormError,
+  toDeleteGroupFormState,
+  toRenameGroupFormState,
   type DeleteGroupFormState,
   type RenameGroupFormState,
 } from "./formState";
@@ -61,11 +66,21 @@ export function EditGroupForm({
   const editFormId = useId();
   const deleteFormId = useId();
   const [editState, editAction, editPending] = useActionState(
-    useToastOnSuccess(renameGroupAction, "Group renamed"),
+    useToastOnSuccess(
+      keepFormOnFailure(renameGroupAction, (error, formData) =>
+        toRenameGroupFormState(error, readRenameGroupForm(formData)),
+      ),
+      "Group renamed",
+    ),
     initialRenameGroupFormState(groupId, name),
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
-    useToastOnSuccess(deleteGroupAction, "Group deleted"),
+    useToastOnSuccess(
+      keepFormOnFailure(deleteGroupAction, (error, formData) =>
+        toDeleteGroupFormState(error, readDeleteGroupForm(formData)),
+      ),
+      "Group deleted",
+    ),
     initialDeleteGroupFormState(groupId),
   );
 

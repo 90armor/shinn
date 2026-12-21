@@ -4,6 +4,7 @@ import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { ChevronRightIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
@@ -12,8 +13,12 @@ import { removeMemberAction, renameMemberAction } from "./actions";
 import {
   initialRemoveMemberFormState,
   initialRenameMemberFormState,
+  readRemoveMemberForm,
+  readRenameMemberForm,
   removeMemberFormError,
   renameMemberFormError,
+  toRemoveMemberFormState,
+  toRenameMemberFormState,
   type RemoveMemberFormState,
   type RenameMemberFormState,
 } from "./formState";
@@ -53,11 +58,21 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
   const renameFormId = useId();
   const removeFormId = useId();
   const [renameState, renameAction, renamePending] = useActionState(
-    useToastOnSuccess(renameMemberAction, "Member renamed"),
+    useToastOnSuccess(
+      keepFormOnFailure(renameMemberAction, (error, formData) =>
+        toRenameMemberFormState(error, readRenameMemberForm(formData)),
+      ),
+      "Member renamed",
+    ),
     initialRenameMemberFormState(groupId, memberId, memberName),
   );
   const [removeState, removeAction, removePending] = useActionState(
-    useToastOnSuccess(removeMemberAction, "Member removed"),
+    useToastOnSuccess(
+      keepFormOnFailure(removeMemberAction, (error, formData) =>
+        toRemoveMemberFormState(error, readRemoveMemberForm(formData)),
+      ),
+      "Member removed",
+    ),
     initialRemoveMemberFormState(groupId, memberId),
   );
 

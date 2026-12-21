@@ -3,11 +3,14 @@
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { UndoIcon } from "@/components/Icons";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { undoPaymentAction } from "./actions";
 import {
   initialUndoPaymentFormState,
+  readUndoPaymentForm,
+  toUndoPaymentFormState,
   undoPaymentFormError,
   type UndoPaymentFormState,
 } from "./formState";
@@ -35,7 +38,12 @@ export function UndoPaymentForm({
   const [open, setOpen] = useState(false);
   const formId = useId();
   const [state, formAction, pending] = useActionState(
-    useToastOnSuccess(undoPaymentAction, "Payment undone"),
+    useToastOnSuccess(
+      keepFormOnFailure(undoPaymentAction, (error, formData) =>
+        toUndoPaymentFormState(error, readUndoPaymentForm(formData)),
+      ),
+      "Payment undone",
+    ),
     initialUndoPaymentFormState(groupId, settlementId),
   );
   // A finished submit is the only source of a new state object: no error ->

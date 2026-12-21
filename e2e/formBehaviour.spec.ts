@@ -24,9 +24,8 @@ import {
 // Modal close/stay-open, drafts, double submits, keyboard, bigint amounts.
 // Each test creates its own group, so they run in parallel.
 //
-// Parked gaps are deliberately not encoded (docs/decisions.md): closing
-// Remove/Mark as paid while pending, and clicks before hydration (openDialog
-// retries; waitForHydration).
+// A parked gap is deliberately not encoded (docs/decisions.md): clicks before
+// hydration (openDialog retries; waitForHydration).
 test.describe.configure({ mode: "parallel" });
 
 async function createGroup(page: Page, name: string, currency = "USD") {
@@ -1787,4 +1786,181 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await expect(
     page.getByRole("heading", { level: 1, name: "Group not found" }),
   ).toBeVisible();
+});
+
+const UNCONFIRMED = /^Error: Could not confirm this (was saved|went through)\./;
+
+/** Every Server Action's request fails, as with no connection, until undone. */
+async function failActions(page: Page): Promise<() => Promise<void>> {
+  const url = "**/groups/*";
+  await page.route(url, (route) =>
+    route.request().headers()["next-action"]
+      ? route.abort("internetdisconnected")
+      : route.continue(),
+  );
+  return () => page.unroute(url);
+}
+
+test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E no connection");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+
+  const reconnect = await failActions(page);
+  const dialog = await openAddExpense(page);
+  const paidBy = dialog.getByRole("radiogroup", { name: "Paid by" });
+  const sharedBy = dialog.getByRole("group", { name: "Shared by" });
+  await dialog.getByLabel("Amount (USD)").fill("12.50");
+  await dialog.getByLabel("Description (optional)").fill("Hotel");
+  // Not the defaults (today, everyone), which would show without any state.
+  await pickDate(dialog, utcDay(-3));
+  await paidBy.getByRole("radio", { name: "Bo Bo" }).check();
+  await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+
+  await expect(dialog.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("12.50");
+  await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
+    "Hotel",
+  );
+  await expect(dateField(dialog)).toHaveAccessibleName(
+    `Date ${dayText(utcDay(-3))}`,
+  );
+  await expect(paidBy.getByRole("radio", { name: "Bo Bo" })).toBeChecked();
+  await expect(
+    sharedBy.getByRole("checkbox", { name: "Aung" }),
+  ).not.toBeChecked();
+  await expect(sharedBy.getByRole("checkbox", { name: "Bo Bo" })).toBeChecked();
+
+  await reconnect();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+  await expect((await expenses(page)).getByRole("listitem")).toHaveCount(1);
+});
+
+test("Mark as paid closed while pending comes back with the error when the connection fails", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E paid, no connection");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpenseFor(page, ["Aung", "Bo Bo"], "5", "Aung", "Bo Bo");
+
+  // Holds the action's request until release(), then fails it.
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
+  await page.route("**/groups/*", async (route) => {
+    if (!route.request().headers()["next-action"]) return route.continue();
+    held += 1;
+    await gate;
+    await route.abort("internetdisconnected");
+  });
+
+  const dialog = await openDialog(
+    page,
+    page.getByRole("button", { name: /^Mark as paid: / }),
+    "Mark as paid?",
+  );
+  await dialog
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect.poll(() => held).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  release();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveText(UNCONFIRMED);
+});
+
+test("every other group page form stays open with the error when the connection fails", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E others, no connection");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addMember(page, "Chit"); // in no expense, so it can be removed
+  await addExpenseFor(page, ["Aung", "Bo Bo", "Chit"], "5", "Aung", "Bo Bo");
+  const settle = await openDialog(
+    page,
+    page.getByRole("button", { name: /^Mark as paid: / }),
+    "Mark as paid?",
+  );
+  await settle
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect(settle).toBeHidden();
+
+  await failActions(page);
+  const submit = async (dialog: Locator, name: string) => {
+    await dialog.getByRole("button", { name, exact: true }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(UNCONFIRMED);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  const add = await openAddMember(page);
+  await add.getByLabel("Member name").fill("Daw Mya");
+  await add.getByRole("button", { name: "Add member" }).click();
+  await expect(add.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(add.getByLabel("Member name")).toHaveValue("Daw Mya");
+  await add.getByRole("button", { name: "Close" }).click();
+
+  const list = await members(page);
+  const rename = await openDialog(
+    page,
+    memberRowButton(list, "Chit"),
+    "Edit member",
+  );
+  await rename.getByLabel("Member name").fill("Chit Chit");
+  await rename.getByRole("button", { name: "Save" }).click();
+  await expect(rename.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(rename.getByLabel("Member name")).toHaveValue("Chit Chit");
+  await rename.getByRole("button", { name: "Close" }).click();
+  await submit(await openRemoveMember(page, list, "Chit"), "Remove member");
+
+  const undo = await openDialog(
+    page,
+    (await openTab(page, "Payments")).getByRole("button", {
+      name: /^Undo payment: /,
+    }),
+    "Undo payment?",
+  );
+  await submit(undo, "Undo payment");
+
+  const openGroup = () =>
+    openDialog(
+      page,
+      page.getByRole("button", { name: "Edit group" }),
+      "Edit group",
+    );
+  const group = await openGroup();
+  await group.getByLabel("Group name").fill("Renamed");
+  await group.getByRole("button", { name: "Save" }).click();
+  await expect(group.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(group.getByLabel("Group name")).toHaveValue("Renamed");
+  await group.getByRole("button", { name: "Close" }).click();
+  await (await openGroup()).getByRole("button", { name: /^Delete/ }).click();
+  await submit(
+    page.getByRole("dialog", { name: "Delete group?" }),
+    "Delete group",
+  );
+
+  const edit = await openEditExpense(
+    page,
+    await expenses(page),
+    "No description",
+  );
+  await edit.getByLabel("Amount (USD)").fill("7");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(edit.getByLabel("Amount (USD)")).toHaveValue("7");
+  await edit.getByRole("button", { name: "Delete…" }).click();
+  await submit(
+    page.getByRole("dialog", { name: "Delete expense?" }),
+    "Delete expense",
+  );
 });

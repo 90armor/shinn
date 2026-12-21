@@ -156,4 +156,14 @@ describe("undoPayment (the Payment marked toast's Undo)", () => {
       "Error: could not undo. Try again under Payments.",
     );
   });
+
+  it("toasts the same when the request itself fails (no connection)", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const showToast = vi.fn();
+    const undo = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    await undoPayment("g1", "s1", showToast, undo).catch(() => {});
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      "Error: could not undo. Try again under Payments.",
+    );
+  });
 });

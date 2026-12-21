@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { PlusIcon, RepeatIcon } from "@/components/Icons";
+import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import type { CurrencyCode } from "@/lib/currency";
@@ -13,13 +14,20 @@ import { ExpenseFields } from "./ExpenseFields";
 import {
   addExpenseFormError,
   initialAddExpenseFormState,
+  readAddExpenseForm,
   repeatExpenseFormValues,
+  toAddExpenseFormState,
   type AddExpenseFormState,
   type AddExpenseFormValues,
 } from "./formState";
 import { repeatChoices } from "./repeatChoices";
 import { RepeatList } from "./RepeatList";
 import type { Expense } from "./service";
+
+// Adding is the one action that a retry can do twice, if the first request was
+// saved and only its answer got lost, so this says where to look.
+const UNCONFIRMED_ADD =
+  "Could not confirm this was saved. Check your connection and try again. It may already be saved, so check Expenses for a copy after you add it again.";
 
 type Props = {
   groupId: string;
@@ -56,7 +64,15 @@ export function AddExpenseForm({
   const today = useLocalToday();
   const timeZone = useBrowserTimeZone();
   const [state, formAction, pending] = useActionState(
-    useToastOnSuccess(addExpenseAction, "Expense added"),
+    useToastOnSuccess(
+      keepFormOnFailure(addExpenseAction, (error, formData) =>
+        toAddExpenseFormState(
+          { ...error, message: UNCONFIRMED_ADD },
+          readAddExpenseForm(formData),
+        ),
+      ),
+      "Expense added",
+    ),
     initialAddExpenseFormState(groupId),
   );
   // useActionState returns its stored initial state object until a submit
