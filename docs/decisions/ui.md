@@ -111,6 +111,13 @@ Dragging the sheet's handle or title down with the main button closes it past a 
 - Add expense's Amount placeholder is "0" ("0.00" for USD), not the "1,000" sample, and a `large` Input's placeholder is normal weight (`placeholder:font-normal`), so an empty field never looks filled. It stays `text-muted`, not the mockup's lighter grey: `border-strong` is about 3:1 on the field and placeholder text should read at 4.5:1.
 - A pill group's error (Paid by, Shared by) no longer rings each pill: the legend turns `text-danger` over the one "Error: …" line, and `aria-invalid` stays as before. A ring per pill was too heavy. Chips and single fields keep their inside ring.
 
+### 404 and toast polish (UI polish PR 5)
+
+2026-12-21, audit items 10, 11 (mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm boards "Group not found" and "Desktop", 90Armor account). (fix/404-toast)
+
+- A missing or malformed group link has its own `app/groups/[id]/not-found.tsx`: the heading is "Group not found", like its tab title (`groupTitle`), and the text is "This link doesn't open a group. Check that the whole link was copied, or ask for it again." Other bad addresses keep the root 404, "Page not found", and its tab now says "Page not found" too (it said only "Shinn"). Both pages share `NotFoundView` (src/components).
+- From md the toast centres on the main column, not the window: its region starts at `left-63` (the sidebar's `w-60` + the 0.75rem side gap), so a note under the content no longer sits 120px left of it at 1280px. Inside a dialog it stays centred on the window (`not-in-[dialog]`), since the dialog covers the whole window. GroupsNav's sidebar notes the link; change both together. E2E checks the centre at 1280px.
+
 ## Toasts, loading skeleton, 404 and icon buttons
 
 Review PR G (feat/ui-polish-g; mockup https://claude.ai/artifact/GJzjUHjo1b87PdYeuk7swZ, 90Armor account).

@@ -65,6 +65,12 @@ describe("ToastViewport", () => {
     expect(html).toContain("bottom-[var(--toast-bottom,--spacing(4))]");
   });
 
+  it("centres on the main column from md: the sidebar (w-60) is left of it", () => {
+    // left = sidebar 15rem + the 0.75rem side gap; not inside a dialog, which
+    // covers the whole window.
+    expect(render(null)).toContain("md:not-in-[dialog]:left-63");
+  });
+
   it("shows the message in ink with paper text, and the action as a named button", () => {
     const html = render({
       id: 1,

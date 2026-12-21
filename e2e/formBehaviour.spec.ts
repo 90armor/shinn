@@ -1692,6 +1692,6 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   // The old link is the custom 404 (the group and its rows are gone).
   await page.goto(groupUrl);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Page not found" }),
+    page.getByRole("heading", { level: 1, name: "Group not found" }),
   ).toBeVisible();
 });

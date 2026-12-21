@@ -137,6 +137,8 @@ export function GroupsNavShell() {
   );
 }
 
+// w-60: the Toast region (Toast.tsx, md:left-63) centres on what is right
+// of it, so change both together.
 function Sidebar({ children }: { children: ReactNode }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex">
