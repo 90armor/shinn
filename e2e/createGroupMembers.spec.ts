@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 import {
+  failActions,
   openDialog,
   memberRowButton,
   openRemoveMember,
   openTab,
+  CONNECTION_FAILED,
   waitForHydration,
 } from "./helpers";
 
@@ -76,6 +78,66 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
     page.getByRole("list", { name: "Added names" }).getByRole("listitem"),
   ).toHaveText(["Aung"]);
   await expect(box).toHaveValue("Su");
+});
+
+test("Create group with no connection keeps everything typed, and a retry creates it", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E no connection, new");
+  // Not the default currency, which would show without any state.
+  await page.getByRole("radio", { name: "USD" }).check();
+  await box.fill("Aung");
+  await box.press("Enter");
+  await box.fill("Su");
+
+  const reconnect = await failActions(page);
+  const create = page.getByRole("button", { name: "Create group" });
+  await create.click();
+  await expect(page.getByText(CONNECTION_FAILED)).toBeVisible();
+  await expect(page.getByLabel("Group name")).toHaveValue(
+    "E2E no connection, new",
+  );
+  await expect(page.getByRole("radio", { name: "USD" })).toBeChecked();
+  await expect(
+    page.getByRole("list", { name: "Added names" }).getByRole("listitem"),
+  ).toHaveText(["Aung"]);
+  await expect(box).toHaveValue("Su");
+
+  await reconnect();
+  await create.click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+  const members = await openTab(page, "Members");
+  await expect(members.getByRole("listitem")).toHaveCount(2);
+});
+
+test("Create group works without JavaScript", async ({ browser }) => {
+  // The server render must keep a plain form POST: it is also what a click
+  // before the scripts have loaded sends.
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  const normal = await browser.newContext();
+  try {
+    const page = await noScript.newPage();
+    await page.goto("/groups/new");
+    await page.getByLabel("Group name").fill("E2E no JavaScript");
+    await page.getByRole("radio", { name: "USD" }).check();
+    await page.getByRole("button", { name: "Create group" }).click();
+    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+
+    // Without JavaScript the group stays behind its skeleton, so it is read
+    // in a normal page.
+    const reader = await normal.newPage();
+    await reader.goto(page.url());
+    await expect(
+      reader.getByRole("heading", { name: "E2E no JavaScript" }),
+    ).toBeVisible();
+    await expect(reader.getByText(/^USD · /)).toBeVisible();
+  } finally {
+    await noScript.close();
+    await normal.close();
+  }
 });
 
 test("chips on several lines: each ×'s tap area reaches only its own chip, on a phone and on desktop", async ({

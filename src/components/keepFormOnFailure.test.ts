@@ -48,9 +48,9 @@ describe("keepFormOnFailure", () => {
     expect(log).toHaveBeenCalledWith(expect.any(String), failure);
   });
 
-  it("says it is not certain, and what to do", () => {
+  it("is short: what happened and what to do", () => {
     expect(CONNECTION_ERROR).toBe(
-      "Could not confirm this went through. Check your connection and try again. If it keeps failing, reload the page.",
+      "Connection problem. Try again. If it keeps failing, reload the page.",
     );
   });
 

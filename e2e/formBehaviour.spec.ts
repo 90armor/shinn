@@ -5,6 +5,7 @@ import {
   dateField,
   dayText,
   expenseRowButton,
+  failActions,
   longDay,
   memberRowButton,
   openRemoveMember,
@@ -16,6 +17,7 @@ import {
   openTab,
   pickDate,
   toast,
+  CONNECTION_FAILED,
   utcDay,
   waitForHydration,
 } from "./helpers";
@@ -1788,19 +1790,6 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   ).toBeVisible();
 });
 
-const UNCONFIRMED = /^Error: Could not confirm this went through\./;
-
-/** Every Server Action's request fails, as with no connection, until undone. */
-async function failActions(page: Page): Promise<() => Promise<void>> {
-  const url = "**/groups/*";
-  await page.route(url, (route) =>
-    route.request().headers()["next-action"]
-      ? route.abort("internetdisconnected")
-      : route.continue(),
-  );
-  return () => page.unroute(url);
-}
-
 test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({
   page,
 }) => {
@@ -1820,9 +1809,9 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
 
-  // Its own text: a retry can add the expense twice, so it says where to look.
+  // Its own text: a retry can add the expense twice, so it says to check for a copy.
   await expect(dialog.getByRole("alert")).toHaveText(
-    /^Error: Could not confirm this was saved\..*check Expenses for a copy/,
+    /^Error: Connection problem\. Try again, then check it wasn't added twice\. .*reload the page/,
   );
   await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("12.50");
   await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
@@ -1876,7 +1865,7 @@ test("Mark as paid closed while pending comes back with the error when the conne
 
   release();
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
 });
 
 test("every other group page form stays open with the error when the connection fails", async ({
@@ -1900,7 +1889,7 @@ test("every other group page form stays open with the error when the connection 
   await failActions(page);
   const submit = async (dialog: Locator, name: string) => {
     await dialog.getByRole("button", { name, exact: true }).click();
-    await expect(dialog.getByRole("alert")).toHaveText(UNCONFIRMED);
+    await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
   };
@@ -1908,7 +1897,7 @@ test("every other group page form stays open with the error when the connection 
   const add = await openAddMember(page);
   await add.getByLabel("Member name").fill("Daw Mya");
   await add.getByRole("button", { name: "Add member" }).click();
-  await expect(add.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(add.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(add.getByLabel("Member name")).toHaveValue("Daw Mya");
   await add.getByRole("button", { name: "Close" }).click();
 
@@ -1920,7 +1909,7 @@ test("every other group page form stays open with the error when the connection 
   );
   await rename.getByLabel("Member name").fill("Chit Chit");
   await rename.getByRole("button", { name: "Save" }).click();
-  await expect(rename.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(rename.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(rename.getByLabel("Member name")).toHaveValue("Chit Chit");
   await rename.getByRole("button", { name: "Close" }).click();
   await submit(await openRemoveMember(page, list, "Chit"), "Remove member");
@@ -1943,7 +1932,7 @@ test("every other group page form stays open with the error when the connection 
   const group = await openGroup();
   await group.getByLabel("Group name").fill("Renamed");
   await group.getByRole("button", { name: "Save" }).click();
-  await expect(group.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(group.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(group.getByLabel("Group name")).toHaveValue("Renamed");
   await group.getByRole("button", { name: "Close" }).click();
   await (await openGroup()).getByRole("button", { name: /^Delete/ }).click();
@@ -1959,7 +1948,7 @@ test("every other group page form stays open with the error when the connection 
   );
   await edit.getByLabel("Amount (USD)").fill("7");
   await edit.getByRole("button", { name: "Save" }).click();
-  await expect(edit.getByRole("alert")).toHaveText(UNCONFIRMED);
+  await expect(edit.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(edit.getByLabel("Amount (USD)")).toHaveValue("7");
   await edit.getByRole("button", { name: "Delete…" }).click();
   await submit(

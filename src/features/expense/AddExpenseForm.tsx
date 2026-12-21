@@ -24,10 +24,11 @@ import { repeatChoices } from "./repeatChoices";
 import { RepeatList } from "./RepeatList";
 import type { Expense } from "./service";
 
-// Adding is the one action that a retry can do twice, if the first request was
-// saved and only its answer got lost, so this says where to look.
-const UNCONFIRMED_ADD =
-  "Could not confirm this was saved. Check your connection and try again. It may already be saved, so check Expenses for a copy after you add it again.";
+// A retry can save the expense twice, if the first request was saved and only
+// its answer got lost. "Then": the list on the page shows a copy only once an
+// add has gone through.
+const ADD_CONNECTION_ERROR =
+  "Connection problem. Try again, then check it wasn't added twice. If it keeps failing, reload the page.";
 
 type Props = {
   groupId: string;
@@ -67,7 +68,7 @@ export function AddExpenseForm({
     useToastOnSuccess(
       keepFormOnFailure(addExpenseAction, (error, formData) =>
         toAddExpenseFormState(
-          { ...error, message: UNCONFIRMED_ADD },
+          { ...error, message: ADD_CONNECTION_ERROR },
           readAddExpenseForm(formData),
         ),
       ),
