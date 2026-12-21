@@ -12,15 +12,29 @@ export type RadioOption = { value: string; label: string };
  */
 export type ChoiceAppearance = "chips" | "pills";
 
-/** The pill's <label>: `group/pill`, so a child can show only while checked. */
-export function pillLabelClassName(error?: boolean): string {
+/**
+ * The pill's <label>: `group/pill`, so a child can show only while checked.
+ * An error never rings the pills (too heavy, one per option): the group's
+ * legend turns red (legendClassName) over one error message.
+ */
+export function pillLabelClassName(): string {
   return cx(
     "group/pill relative flex min-h-11 max-w-full min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-field px-4 text-base text-ink",
     "has-checked:bg-primary has-checked:font-medium has-checked:text-on-primary",
     "has-disabled:cursor-not-allowed has-disabled:opacity-60",
     // Forced colors drop fills: an edge always, an outline when chosen.
     "forced-colors:border forced-colors:has-checked:outline-2",
-    error && "inset-ring-2 inset-ring-danger",
+  );
+}
+
+/** The legend of a group of pills: red with an error, as its message is. */
+export function legendClassName(
+  appearance: ChoiceAppearance,
+  error?: boolean,
+): string {
+  return cx(
+    "mb-1.5 text-sm font-medium",
+    appearance === "pills" && error ? "text-danger" : "text-ink",
   );
 }
 
@@ -81,16 +95,16 @@ export function RadioGroup({
       // long unbreakable label would make it wider than its container.
       className="flex min-w-0 flex-col gap-1.5"
     >
-      <legend id={legendId} className="mb-1.5 text-sm font-medium text-ink">
+      <legend
+        id={legendId}
+        className={legendClassName(appearance, Boolean(error))}
+      >
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) =>
           appearance === "pills" ? (
-            <label
-              key={option.value}
-              className={pillLabelClassName(Boolean(error))}
-            >
+            <label key={option.value} className={pillLabelClassName()}>
               <input
                 type="radio"
                 name={name}

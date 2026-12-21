@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CurrencyCode } from "@/lib/currency";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { EditGroupForm } from "./EditGroupForm";
 
@@ -9,9 +10,12 @@ const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 // Only the first render is visible here; opening, closing and focus are
 // browser behaviour (E2E).
-function render(name = "Trip to Bagan"): string {
+function render(
+  name = "Trip to Bagan",
+  currency: CurrencyCode = "MMK",
+): string {
   return renderToStaticMarkup(
-    createElement(EditGroupForm, { groupId: GROUP_ID, name }),
+    createElement(EditGroupForm, { groupId: GROUP_ID, name, currency }),
   );
 }
 
@@ -103,6 +107,27 @@ describe("EditGroupForm", () => {
     // The first render is the edit view: no delete form or red button yet.
     expect(html).not.toContain(">Delete group</button>");
   });
+
+  // Decision 7 (UI review item 6, 2026-12-21): the currency shows, read-only,
+  // with a padlock and the reason; it is not a field, so nothing posts it.
+  it.each<CurrencyCode>(["MMK", "USD"])(
+    "shows the %s currency read-only under the name",
+    (currency) => {
+      const html = render("Office", currency);
+      const form = tag(html, /<form[\s\S]*?<\/form>/);
+      expect(form).toContain(">Currency<");
+      expect(form).toContain(
+        "Set when the group was made. It can&#x27;t change.",
+      );
+      expect(form).toMatch(
+        new RegExp(`<svg aria-hidden="true"[\\s\\S]*?</svg>${currency}<`),
+      );
+      expect(form.indexOf('name="name"')).toBeLessThan(
+        form.indexOf(">Currency<"),
+      );
+      expect(form).not.toMatch(/name="currency"/);
+    },
+  );
 
   it("shows no error alert on the first render", () => {
     expect(render()).not.toContain('role="alert"');

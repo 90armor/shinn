@@ -85,10 +85,8 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
   // MMK and KHR are whole units: a number pad with no decimal point.
   const wholeUnits = CURRENCY_EXPONENT[currency] === 0;
   const amountError = error("amount");
-  const example = formatAmount({
-    amount: 1000n * 10n ** BigInt(CURRENCY_EXPONENT[currency]),
-    currency,
-  });
+  // "0" / "0.00": a placeholder, not a sample amount that looks typed in.
+  const example = formatAmount({ amount: 0n, currency });
 
   return (
     <>

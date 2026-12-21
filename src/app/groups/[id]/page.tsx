@@ -130,6 +130,7 @@ async function GroupDetails({
       <GroupHeader
         groupId={group.id}
         name={group.name}
+        currency={group.currency}
         summary={groupSummaryLine(
           group.currency,
           members.value.length,

@@ -8,12 +8,15 @@ import { Modal } from "@/components/Modal";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { ShareSummary } from "@/features/share/ShareSummary";
+import type { CurrencyCode } from "@/lib/currency";
 import { EditGroupForm } from "./EditGroupForm";
 import { CopyLinkButton, ShareGroup } from "./ShareGroup";
 
 export type GroupHeaderProps = {
   groupId: string;
   name: string;
+  /** Shown read-only in Edit group. */
+  currency: CurrencyCode;
   /** The meta line: "MMK · 4 members · 188,000 spent" (groupSummaryLine). */
   summary: string;
   /** The newest expense (Share summary's "This expense"); none: no Share summary. */
@@ -42,6 +45,7 @@ export type GroupHeaderProps = {
 export function GroupHeader({
   groupId,
   name,
+  currency,
   summary,
   newestExpense,
   transfers,
@@ -93,6 +97,7 @@ export function GroupHeader({
           <EditGroupForm
             groupId={groupId}
             name={name}
+            currency={currency}
             triggerClassName="max-md:hidden"
             openRequest={settingsRequest}
           />

@@ -2,7 +2,7 @@
 
 Read this first when you pick up Shinn in a new Claude account, project or thread. It holds what the repo alone does not tell you: decisions made in chat, work in progress, and how the user likes to work. Rules, scope and the phase checklist stay in `CLAUDE.md`, `README.md` and `docs/`; this file points to them and does not copy them.
 
-Last updated: 2026-12-21, compact Theme and Currency segments, and the Group name placeholder says what to type (fix/compact-segments).
+Last updated: 2026-12-21, forms polish: Edit group shows the currency read-only, the Amount placeholder is a plain "0", a Paid by error marks the label, not each pill (fix/form-polish).
 
 **Keep it current:** update this file in the same PR whenever a feature or fix is finished (CLAUDE.md › Working Rules).
 
@@ -68,6 +68,7 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 32. Phone group page (2026-12-21, UI polish PR 2, audit items 2, 3, 7, 8, 14; mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm, 90Armor account): the group tabs are **underline tabs** (user's pick A+B): the open tab ink and semibold with a 2px teal bar, one thin line under the row, counts in quiet round `bg-field` badges (open tab's number ink and bold, never teal: user found it too loud); below `sm` they spread across the width and slide sideways under about 360px. Segments stay for form choices (Currency, Split, Theme); supersedes the tab parts of decisions 14 and 15. Under 360px the hero's Add expense is full width with Repeat… under it. Who-pays-whom names wrap and are never cut with "…" (supersedes decision 23's truncation); "Paid by Su · split 4 ways" breaks only after the "·"; no line under the last row of the Get started and who-pays-whom lists. Details: `docs/decisions/ui.md` › Phone group page polish.
 33. Lists polish (2026-12-21, UI polish PR 3, audit items 5, 9, 15, 16; same mockups): Activity and Payments sit under day headings like Expenses, by the browser's day; an Activity row's time keeps its own right column on the first line; the Payments Undo button shows "↶ Undo" at every width (supersedes decision 29's icon alone below sm); Members and Expense detail initials are tinted like Who pays whom (owes clay, gets back green, settled grey; the payer green in Expense detail); a long group name in the sidebar and home list stops at 2 lines with "…" (full name on hover) and its time sits on the first line. The Create group name placeholder is not in this PR (the compact Theme/Currency thread has it). Details: `docs/decisions/ui.md` › Lists polish.
 34. Compact Theme and Currency (2026-12-21, user: they took too much room; mockup https://claude.ai/artifact/Y3bWVsouHALBHV8At7d561, 90Armor account): both are `SegmentedControl size="small"`: the bar is only as wide as its segments (36px segments in a 44px bar, each hit area the bar's full height; icon segments 44px wide). Theme puts the word on the bar's line (`layout="inline"`); Currency sits at the right end of its row. The user weighed a dropdown so new currencies need no UI change, and chose the segment for now (one tap, and no new currency is planned); revisit if more currencies come. Create group's Group name placeholder is "Enter a group name" (not the "Trip to Bagan" example). Details: `docs/decisions/ui.md` › Compact Theme and Currency.
+35. Forms polish (2026-12-21, UI polish PR 4, audit items 6, 12, 13; same mockups): Edit group shows the currency under the name as a read-only row with a padlock and "Set when the group was made. It can't change." (decision 7). The Amount placeholder is "0" / "0.00" in normal weight, still muted grey (the mockup's lighter grey is about 3:1, too faint). A Paid by or Shared by error turns the legend red over one message; the pills get no red ring. Details: `docs/decisions/ui.md` › Forms polish.
 
 ### Merged PRs
 
@@ -102,6 +103,8 @@ Started 2026-12-15 because the user did not like the old UI. Process: discuss �
 | #91 | Chip × tap areas no longer overlap when chips wrap onto more lines                                        |
 | #92 | Money reads amount first (4,625 MMK) everywhere, and Expense detail's gets back shows the currency        |
 | #94 | Underline group tabs with count badges, and the group page fits a 320px phone                             |
+| #95 | Activity and Payments under day headings, Undo with its word, tinted initials, long names stop at 2 lines |
+| #96 | Compact Theme and Currency segments, and Group name placeholder says what to type                         |
 
 ### Next
 
@@ -125,11 +128,11 @@ Follow `README.md` › Phase 5, in this order:
 
 15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. Done in #91.
 
-16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): done in #92. PR 2, phone group page (items 2, 3, 7, 8, 14, decision 32): done in #94. PR 3, lists (items 5, 9, 15, 16, decision 33): this PR (fix/lists-undo-initials). PRs 4–5 (forms, 404 + toast) come in their own threads.
+16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): done in #92. PR 2, phone group page (items 2, 3, 7, 8, 14, decision 32): done in #94. PR 3, lists (items 5, 9, 15, 16, decision 33): done in #95. PR 4, forms (items 6, 12, 13, decision 35): this PR (fix/form-polish). PR 5 (404 + toast) comes in its own thread.
 
-17. Compact Theme and Currency segments, Group name placeholder (decision 34): this PR (fix/compact-segments).
+17. Compact Theme and Currency segments, Group name placeholder (decision 34): done in #96.
 
-Next: the rest of the UI polish plan (item 16), PRs 4–5: forms (Edit group shows no read-only currency, decision 7; the bold "1,000" Amount placeholder looks like a value; on a Paid by error every pill gets a red ring), 404 + toast (a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column). The phone calendar reaching the screen edges is on purpose (`DatePicker`).
+Next: the rest of the UI polish plan (item 16), PR 5: 404 + toast (a missing group's heading says "Page not found" while its tab says "Group not found"; on desktop the toast is centred on the window, not the main column). The phone calendar reaching the screen edges is on purpose (`DatePicker`).
 
 ## Things learned the hard way
 

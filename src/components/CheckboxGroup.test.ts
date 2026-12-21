@@ -128,5 +128,15 @@ describe("CheckboxGroup", () => {
       );
       expect(boxes.every((b) => b.includes('aria-invalid="true"'))).toBe(true);
     });
+
+    // As RadioGroup's pills: a red legend and one message, no ring per pill.
+    it("marks an error on the legend, not on each pill", () => {
+      const html = render({
+        appearance: "pills",
+        error: "Choose at least one person",
+      });
+      expect(html).not.toContain("inset-ring-danger");
+      expect(html).toMatch(/<legend[^>]*class="[^"]*\btext-danger\b[^"]*"/);
+    });
   });
 });
