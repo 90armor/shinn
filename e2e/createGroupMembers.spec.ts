@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   failActions,
+  isServerAction,
   openDialog,
   memberRowButton,
   openRemoveMember,
@@ -398,7 +399,7 @@ test("group tabs: an error that comes back after a tab switch opens its Modal's 
   const gate = new Promise<void>((resolve) => (release = resolve));
   let held = 0;
   await page.route(/\/groups\/[0-9a-f-]{36}/, async (route) => {
-    if (route.request().headers()["next-action"]) {
+    if (isServerAction(route.request())) {
       held += 1;
       await gate;
     }

@@ -6,6 +6,7 @@ import {
   dayText,
   expenseRowButton,
   failActions,
+  isServerAction,
   longDay,
   memberRowButton,
   openRemoveMember,
@@ -1097,7 +1098,7 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
     const gate = new Promise<void>((resolve) => (release = resolve));
     const held = { count: 0 };
     await page.route(groupUrl, async (route) => {
-      if (route.request().headers()["next-action"]) {
+      if (isServerAction(route.request())) {
         held.count += 1;
         await gate;
       }
@@ -1739,7 +1740,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   const gate = new Promise<void>((resolve) => (release = resolve));
   let held = 0;
   await page.route(groupUrl, async (route) => {
-    if (route.request().headers()["next-action"]) {
+    if (isServerAction(route.request())) {
       held += 1;
       await gate;
     }
@@ -1892,7 +1893,7 @@ test("Mark as paid closed while pending comes back with the error when the conne
   const gate = new Promise<void>((resolve) => (release = resolve));
   let held = 0;
   await page.route("**/groups/*", async (route) => {
-    if (!route.request().headers()["next-action"]) return route.continue();
+    if (!isServerAction(route.request())) return route.continue();
     held += 1;
     await gate;
     await route.abort("internetdisconnected");

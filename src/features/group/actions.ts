@@ -16,6 +16,7 @@ import {
   type DeleteGroupFormState,
   type RenameGroupFormState,
 } from "./formState";
+import { groupChanged } from "./groupChange";
 import type { GroupOverview } from "./groupOverview";
 import {
   createGroup,
@@ -101,4 +102,18 @@ export async function groupsUpdatedAtAction(
   return Object.fromEntries(
     Object.entries(result.value).map(([id, date]) => [id, date.toISOString()]),
   );
+}
+
+/**
+ * Read only: re-renders the group page if the group changed since what it
+ * shows (KeepGroupCurrent's check). refresh() here, not router.refresh() in
+ * the browser: when that one's request fails, Next loads the page anew, so a
+ * lost connection would replace it. The service validates the id.
+ */
+export async function refreshIfChangedAction(
+  groupId: string,
+  shownUpdatedAt: string,
+): Promise<void> {
+  const lookup = await getGroupsUpdatedAt(getDb(), [groupId]);
+  if (groupChanged(lookup, groupId, shownUpdatedAt)) refresh();
 }

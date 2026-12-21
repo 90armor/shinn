@@ -17,8 +17,9 @@ import {
   showGetStarted,
 } from "@/features/group/groupSummary";
 import { groupTitle } from "@/features/group/groupTitle";
+import { KeepGroupCurrent } from "@/features/group/KeepGroupCurrent";
 import { RememberGroup } from "@/features/group/RememberGroup";
-import { getGroup } from "@/features/group/service";
+import { getGroup, getGroupsUpdatedAt } from "@/features/group/service";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
@@ -26,10 +27,16 @@ import { listSettlements } from "@/features/settlement/service";
 import { sumMoney } from "@/lib/money";
 import { getDb } from "@/server/db";
 
-// generateMetadata and the page share one getGroup per request (one query,
-// and one "[group] getGroup failed" log line on a DB error), via React cache
+// generateMetadata and the page share one load per request (and one
+// "[group] getGroup failed" log line on a DB error), via React cache
 // (generate-metadata.md: React cache memoizes across generateMetadata and Pages).
-const loadGroup = cache((id: string) => getGroup(getDb(), id));
+// The last change is read before the group and all the page's other data: a
+// change in between then makes KeepGroupCurrent refresh once more, and is
+// never missed.
+const loadGroup = cache(async (id: string) => {
+  const lastChange = await getGroupsUpdatedAt(getDb(), [id]);
+  return { lastChange, group: await getGroup(getDb(), id) };
+});
 
 // The tab title is the group name. Reads params + the DB, so under Cache
 // Components it runs at request time and streams in with the page
@@ -39,7 +46,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/groups/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: groupTitle(await loadGroup(id)) };
+  return { title: groupTitle((await loadGroup(id)).group) };
 }
 
 // Cache Components: `params` is request data and the group is user data, so the
@@ -72,7 +79,7 @@ async function GroupDetails({
   const { id } = await params;
   // createGroupAction redirects here with ?created=1 (the copied link never has it).
   const justCreated = (await searchParams).created === "1";
-  const result = await loadGroup(id);
+  const { lastChange, group: result } = await loadGroup(id);
 
   if (!result.ok) {
     // Malformed id or no such row: both are "not found" to the user, never a 500.
@@ -87,6 +94,9 @@ async function GroupDetails({
   }
 
   const group = result.value;
+  // Missing: a DB error (logged), or a group created between the two reads.
+  const updatedAt = lastChange.ok ? lastChange.value[group.id] : undefined;
+  if (!updatedAt) throw new Error("Could not load the last change");
   // Expenses, then settlements, then members: every member id in a loaded
   // expense or settlement is then in the member list, because a member with
   // expenses or settlements can't be removed (FK Restrict). The balance relies
@@ -142,6 +152,10 @@ async function GroupDetails({
         newestExpense={expenses.value[0]}
         transfers={balance.value.transfers}
         justCreated={justCreated}
+      />
+      <KeepGroupCurrent
+        groupId={group.id}
+        updatedAt={updatedAt.toISOString()}
       />
       <RememberGroup
         id={group.id}
