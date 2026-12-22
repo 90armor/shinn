@@ -217,6 +217,9 @@ test.describe("phone layout", () => {
     await createGroupWithMembers(page, "E2E long list");
     await page.setViewportSize({ width: 375, height: 500 });
     await addCoffee(page);
+    // Chromium's scroll anchoring would hide a button left off the screen;
+    // not every browser has it.
+    await page.addStyleTag({ content: ":root { overflow-anchor: none }" });
     // Hidden lines have no role, so these are the ones on the page.
     const lines = page
       .getByRole("region", { name: "Who pays whom" })
