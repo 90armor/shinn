@@ -122,6 +122,7 @@ test.describe("phone", () => {
     await expect
       .poll(async () => (await recorded(page)).shares)
       .toEqual([{ url: link }]);
+    expect((await recorded(page)).copies).toEqual([]);
 
     // The ⋯ sheet's field; the sheet stays open under the share menu.
     await addCoffee(page);
@@ -253,4 +254,17 @@ test("desktop copies only; the share buttons follow the width", async ({
   await page.setViewportSize({ width: 768, height: 812 });
   await expect(shareLinkButton(page)).toHaveCount(0);
   await expect(copy).toBeVisible();
+
+  // Share summary asks on its own.
+  await page.setViewportSize({ width: 1280, height: 812 });
+  await addCoffee(page);
+  const summary = await openDialog(
+    page,
+    page.getByRole("button", { name: "Share summary" }),
+    "Share summary",
+  );
+  await expect(
+    summary.getByRole("button", { name: "Copy text" }),
+  ).toBeVisible();
+  await expect(summary.getByRole("button", { name: "Share…" })).toHaveCount(0);
 });

@@ -32,8 +32,9 @@ export type GroupHeaderProps = {
  * 2026-12-17: icons alone where they are plain, icon + text where not), then
  * the meta line. Below md (mockup D-Group): a bar with "‹ Groups" (the home
  * groups list) and "⋯", which opens a sheet with the Share link field (its
- * icons: Copy link, and the phone's share menu), Share summary, Settings and the About link (no Menu
- * on this page to hold it); the header buttons are hidden then. The Share link field and its notice show on the page at every
+ * icons: Copy link, and the phone's share menu), Share summary, Settings and
+ * the About link (no Menu on this page to hold it); the header buttons are
+ * hidden then. The Share link field and its notice show on the page at every
  * width only right after creating the group (mockup C-States).
  * The bar carries data-group-phone-bar (the group id), which hides the
  * layout's phone bar (Logo + Menu) on this page (GroupsNav's
