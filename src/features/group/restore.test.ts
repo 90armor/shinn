@@ -323,6 +323,8 @@ describe("restoring a deleted group (temp SQLite with migrations applied)", () =
     );
     expect(await restore(groupId)).toEqual(GONE);
     expect(await testDb.db.group.count()).toBe(0);
+    // Refused before the copy is touched; the next purge removes it.
+    expect(await testDb.db.deletedGroup.count()).toBe(1);
   });
 
   it("getDeletedGroup finds only a deleted group", async () => {
