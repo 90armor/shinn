@@ -300,15 +300,15 @@ describe("edit expense form", () => {
     expenseId: "e-1",
   };
 
-  it("starts from the expense: plain decimal amount, date, payer, participants", () => {
+  it("starts from the expense: amount with commas, date, payer, participants", () => {
     expect(initialEditExpenseFormState(GROUP_ID, EXPENSE)).toEqual({
       error: null,
       values: {
         groupId: GROUP_ID,
         expenseId: "e-1",
         payerId: "m-2",
-        // No thousands separators, so parseAmount reads it back exactly.
-        amount: "631192.50",
+        // With commas, as the field shows them while typing.
+        amount: "631,192.50",
         description: "Dinner",
         date: "2026-12-05",
         // Blank: ExpenseItem sends the browser's time zone.
@@ -323,7 +323,7 @@ describe("edit expense form", () => {
     });
   });
 
-  it("starts an exact expense from its amounts (plain decimals), matched by member id", () => {
+  it("starts an exact expense from its amounts (with commas), matched by member id", () => {
     const state = initialEditExpenseFormState(GROUP_ID, {
       ...EXPENSE,
       split: {
@@ -338,11 +338,11 @@ describe("edit expense form", () => {
       splitMode: "exact",
       participantIds: ["m-1", "m-2"],
       splitMemberIds: ["m-1", "m-2"],
-      exactAmounts: ["630000.00", "1192.50"],
+      exactAmounts: ["630,000.00", "1,192.50"],
       exactNotes: ["Latte", ""],
       shareCounts: ["", ""],
     });
-    expect(splitRowValue(state.values, "exactAmounts", "m-2")).toBe("1192.50");
+    expect(splitRowValue(state.values, "exactAmounts", "m-2")).toBe("1,192.50");
     expect(splitRowValue(state.values, "exactNotes", "m-1")).toBe("Latte");
   });
 
@@ -391,14 +391,14 @@ describe("edit expense form", () => {
     expect(values).toEqual({
       groupId: GROUP_ID,
       payerId: "m-2",
-      amount: "631192.50",
+      amount: "631,192.50",
       description: "Dinner",
       date: "2026-12-17",
       timeZone: "",
       participantIds: ["m-1", "m-2"],
       splitMode: "exact",
       splitMemberIds: ["m-1", "m-2"],
-      exactAmounts: ["4000.00", "627192.50"],
+      exactAmounts: ["4,000.00", "627,192.50"],
       exactNotes: ["Latte", ""],
       shareCounts: ["", ""],
     });

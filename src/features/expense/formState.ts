@@ -1,4 +1,3 @@
-import { toAmountFieldValue } from "@/features/settlement/formState";
 import type { AppError } from "@/lib/appError";
 import {
   formError,
@@ -7,6 +6,7 @@ import {
   toFormState,
   type FormState,
 } from "@/lib/formState";
+import { formatAmount } from "@/lib/money";
 import type { Expense } from "./service";
 
 // Hidden groupId and timeZone (the browser's, for the date range) + visible
@@ -172,12 +172,11 @@ export type EditExpenseFormState = FormState<
 >;
 
 /**
- * Starts from the saved expense; amounts are plain numbers parseAmount reads
- * back. An exact or shares split lists its people as the hidden member ids,
- * with their values in the mode's list (the other lists blank); exact also
- * fills each person's note. Every mode
- * keeps the people sharing as participantIds, so switching to Equally starts
- * from them.
+ * Starts from the saved expense; amounts have commas, as while typing
+ * (amountTyping.ts). An exact or shares split lists its people as the hidden
+ * member ids, with their values in the mode's list (the other lists blank);
+ * exact also fills each person's note. Every mode keeps the people sharing as
+ * participantIds, so switching to Equally starts from them.
  */
 export function initialEditExpenseFormState(
   groupId: string,
@@ -190,7 +189,7 @@ export function initialEditExpenseFormState(
       split.mode !== mode
         ? ""
         : mode === "exact"
-          ? toAmountFieldValue({
+          ? formatAmount({
               amount: part.value,
               currency: expense.amount.currency,
             })
@@ -202,7 +201,7 @@ export function initialEditExpenseFormState(
       groupId,
       expenseId: expense.id,
       payerId: expense.payer.id,
-      amount: toAmountFieldValue(expense.amount),
+      amount: formatAmount(expense.amount),
       description: expense.description ?? "",
       date: expense.date,
       // The browser's; ExpenseItem sends it, not this state.

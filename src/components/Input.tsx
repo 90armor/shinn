@@ -1,9 +1,10 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type Ref } from "react";
 import { cx } from "@/lib/cx";
 import { FieldRow, fieldRowLabelClassName } from "./FieldRow";
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  ref?: Ref<HTMLInputElement>;
   hint?: string;
   error?: string;
   /** "row": settings-style FieldRow (label + hint left, field right). */

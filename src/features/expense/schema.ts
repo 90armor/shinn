@@ -8,7 +8,12 @@ import {
   SPLIT_NOTE_MAX_LENGTH,
   SPLIT_ROWS_MAX,
 } from "@/lib/limits";
-import { formatMoney, parseAmount, type Money } from "@/lib/money";
+import {
+  formatMoney,
+  parseAmount,
+  toLatinDigits,
+  type Money,
+} from "@/lib/money";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import {
   addDays,
@@ -230,15 +235,16 @@ function readExactRow(
 }
 
 /**
- * A share row: 1-3 plain digits (so "007" is 7; no sign, exponent or
+ * A share row: 1-3 digits, 0-9 or Burmese (so "007" is 7; no sign, exponent or
  * decimals), at most SHARES_MAX. A small count, unlike an exact amount, which
  * follows the Amount field's rules (no leading zeros).
  */
 function readShareRow(
   text: string,
 ): { ok: true; value: bigint } | { ok: false; message: string } {
-  if (!/^\d{1,3}$/.test(text)) return { ok: false, message: SHARE_FORMAT };
-  const value = BigInt(text);
+  const digits = toLatinDigits(text);
+  if (!/^\d{1,3}$/.test(digits)) return { ok: false, message: SHARE_FORMAT };
+  const value = BigInt(digits);
   return value > BigInt(SHARES_MAX)
     ? { ok: false, message: SHARE_RANGE }
     : { ok: true, value };

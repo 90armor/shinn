@@ -5,11 +5,13 @@ import {
   assertSameCurrency,
   formatAmount,
   formatMoney,
+  groupThousands,
   isZero,
   negate,
   parseAmount,
   subtractMoney,
   sumMoney,
+  toLatinDigits,
   type Money,
 } from "./money";
 
@@ -80,6 +82,46 @@ describe("parseAmount", () => {
       expect(result.error.code).toBe("VALIDATION");
       expect(result.error.message).not.toBe("");
     }
+  });
+});
+
+describe("Burmese digits", () => {
+  it.each<[string, CurrencyCode, bigint]>([
+    ["၄၅၀၀၀", "MMK", 45000n],
+    ["၄၅,၀၀၀", "MMK", 45000n],
+    ["၁၂၃၄၅၆၇၈၉၀", "MMK", 1234567890n],
+    ["၁၂.၅၀", "USD", 1250n],
+    ["1၂", "USD", 1200n],
+  ])("parseAmount accepts %j in %s", (input, currency, amount) => {
+    expect(parseAmount(input, currency)).toEqual({
+      ok: true,
+      value: { amount, currency },
+    });
+  });
+
+  // The usual rules still hold; U+101D is a letter that looks like the zero.
+  it.each(["၀၀၇", "-၁", "၁,၂", "\u101d"])("parseAmount rejects %j", (input) => {
+    expect(parseAmount(input, "MMK").ok).toBe(false);
+  });
+
+  it("toLatinDigits changes only the ten Burmese digits", () => {
+    expect(toLatinDigits("၀၁၂၃၄၅၆၇၈၉")).toBe("0123456789");
+    // The letter before the digits, the sign after them, other digits (Shan).
+    const other = "\u101d\u103f\u104a\u1090 12,3.4 ကျပ်";
+    expect(toLatinDigits(other)).toBe(other);
+  });
+});
+
+describe("groupThousands", () => {
+  it.each([
+    ["", ""],
+    ["0", "0"],
+    ["999", "999"],
+    ["1000", "1,000"],
+    ["1234567", "1,234,567"],
+    ["00000", "00,000"],
+  ])("%j -> %j", (digits, expected) => {
+    expect(groupThousands(digits)).toBe(expected);
   });
 });
 
