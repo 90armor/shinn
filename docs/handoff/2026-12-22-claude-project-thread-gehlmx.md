@@ -5,7 +5,7 @@
 ## Decisions
 
 - Create group has an Add button for names, and its name error goes while the name is corrected. Details: `docs/decisions/groups-members.md` › Add button for names, name error that goes.
-- "Delete group?" shows the group's link; the phone "⋯" sheet links to About. Details: `docs/decisions/groups-members.md` › Share link in the delete confirmation, `docs/decisions/ui.md` › About page.
+- "Delete group?" shows the group's link; the phone "⋯" sheet links to About. Details: `docs/decisions/groups-members.md` › Share link in the delete confirmation, `docs/decisions/ui.md` › About link in the phone ⋯ sheet.
 - "Mark paid" on phones, over "Paid" (user, after seeing both; supersedes that part of decision 23). Details: `docs/decisions/ui.md` › "Mark paid" on phones.
 
 ## Next

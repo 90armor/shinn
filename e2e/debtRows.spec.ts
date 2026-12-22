@@ -46,6 +46,7 @@ const CASES = [
   { width: 320, total: "9999999999" },
   { width: 320, total: "120000" },
   { width: 375, total: "9999999999" },
+  { width: 360, total: "120000" },
   { width: 375, total: "120000" },
   { width: 390, total: "120000" },
   { width: 1280, total: "9999999999" },
@@ -67,18 +68,24 @@ for (const { width, total } of CASES) {
       const names = line.locator(":scope > span:nth-child(2) > span").first();
       const amount = line.getByText(/^[\d,]+ MMK$/);
       const button = line.getByRole("button", { name: /^Mark as paid: / });
+      // The initials only repeat the names: they go under 360px, no wider.
+      await expect(line.locator(":scope > span[aria-hidden]")).toBeVisible({
+        visible: width >= 360,
+      });
       const [n, a, b] = [
         (await names.boundingBox())!,
         (await amount.boundingBox())!,
         (await button.boundingBox())!,
       ];
-      // Short names fit one line (two at 375px, beside "Mark paid": the
+      // Short names fit one line (two at 360 and 375px, beside "Mark paid": the
       // user's choice over "Paid", 2026-12-22), except beside the largest amount on a
       // phone (a narrower column; then they wrap between the names, as the
       // 40-character name may anywhere). The amount is one line from sm up
       // (on phones the largest amount may break, never overlap the button).
       if (!label.includes(LONG) && !(phone && huge))
-        expect(n.height, label).toBeLessThan(width === 375 ? 50 : 30);
+        expect(n.height, label).toBeLessThan(
+          width === 360 || width === 375 ? 50 : 30,
+        );
       if (!phone || !huge) expect(a.height, label).toBeLessThan(30);
       // Never cut: no "…", nothing hidden.
       expect(
