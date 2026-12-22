@@ -24,6 +24,11 @@ describe("groupTitle", () => {
     },
   );
 
+  it("is 'Deleted group' for one that can be restored", () => {
+    const notFound = fail(appError("NOT_FOUND", "Group not found"));
+    expect(groupTitle(notFound, true)).toBe("Deleted group");
+  });
+
   it("is a plain 'Group' when loading failed (the page shows the error page)", () => {
     expect(
       groupTitle(fail(appError("UNEXPECTED", "Something went wrong."))),

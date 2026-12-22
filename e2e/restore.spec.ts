@@ -10,7 +10,8 @@ import {
 } from "./helpers";
 
 // A deleted expense can be restored for 7 days: from the delete's toast, or
-// from the list at the end of the Expenses tab.
+// from the list at the end of the Expenses tab. A deleted group too: from the
+// toast, or from its link.
 test.describe.configure({ mode: "parallel" });
 
 async function groupWithLunch(page: Page, name: string) {
@@ -93,4 +94,88 @@ test("a deleted expense comes back from the Expenses tab's list, once", async ({
 
   const activity = await openTab(page, "Activity");
   await expect(activity.getByText(/^Restored expense “Lunch”/)).toHaveCount(1);
+});
+
+async function deleteGroup(page: Page, name: string) {
+  const edit = await openDialog(
+    page,
+    page.getByRole("button", { name: "Edit group" }),
+    "Edit group",
+  );
+  await edit.getByRole("button", { name: "Delete group…" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete group?" });
+  await expect(confirm).toContainText(
+    `“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for 7 days.`,
+  );
+  await confirm
+    .getByRole("button", { name: "Delete group", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+const groupHeading = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name });
+
+test("a deleted group comes back with Undo on its toast, and its page works as before", async ({
+  page,
+}) => {
+  const name = "E2E restore group toast";
+  await groupWithLunch(page, name);
+  const groupUrl = page.url();
+  // Twice: the page left behind by the first delete is kept hidden by Next,
+  // and must not act again when the group is opened again.
+  for (let round = 0; round < 2; round++) {
+    await deleteGroup(page, name);
+    await expect(toast(page)).toContainText("Group deleted");
+    await toast(page).getByRole("button", { name: "Undo" }).click();
+    await expect(toast(page)).toHaveText("Group restored");
+    await expect(page).toHaveURL(groupUrl);
+    await expect(groupHeading(page, name)).toBeVisible();
+    // splitEqually(6000, 2) = 3,000 each: Bo Bo pays Aung 3,000 MMK.
+    await expect(whoPaysWhom(page)).toHaveText([/Bo Bo pays Aung 3,000 MMK/]);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Edit group" }),
+    ).toBeEnabled();
+  }
+  // Back in this device's groups.
+  await expect(page.getByRole("link", { name })).toHaveCount(1);
+});
+
+test("a deleted group's link offers Restore, once, to anyone who has it", async ({
+  page,
+  browser,
+}) => {
+  const name = "E2E restore group link";
+  await groupWithLunch(page, name);
+  const groupUrl = page.url().replace(/\?.*/, "");
+  await deleteGroup(page, name);
+
+  const context = await browser.newContext();
+  const friend = await context.newPage();
+  for (const one of [page, friend]) {
+    await one.goto(groupUrl);
+    await expect(groupHeading(one, "This group was deleted")).toBeVisible();
+    await expect(one).toHaveTitle("Deleted group · Shinn");
+    await expect(one.getByText(/You can restore it until \w/)).toBeVisible();
+  }
+  const restore = friend.getByRole("button", { name: "Restore group" });
+  await waitForHydration(restore);
+  await restore.click();
+  await expect(toast(friend)).toHaveText("Group restored");
+  await expect(groupHeading(friend, name)).toBeVisible();
+  await expect(whoPaysWhom(friend)).toHaveText([/Bo Bo pays Aung 3,000 MMK/]);
+  const activity = await openTab(friend, "Activity");
+  await expect(activity.getByText(`Restored the group “${name}”`)).toHaveCount(
+    1,
+  );
+
+  // The other open page's Restore comes too late: it says so, and shows the
+  // group that is back.
+  await page.getByRole("button", { name: "Restore group" }).click();
+  await expect(toast(page)).toHaveText(
+    "Error: Can't restore: already restored, or deleted more than 7 days ago.",
+  );
+  await expect(groupHeading(page, name)).toBeVisible();
+  await context.close();
 });

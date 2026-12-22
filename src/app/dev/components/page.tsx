@@ -404,7 +404,7 @@ export default function ComponentsPage() {
             Warning: This group has unsettled balances.
           </p>
           <p className="rounded-md bg-danger-subtle px-3 py-2 text-danger">
-            Danger: Deleting a group cannot be undone.
+            Danger: This group will be deleted for everyone with the link.
           </p>
         </div>
       </Section>

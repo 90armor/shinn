@@ -213,7 +213,7 @@ test("a check that finds no change does not send the page again", async ({
   expect(await response?.text()).not.toContain("E2E updates same");
 });
 
-test("a group a friend deleted turns into Group not found", async ({
+test("a group a friend deleted turns into This group was deleted", async ({
   page,
   browser,
 }) => {
@@ -233,7 +233,7 @@ test("a group a friend deleted turns into Group not found", async ({
 
   await page.clock.runFor(CHECK_MS);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Group not found" }),
+    page.getByRole("heading", { level: 1, name: "This group was deleted" }),
   ).toBeVisible();
   await friend.context().close();
 });

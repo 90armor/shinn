@@ -24,6 +24,7 @@ import {
   getGroupsOverview,
   getGroupsUpdatedAt,
   renameGroup,
+  restoreGroup,
 } from "./service";
 
 /** Thin: FormData -> service (which validates) -> redirect or form state. */
@@ -61,7 +62,7 @@ export async function renameGroupAction(
 /**
  * Thin: FormData -> service -> form state. NOT_FOUND (already deleted, e.g.
  * in another tab) counts as done. On success there is no refresh() (the page
- * would only turn into a 404) and no redirect(): EditGroupForm first drops the
+ * would only turn into the deleted group's) and no redirect(): EditGroupForm first drops the
  * group from this device's recent list, then goes home (router.replace).
  */
 export async function deleteGroupAction(
@@ -73,6 +74,23 @@ export async function deleteGroupAction(
   if (!result.ok && result.error.code !== "NOT_FOUND") {
     return toDeleteGroupFormState(result.error, values);
   }
+  return initialDeleteGroupFormState(values.groupId);
+}
+
+/**
+ * Restore a deleted group: only its id, as delete, so the same form state.
+ * refresh() re-renders the page: the deleted group's page becomes the group.
+ * On NOT_FOUND too, with the error: someone else restored it (the page then
+ * shows it) or its 7 days passed (the 404).
+ */
+export async function restoreGroupAction(
+  _prevState: DeleteGroupFormState,
+  formData: FormData,
+): Promise<DeleteGroupFormState> {
+  const values = readDeleteGroupForm(formData);
+  const result = await restoreGroup(getDb(), values);
+  if (result.ok || result.error.code === "NOT_FOUND") refresh();
+  if (!result.ok) return toDeleteGroupFormState(result.error, values);
   return initialDeleteGroupFormState(values.groupId);
 }
 

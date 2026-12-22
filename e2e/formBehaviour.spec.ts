@@ -1655,7 +1655,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
 });
 
-test("Delete group: a rejected delete keeps the confirmation open; a delete goes home, drops the group from the recent list, and its link is a 404", async ({
+test("Delete group: a rejected delete keeps the confirmation open; a delete goes home, drops the group from the recent list, and its link says it was deleted", async ({
   page,
 }) => {
   await createGroup(page, "E2E delete group");
@@ -1706,7 +1706,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     await dialog.getByRole("button", { name: "Delete group…" }).click();
     const confirm = page.getByRole("dialog", { name: "Delete group?" });
     await expect(confirm).toContainText(
-      "“E2E delete group” and all its members, expenses, payments and activity will be deleted for everyone with the link. This can't be undone.",
+      "“E2E delete group” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for 7 days.",
     );
     return confirm;
   };
@@ -1802,10 +1802,10 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await page.getByRole("link", { name: "Create a group" }).click();
   await expect(page).toHaveURL(/\/groups\/new$/);
 
-  // The old link is the custom 404 (the group and its rows are gone).
+  // The old link says the group was deleted (e2e/restore.spec.ts restores one).
   await page.goto(groupUrl);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Group not found" }),
+    page.getByRole("heading", { level: 1, name: "This group was deleted" }),
   ).toBeVisible();
 });
 

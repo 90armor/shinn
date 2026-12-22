@@ -112,7 +112,7 @@ model Activity {
   id        String   @id @default(uuid(4))
   groupId   String
   group     Group    @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  /// group.created | group.renamed | member.added | member.removed | member.renamed | expense.added | expense.updated | expense.deleted | expense.restored | payment.recorded | payment.undone
+  /// group.created | group.renamed | group.restored | member.added | member.removed | member.renamed | expense.added | expense.updated | expense.deleted | expense.restored | payment.recorded | payment.undone
   kind      String
   data      String
   createdAt DateTime @default(now())
@@ -135,5 +135,20 @@ model DeletedExpense {
   deletedAt DateTime
 
   @@index([groupId])
+  @@index([deletedAt])
+}
+
+/// A copy of a deleted group and every row it had, so it can be restored for
+/// DELETED_KEEP_DAYS (src/lib/retention.ts); then it is removed for good.
+/// Written by deleteGroup in the same transaction as the delete. `id` is
+/// always the deleted group's id (a UUID v4 already), so its link works again
+/// after a restore; the default only meets the schema's id rule. No relation:
+/// the group is gone. `data` is JSON, checked by src/features/group/schema.ts
+/// (deletedGroupDataSchema).
+model DeletedGroup {
+  id        String   @id @default(uuid(4))
+  data      String
+  deletedAt DateTime
+
   @@index([deletedAt])
 }

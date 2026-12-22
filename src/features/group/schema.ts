@@ -80,3 +80,79 @@ export type RenameGroupInput = z.input<typeof renameGroupSchema>;
 export const deleteGroupSchema = z.object({ groupId: idSchema });
 
 export type DeleteGroupInput = z.input<typeof deleteGroupSchema>;
+
+/** Restore: the deleted group's id (its copy keeps it). */
+export const restoreGroupSchema = deleteGroupSchema;
+
+/** JSON has no bigint and no Date: stored as text, read back as they were. */
+const storedBigInt = z.codec(z.string().regex(/^-?\d+$/), z.bigint(), {
+  decode: (text) => BigInt(text),
+  encode: (value) => value.toString(),
+});
+const storedDate = z.codec(z.iso.datetime(), z.date(), {
+  decode: (text) => new Date(text),
+  encode: (date) => date.toISOString(),
+});
+
+/**
+ * DeletedGroup.data: the group and every row it had, column by column, so a
+ * restore can write them back as they were. z.encode makes the stored JSON
+ * from the rows, z.decode the rows from it. The text columns are kept as they
+ * are, not checked against today's rules: a copy must hold whatever the group
+ * held. Every column of these tables except groupId (and a participant's
+ * expenseId, which its expense gives) must be here, or a restore loses it;
+ * restore.test.ts compares them with the database schema.
+ */
+export const deletedGroupDataSchema = z.object({
+  name: z.string(),
+  currency: z.string(),
+  createdAt: storedDate,
+  members: z.array(
+    z.object({
+      id: idSchema,
+      name: z.string(),
+      nameKey: z.string(),
+      createdAt: storedDate,
+    }),
+  ),
+  expenses: z.array(
+    z.object({
+      id: idSchema,
+      payerId: idSchema,
+      amount: storedBigInt,
+      description: z.string().nullable(),
+      date: z.string(),
+      splitMode: z.string(),
+      createdAt: storedDate,
+      participants: z.array(
+        z.object({
+          memberId: idSchema,
+          value: storedBigInt.nullable(),
+          note: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+  settlements: z.array(
+    z.object({
+      id: idSchema,
+      fromId: idSchema,
+      toId: idSchema,
+      amount: storedBigInt,
+      createdAt: storedDate,
+    }),
+  ),
+  activities: z.array(
+    z.object({
+      id: idSchema,
+      kind: z.string(),
+      data: z.string(),
+      createdAt: storedDate,
+    }),
+  ),
+  deletedExpenses: z.array(
+    z.object({ id: idSchema, data: z.string(), deletedAt: storedDate }),
+  ),
+});
+
+export type DeletedGroupData = z.output<typeof deletedGroupDataSchema>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useCallback, useId, useState } from "react";
 import { Button } from "@/components/Button";
 import { LockIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
@@ -11,6 +11,7 @@ import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
 import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
+import { DELETED_KEEP_DAYS } from "@/lib/retention";
 import { deleteGroupAction, renameGroupAction } from "./actions";
 import {
   deleteGroupFormError,
@@ -46,8 +47,8 @@ const ALERT =
  * "edit" (the name, Save, Delete group…) and "delete" (a confirmation).
  * Save: success closes the Modal and the page refreshes; an error keeps it
  * open. Delete: an error keeps the confirmation open; success mounts
- * LeaveDeletedGroup, which drops the group from this device's recent list and
- * goes home. The Modal stays open with "Deleting…" until then, and closes
+ * LeaveDeletedGroup, which drops the group from this device's recent list,
+ * goes home and shows the "Group deleted" toast with Undo. The Modal stays open with "Deleting…" until then, and closes
  * itself when the page is left; or the user closed it meanwhile.
  */
 export function EditGroupForm({
@@ -75,11 +76,8 @@ export function EditGroupForm({
     initialRenameGroupFormState(groupId, name),
   );
   const [deleteState, deleteAction, deletePending] = useActionState(
-    useToastOnSuccess(
-      keepFormOnFailure(deleteGroupAction, (error, formData) =>
-        toDeleteGroupFormState(error, readDeleteGroupForm(formData)),
-      ),
-      "Group deleted",
+    keepFormOnFailure(deleteGroupAction, (error, formData) =>
+      toDeleteGroupFormState(error, readDeleteGroupForm(formData)),
     ),
     initialDeleteGroupFormState(groupId),
   );
@@ -97,6 +95,7 @@ export function EditGroupForm({
     if (editState.error !== null) setView("edit");
   }
   const [deleted, setDeleted] = useState(false);
+  const onLeft = useCallback(() => setDeleted(false), []);
   const [seenDelete, setSeenDelete] = useState(deleteState);
   if (deleteState !== seenDelete) {
     setSeenDelete(deleteState);
@@ -139,7 +138,7 @@ export function EditGroupForm({
 
   return (
     <>
-      {deleted && <LeaveDeletedGroup groupId={groupId} />}
+      {deleted && <LeaveDeletedGroup groupId={groupId} onLeft={onLeft} />}
       {/* shrink-0: next to a possibly long title in a flex row. */}
       {/* Disabled once deleted: nothing to edit while the page is leaving. */}
       <Button
@@ -262,7 +261,7 @@ export function EditGroupForm({
               </p>
             )}
             <p className="break-words text-muted">
-              {`“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. This can't be undone.`}
+              {`“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for ${DELETED_KEEP_DAYS} days.`}
             </p>
             <input type="hidden" name="groupId" value={groupId} />
           </form>
