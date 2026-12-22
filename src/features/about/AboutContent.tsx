@@ -42,8 +42,9 @@ export function AboutContent() {
       <Section title="When you delete something">
         <p>
           A deleted expense or group can be restored for {DELETED_KEEP_DAYS}{" "}
-          days. An expense can&apos;t be restored if someone in it has been
-          removed from the group since.
+          days. Anyone with the group&apos;s link can restore a deleted group.
+          An expense can&apos;t be restored if someone in it has been removed
+          from the group since.
         </p>
         <p>
           After that, Shinn removes it for good the next time it clears old
@@ -53,7 +54,8 @@ export function AboutContent() {
         <p>
           The log of changes keeps a short note of each change, such as a
           deleted expense&apos;s name, its amount and who paid, for as long as
-          the group is stored.
+          the group is stored. A removed member&apos;s name stays in the log
+          too.
         </p>
       </Section>
       <Section title="Contact">

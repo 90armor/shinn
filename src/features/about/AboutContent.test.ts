@@ -45,6 +45,16 @@ describe("AboutContent", () => {
     );
   });
 
+  it("says who can restore a deleted group", () => {
+    expect(text).toContain(
+      "Anyone with the group's link can restore a deleted group.",
+    );
+  });
+
+  it("says a removed member's name stays in the log", () => {
+    expect(text).toContain("A removed member's name stays in the log too.");
+  });
+
   it("says whoever runs the server can read it too", () => {
     expect(text).toContain(
       "Whoever runs the server can also read what is stored on it.",
