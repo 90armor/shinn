@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { activityRow, recordActivity } from "@/features/activity/service";
 import { toBalanceView } from "@/features/balance/balanceView";
-import { listExpenses } from "@/features/expense/service";
+import { listExpenses, purgeDeletedExpenses } from "@/features/expense/service";
 import { listMembers } from "@/features/member/service";
 import { listSettlements } from "@/features/settlement/service";
 import { memberNameKey } from "@/features/member/schema";
@@ -9,13 +9,21 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import { fail, ok, type Result } from "@/lib/result";
+import {
+  canRestore,
+  DELETED_KEEP_DAYS,
+  purgeCutoff,
+  restoreUntil,
+} from "@/lib/retention";
 import { idSchema, parseWith } from "@/lib/validation";
 import { toGroupOverview, type GroupOverview } from "./groupOverview";
 import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroupSchema,
   deleteGroupSchema,
+  deletedGroupDataSchema,
   renameGroupSchema,
+  restoreGroupSchema,
 } from "./schema";
 
 /** What callers get back: shaped for the UI, never the raw DB row. */
@@ -153,15 +161,19 @@ export async function renameGroup(
 }
 
 /**
- * Deletes the group and every row that belongs to it, in one transaction:
+ * Deletes the group and every row that belongs to it, and keeps a copy of
+ * them all (DeletedGroup, same id) for restoreGroup, in one transaction:
  * activity, settlements, expense participants, expenses, deleted-expense
  * copies, members, then the group. Children go first because every foreign
- * key is Restrict (no cascade, no schema change). A failure at any step
- * rolls back all of it. A missing (or already deleted) group -> NOT_FOUND,
- * with nothing deleted. No activity entry: the log goes with the group. If a child row were added in between, the group
+ * key is Restrict (no cascade). The copy is written only after the counted
+ * delete removed the group, so two deletes at once make one copy. A failure
+ * at any step, the copy included, rolls back all of it. A missing (or already
+ * deleted) group -> NOT_FOUND, with nothing deleted. No activity entry: the
+ * log goes with the group. If a child row were added in between, the group
  * delete's foreign key would refuse it, so the transaction rolls back and the
  * caller gets UNEXPECTED; SQLite holds the write lock from the first delete,
- * so that should not happen.
+ * so that should not happen. Copies past keeping are removed first, the
+ * expense copies too, so none goes into this copy.
  */
 export async function deleteGroup(
   db: PrismaClient,
@@ -170,10 +182,25 @@ export async function deleteGroup(
   const parsed = parseWith(deleteGroupSchema, input);
   if (!parsed.ok) return parsed;
   const { groupId } = parsed.value;
+  const now = new Date();
+  await purgeDeletedGroups(db, now);
+  await purgeDeletedExpenses(db, now);
 
   try {
     return await db.$transaction(
       async (tx): Promise<Result<{ id: string }>> => {
+        const current = await tx.group.findUnique({
+          where: { id: groupId },
+          include: {
+            members: true,
+            expenses: { include: { participants: true } },
+            settlements: true,
+            activities: true,
+            deletedExpenses: true,
+          },
+        });
+        if (!current) return fail(appError("NOT_FOUND", "Group not found"));
+
         await tx.activity.deleteMany({ where: { groupId } });
         await tx.settlement.deleteMany({ where: { groupId } });
         await tx.expenseParticipant.deleteMany({
@@ -186,11 +213,154 @@ export async function deleteGroup(
         if (count === 0) {
           return fail(appError("NOT_FOUND", "Group not found"));
         }
+        await tx.deletedGroup.create({
+          data: {
+            id: groupId,
+            data: JSON.stringify(z.encode(deletedGroupDataSchema, current)),
+            deletedAt: now,
+          },
+        });
         return ok({ id: groupId });
       },
     );
   } catch (error) {
     return fail(unexpected("deleteGroup failed", error));
+  }
+}
+
+const RESTORE_GONE = `Can't restore: already restored, or deleted more than ${DELETED_KEEP_DAYS} days ago.`;
+
+/**
+ * Removes for good every group copy that can no longer be restored
+ * (src/lib/retention.ts). Runs before group deletes and restores and on each
+ * group page load, outside their transactions; a failure is logged and
+ * ignored, as the next run tries again.
+ */
+export async function purgeDeletedGroups(
+  db: PrismaClient,
+  now: Date,
+): Promise<void> {
+  try {
+    await db.deletedGroup.deleteMany({
+      where: { deletedAt: { lte: purgeCutoff(now) } },
+    });
+  } catch (error) {
+    unexpected("purgeDeletedGroups failed", error);
+  }
+}
+
+/** A deleted group that can still be restored. */
+export type DeletedGroup = Readonly<{
+  id: string;
+  /** The first moment it can't be restored any more. */
+  restoreUntil: Date;
+}>;
+
+/**
+ * Whether this group was deleted and can still be restored, for the page
+ * behind its link. Malformed id -> VALIDATION; a group that is not deleted,
+ * never existed or is past keeping -> getGroup's NOT_FOUND.
+ */
+export async function getDeletedGroup(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<DeletedGroup>> {
+  const id = parseWith(idSchema, input);
+  if (!id.ok) return id;
+  const now = new Date();
+
+  try {
+    const row = await db.deletedGroup.findUnique({
+      where: { id: id.value },
+      select: { id: true, deletedAt: true },
+    });
+    if (!row || !canRestore(row.deletedAt, now)) {
+      return fail(appError("NOT_FOUND", "Group not found"));
+    }
+    return ok({ id: row.id, restoreUntil: restoreUntil(row.deletedAt) });
+  } catch (error) {
+    return fail(unexpected("getDeletedGroup failed", error));
+  }
+}
+
+/**
+ * Puts a deleted group back from its copy: every row with its old id and
+ * times, plus a group.restored entry. One transaction, in this order: the
+ * checks (the copy exists, can still be restored, can be read), the counted
+ * delete of the copy, then the writes, parents first (foreign keys). Checks
+ * come first because a returned fail() commits what ran before it, and a
+ * refused restore must keep its copy. A missing copy (never deleted, already
+ * restored, or removed for good), one past keeping, or one gone between the
+ * read and its delete (another restore won) -> the same NOT_FOUND. Expense
+ * copies that passed keeping while the group was deleted are left out: they
+ * are gone for good. A copy that can't be read throws, so it is kept, and the
+ * caller gets UNEXPECTED.
+ */
+export async function restoreGroup(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const parsed = parseWith(restoreGroupSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId } = parsed.value;
+  const now = new Date();
+  await purgeDeletedGroups(db, now);
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        const row = await tx.deletedGroup.findUnique({
+          where: { id: groupId },
+        });
+        if (!row || !canRestore(row.deletedAt, now)) {
+          return fail(appError("NOT_FOUND", RESTORE_GONE));
+        }
+        const copy = deletedGroupDataSchema.parse(JSON.parse(row.data));
+        const { count } = await tx.deletedGroup.deleteMany({
+          where: { id: groupId },
+        });
+        if (count === 0) return fail(appError("NOT_FOUND", RESTORE_GONE));
+
+        const inGroup = <T extends object>(rows: readonly T[]) =>
+          rows.map((one) => ({ ...one, groupId }));
+        // Rows are spread, never listed by column, so a column added to the
+        // copy's schema is also written back.
+        const {
+          members,
+          expenses: copiedExpenses,
+          settlements,
+          activities,
+          deletedExpenses,
+          ...group
+        } = copy;
+        await tx.group.create({ data: { ...group, id: groupId } });
+        await tx.member.createMany({ data: inGroup(members) });
+        const expenses = [];
+        const participants = [];
+        for (const { participants: sharing, ...expense } of copiedExpenses) {
+          expenses.push(expense);
+          for (const person of sharing) {
+            participants.push({ ...person, expenseId: expense.id });
+          }
+        }
+        await tx.expense.createMany({ data: inGroup(expenses) });
+        await tx.expenseParticipant.createMany({ data: participants });
+        await tx.settlement.createMany({ data: inGroup(settlements) });
+        await tx.activity.createMany({ data: inGroup(activities) });
+        await tx.deletedExpense.createMany({
+          data: inGroup(
+            deletedExpenses.filter((one) => canRestore(one.deletedAt, now)),
+          ),
+        });
+        await recordActivity(tx, groupId, {
+          kind: "group.restored",
+          data: { name: copy.name },
+        });
+        return ok({ id: groupId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("restoreGroup failed", error));
   }
 }
 

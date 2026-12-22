@@ -13,6 +13,7 @@ import {
   listExpenses,
   purgeDeletedExpenses,
 } from "@/features/expense/service";
+import { DeletedGroupPage } from "@/features/group/DeletedGroupPage";
 import { GetStartedCard } from "@/features/group/GetStartedCard";
 import { GroupHeader } from "@/features/group/GroupHeader";
 import { GroupPageSkeleton } from "@/features/group/GroupPageSkeleton";
@@ -23,7 +24,12 @@ import {
 import { groupTitle } from "@/features/group/groupTitle";
 import { KeepGroupCurrent } from "@/features/group/KeepGroupCurrent";
 import { RememberGroup } from "@/features/group/RememberGroup";
-import { getGroup, getGroupsUpdatedAt } from "@/features/group/service";
+import {
+  getDeletedGroup,
+  getGroup,
+  getGroupsUpdatedAt,
+  purgeDeletedGroups,
+} from "@/features/group/service";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
@@ -39,8 +45,24 @@ import { getDb } from "@/server/db";
 // never missed.
 const loadGroup = cache(async (id: string) => {
   const lastChange = await getGroupsUpdatedAt(getDb(), [id]);
-  return { lastChange, group: await getGroup(getDb(), id) };
+  const group = await getGroup(getDb(), id);
+  const deleted =
+    !group.ok && group.error.code === "NOT_FOUND"
+      ? await loadDeletedGroup(id)
+      : null;
+  return { lastChange, group, deleted };
 });
+
+// No such group: a deleted one that can still be restored, or null (the 404).
+// The clock is read only after connection() (see GroupDetails).
+async function loadDeletedGroup(id: string) {
+  await connection();
+  await purgeDeletedGroups(getDb(), new Date());
+  const deleted = await getDeletedGroup(getDb(), id);
+  if (deleted.ok) return deleted.value;
+  if (deleted.error.code === "NOT_FOUND") return null;
+  throw new Error("Could not load the deleted group");
+}
 
 // The tab title is the group name. Reads params + the DB, so under Cache
 // Components it runs at request time and streams in with the page
@@ -50,7 +72,8 @@ export async function generateMetadata({
   params,
 }: PageProps<"/groups/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: groupTitle((await loadGroup(id)).group) };
+  const { group, deleted } = await loadGroup(id);
+  return { title: groupTitle(group, deleted !== null) };
 }
 
 // Cache Components: `params` is request data and the group is user data, so the
@@ -83,9 +106,14 @@ async function GroupDetails({
   const { id } = await params;
   // createGroupAction redirects here with ?created=1 (the copied link never has it).
   const justCreated = (await searchParams).created === "1";
-  const { lastChange, group: result } = await loadGroup(id);
+  const { lastChange, group: result, deleted: gone } = await loadGroup(id);
 
   if (!result.ok) {
+    if (gone) {
+      return (
+        <DeletedGroupPage groupId={gone.id} restoreUntil={gone.restoreUntil} />
+      );
+    }
     // Malformed id or no such row: both are "not found" to the user, never a 500.
     if (
       result.error.code === "VALIDATION" ||
@@ -132,6 +160,7 @@ async function GroupDetails({
   // Copies past keeping go for good when a group page opens (and on deletes
   // and restores); a failure is logged and ignored. Then this group's list.
   await purgeDeletedExpenses(getDb(), now);
+  await purgeDeletedGroups(getDb(), now);
   const deleted = await listDeletedExpenses(getDb(), group.id);
   if (!deleted.ok) throw new Error("Could not load deleted expenses");
 

@@ -24,6 +24,7 @@ const withData = (
 describe("activityEntrySchema", () => {
   it.each([
     ["group.created", { name: "ပုဂံ ခရီးစဉ်" }],
+    ["group.restored", { name: "ပုဂံ ခရီးစဉ်" }],
     ["member.added", { name: "အောင်အောင်" }],
     ["member.removed", { name: "Bo Bo" }],
   ])("accepts %s with a name", (kind, data) => {

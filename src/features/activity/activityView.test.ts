@@ -226,6 +226,17 @@ describe("describeActivity: payment.undone", () => {
   });
 });
 
+describe("describeActivity: group.restored", () => {
+  it("names the group", () => {
+    expect(
+      describeActivity(
+        { kind: "group.restored", data: { name: "Trip" } },
+        "MMK",
+      ),
+    ).toBe("Restored the group “Trip”");
+  });
+});
+
 describe("describeActivity: expense.restored", () => {
   it("shows what came back", () => {
     const restored = (description: string | null) => ({

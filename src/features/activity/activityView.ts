@@ -31,6 +31,8 @@ export function describeActivity(
       return `Created the group “${entry.data.name}”`;
     case "group.renamed":
       return `Renamed the group “${entry.data.from}” → “${entry.data.to}”`;
+    case "group.restored":
+      return `Restored the group “${entry.data.name}”`;
     case "member.added":
       return `Added member ${entry.data.name}`;
     case "member.removed":

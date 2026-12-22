@@ -19,6 +19,10 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
     data: z.object({ from: z.string(), to: z.string() }),
   }),
   z.object({
+    kind: z.literal("group.restored"),
+    data: z.object({ name: z.string() }),
+  }),
+  z.object({
     kind: z.literal("member.added"),
     data: z.object({ name: z.string() }),
   }),
