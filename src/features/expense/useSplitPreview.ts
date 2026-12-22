@@ -41,22 +41,16 @@ export function useSplitPreview(
     (onChange: () => void) => {
       const form = document.getElementById(elementId)?.closest("form");
       if (!form) return () => {};
-      // "reset" comes before the fields go back to their defaults (React
-      // resets the form after an action), so read them once that is done.
-      const onReset = () => queueMicrotask(onChange);
       // The native event, which bubbles here after amountTyping.ts rewrote
       // the field; React's onChange may skip such a key.
       form.addEventListener("input", onChange);
-      form.addEventListener("reset", onReset);
-      return () => {
-        form.removeEventListener("input", onChange);
-        form.removeEventListener("reset", onReset);
-      };
+      return () => form.removeEventListener("input", onChange);
     },
     [elementId],
   );
-  // A new function each render, so React also reads the fields again after a
-  // render that changed them (a member added in another tab).
+  // A new function each render, so React also reads the fields once a render
+  // is on the page: one can change them with no input event (the reset after a
+  // save, a member added).
   const values = useSyncExternalStore(
     subscribe,
     () => read(),
