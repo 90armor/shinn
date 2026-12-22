@@ -1,7 +1,8 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "quiet";
+type Variant =
+  "primary" | "secondary" | "ghost" | "danger" | "danger-soft" | "quiet";
 type Size = "md" | "lg" | "icon";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -15,6 +16,11 @@ const variantClasses: Record<Variant, string> = {
     "bg-button text-ink not-disabled:hover:bg-button-hover forced-colors:border",
   ghost: "text-primary underline-offset-4 not-disabled:hover:underline",
   danger: "bg-danger text-on-primary not-disabled:hover:bg-danger-hover",
+  // Opens a confirmation (Delete…, Remove…): red words on a pale red fill, so
+  // it warns without outshouting the main action. The hover is an edge, as
+  // there is no stronger pale red token.
+  "danger-soft":
+    "bg-danger-subtle text-danger not-disabled:hover:inset-ring not-disabled:hover:inset-ring-danger forced-colors:border",
   // An icon alone with no fill (the ✕, ⋯, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
 };

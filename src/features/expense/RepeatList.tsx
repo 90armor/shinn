@@ -1,4 +1,5 @@
-import { formatMoney } from "@/lib/money";
+import { AmountText } from "@/components/AmountText";
+import { ChevronRightIcon } from "@/components/Icons";
 import { formatCalendarDate } from "@/lib/time";
 import type { Expense } from "./service";
 
@@ -13,7 +14,8 @@ type Props = {
 
 /**
  * Repeat…'s list: one button per past expense (description, who paid, its
- * date, the amount). Picking one opens Add expense filled in from it.
+ * date, the amount, a chevron as in the Expenses list). Picking one opens Add
+ * expense filled in from it.
  */
 export function RepeatList({ choices, onPick }: Props) {
   return (
@@ -23,9 +25,9 @@ export function RepeatList({ choices, onPick }: Props) {
           <button
             type="button"
             onClick={() => onPick(expense)}
-            className="flex min-h-14 w-full items-baseline justify-between gap-4 rounded-md px-2 py-2 text-left not-disabled:hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left not-disabled:hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span
                 className={
                   expense.description
@@ -39,8 +41,12 @@ export function RepeatList({ choices, onPick }: Props) {
                 {`${expense.payer.name} paid · ${formatCalendarDate(expense.date)}`}
               </span>
             </span>
-            <span className="font-medium whitespace-nowrap text-ink">
-              {formatMoney(expense.amount)}
+            <AmountText
+              money={expense.amount}
+              className="font-semibold text-ink"
+            />
+            <span className="text-muted">
+              <ChevronRightIcon />
             </span>
           </button>
         </li>

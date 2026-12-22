@@ -103,6 +103,9 @@ describe("EditGroupForm", () => {
       /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Delete group…<\/button>/,
     );
     expect(attr(button, "type")).toBe("button");
+    expect(attr(button, "class")).toMatch(
+      /\bbg-danger-subtle\b.*\bsm:mr-auto\b/,
+    );
     expect(html.indexOf(button)).toBeGreaterThan(html.indexOf("</form>"));
     // The first render is the edit view: no delete form or red button yet.
     expect(html).not.toContain(">Delete group</button>");

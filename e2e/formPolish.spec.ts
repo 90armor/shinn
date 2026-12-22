@@ -36,16 +36,21 @@ test("Amount placeholder is normal weight, the typed amount semibold", async ({
 });
 
 // Item 13: a Paid by error turns the legend red over one message; the pills
-// keep their normal look (no red ring on each).
-test("Paid by error: red legend and message, pills without a ring", async ({
+// keep their normal thin grey edge (no red ring on each).
+test("Paid by error: red legend and message, pills keep their grey edge", async ({
   page,
 }) => {
   await createGroup(page);
   const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  const paidBy = dialog.getByRole("radiogroup", { name: "Paid by" });
+  const pills = paidBy.locator("label");
+  await expect(pills).toHaveCount(2);
+  const edge = await pills
+    .first()
+    .evaluate((el) => getComputedStyle(el).boxShadow);
   await dialog.getByLabel("Amount (MMK)").fill("5000");
   await dialog.getByRole("button", { name: "Add expense" }).click();
 
-  const paidBy = dialog.getByRole("radiogroup", { name: "Paid by" });
   const message = paidBy.getByText("Error: Choose who paid");
   await expect(message).toBeVisible();
   const danger = await message.evaluate((el) => getComputedStyle(el).color);
@@ -53,11 +58,9 @@ test("Paid by error: red legend and message, pills without a ring", async ({
   expect(await legend.evaluate((el) => getComputedStyle(el).color)).toBe(
     danger,
   );
-  const pills = paidBy.locator("label");
-  await expect(pills).toHaveCount(2);
   for (const pill of await pills.all()) {
-    expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow)).toBe(
-      "none",
-    );
+    const shadow = await pill.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow).toBe(edge);
+    expect(shadow).not.toContain(danger);
   }
 });

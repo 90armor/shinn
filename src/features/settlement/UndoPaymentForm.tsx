@@ -89,6 +89,7 @@ export function UndoPaymentForm({
             variant="danger"
             disabled={pending}
           >
+            <UndoIcon />
             {pending ? "Undoing…" : "Undo payment"}
           </Button>
         }

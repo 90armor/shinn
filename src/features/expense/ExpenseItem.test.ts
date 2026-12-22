@@ -144,7 +144,7 @@ describe("ExpenseItem row", () => {
     const html = render();
     expect(html).toMatch(/<h2[^>]*>Dinner<\/h2>/);
     expect(html).toMatch(
-      /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Delete…<\/button>/,
+      /<button type="button"[^>]*class="[^"]*\bbg-danger-subtle\b[^"]*\bsm:mr-auto\b[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)Delete…<\/button>/,
     );
     expect(html).toMatch(
       /<button type="button"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Edit<\/button>/,

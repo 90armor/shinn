@@ -3,7 +3,12 @@
 import { useActionState, useId, useState } from "react";
 import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
-import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
+import {
+  ArrowLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@/components/Icons";
 import { Initials } from "@/components/Initials";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -205,7 +210,8 @@ export function ExpenseItem({
             <>
               <Button
                 key="switch-view"
-                variant="secondary"
+                variant="danger-soft"
+                className="sm:mr-auto"
                 onClick={() => {
                   setDeleteFrom("detail");
                   setView("delete");
@@ -223,7 +229,8 @@ export function ExpenseItem({
             <>
               <Button
                 key="switch-view"
-                variant="secondary"
+                variant="danger-soft"
+                className="sm:mr-auto"
                 onClick={() => {
                   setDeleteFrom("edit");
                   setView("delete");
@@ -249,6 +256,7 @@ export function ExpenseItem({
                 disabled={deletePending}
                 onClick={() => setView(deleteFrom)}
               >
+                <ArrowLeftIcon />
                 Back
               </Button>
               <Button
@@ -258,6 +266,7 @@ export function ExpenseItem({
                 variant="danger"
                 disabled={deletePending}
               >
+                <TrashIcon />
                 {deletePending ? "Deleting…" : "Delete expense"}
               </Button>
             </>

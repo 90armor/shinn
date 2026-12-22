@@ -24,7 +24,7 @@ describe("buttonClassName", () => {
   // `enabled:` is `:enabled`, which an <a> never matches, so links styled with
   // buttonClassName() got no hover. `not-disabled:` is `:not(:disabled)`:
   // it matches links and enabled buttons, but still skips a disabled <button>.
-  it.each(["primary", "secondary", "ghost", "danger"] as const)(
+  it.each(["primary", "secondary", "ghost", "danger", "danger-soft"] as const)(
     "gives the %s variant a hover that also matches links",
     (variant) => {
       const hover = classes(buttonClassName({ variant })).filter((c) =>
@@ -44,6 +44,20 @@ describe("buttonClassName", () => {
     expect(value).toContain("forced-colors:border");
     expect(value).not.toContain("border");
     expect(value).not.toContain("border-border-strong");
+  });
+
+  // Opens a confirmation (Delete…): reads as danger, but stays quieter than the
+  // solid danger button that really deletes.
+  it("draws danger-soft as danger text on a soft fill, not the solid fill", () => {
+    const value = classes(buttonClassName({ variant: "danger-soft" }));
+    expect(value).toEqual(
+      expect.arrayContaining([
+        "bg-danger-subtle",
+        "text-danger",
+        "forced-colors:border",
+      ]),
+    );
+    expect(value).not.toContain("bg-danger");
   });
 
   it("draws size icon as a 44px circle, text sizes as full-round pills", () => {

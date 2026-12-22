@@ -26,7 +26,7 @@ describe("RepeatList", () => {
     const html = render([COFFEE, { ...COFFEE, id: "e-2", description: "Tea" }]);
     const buttons = html.match(/<button type="button"[\s\S]*?<\/button>/g);
     expect(buttons).toHaveLength(2);
-    const text = buttons![0].replace(/<[^>]*>/g, "|");
+    const text = buttons![0].replace(/<\/?(?:span|svg|path)[^>]*>/g, "");
     expect(text).toContain("Coffee");
     expect(text).toContain("Aung paid · 15 Dec 2026");
     expect(text).toContain("12.50 USD");
@@ -35,6 +35,15 @@ describe("RepeatList", () => {
   it("names an expense with no description", () => {
     expect(render([{ ...COFFEE, description: null }])).toContain(
       `>${NO_DESCRIPTION_TEXT}<`,
+    );
+  });
+
+  // As the Expenses list's rows, so a row looks like something to press.
+  it("ends each row with a chevron and shows the pointer", () => {
+    const html = render([COFFEE]);
+    expect(html).toMatch(/<button[^>]*class="[^"]*\bcursor-pointer\b/);
+    expect(html).toMatch(
+      /12\.50 .*<svg aria-hidden="true"(?:(?!<\/svg>).)*<\/svg><\/span><\/button>/,
     );
   });
 
