@@ -103,8 +103,8 @@ function topModalDialog(): Element | null {
 /**
  * Holds the one toast (a new one replaces the old), bottom centre for
  * TOAST_MS, centred on the main column from md (the sidebar, GroupsNav's
- * w-70, is left of it; in a dialog, on the window). A card in the theme's
- * colours: a status icon, the message, the action and a ✕. Its region
+ * w-60, lg w-70, is left of it; in a dialog, on the window). A card in the
+ * theme's colours: a status icon, the message, the action and a ✕. Its region
  * (role="status", polite) follows the topmost open Modal or Drawer, else the
  * body; `--toast-bottom` (globals.css) lifts it over a fixed bottom bar.
  * A dialog opening takes the toast away, or it would cover the dialog's
@@ -213,7 +213,7 @@ export function ToastViewport({
       role="status"
       aria-live="polite"
       data-toast-region=""
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-73"
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
     >
       {toast && (
         <div

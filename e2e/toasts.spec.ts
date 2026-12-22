@@ -141,6 +141,33 @@ test("a hovered toast that a dialog takes away does not leave the next one stuck
   await expect(toast(page)).toHaveText("", { timeout: 5_000 });
 });
 
+// The sidebar is wider from lg, and the toast's offset follows it.
+for (const [width, sidebarWidth] of [
+  [768, 240],
+  [1024, 280],
+] as const) {
+  test(`${width}px: the toast is centred beside a ${sidebarWidth}px sidebar`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await groupOfTwo(page, "E2E toast beside sidebar");
+    const members = await openTab(page, "Members");
+    const add = await openDialog(
+      page,
+      members.getByRole("button", { name: "Add member" }),
+      "Add member",
+    );
+    await add.getByLabel("Name").fill("Su");
+    await add.getByRole("button", { name: "Add member" }).click();
+    await expect(toast(page)).toHaveText("Member added");
+    const box = (await toast(page).locator("div").boundingBox())!;
+    const sidebar = (await page.locator("aside").first().boundingBox())!;
+    expect(sidebar.width).toBe(sidebarWidth);
+    const mainCentre = (sidebar.width + width) / 2;
+    expect(Math.abs(box.x + box.width / 2 - mainCentre)).toBeLessThan(2);
+  });
+}
+
 test("a toast's ✕ takes it away at once", async ({ page }) => {
   await groupOfTwo(page, "E2E toast dismiss");
   const members = await openTab(page, "Members");

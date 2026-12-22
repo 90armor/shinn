@@ -171,7 +171,7 @@ export function SegmentedControl({
         aria-invalid={error ? true : undefined}
         className="flex min-w-0 flex-col gap-1.5"
       >
-        {/* Never wraps: in the sidebar, 240px then, a wider font (Linux CI) pushed
+        {/* Never wraps: in the sidebar (240px then) a wider font (Linux CI) pushed
             the bar under the word. The word gives way, never the bar. */}
         <div className="flex items-center justify-between gap-2">
           <span

@@ -69,10 +69,12 @@ describe("ToastViewport", () => {
     expect(html).toContain("bottom-[var(--toast-bottom,--spacing(4))]");
   });
 
-  it("centres on the main column from md: the sidebar (w-70) is left of it", () => {
-    // left = sidebar 17.5rem + the 0.75rem side gap; not inside a dialog, which
+  it("centres on the main column from md: the sidebar (w-60, lg w-70) is left of it", () => {
+    // left = sidebar 15rem (17.5rem from lg) + the 0.75rem side gap; not inside a dialog, which
     // covers the whole window.
-    expect(render(null)).toContain("md:not-in-[dialog]:left-73");
+    expect(render(null)).toContain(
+      "md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73",
+    );
   });
 
   it("shows the message on a card in the theme's colours, and the action as a named button", () => {
@@ -86,6 +88,10 @@ describe("ToastViewport", () => {
     expect(html).toContain(">Payment marked</span>");
     expect(html).toMatch(
       /<button type="button" aria-label="Undo payment"[^>]*>Undo<\/button>/,
+    );
+    // 36px to look at, 44px to tap.
+    expect(html).toMatch(
+      /aria-label="Undo payment" class="[^"]*\bmin-h-9\b[^"]*before:-inset-y-1\b/,
     );
   });
 

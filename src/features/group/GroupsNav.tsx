@@ -138,11 +138,12 @@ export function GroupsNavShell() {
   );
 }
 
-// w-70: the Toast region (Toast.tsx, md:left-73) centres on what is right
-// of it, so change both together.
+// w-60, and w-70 from lg, where the page has room to spare. The Toast region
+// (Toast.tsx, left-63 / lg left-73) centres on what is right of it, so change
+// both together.
 function Sidebar({ children }: { children: ReactNode }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-70 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex lg:w-70">
       {children}
     </aside>
   );
