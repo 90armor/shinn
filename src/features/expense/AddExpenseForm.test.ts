@@ -139,16 +139,17 @@ describe("AddExpenseForm", () => {
     });
 
     it.each([
-      ["Exact amounts", "exactAmounts", "numeric"],
-      ["Shares", "shareCounts", "numeric"],
+      ["Exact amounts", "exactAmounts", "numeric", ""],
+      // Everyone shares in a new expense, so everyone starts at 1.
+      ["Shares", "shareCounts", "numeric", "1"],
     ])(
-      "a %s fieldset with one blank input per member, labelled with the member's name",
-      (legend, name, inputMode) => {
+      "a %s fieldset (%s, %s) with one input per member, starting at %j, labelled with the member's name",
+      (legend, name, inputMode, start) => {
         const html = render();
         const fieldset = tag(
           html,
           new RegExp(
-            `<fieldset[^>]*>\\s*<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`,
+            `<fieldset aria-labelledby="([^"]*)"[^>]*><div[^>]*>(?:<div[^>]*>)?<span id="\\1"[^>]*>${legend}</span>[\\s\\S]*?</fieldset>`,
           ),
         );
         expect(fieldset).toContain("min-w-0");
@@ -157,7 +158,7 @@ describe("AddExpenseForm", () => {
           [];
         expect(inputs).toHaveLength(MEMBERS.length);
         for (const [i, input] of inputs.entries()) {
-          expect(attr(input, "value")).toBe("");
+          expect(attr(input, "value")).toBe(start);
           expect(attr(input, "inputMode")).toBe(inputMode);
           const id = attr(input, "id");
           expect(fieldset).toContain(
@@ -173,14 +174,14 @@ describe("AddExpenseForm", () => {
       const html = render();
       const section = (pattern: RegExp) =>
         attr(tag(html, pattern), "class") ?? "";
-      expect(html).toMatch(/<div class="[^"]*group\/split[^"]*">/);
+      expect(html).toMatch(/<div id="[^"]*" class="[^"]*group\/split[^"]*">/);
       for (const [mode, pattern] of [
         [
           "equal",
-          /<div class="[^"]*"><fieldset aria-labelledby="[^"]*" aria-describedby="[^"]*" class="flex min-w-0 flex-col gap-1.5"><legend[^>]*>Shared by/,
+          /<div class="[^"]*"><fieldset aria-labelledby="[^"]*" aria-describedby="[^"]*" class="flex min-w-0 flex-col gap-1.5"><div[^>]*><span[^>]*>Shared by/,
         ],
-        ["exact", /<fieldset[^>]*>\s*<legend[^>]*>Exact amounts/],
-        ["shares", /<fieldset[^>]*>\s*<legend[^>]*>Shares/],
+        ["exact", /<fieldset[^>]*>(?:<div[^>]*>)+<span[^>]*>Exact amounts/],
+        ["shares", /<fieldset[^>]*>(?:<div[^>]*>)+<span[^>]*>Shares/],
       ] as const) {
         const classes = section(pattern).split(" ");
         expect(classes).toContain("hidden");

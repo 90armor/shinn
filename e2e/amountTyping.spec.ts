@@ -77,6 +77,8 @@ test("an amount gets its commas while typing, keeps the caret, and saves", async
   const share = dialog
     .getByRole("group", { name: "Shares" })
     .getByLabel("Aung", { exact: true });
+  // It starts at 1; a tap selects that, so the digit replaces it.
+  await share.click();
   await share.pressSequentially("၂");
   await expect(share).toHaveValue("2");
   await split.getByRole("radio", { name: "Exact amounts" }).check();

@@ -74,9 +74,9 @@ function visibleFields(
  * member list that changed since the values were sent or saved can't put a
  * value under the wrong name); "" when the member has none.
  */
-export function splitRowValue(
-  values: Readonly<Record<"splitMemberIds" | SplitRowList, readonly string[]>>,
-  list: SplitRowList,
+export function splitRowValue<List extends SplitRowList>(
+  values: Readonly<Record<"splitMemberIds" | List, readonly string[]>>,
+  list: List,
   memberId: string,
 ): string {
   const index = values.splitMemberIds.indexOf(memberId);
@@ -95,6 +95,30 @@ export function splitRowField(
   const index = values.splitMemberIds.indexOf(memberId);
   return index === -1 ? undefined : `${list}.${index}`;
 }
+
+/**
+ * What a member's Shares box starts with: 1 for each person sharing, so a
+ * switch to Shares starts from an equal split. A Shares split, and shares
+ * already filled in, come back as they were, blanks too.
+ */
+export function shareRowValue(
+  values: Readonly<
+    Record<
+      "participantIds" | "splitMemberIds" | "shareCounts",
+      readonly string[]
+    > & { splitMode: string }
+  >,
+  memberId: string,
+): string {
+  if (
+    values.splitMode !== "shares" &&
+    values.shareCounts.every((count) => count === "")
+  ) {
+    return values.participantIds.includes(memberId) ? "1" : "";
+  }
+  return splitRowValue(values, "shareCounts", memberId);
+}
+
 export type AddExpenseFormState = FormState<
   AddExpenseField,
   AddExpenseFormValues

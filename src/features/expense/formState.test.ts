@@ -12,6 +12,7 @@ import {
   readDeleteExpenseForm,
   readEditExpenseForm,
   repeatExpenseFormValues,
+  shareRowValue,
   splitRowField,
   splitRowValue,
   toAddExpenseFormState,
@@ -279,6 +280,35 @@ describe("add expense form", () => {
     );
     expect(addExpenseFormError(state)).toBe(message);
     expect(fieldError(state, "amount")).toBeUndefined();
+  });
+});
+
+describe("shareRowValue", () => {
+  const rows = (over: Partial<AddExpenseFormValues>) => {
+    const sent = { ...values, ...over };
+    return ["m-1", "m-2", "m-3"].map((id) => shareRowValue(sent, id));
+  };
+
+  it("starts each person sharing at 1 when the split is not by shares", () => {
+    // Add expense and an equal expense: no rows yet.
+    const none = { splitMemberIds: [], shareCounts: [] };
+    expect(rows(none)).toEqual(["1", "1", ""]);
+    // An exact expense lists its people, with no shares.
+    expect(rows({ splitMode: "exact" })).toEqual(["1", "1", ""]);
+  });
+
+  it("keeps the shares sent or saved, blanks too, by member id", () => {
+    const sent = {
+      splitMemberIds: ["m-3", "m-1", "m-2"],
+      shareCounts: ["2", "", "x"],
+    };
+    for (const splitMode of ["shares", "equal", "exact"]) {
+      expect(rows({ ...sent, splitMode })).toEqual(["", "x", "2"]);
+    }
+  });
+
+  it("does not refill a Shares split sent with every share blank", () => {
+    expect(rows({ splitMode: "shares" })).toEqual(["", "", ""]);
   });
 });
 

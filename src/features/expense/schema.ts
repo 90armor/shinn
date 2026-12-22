@@ -4,16 +4,10 @@ import {
   DESCRIPTION_MAX_LENGTH,
   EXPENSE_DATE_MAX_YEARS_BACK,
   PARTICIPANTS_MAX,
-  SHARES_MAX,
   SPLIT_NOTE_MAX_LENGTH,
   SPLIT_ROWS_MAX,
 } from "@/lib/limits";
-import {
-  formatMoney,
-  parseAmount,
-  toLatinDigits,
-  type Money,
-} from "@/lib/money";
+import { formatMoney, type Money } from "@/lib/money";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import {
   addDays,
@@ -23,6 +17,7 @@ import {
   todayInTimeZone,
 } from "@/lib/time";
 import { idSchema, positiveAmountSchema } from "@/lib/validation";
+import { readExactRow, readShareRow } from "./splitRows";
 
 /** Step 1: only the group id, so the service can load the group's currency. */
 export const addExpenseGroupSchema = z.object({ groupId: idSchema });
@@ -214,40 +209,11 @@ type ReadSplit =
 
 const SPLIT_FORGED = "Invalid split";
 const SPLIT_TOO_MANY_ROWS = "Too many members in this form";
-const SHARE_FORMAT = `Enter a whole number from 1 to ${SHARES_MAX}`;
-const SHARE_RANGE = `A share must be from 1 to ${SHARES_MAX}`;
 const NOTE_TOO_LONG = `A note must be at most ${SPLIT_NOTE_MAX_LENGTH} characters`;
 const NOTE_WITHOUT_AMOUNT = "Enter an amount, or clear the note";
 
 function issue(path: PropertyKey[], message: string): ReadSplit {
   return { ok: false, issues: [{ path, message }] };
-}
-
-/** An exact amount row: a parseAmount Result in minor units (>= 0). */
-function readExactRow(
-  text: string,
-  currency: CurrencyCode,
-): { ok: true; value: bigint } | { ok: false; message: string } {
-  const parsed = parseAmount(text, currency);
-  return parsed.ok
-    ? { ok: true, value: parsed.value.amount }
-    : { ok: false, message: parsed.error.message };
-}
-
-/**
- * A share row: 1-3 digits, 0-9 or Burmese (so "007" is 7; no sign, exponent or
- * decimals), at most SHARES_MAX. A small count, unlike an exact amount, which
- * follows the Amount field's rules (no leading zeros).
- */
-function readShareRow(
-  text: string,
-): { ok: true; value: bigint } | { ok: false; message: string } {
-  const digits = toLatinDigits(text);
-  if (!/^\d{1,3}$/.test(digits)) return { ok: false, message: SHARE_FORMAT };
-  const value = BigInt(digits);
-  return value > BigInt(SHARES_MAX)
-    ? { ok: false, message: SHARE_RANGE }
-    : { ok: true, value };
 }
 
 /**

@@ -34,6 +34,14 @@ describe("CheckboxGroup", () => {
     expect(html).toMatch(/<legend[^>]*>Shared by<\/legend>/);
   });
 
+  it("puts aside beside the label, which still names the group", () => {
+    const html = render({ aside: "45,000 MMK each" });
+    const id = attr(html, "aria-labelledby");
+    expect(html).toContain(`<span id="${id}"`);
+    expect(html).toMatch(/>Shared by<\/span>45,000 MMK each<\/div>/);
+    expect(html).not.toContain("<legend");
+  });
+
   it("renders one checkbox per option, all sharing the name", () => {
     const inputs = checkboxes(render());
     expect(inputs).toHaveLength(3);
