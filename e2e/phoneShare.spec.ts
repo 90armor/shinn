@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
   openDialog,
@@ -98,6 +98,12 @@ async function addCoffee(page: Page) {
   await expect(add).toBeHidden();
 }
 
+/**
+ * Share summary's preview bubble. By its tag: it has no role or label, and
+ * the tests need its whole text to compare with what was shared.
+ */
+const summaryPreview = (summary: Locator) => summary.locator("pre");
+
 const openMenu = (page: Page, name: string) =>
   openDialog(page, page.getByRole("button", { name: "Group menu" }), name);
 
@@ -130,7 +136,7 @@ test.describe("phone", () => {
     // Share summary, both choices: exactly the preview.
     await menu.getByRole("button", { name: "Share summary" }).click();
     const summary = page.getByRole("dialog", { name: "Share summary" });
-    const preview = summary.locator("pre");
+    const preview = summaryPreview(summary);
     await expect(preview).toContainText("COFFEE · ");
     const expenseText = await preview.textContent();
     await summary.getByRole("button", { name: "Share…" }).click();
@@ -181,7 +187,7 @@ test.describe("phone", () => {
     // The same in Share summary.
     await menu.getByRole("button", { name: "Share summary" }).click();
     const summary = page.getByRole("dialog", { name: "Share summary" });
-    const text = await summary.locator("pre").textContent();
+    const text = await summaryPreview(summary).textContent();
     await summary.getByRole("button", { name: "Share…" }).click();
     await expect(toast(page)).toHaveText("Summary copied");
     expect((await recorded(page)).copies).toEqual([link, link, text]);

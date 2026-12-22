@@ -57,9 +57,10 @@ export function useGroupLink(groupId: string): string {
 
 /**
  * A compact "Share link" field (the link with a copy icon inside, and on
- * phones a share icon that opens the phone's share menu) and, right creating the group, the "save this link" notice: there is no login, so the
- * link is the only way back. The link is always
- * `origin + /groups/<id>`, never the current URL (it may carry `?created=1`).
+ * phones a share icon that opens the phone's share menu) and, right after
+ * creating the group, the "save this link" notice: there is no login, so the
+ * link is the only way back. The link is always `origin + /groups/<id>`,
+ * never the current URL (it may carry `?created=1`).
  */
 export function ShareGroup({
   groupId,
