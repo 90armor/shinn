@@ -1,9 +1,10 @@
 import { AmountText } from "@/components/AmountText";
+import { DELETED_KEEP_DAYS } from "@/lib/retention";
 import { formatRelativeTime } from "@/lib/time";
 import { RestoreExpenseButton } from "./RestoreExpenseButton";
 import type { DeletedExpense } from "./service";
 
-export const DELETED_EXPENSES_HEADING = "Deleted in the last 7 days";
+export const DELETED_EXPENSES_HEADING = `Deleted in the last ${DELETED_KEEP_DAYS} days`;
 
 export type DeletedExpensesProps = {
   groupId: string;

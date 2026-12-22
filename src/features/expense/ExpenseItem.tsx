@@ -10,6 +10,7 @@ import { Modal } from "@/components/Modal";
 import { useToast, useToastOnSuccess } from "@/components/Toast";
 import { useShowError } from "@/components/useShowError";
 import { cx } from "@/lib/cx";
+import { DELETED_KEEP_DAYS } from "@/lib/retention";
 import type { CurrencyCode } from "@/lib/currency";
 import { fieldError } from "@/lib/formState";
 import {
@@ -295,7 +296,7 @@ export function ExpenseItem({
               </p>
             )}
             <p className="break-words text-muted">
-              {`${what} will be removed from this group and the balance. You can restore it for 7 days.`}
+              {`${what} will be removed from this group and the balance. You can restore it for ${DELETED_KEEP_DAYS} days.`}
             </p>
             <input type="hidden" name="groupId" value={groupId} />
             <input type="hidden" name="expenseId" value={expense.id} />

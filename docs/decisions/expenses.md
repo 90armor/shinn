@@ -42,9 +42,10 @@ A delete keeps a copy of the expense in `DeletedExpense` (same id; JSON of the e
 
 - Restore runs every check before the counted delete of the copy, because a returned `fail()` commits what ran before it: a refused restore keeps its copy.
 - A copy that is missing (never deleted, already restored, removed for good), past 7 days, in another group, or taken by a restore running at the same time gives one NOT_FOUND: "Can't restore: already restored, or deleted more than 7 days ago." The plan had a separate CONFLICT "Already restored."; under SQLite two restores run one after the other, so the second sees no copy and the two cases could not be told apart.
-- A member removed since -> CONFLICT naming them ("Can't restore: Kyaw is no longer in the group."), and the copy stays. The date is not checked against Add expense's range: it was valid when saved.
+- A member removed since -> CONFLICT naming them ("Can't restore: Kyaw was removed from the group."; "was removed", since someone added again under the same name is a new member), and the copy stays. The date is not checked against Add expense's range: it was valid when saved.
 - Removing for good: `purgeDeletedExpenses` deletes copies past 7 days before every delete and restore and on each group page load, outside their transactions; a failure is logged and ignored. No timer, so a copy can stay longer when nobody uses Shinn. The Activity line of a deleted expense ("Deleted expense …") stays while the group exists.
-- Errors of a restore show as an "Error: …" toast marked failed: neither the toast's Undo nor the Restore button has a form.
+- Errors of a restore show as an "Error: …" toast marked failed: neither the toast's Undo nor the Restore button has a form (a third exception in DESIGN_SYSTEM › toasts).
+- A stored split mode outside the known ones is corrupt data: the delete is refused (UNEXPECTED, logged) before anything is removed, since its copy could not be restored.
 - `deleteGroup` also removes the group's copies (foreign key Restrict).
 - Limit: after a group's only expense is deleted, the page goes back to Get started, whose tabs open on Members; the list is under Expenses. (feat/restore-expense)
 

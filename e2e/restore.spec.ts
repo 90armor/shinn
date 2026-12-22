@@ -57,6 +57,7 @@ test("a deleted expense comes back with Undo on its toast", async ({
   page,
 }) => {
   await groupWithLunch(page, "E2E restore from toast");
+  // splitEqually(6000, 2) = 3,000 each: Bo Bo pays Aung 3,000 MMK.
   await expect(whoPaysWhom(page)).toHaveText([/Bo Bo pays Aung 3,000 MMK/]);
 
   const expenses = await deleteLunch(page);

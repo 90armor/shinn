@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listActivity } from "@/features/activity/service";
 import { deleteGroup } from "@/features/group/service";
 import { removeMember } from "@/features/member/service";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import {
   addExpense,
   deleteExpense,
   listDeletedExpenses,
   listExpenses,
+  purgeDeletedExpenses,
   restoreExpense,
 } from "./service";
 
@@ -271,7 +273,7 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
       ok: false,
       error: {
         code: "CONFLICT",
-        message: "Can't restore: Kyaw is no longer in the group.",
+        message: "Can't restore: Kyaw was removed from the group.",
       },
     };
     expect(await restore(id)).toEqual(refused);
@@ -321,6 +323,144 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
       value: { id: groupA },
     });
     expect(await testDb.db.deletedExpense.count()).toBe(0);
+  });
+
+  it("names everyone removed since", async () => {
+    const id = await addExact();
+    await deleted(id);
+    await removeMember(testDb.db, { groupId: groupA, memberId: mya.id });
+    await removeMember(testDb.db, { groupId: groupA, memberId: kyaw.id });
+    expect(await restore(id)).toEqual({
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: "Can't restore: Mya, Kyaw were removed from the group.",
+      },
+    });
+  });
+
+  it("refuses to delete an expense with a corrupt split mode, deleting nothing", async () => {
+    const id = await addExact();
+    await testDb.db.expense.update({
+      where: { id },
+      data: { splitMode: "percent" },
+    });
+    const result = await deleteExpense(testDb.db, {
+      groupId: groupA,
+      expenseId: id,
+    });
+    expect(!result.ok && result.error.code).toBe("UNEXPECTED");
+    expect(await testDb.db.expense.count()).toBe(1);
+    expect(await testDb.db.expenseParticipant.count()).toBe(3);
+    expect(await testDb.db.deletedExpense.count()).toBe(0);
+  });
+
+  async function badCopy() {
+    const id = "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d";
+    await testDb.db.deletedExpense.create({
+      data: {
+        id,
+        groupId: groupA,
+        data: '{"amount":"1.5"}',
+        deletedAt: new Date(),
+      },
+    });
+    return id;
+  }
+
+  it("leaves a copy that does not parse out of the list, and logs it", async () => {
+    await badCopy();
+    expect(await listDeletedExpenses(testDb.db, groupA)).toEqual({
+      ok: true,
+      value: [],
+    });
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[expense] deleted expense copy does not parse"),
+      expect.anything(),
+    );
+  });
+
+  it("gives a copy that does not parse UNEXPECTED, and keeps it", async () => {
+    const id = await badCopy();
+    expect(await restore(id)).toEqual({
+      ok: false,
+      error: {
+        code: "UNEXPECTED",
+        message: "Something went wrong. Please try again.",
+      },
+    });
+    expect(await testDb.db.deletedExpense.count()).toBe(1);
+  });
+
+  it("purgeDeletedExpenses removes only copies past 7 days, in every group", async () => {
+    const old = await addExact();
+    await deleted(old);
+    const oldCopy = await testDb.db.deletedExpense.findUniqueOrThrow({
+      where: { id: old },
+    });
+    await testDb.db.deletedExpense.create({
+      data: {
+        id: "7b8c9d0e-1f2a-4b3c-9d4e-5f6a7b8c9d0e",
+        groupId: groupB,
+        data: oldCopy.data,
+        deletedAt: new Date(clock),
+      },
+    });
+    const young = await addExact();
+    await testDb.db.deletedExpense.create({
+      data: {
+        id: young,
+        groupId: groupA,
+        data: oldCopy.data,
+        deletedAt: new Date(clock + DAY),
+      },
+    });
+
+    await purgeDeletedExpenses(testDb.db, new Date(clock + 7 * DAY));
+    expect(
+      await testDb.db.deletedExpense.findMany({ select: { id: true } }),
+    ).toEqual([{ id: young }]);
+  });
+
+  it("purgeDeletedExpenses logs a failure and does not throw", async () => {
+    vi.spyOn(testDb.db.deletedExpense, "deleteMany").mockRejectedValueOnce(
+      new Error("purge boom"),
+    );
+    await expect(
+      purgeDeletedExpenses(testDb.db, new Date()),
+    ).resolves.toBeUndefined();
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[expense] purgeDeletedExpenses failed"),
+      expect.any(Error),
+    );
+  });
+
+  it("listDeletedExpenses rejects a malformed id with VALIDATION", async () => {
+    const result = await listDeletedExpenses(testDb.db, "x");
+    expect(!result.ok && result.error.code).toBe("VALIDATION");
+  });
+
+  it("a failing db gives UNEXPECTED (logged), for the list and for restore", async () => {
+    const boom = () => Promise.reject(new Error("boom"));
+    const fake = {
+      deletedExpense: { findMany: boom, deleteMany: boom },
+      $transaction: boom,
+    } as unknown as PrismaClient;
+    const unexpected = {
+      ok: false,
+      error: {
+        code: "UNEXPECTED",
+        message: "Something went wrong. Please try again.",
+      },
+    };
+    expect(await listDeletedExpenses(fake, groupA)).toEqual(unexpected);
+    expect(
+      await restoreExpense(fake, { groupId: groupA, expenseId: MISSING_ID }),
+    ).toEqual(unexpected);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("[expense] restoreExpense failed"),
+      expect.any(Error),
+    );
   });
 
   it.each([

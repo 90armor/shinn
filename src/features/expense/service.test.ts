@@ -1302,8 +1302,17 @@ describe("deleteExpense (row gone between read and delete)", () => {
           Promise.resolve({
             amount: 100n,
             description: "Taxi",
-            payer: { name: "Aung" },
-            _count: { participants: 1 },
+            date: "2026-12-11",
+            splitMode: "equal",
+            createdAt: new Date("2026-12-11T05:00:00Z"),
+            payer: { id: MISSING_ID, name: "Aung" },
+            participants: [
+              {
+                value: null,
+                note: null,
+                member: { id: MISSING_ID, name: "Aung" },
+              },
+            ],
           }),
         deleteMany: () => Promise.resolve({ count: 0 }),
       },

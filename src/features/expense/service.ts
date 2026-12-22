@@ -4,7 +4,7 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
-import { canRestore, purgeCutoff } from "@/lib/retention";
+import { canRestore, DELETED_KEEP_DAYS, purgeCutoff } from "@/lib/retention";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
 import {
@@ -515,6 +515,17 @@ export async function deleteExpense(
           },
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+        // A stored mode outside SPLIT_MODES is corrupt data: refused before
+        // anything is deleted, since its copy could never be restored.
+        if (!(SPLIT_MODES as readonly string[]).includes(current.splitMode)) {
+          return fail(
+            unexpected(
+              `stored split mode is unknown (expense ${expenseId})`,
+              new Error(`Bad split: mode ${current.splitMode}`),
+            ),
+          );
+        }
+        const splitMode = current.splitMode as SplitMode;
 
         // Participants first (FK Restrict). Then the scoped, counted delete:
         // a row deleted in between is NOT_FOUND, with no copy and no log
@@ -529,7 +540,7 @@ export async function deleteExpense(
           description: current.description,
           amount: current.amount.toString(),
           date: current.date,
-          splitMode: current.splitMode as SplitMode,
+          splitMode,
           createdAt: current.createdAt.toISOString(),
           payer: current.payer,
           participants: current.participants.map(({ value, note, member }) => ({
@@ -572,8 +583,7 @@ export type DeletedExpense = Readonly<{
   deletedAt: Date;
 }>;
 
-const RESTORE_GONE =
-  "Can't restore: already restored, or deleted more than 7 days ago.";
+const RESTORE_GONE = `Can't restore: already restored, or deleted more than ${DELETED_KEEP_DAYS} days ago.`;
 
 /**
  * Removes for good every expense copy that can no longer be restored, in all
@@ -662,7 +672,8 @@ function readCopy(id: string, data: string): DeletedExpenseData | null {
  * its copy. A missing copy (never deleted, already restored, or removed for
  * good), one past keeping, another group's, or one gone between the read and
  * its delete (another restore won) -> the same NOT_FOUND; a member removed
- * since -> CONFLICT naming them. The
+ * since -> CONFLICT naming them by the copy's names ("was removed": someone
+ * added again later under the same name is a new member). The
  * date is not checked against Add expense's range: it was valid when saved.
  */
 export async function restoreExpense(
@@ -710,8 +721,8 @@ export async function restoreExpense(
             appError(
               "CONFLICT",
               `Can't restore: ${missing.join(", ")} ${
-                missing.length === 1 ? "is" : "are"
-              } no longer in the group.`,
+                missing.length === 1 ? "was" : "were"
+              } removed from the group.`,
             ),
           );
         }
