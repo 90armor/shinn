@@ -253,7 +253,7 @@ function PreviewLine({
 
 /**
  * One input per member for exact amounts or shares, labelled with the
- * member's name; the legend tells the two sections' inputs apart. Exact rows
+ * member's name; the section's name tells the two sections' inputs apart. Exact rows
  * also have an optional "What?" note beside the amount (ExactRow). Each row's
  * value and error are found by member id in what was sent or saved. The
  * section's own error (none filled, too many people, a wrong sum) shows below.
