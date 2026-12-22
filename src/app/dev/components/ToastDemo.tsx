@@ -22,6 +22,12 @@ export function ToastDemo() {
       >
         Show one with Undo
       </Button>
+      <Button
+        variant="secondary"
+        onClick={() => showToast("Error: could not undo.", "failed")}
+      >
+        Show a failed one
+      </Button>
     </div>
   );
 }

@@ -78,6 +78,12 @@ const PAIRS: [string, string, number][] = [
   ["ink", "button", TEXT],
   ["ink", "button-hover", TEXT],
   ["ink", "chosen", TEXT],
+  // A toast: its text, icon, ✕ and focus ring.
+  ["ink", "toast", TEXT],
+  ["muted", "toast", TEXT],
+  ["owed", "toast", NON_TEXT],
+  ["danger", "toast", NON_TEXT],
+  ["focus", "toast", NON_TEXT],
   // Control borders and the focus ring (WCAG 1.4.11).
   ["border-strong", "field", NON_TEXT],
   ["border-strong", "surface", NON_TEXT],

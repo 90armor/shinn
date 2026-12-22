@@ -154,6 +154,10 @@ Mark as paid on a line whose payments changed since the page loaded says "Not sa
 
 When a dialog opens (any one, the ☰ Menu included, on every screen size), the toast that is showing goes away, with or without Undo; one shown from inside an open dialog, or showing when a dialog closes, stays its 4 s. A toast that says something failed ("Error: could not undo…", "Not saved: …") is shown with `"failed"` and stays. Why: on a phone "Expense added" sat exactly on the Add expense button of the next expense (outsider review, item 4). Rejected: lifting it above the dialog's footer, because it then covers fields; clearing failed ones too, because nothing else on the page says it (user's choice). Limit: Undo under "Payment marked" goes with it; the Payments tab still has Undo. Limit: a toast that arrives while another dialog is already open, and a failed one, can still cover a button for 4 s. (fix/toast-leaves-on-open)
 
+### Toast is a card with a status icon and a ✕
+
+2026-12-22: a toast is a card in the theme's colours (new token `toast`: white, or `#262626` in dark so it stands out from `surface`) with a border and `shadow-modal`: a green tick, or a red cross for `"failed"`, the message in medium weight, Undo as a small secondary button (36px tall, 44px to tap) and a ✕ named "Dismiss" (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 5). Why: the user showed a reference toast with an icon, an action and a ✕ in light and dark. This supersedes "`bg-ink` with `text-paper`" and "Undo as a `paper/15` button" in Toasts, and `left-63` / `w-60` in 404 and toast polish (from `lg` now `left-73` / `w-70`). The 4 s, the pause on hover or focus and one toast at a time stay. Limit: in dark the ✕'s hover fill (`field`) is the card's own colour, so there only the icon gets lighter. (claude/toast-sidebar-179791702229362)
+
 ## Date picker, Split bar and ✕ polish
 
 2026-12-18, user: the calendar looked plain and heavy, the Split bar's selected pill cramped, and the ✕ did not fit the cards. Mockup https://claude.ai/artifact/XPKjcGjdAmb6sZ5eWU9Bzq (90Armor account), approved as shown.

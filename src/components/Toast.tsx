@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "./Button";
+import { CheckCircleIcon, CloseIcon, CrossCircleIcon } from "./Icons";
 
 /** How long a toast stays (mockup C-States: "bottom centre, 4 s"). */
 export const TOAST_MS = 4000;
@@ -31,7 +33,7 @@ export type ToastAction = {
 
 /**
  * What a toast has besides its message: a button, or "failed" when it says
- * that something did not work, so it stays when a dialog opens.
+ * that something did not work: a red ✕ icon, and it stays when a dialog opens.
  */
 export type ToastExtra = ToastAction | "failed";
 
@@ -101,8 +103,8 @@ function topModalDialog(): Element | null {
 /**
  * Holds the one toast (a new one replaces the old), bottom centre for
  * TOAST_MS, centred on the main column from md (the sidebar, GroupsNav's
- * w-60, is left of it; in a dialog, on the window). Ink fill and paper text,
- * so it flips in dark mode. Its region
+ * w-60, lg w-70, is left of it; in a dialog, on the window). A card in the
+ * theme's colours: a status icon, the message, the action and a ✕. Its region
  * (role="status", polite) follows the topmost open Modal or Drawer, else the
  * body; `--toast-bottom` (globals.css) lifts it over a fixed bottom bar.
  * A dialog opening takes the toast away, or it would cover the dialog's
@@ -151,6 +153,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => clearTimeout(showTimer.current), []);
 
+  const dismiss = () => {
+    setToast(null);
+    setPaused(false);
+  };
+
   const showToast = useCallback<ShowToast>((message, extra) => {
     clearTimeout(showTimer.current);
     // Cleared first, so the same text twice is announced twice.
@@ -170,9 +177,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             toast={toast}
             onAction={() => {
               toastAction(toast)?.onAction();
-              setToast(null);
-              setPaused(false);
+              dismiss();
             }}
+            onDismiss={dismiss}
             onPause={setPaused}
           />,
           target,
@@ -188,14 +195,17 @@ function toastAction(toast: Toast | null): ToastAction | undefined {
 export function ToastViewport({
   toast,
   onAction,
+  onDismiss,
   onPause = () => {},
 }: {
   toast: Toast | null;
   onAction: () => void;
+  onDismiss: () => void;
   /** true while the pointer or focus is on the toast. */
   onPause?: (paused: boolean) => void;
 }) {
   const action = toastAction(toast);
+  const failed = toast?.extra === "failed";
   return (
     // data-toast-region: E2E finds it by this; its role and (empty) text
     // alone don't tell it from a form's own status line.
@@ -203,7 +213,7 @@ export function ToastViewport({
       role="status"
       aria-live="polite"
       data-toast-region=""
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63"
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
     >
       {toast && (
         <div
@@ -212,21 +222,36 @@ export function ToastViewport({
           onPointerLeave={() => onPause(false)}
           onFocus={() => onPause(true)}
           onBlur={() => onPause(false)}
-          className="pointer-events-auto flex min-h-12 items-center gap-4 rounded-xl bg-ink py-1 pr-1.5 pl-4.5 text-sm text-paper shadow-modal motion-safe:animate-toast-in max-sm:w-full sm:max-w-md"
+          className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-toast py-1 pr-1 pl-4 text-sm text-ink shadow-modal motion-safe:animate-toast-in max-sm:w-full sm:max-w-md"
         >
-          <span className="min-w-0 flex-1 py-2 break-words">
+          <span className={failed ? "text-danger" : "text-owed"}>
+            {failed ? <CrossCircleIcon /> : <CheckCircleIcon />}
+          </span>
+          <span className="min-w-0 flex-1 py-2 font-medium break-words">
             {toast.message}
           </span>
-          {action && (
-            <button
-              type="button"
-              aria-label={action.ariaLabel}
-              onClick={onAction}
-              className="min-h-11 shrink-0 rounded-full bg-paper/15 px-3 font-medium text-paper hover:bg-paper/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+          <span className="flex shrink-0 items-center gap-1">
+            {action && (
+              // Looks 36px tall; the before: layer makes it 44px to tap.
+              <button
+                type="button"
+                aria-label={action.ariaLabel}
+                onClick={onAction}
+                className="relative min-h-9 min-w-11 rounded-full bg-button px-3.5 font-medium text-ink before:absolute before:inset-x-0 before:-inset-y-1 hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus forced-colors:border"
+              >
+                {action.label}
+              </button>
+            )}
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label="Dismiss"
+              title="Dismiss"
+              onClick={onDismiss}
             >
-              {action.label}
-            </button>
-          )}
+              <CloseIcon />
+            </Button>
+          </span>
         </div>
       )}
     </div>

@@ -138,11 +138,12 @@ export function GroupsNavShell() {
   );
 }
 
-// w-60: the Toast region (Toast.tsx, md:left-63) centres on what is right
-// of it, so change both together.
+// w-60, and w-70 from lg, where the page has room to spare. The Toast region
+// (Toast.tsx, left-63 / lg left-73) centres on what is right of it, so change
+// both together.
 function Sidebar({ children }: { children: ReactNode }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex lg:w-70">
       {children}
     </aside>
   );
@@ -233,15 +234,16 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
                     title={group.name}
                     onClick={onNavigate}
                     className={cx(
-                      // items-baseline: the time sits on the name's first
-                      // line; py-2.5 keeps a one-line row 44px tall.
-                      "flex min-h-11 items-baseline justify-between gap-3 rounded-md px-3 py-2.5 text-ink hover:bg-field",
+                      // The time goes under the name, so a long name gets the
+                      // row's whole width.
+                      "flex min-h-11 flex-col justify-center rounded-md px-3 py-2 text-ink hover:bg-field",
                       FOCUS_RING,
                       current && "bg-field font-semibold",
                     )}
                   >
-                    {/* Own element: bare text in a flex box can't shrink below its longest word. */}
-                    <span className="line-clamp-2 min-w-0 break-words">
+                    {/* leading-7: the clamp cuts off what sticks out of a
+                        line, and Burmese needs more than 24px. */}
+                    <span className="line-clamp-2 leading-7 break-words">
                       {group.name}
                     </span>
                     <UpdatedDay updatedAt={group.updatedAt} />

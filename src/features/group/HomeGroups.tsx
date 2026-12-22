@@ -213,8 +213,9 @@ function GroupRow({
         {initials(group.name)}
       </span>
       {/* self-baseline on the name and the day: the day sits on the name's
-          first line, not in the middle of two. */}
-      <span className="col-start-2 line-clamp-2 min-w-0 self-baseline font-semibold break-words">
+          first line, not in the middle of two. leading-7: the clamp cuts off
+          what sticks out of a line, and Burmese needs more than 24px. */}
+      <span className="col-start-2 line-clamp-2 min-w-0 self-baseline leading-7 font-semibold break-words">
         {group.name}
       </span>
       <span className="col-start-3 row-start-1 self-baseline justify-self-end">

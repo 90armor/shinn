@@ -195,6 +195,26 @@ export function MenuIcon() {
   );
 }
 
+/** A tick in a circle: it worked (a toast). */
+export function CheckCircleIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M6.8 10.3l2.2 2.2 4.2-4.7" />
+    </Icon>
+  );
+}
+
+/** A cross in a circle: it did not work (a toast). */
+export function CrossCircleIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" />
+    </Icon>
+  );
+}
+
 /** A cross: closes a dialog, sheet or drawer. */
 export function CloseIcon() {
   return (

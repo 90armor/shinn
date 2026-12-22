@@ -37,7 +37,7 @@ describe("HomeGroupsView with groups", () => {
     expect(links[1][2]).toContain(">အိမ်စရိတ်</span>");
   });
 
-  it("stops a long name at 2 lines with the full name on hover, the day on its first line", () => {
+  it("stops a long name at 2 lines (tall enough for Burmese) with the full name on hover, the day on its first line", () => {
     const updatedAt = new Date(2026, 11, 10, 10, 0).toISOString();
     const html = view([{ ...TRIP, updatedAt }]);
     const link =
@@ -45,7 +45,7 @@ describe("HomeGroupsView with groups", () => {
       "";
     expect(link).toContain(`title="${TRIP.name}"`);
     expect(html).toMatch(
-      /<span class="[^"]*\bline-clamp-2\b[^"]*\bself-baseline\b[^"]*">Trip to Bagan<\/span>/,
+      /<span class="[^"]*\bline-clamp-2\b[^"]*\bself-baseline\b[^"]*\bleading-7\b[^"]*">Trip to Bagan<\/span>/,
     );
     expect(html).toMatch(
       /<span class="[^"]*\bself-baseline\b[^"]*"><time dateTime=/,
