@@ -233,6 +233,9 @@ test.describe("phone layout", () => {
     await expect(lines).toHaveCount(11);
     const fewer = page.getByRole("button", { name: "Show fewer" });
     await fewer.evaluate((button) => button.scrollIntoView({ block: "start" }));
+    // Scrolled far down, with the button at the top edge.
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+    expect((await fewer.boundingBox())!.y).toBeLessThan(50);
     await fewer.click();
     await expect(lines).toHaveCount(3);
     await expect(
