@@ -15,6 +15,7 @@ test.describe.configure({ mode: "parallel" });
 
 const SIZES = [
   { name: "desktop", width: 1280, height: 900 },
+  { name: "phone 390", width: 390, height: 844 },
   { name: "phone 375", width: 375, height: 812 },
   { name: "phone 360", width: 360, height: 740 },
   { name: "phone 320", width: 320, height: 640 },
@@ -148,7 +149,7 @@ for (const size of SIZES) {
     expect(p.x + p.width).toBeGreaterThanOrEqual(d.x + d.width - 1);
     // Each day stays a usable target.
     const day = await box(calendar.getByRole("button").first());
-    expect(day.width).toBeGreaterThanOrEqual(size.width < 350 ? 38 : 44);
+    expect(day.width).toBeGreaterThanOrEqual(size.width < 353 ? 38 : 44);
   });
 }
 
