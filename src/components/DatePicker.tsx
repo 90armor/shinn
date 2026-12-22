@@ -201,6 +201,8 @@ export function DatePicker({
           // Same borderless field as Input.
           "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-field px-3 text-left text-base text-ink focus-visible:bg-surface forced-colors:border",
           FOCUS_RING,
+          // Half a phone's sheet is narrow: room for a whole "28 May 2026".
+          rightOfPair && "max-[411px]:gap-1 max-[411px]:px-1.5",
           error && "inset-ring-2 inset-ring-danger",
         )}
       >
@@ -210,7 +212,7 @@ export function DatePicker({
         >
           {value ? formatCalendarDate(value) : "Choose a date"}
         </span>
-        {/* Right of a pair on a phone under 360px, the date needs the room. */}
+        {/* Right of a pair on a phone under 372px, the date needs the room. */}
         <CalendarIcon narrowHidden={rightOfPair} />
       </button>
       {open && (
@@ -222,16 +224,16 @@ export function DatePicker({
             // A popover look, though inline: rounder, with the segment lift.
             "flex flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-segment",
             // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
-            // calendar spans it (--modal-padding; no margin outside a Modal,
-            // the rest still applies) with no side border, keeping 4px for
-            // the days' focus rings (the bottom sheet's scrolling body, which
-            // carries the padding, clips its overflow).
-            "max-sm:mx-[calc(var(--modal-padding,0px)*-1)] max-sm:rounded-none max-sm:border-x-0 max-sm:px-1",
+            // calendar reaches into it (--modal-padding), up to 8px from the
+            // sheet's edge: still a card, with room for the days' focus rings
+            // (the sheet's scrolling body, which carries the padding, clips
+            // its overflow). Outside a Modal the reach is 0.
+            "[--reach:calc(var(--modal-padding,0.5rem)-0.5rem)] max-sm:mx-[calc(var(--reach)*-1)] max-sm:px-0",
             // Right of a pair: reach back over the left column and the 0.75rem
-            // gap (percentages are of this column), plus the padding on a
+            // gap (percentages are of this column), plus the reach on a
             // phone; relative so it paints over the left field's messages.
             rightOfPair &&
-              "relative z-10 ml-[calc(-100%-0.75rem)] w-[calc(200%+0.75rem)] max-sm:mr-0 max-sm:ml-[calc(-100%-0.75rem-var(--modal-padding,0px))] max-sm:w-[calc(200%+0.75rem+2*var(--modal-padding,0px))]",
+              "relative z-10 ml-[calc(-100%-0.75rem)] w-[calc(200%+0.75rem)] max-sm:mr-0 max-sm:ml-[calc(-100%-0.75rem-var(--reach))] max-sm:w-[calc(200%+0.75rem+2*var(--reach))]",
           )}
         >
           {/* The month on the left; Today and the month arrows together on
@@ -386,7 +388,7 @@ function CalendarIcon({ narrowHidden }: { narrowHidden: boolean }) {
       viewBox="0 0 20 20"
       className={cx(
         "size-5 shrink-0 text-muted",
-        narrowHidden && "max-[359px]:hidden",
+        narrowHidden && "max-[371px]:hidden",
       )}
       fill="none"
       stroke="currentColor"

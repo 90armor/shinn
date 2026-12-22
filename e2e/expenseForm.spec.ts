@@ -15,7 +15,9 @@ test.describe.configure({ mode: "parallel" });
 
 const SIZES = [
   { name: "desktop", width: 1280, height: 900 },
+  { name: "phone 390", width: 390, height: 844 },
   { name: "phone 375", width: 375, height: 812 },
+  { name: "phone 360", width: 360, height: 740 },
   { name: "phone 320", width: 320, height: 640 },
 ];
 
@@ -111,6 +113,18 @@ for (const size of SIZES) {
     expect(a.x + a.width).toBeLessThan(d.x);
     // The date ("17 Dec 2026") stays on one line, at 320px too.
     expect(Math.round(d.height)).toBe(44);
+    // And is not cut ("28 May 2026" is the widest month's, whatever today is),
+    // also where text is drawn a little wider (Linux CI was): 3px in all.
+    const cut = await date.locator("span").evaluate((span) => {
+      const shown = span.textContent;
+      span.textContent = "28 May 2026";
+      span.style.letterSpacing = "0.3px";
+      const result = span.scrollWidth > span.clientWidth;
+      span.textContent = shown;
+      span.style.letterSpacing = "";
+      return result;
+    });
+    expect(cut).toBe(false);
 
     // Split: three segments side by side, each one 44px line, none clipped.
     const split = dialog.getByRole("radiogroup", { name: "Split" });
@@ -128,7 +142,7 @@ for (const size of SIZES) {
     }
     expect(tops.size).toBe(1);
 
-    // The calendar spans the Amount | Date row (a phone: the sheet's width).
+    // The calendar spans the Amount | Date row (a phone: a little wider).
     await date.click();
     const calendar = dialog.getByRole("grid");
     await expect(calendar).toBeVisible();
@@ -138,7 +152,7 @@ for (const size of SIZES) {
     expect(p.x + p.width).toBeGreaterThanOrEqual(d.x + d.width - 1);
     // Each day stays a usable target.
     const day = await box(calendar.getByRole("button").first());
-    expect(day.width).toBeGreaterThanOrEqual(size.width < 350 ? 38 : 44);
+    expect(day.width).toBeGreaterThanOrEqual(size.width < 353 ? 38 : 44);
   });
 }
 

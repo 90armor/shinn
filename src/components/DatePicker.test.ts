@@ -92,10 +92,10 @@ describe("DatePicker", () => {
     expect(attr(trigger(render()), "aria-describedby")).toBeUndefined();
   });
 
-  it("rightOfPair: hides the calendar icon under 360px; the date never wraps", () => {
+  it("rightOfPair: hides the calendar icon under 372px; the date never wraps", () => {
     const icon = (html: string) => tag(html, /<svg[^>]*>/);
-    expect(icon(render())).not.toContain("max-[359px]:hidden");
-    expect(icon(render({ rightOfPair: true }))).toContain("max-[359px]:hidden");
+    expect(icon(render())).not.toContain("max-[371px]:hidden");
+    expect(icon(render({ rightOfPair: true }))).toContain("max-[371px]:hidden");
     const value = tag(
       render({ rightOfPair: true }),
       /<span id="[^"]*-value"[^>]*>/,

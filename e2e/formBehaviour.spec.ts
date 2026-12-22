@@ -1481,8 +1481,8 @@ test.describe("date picker keyboard", () => {
 });
 
 // DESIGN_SYSTEM: touch targets are at least 44px. 7 days of 44px don't fit
-// inside the Modal's padding on a phone, so the calendar uses that padding
-// there (code-reviewer finding; user's choice). On a phone the Modal is a
+// inside the Modal's padding on a phone, so the calendar uses all but
+// 8px of that padding there (code-reviewer finding; user's choice). On a phone the Modal is a
 // bottom sheet whose body scrolls; the body carries the padding, so it clips
 // nothing that spans it. 360px: a common small Android
 // width (at 320px 7 × 44px can't fit in the Modal at all).
@@ -1519,6 +1519,18 @@ test.describe("date picker on a phone", () => {
       expect(box!.x - RING, name).toBeGreaterThanOrEqual(inner.left);
       expect(box!.x + box!.width + RING, name).toBeLessThanOrEqual(inner.right);
     }
+
+    // A rounded card of its own, 8px inside the dialog on both sides.
+    const panel = calendar.locator("xpath=..");
+    const card = (await panel.boundingBox())!;
+    expect(card.x - inner.left).toBeCloseTo(8, 0);
+    expect(inner.right - card.x - card.width).toBeCloseTo(8, 0);
+    expect(
+      await panel.evaluate((p) => {
+        const s = getComputedStyle(p);
+        return [s.borderRadius, s.borderWidth];
+      }),
+    ).toEqual(["12px", "1px"]);
 
     // No sideways scroll, in the dialog (a fixed top-layer box scrolls by
     // itself), the sheet's scrolling body (the form's parent) or the page.

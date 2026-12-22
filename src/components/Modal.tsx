@@ -34,9 +34,9 @@ const PHONE_QUERY = "(width < 40rem)";
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
  *
- * Below sm it is a bottom sheet: full width on the bottom edge, at most the
- * viewport height less 3rem, the body scrolling between a fixed title row
- * and footer. Dragging the handle or title row down closes it past a quarter
+ * Below sm it is a bottom sheet, floating 12px from the sides and the bottom
+ * (user, 2026-12-22) and at least 3rem from the top, the body scrolling
+ * between a fixed title row and footer. Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
  * otherwise it springs back. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
@@ -137,14 +137,14 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
       className={cx(
         "m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 text-ink shadow-modal backdrop:bg-scrim/40",
         // Bottom sheet: the inner column scrolls, so the dialog clips.
-        "max-sm:mb-0 max-sm:max-h-[calc(100dvh-3rem)] max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0",
+        "max-sm:mb-3 max-sm:max-h-[calc(100dvh-3.75rem)] max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
-          it. */}
-      <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(100dvh-3rem)]">
+          it. Its max height is the dialog's less the two 1px borders. */}
+      <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(100dvh-3.75rem-2px)]">
         {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
         <div
