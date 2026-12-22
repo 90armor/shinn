@@ -20,4 +20,10 @@ describe("GroupPageSkeleton", () => {
     expect(html).toContain("motion-safe:animate-pulse");
     expect(html).not.toMatch(/[" ]animate-pulse/);
   });
+
+  it("has the card's two buttons only from md: below it they are in the bottom bar", () => {
+    expect(html).toMatch(
+      /<div class="[^"]*max-md:hidden[^"]*"><div [^>]*w-28[^>]*><\/div><div [^>]*w-36[^>]*><\/div><\/div>/,
+    );
+  });
 });

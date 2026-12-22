@@ -48,9 +48,10 @@ export function GroupPageSkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex gap-2 max-[359px]:flex-col sm:justify-end">
-          <Skeleton round className="h-11 flex-1 sm:w-28 sm:flex-none" />
-          <Skeleton round className="h-11 flex-1 sm:w-36 sm:flex-none" />
+        {/* Below md the real ones are the bottom bar. */}
+        <div className="flex justify-end gap-2 max-md:hidden">
+          <Skeleton round className="h-11 w-28" />
+          <Skeleton round className="h-11 w-36" />
         </div>
       </div>
       <div className="flex flex-col gap-4">

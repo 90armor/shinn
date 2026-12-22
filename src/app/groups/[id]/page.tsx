@@ -34,6 +34,7 @@ import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
+import { cx } from "@/lib/cx";
 import { sumMoney } from "@/lib/money";
 import { getDb } from "@/server/db";
 
@@ -174,7 +175,13 @@ async function GroupDetails({
     settlements: settlements.value,
   });
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-7">
+    <div
+      className={cx(
+        "flex w-full max-w-2xl flex-col gap-7",
+        // Room below md for the who-pays-whom card's fixed Add expense bar.
+        !gettingStarted && "pb-20 md:pb-0",
+      )}
+    >
       <GroupHeader
         groupId={group.id}
         name={group.name}

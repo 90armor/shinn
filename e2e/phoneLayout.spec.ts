@@ -1,14 +1,17 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
+  expenseRowButton,
   openDialog,
   openTab,
+  toast,
   waitForHydration,
 } from "./helpers";
 
-// Phone layout (mockup row D): below `sm` the underline tab row spreads
+// Phone layout (mockup row D): below `md` Repeat… and Add expense are a bar at
+// the bottom of the screen; below `sm` the underline tab row spreads
 // across the width (sliding sideways under 360px), a Modal is a bottom sheet that a downward swipe on its handle or
-// title closes, and the page's main action is full width. 375px: a common
+// title closes. 375px: a common
 // iPhone width; 320px: the narrowest phone we support.
 test.describe.configure({ mode: "parallel" });
 
@@ -46,6 +49,24 @@ async function createGroupWithMembers(page: Page, name: string) {
   }
   await page.getByRole("button", { name: "Create group" }).click();
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+}
+
+/** Coffee, 24.00 USD paid by Aung for all 12: 11 payments of 2.00 to Aung. */
+async function addCoffee(page: Page) {
+  const dialog = await openAddExpense(page);
+  await dialog.getByLabel("Amount (USD)").fill("24.00");
+  await dialog.getByLabel("Description (optional)").fill("Coffee");
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung" })
+    .check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The bar's box. Found by its attribute: it has no role or name of its own. */
+async function barBox(page: Page) {
+  return (await page.locator("[data-bottom-bar]:visible").boundingBox())!;
 }
 
 async function openAddExpense(page: Page): Promise<Locator> {
@@ -109,6 +130,113 @@ async function expectTabsFit(page: Page) {
 test.describe("phone layout", () => {
   test.use({ viewport: PHONE });
 
+  test("Repeat… and Add expense stay in a bar at the bottom, clear of what is above", async ({
+    page,
+  }) => {
+    await createGroupWithMembers(page, "E2E bottom bar");
+    await expect(page.locator("[data-bottom-bar]:visible")).toHaveCount(0);
+    // Short, so the page scrolls and lines sit behind the bar.
+    await page.setViewportSize({ width: 375, height: 500 });
+    await addCoffee(page);
+
+    // A toast sits above the bar.
+    const added = toast(page).getByText("Expense added");
+    await expect(added).toBeVisible();
+    const toastBox = (await toast(page).boundingBox())!;
+    expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(
+      (await barBox(page)).y,
+    );
+
+    // On the bottom edge, also after scrolling to the end, where the last
+    // Expenses row is clear of it.
+    const atBottomEdge = async () => {
+      const box = await barBox(page);
+      expect([box.x, box.y + box.height, box.width]).toEqual([0, 500, 375]);
+    };
+    await atBottomEdge();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    await atBottomEdge();
+    const row = expenseRowButton(
+      page.getByRole("tabpanel", { name: "Expenses" }),
+      "Coffee",
+    );
+    const rowBox = (await row.boundingBox())!;
+    expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(
+      (await barBox(page)).y,
+    );
+
+    // Tab from the bar: no line gets the focus behind it (WCAG 2.4.11).
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await addExpenseOpener(page).focus();
+    for (const name of [
+      /^Mark paid/,
+      /^Mark paid/,
+      /^Mark paid/,
+      /^Show all/,
+    ]) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      await expect(focused).toHaveText(name);
+      const box = (await focused.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual((await barBox(page)).y);
+    }
+
+    // One row at every phone width: Repeat… as wide as its words, Add expense
+    // the rest.
+    for (const width of [320, 375, 700]) {
+      await page.setViewportSize({ width, height: 500 });
+      const repeat = (await page
+        .getByRole("button", { name: "Repeat…" })
+        .boundingBox())!;
+      const add = (await addExpenseOpener(page).boundingBox())!;
+      expect(repeat.x, `${width}`).toBe(16);
+      expect(repeat.width, `${width}`).toBeLessThan(130);
+      expect(add.y, `${width}`).toBe(repeat.y);
+      expect(add.x, `${width}`).toBeCloseTo(repeat.x + repeat.width + 8, 0);
+      expect(add.x + add.width, `${width}`).toBeCloseTo(width - 16, 0);
+      expect([repeat.height, add.height], `${width}`).toEqual([48, 48]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+
+    // From md the buttons are in the card, beside its heading.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const heading = (await page
+      .getByRole("heading", { name: "11 payments settle everything" })
+      .boundingBox())!;
+    const add = (await addExpenseOpener(page).boundingBox())!;
+    expect(add.x).toBeGreaterThan(heading.x + heading.width);
+    expect(Math.abs(add.y - heading.y)).toBeLessThan(30);
+  });
+
+  test("a long payment list shows 3 lines; Show all opens it, Show fewer folds it and stays in view", async ({
+    page,
+  }) => {
+    await createGroupWithMembers(page, "E2E long list");
+    await page.setViewportSize({ width: 375, height: 500 });
+    await addCoffee(page);
+    // Hidden lines have no role, so these are the ones on the page.
+    const lines = page
+      .getByRole("region", { name: "Who pays whom" })
+      .getByRole("list", { name: "Who pays whom" })
+      .getByRole("listitem");
+    await expect(lines).toHaveCount(3);
+    // A long tab under the list, so the page stays longer than the screen.
+    await openTab(page, "Members");
+
+    await page.getByRole("button", { name: "Show all 11" }).click();
+    await expect(lines).toHaveCount(11);
+    const fewer = page.getByRole("button", { name: "Show fewer" });
+    await fewer.evaluate((button) => button.scrollIntoView({ block: "start" }));
+    await fewer.click();
+    await expect(lines).toHaveCount(3);
+    await expect(
+      page.getByRole("button", { name: "Show all 11" }),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
   test("tabs fit one row, Add expense is a floating bottom sheet", async ({
     page,
   }) => {
@@ -136,23 +264,6 @@ test.describe("phone layout", () => {
     await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
 
-    // Who-pays-whom card now: Repeat… and Add expense share one row in equal
-    // halves (mockup D-Group), and the row fills the card's content width.
-    const opener = addExpenseOpener(page);
-    await expect(opener).toBeVisible();
-    const widths = await opener.evaluate((button) => {
-      const row = button.parentElement!;
-      return {
-        button: button.getBoundingClientRect().width,
-        repeat: row.firstElementChild!.getBoundingClientRect().width,
-        row: row.getBoundingClientRect().width,
-        card: row.parentElement!.clientWidth,
-      };
-    });
-    await expect(page.getByRole("button", { name: "Repeat…" })).toBeVisible();
-    expect(widths.row).toBeCloseTo(widths.card, 0);
-    expect(widths.button).toBeCloseTo(widths.repeat, 0);
-
     await expect(page.getByRole("tab", { name: "Members 12" })).toBeVisible();
     await expectTabsFit(page);
     await openTab(page, "Activity");
@@ -163,18 +274,6 @@ test.describe("phone layout", () => {
 
     await page.setViewportSize({ width: 320, height: 700 });
     await expectTabsFit(page);
-    // Under 360px the two stack: Add expense full width on top, Repeat…
-    // under it, each on one line (audit item 2).
-    const repeat = page.getByRole("button", { name: "Repeat…" });
-    const addBox = (await opener.boundingBox())!;
-    const repeatBox = (await repeat.boundingBox())!;
-    expect(repeatBox.y).toBeGreaterThan(addBox.y + addBox.height - 1);
-    expect(addBox.width).toBeCloseTo(repeatBox.width, 0);
-    for (const button of [opener, repeat]) {
-      expect(
-        await button.evaluate((b) => b.getBoundingClientRect().height),
-      ).toBeLessThanOrEqual(44);
-    }
   });
 
   test("a swipe down on the sheet's title closes it; a short one springs back", async ({

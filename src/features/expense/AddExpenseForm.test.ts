@@ -17,6 +17,7 @@ const MEMBERS = [
 function render(
   currency: CurrencyCode = "MMK",
   repeatFrom?: readonly Expense[],
+  phoneBar?: boolean,
 ): string {
   return renderToStaticMarkup(
     createElement(AddExpenseForm, {
@@ -24,6 +25,7 @@ function render(
       currency,
       members: MEMBERS,
       repeatFrom,
+      phoneBar,
     }),
   );
 }
@@ -230,6 +232,17 @@ describe("AddExpenseForm", () => {
     },
   );
 
+  // Where it sits and how wide its buttons are: e2e/phoneLayout.spec.ts.
+  it("phoneBar puts Repeat… and Add expense in one bottom bar, off by default", () => {
+    const past = [expense("e-1", "Coffee")];
+    expect(render("MMK", past)).not.toContain("data-bottom-bar");
+    const bar = tag(
+      render("MMK", past, true),
+      /<div data-bottom-bar=""[\s\S]*?<\/div>/,
+    );
+    expect(bar).toMatch(/Repeat…[\s\S]*>Add expense</);
+  });
+
   describe("Repeat…", () => {
     it("is not offered without past expenses", () => {
       expect(render()).not.toContain("Repeat");
@@ -249,19 +262,6 @@ describe("AddExpenseForm", () => {
       for (const dialog of html.match(/<dialog[^>]*>/g) ?? []) {
         expect(dialog).not.toMatch(/\sopen[\s=>]/);
       }
-    });
-
-    // Audit item 2: under 360px a half row is too narrow for "+ Add
-    // expense", so the two stack, Add expense on top (e2e/phoneLayout.spec.ts
-    // measures it at 320px).
-    it("stacks under 360px with Add expense first", () => {
-      const html = render("MMK", [expense("e-1", "Coffee")]);
-      const row = html.match(/<div class="([^"]*)"><button type="button"/)?.[1];
-      expect(row?.split(" ")).toContain("max-[359px]:flex-col");
-      const repeat = html.match(
-        /<button type="button" class="([^"]*)"[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Repeat…<\/button>/,
-      )?.[1];
-      expect(repeat?.split(" ")).toContain("max-[359px]:order-last");
     });
 
     it("lists one row per description, newest copy first", () => {

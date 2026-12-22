@@ -1959,6 +1959,60 @@ test("Mark as paid closed while pending comes back with the error when the conne
   await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
 });
 
+test("an error on a folded payment line opens the list and its dialog", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E folded line, no connection");
+  for (const name of ["Aung", "Bo Bo", "Chit", "Daw Mya", "Ei Ei", "Hla"])
+    await addMember(page, name);
+  // Paid by Aung, shared by all six: five lines of 1.00 USD.
+  const add = await openAddExpense(page);
+  await add.getByLabel("Amount (USD)").fill("6");
+  await add
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung", exact: true })
+    .check();
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add).toBeHidden();
+  const lines = page
+    .getByRole("list", { name: "Who pays whom" })
+    .getByRole("listitem");
+  await expect(lines).toHaveCount(3);
+  await page.getByRole("button", { name: "Show all 5" }).click();
+  await expect(lines).toHaveCount(5);
+
+  // Holds the action's request until release(), then fails it.
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held = 0;
+  await page.route("**/groups/*", async (route) => {
+    if (!isServerAction(route.request())) return route.continue();
+    held += 1;
+    await gate;
+    await route.abort("internetdisconnected");
+  });
+  const dialog = await openDialog(
+    page,
+    lines.last().getByRole("button", { name: /^Mark as paid / }),
+    "Mark as paid?",
+  );
+  await dialog
+    .getByRole("button", { name: "Mark as paid", exact: true })
+    .click();
+  await expect.poll(() => held).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Show fewer" }).click();
+  await expect(lines).toHaveCount(3);
+
+  // Folded away, its dialog would be open but drawn nowhere.
+  release();
+  await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(lines).toHaveCount(5);
+});
+
 test("every other group page form stays open with the error when the connection fails", async ({
   page,
 }) => {

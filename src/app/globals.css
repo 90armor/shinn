@@ -99,10 +99,12 @@ body {
   font-family: var(--font-sans);
 }
 
-/* A page with a fixed bottom bar on phones (the home page's "+ New group")
-   marks it data-bottom-bar, so toasts sit above it (Toast.tsx). */
+/* A page with a fixed bottom bar on phones (the home page's "+ New group", a
+   group page's Add expense) marks it data-bottom-bar, so toasts sit above it
+   (Toast.tsx) and what gets the focus is scrolled clear of it. */
 @media (width < 48rem) {
   :root:has([data-bottom-bar]) {
     --toast-bottom: 6rem;
+    scroll-padding-bottom: 6rem;
   }
 }

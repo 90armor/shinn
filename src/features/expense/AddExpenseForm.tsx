@@ -8,6 +8,7 @@ import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { useShowError } from "@/components/useShowError";
 import type { CurrencyCode } from "@/lib/currency";
+import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
 import { addExpenseAction } from "./actions";
 import { useBrowserTimeZone, useLocalToday } from "./browserClock";
@@ -41,6 +42,13 @@ type Props = {
    * description) and opens Add expense filled in from the one picked.
    */
   repeatFrom?: readonly Expense[];
+  /**
+   * Below md the buttons are a fixed bar at the bottom of the screen, like the
+   * home page's "+ New group"; the page keeps room for it. Moved by CSS, so
+   * there is one Add expense and one draft. They keep their place in the Tab
+   * order.
+   */
+  phoneBar?: boolean;
 };
 
 /**
@@ -53,6 +61,7 @@ export function AddExpenseForm({
   currency,
   members,
   repeatFrom = [],
+  phoneBar = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -112,15 +121,21 @@ export function AddExpenseForm({
 
   return (
     <>
-      {/* Phone: Repeat… and Add expense share the row in equal halves
-          (mockup D-Group); under 360px a half is too narrow for "+ Add
-          expense", so Add expense takes the full width and Repeat… sits
-          under it. From sm up each is as wide as its label. */}
-      <div className="flex w-full gap-2 max-[359px]:flex-col sm:w-auto">
+      {/* On phones Add expense takes the width that Repeat… (as wide as its
+          words) leaves; else each is as wide as its label. */}
+      <div
+        data-bottom-bar={phoneBar ? "" : undefined}
+        className={cx(
+          "flex gap-2",
+          phoneBar
+            ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-paper max-md:px-4 max-md:pt-3 max-md:pb-4"
+            : "w-full sm:w-auto",
+        )}
+      >
         {choices.length > 0 && (
           <Button
             variant="secondary"
-            className="flex-1 max-[359px]:order-last sm:flex-none"
+            className={cx("flex-none", phoneBar && "max-md:min-h-12")}
             // Off while an add is pending: a pick then would get that
             // submit's close or errors on the repeated draft.
             disabled={pending}
@@ -131,7 +146,11 @@ export function AddExpenseForm({
           </Button>
         )}
         <Button
-          className="flex-1 sm:flex-none"
+          className={
+            phoneBar
+              ? "flex-1 max-md:min-h-12 md:flex-none"
+              : "flex-1 sm:flex-none"
+          }
           onClick={() => {
             // A plain Add expense starts blank after a repeat; otherwise it
             // keeps the draft the user closed.
