@@ -63,6 +63,15 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
     }),
   }),
   z.object({
+    kind: z.literal("expense.restored"),
+    data: z.object({
+      description: z.string().nullable(),
+      amount: minorUnitsSchema,
+      payer: z.string(),
+      participantCount: z.number().int().positive(),
+    }),
+  }),
+  z.object({
     kind: z.literal("payment.recorded"),
     data: z.object({
       from: z.string(),

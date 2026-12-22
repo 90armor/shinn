@@ -135,3 +135,42 @@ describe("ExpensesSection", () => {
     expect(noDescription).toMatch(/<h2[^>]*>No description<\/h2>/);
   });
 });
+
+describe("ExpensesSection: deleted expenses", () => {
+  it("lists them at the end, after the expenses", () => {
+    const html = render({
+      expenses: [DINNER],
+      deleted: {
+        expenses: [
+          {
+            id: "5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b",
+            description: "Lunch",
+            amount: { amount: 6000n, currency: "MMK" },
+            deletedAt: new Date("2026-12-22T08:00:00Z"),
+          },
+        ],
+        now: new Date("2026-12-22T10:00:00Z"),
+      },
+    });
+    expect(html.indexOf("Dinner")).toBeLessThan(html.indexOf("Restore: Lunch"));
+  });
+
+  it("shows them under No expenses yet too", () => {
+    const html = render({
+      expenses: [],
+      deleted: {
+        expenses: [
+          {
+            id: "5e6f7a8b-9c0d-4e1f-8a3b-4c5d6e7f8a9b",
+            description: "Lunch",
+            amount: { amount: 6000n, currency: "MMK" },
+            deletedAt: new Date("2026-12-22T08:00:00Z"),
+          },
+        ],
+        now: new Date("2026-12-22T10:00:00Z"),
+      },
+    });
+    expect(html).toContain("No expenses yet.");
+    expect(html).toContain("Restore: Lunch");
+  });
+});

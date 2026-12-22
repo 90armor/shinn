@@ -15,7 +15,12 @@ import {
   type DeleteExpenseFormState,
   type EditExpenseFormState,
 } from "./formState";
-import { addExpense, deleteExpense, updateExpense } from "./service";
+import {
+  addExpense,
+  deleteExpense,
+  restoreExpense,
+  updateExpense,
+} from "./service";
 
 // Thin: FormData -> service (which validates, including that every id belongs
 // to this group) -> form state. On success, refresh() re-renders /groups/[id]
@@ -55,6 +60,20 @@ export async function deleteExpenseAction(
 ): Promise<DeleteExpenseFormState> {
   const values = readDeleteExpenseForm(formData);
   const result = await deleteExpense(getDb(), values);
+  if (!result.ok) return toDeleteExpenseFormState(result.error, values);
+
+  refresh();
+  return initialDeleteExpenseFormState(values.groupId, values.expenseId);
+}
+
+// Restore a deleted expense: the same two ids as delete, so the same form
+// state. On success the expense is back in the list (refresh).
+export async function restoreExpenseAction(
+  _prevState: DeleteExpenseFormState,
+  formData: FormData,
+): Promise<DeleteExpenseFormState> {
+  const values = readDeleteExpenseForm(formData);
+  const result = await restoreExpense(getDb(), values);
   if (!result.ok) return toDeleteExpenseFormState(result.error, values);
 
   refresh();

@@ -1276,7 +1276,7 @@ describe("expense service (database failure)", () => {
     ],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
-    async (_, call) => {
+    async (name, call) => {
       const result = await call();
 
       expect(result).toEqual({
@@ -1285,7 +1285,7 @@ describe("expense service (database failure)", () => {
       });
       expect(JSON.stringify(result)).not.toContain("boom");
       expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("[expense]"),
+        expect.stringContaining(`[expense] ${name} failed`),
         expect.any(Error),
       );
     },
@@ -1302,12 +1302,23 @@ describe("deleteExpense (row gone between read and delete)", () => {
           Promise.resolve({
             amount: 100n,
             description: "Taxi",
-            payer: { name: "Aung" },
-            _count: { participants: 1 },
+            date: "2026-12-11",
+            splitMode: "equal",
+            createdAt: new Date("2026-12-11T05:00:00Z"),
+            payer: { id: MISSING_ID, name: "Aung" },
+            participants: [
+              {
+                value: null,
+                note: null,
+                member: { id: MISSING_ID, name: "Aung" },
+              },
+            ],
           }),
         deleteMany: () => Promise.resolve({ count: 0 }),
       },
       expenseParticipant: { deleteMany: () => Promise.resolve({ count: 0 }) },
+      // Old copies are removed first, outside the transaction.
+      deletedExpense: { deleteMany: () => Promise.resolve({ count: 0 }) },
       activity: { create: activityCreate },
     };
     fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);

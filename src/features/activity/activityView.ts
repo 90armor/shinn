@@ -70,6 +70,14 @@ export function describeActivity(
           : `Deleted expense ${quoted(description)} ${money(amount)}`;
       return `${what}${paidBy(payer, participantCount)}`;
     }
+    case "expense.restored": {
+      const { description, amount, payer, participantCount } = entry.data;
+      const what =
+        description === null
+          ? `Restored an expense of ${money(amount)}`
+          : `Restored expense ${quoted(description)} ${money(amount)}`;
+      return `${what}${paidBy(payer, participantCount)}`;
+    }
     case "payment.recorded":
       return `Recorded a payment: ${entry.data.from} paid ${entry.data.to} ${money(entry.data.amount)}`;
     case "payment.undone":

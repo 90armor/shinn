@@ -8,7 +8,11 @@ import { listActivity } from "@/features/activity/service";
 import { toBalanceView } from "@/features/balance/balanceView";
 import { WhoPaysWhomCard } from "@/features/balance/WhoPaysWhomCard";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
-import { listExpenses } from "@/features/expense/service";
+import {
+  listDeletedExpenses,
+  listExpenses,
+  purgeDeletedExpenses,
+} from "@/features/expense/service";
 import { GetStartedCard } from "@/features/group/GetStartedCard";
 import { GroupHeader } from "@/features/group/GroupHeader";
 import { GroupPageSkeleton } from "@/features/group/GroupPageSkeleton";
@@ -125,6 +129,11 @@ async function GroupDetails({
   // Random values and timestamps). Passed down so ActivitySection stays pure.
   await connection();
   const now = new Date();
+  // Copies past keeping go for good when a group page opens (and on deletes
+  // and restores); a failure is logged and ignored. Then this group's list.
+  await purgeDeletedExpenses(getDb(), now);
+  const deleted = await listDeletedExpenses(getDb(), group.id);
+  if (!deleted.ok) throw new Error("Could not load deleted expenses");
 
   // Header, then the answer: Get started (no expenses and no payments yet) or
   // the who-pays-whom card, each holding the page's one Add expense; then the
@@ -194,6 +203,7 @@ async function GroupDetails({
                 currency={group.currency}
                 members={members.value}
                 expenses={expenses.value}
+                deleted={{ expenses: deleted.value, now }}
               />
             ),
           },

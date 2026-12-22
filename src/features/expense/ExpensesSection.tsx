@@ -2,8 +2,9 @@ import type { Member } from "@/features/member/service";
 import type { CurrencyCode } from "@/lib/currency";
 import { groupRuns } from "@/lib/runs";
 import { DateHeading } from "./DateHeading";
+import { DeletedExpenses } from "./DeletedExpenses";
 import { ExpenseItem } from "./ExpenseItem";
-import type { Expense } from "./service";
+import type { DeletedExpense, Expense } from "./service";
 
 // Names the group page's Members tab; change it together with that tab.
 export const ADD_MEMBER_FIRST_TEXT =
@@ -14,6 +15,11 @@ export type ExpensesSectionProps = {
   currency: CurrencyCode;
   members: readonly Member[];
   expenses: readonly Expense[];
+  /**
+   * Deleted in the last 7 days, last deleted first, listed at the end with
+   * Restore; `now` is the page's clock, for "Deleted 2 hours ago".
+   */
+  deleted?: Readonly<{ expenses: readonly DeletedExpense[]; now: Date }>;
 };
 
 /**
@@ -30,6 +36,7 @@ export function ExpensesSection({
   currency,
   members,
   expenses,
+  deleted,
 }: ExpensesSectionProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -57,6 +64,13 @@ export function ExpensesSection({
             </section>
           ),
         )
+      )}
+      {deleted && (
+        <DeletedExpenses
+          groupId={groupId}
+          deleted={deleted.expenses}
+          now={deleted.now}
+        />
       )}
     </div>
   );

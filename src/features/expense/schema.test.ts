@@ -9,6 +9,7 @@ import {
 } from "@/lib/limits";
 import { parseWith } from "@/lib/validation";
 import {
+  deletedExpenseDataSchema,
   addExpenseGroupSchema,
   addExpenseSchema,
   deleteExpenseSchema,
@@ -917,5 +918,53 @@ describe("deleteExpenseSchema", () => {
   ])("rejects %j", (input, fields) => {
     const result = parseWith(deleteExpenseSchema, input);
     expect(!result.ok && result.error.fields).toEqual(fields);
+  });
+});
+
+describe("deletedExpenseDataSchema (the copy of a deleted expense)", () => {
+  const COPY = {
+    description: "Lunch",
+    amount: "9000",
+    date: "2026-12-10",
+    splitMode: "exact",
+    createdAt: "2026-12-11T05:00:00.000Z",
+    payer: { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" },
+    participants: [
+      {
+        id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        name: "Aung",
+        value: "9000",
+        note: "Rice",
+      },
+    ],
+  };
+  const valid = (copy: unknown) =>
+    deletedExpenseDataSchema.safeParse(copy).success;
+
+  it("accepts a copy, with null description, value and note", () => {
+    expect(valid(COPY)).toBe(true);
+    expect(
+      valid({
+        ...COPY,
+        description: null,
+        splitMode: "equal",
+        participants: [{ ...COPY.participants[0], value: null, note: null }],
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["a decimal amount", { amount: "1.5" }],
+    ["a negative amount", { amount: "-1" }],
+    ["an unknown split mode", { splitMode: "percent" }],
+    ["a bad createdAt", { createdAt: "yesterday" }],
+    ["no participants", { participants: [] }],
+    ["a bad payer id", { payer: { id: "x", name: "Aung" } }],
+    [
+      "a decimal value",
+      { participants: [{ ...COPY.participants[0], value: "1.5" }] },
+    ],
+  ])("rejects %s", (_label, change) => {
+    expect(valid({ ...COPY, ...change })).toBe(false);
   });
 });

@@ -1014,7 +1014,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(
-    "“Lunch” 20.00 USD will be removed from this group and the balance. This can't be undone.",
+    "“Lunch” 20.00 USD will be removed from this group and the balance. You can restore it for 7 days.",
   );
 
   // A delete error needs a server rejection: a stale page whose expense is

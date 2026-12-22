@@ -80,10 +80,13 @@ describe("activityEntrySchema: expense.updated and expense.deleted", () => {
     },
   };
   const DELETED = { ...EXPENSE, kind: "expense.deleted" };
+  const RESTORED = { ...EXPENSE, kind: "expense.restored" };
 
-  it("accepts both", () => {
+  it("accepts both, and expense.restored", () => {
     expect(valid(UPDATED)).toBe(true);
     expect(valid(DELETED)).toBe(true);
+    expect(valid(RESTORED)).toBe(true);
+    expect(valid(withData(RESTORED, { amount: "1.5" }))).toBe(false);
     expect(
       valid(withData(UPDATED, { before: { description: null, amount: "1" } })),
     ).toBe(true);

@@ -154,11 +154,11 @@ export async function renameGroup(
 
 /**
  * Deletes the group and every row that belongs to it, in one transaction:
- * activity, settlements, expense participants, expenses, members, then the
- * group. Children go first because every foreign key is Restrict (no cascade,
- * no schema change). A failure at any step rolls back all of it. A missing (or
- * already deleted) group -> NOT_FOUND, with nothing deleted. No activity entry:
- * the log goes with the group. If a child row were added in between, the group
+ * activity, settlements, expense participants, expenses, deleted-expense
+ * copies, members, then the group. Children go first because every foreign
+ * key is Restrict (no cascade, no schema change). A failure at any step
+ * rolls back all of it. A missing (or already deleted) group -> NOT_FOUND,
+ * with nothing deleted. No activity entry: the log goes with the group. If a child row were added in between, the group
  * delete's foreign key would refuse it, so the transaction rolls back and the
  * caller gets UNEXPECTED; SQLite holds the write lock from the first delete,
  * so that should not happen.
@@ -180,6 +180,7 @@ export async function deleteGroup(
           where: { expense: { groupId } },
         });
         await tx.expense.deleteMany({ where: { groupId } });
+        await tx.deletedExpense.deleteMany({ where: { groupId } });
         await tx.member.deleteMany({ where: { groupId } });
         const { count } = await tx.group.deleteMany({ where: { id: groupId } });
         if (count === 0) {
