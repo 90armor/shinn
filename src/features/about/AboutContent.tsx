@@ -47,9 +47,9 @@ export function AboutContent() {
           from the group since.
         </p>
         <p>
-          After that, Shinn removes it for good the next time it clears old
-          deletions. An expense you deleted before deleting its whole group is
-          removed together with the group.
+          After {DELETED_KEEP_DAYS} days, Shinn removes it for good the next
+          time it clears old deletions. An expense you deleted before deleting
+          its whole group is removed together with the group.
         </p>
         <p>
           The log of changes keeps a short note of each change, such as a

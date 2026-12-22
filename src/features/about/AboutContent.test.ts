@@ -39,6 +39,12 @@ describe("AboutContent", () => {
     );
   });
 
+  it("says a deletion is removed for good after those days", () => {
+    expect(text).toContain(
+      `After ${DELETED_KEEP_DAYS} days, Shinn removes it for good the next time it clears old deletions.`,
+    );
+  });
+
   it("says when a deleted expense can't come back", () => {
     expect(text).toContain(
       "An expense can't be restored if someone in it has been removed from the group since.",

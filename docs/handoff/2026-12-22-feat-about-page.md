@@ -9,4 +9,5 @@
 ## Next
 
 - All five must-fix items of the review are done. The user decides about public use; hosting is a separate plan and must update the About page (who hosts, logs, backups).
+- Suggested, not decided: an About link in the group page's ⋯ menu, since on a phone an open group page has no Menu.
 - Suggested, not decided: a Copy link button in the delete-group confirmation, since after the toast only the link leads back to a deleted group.
