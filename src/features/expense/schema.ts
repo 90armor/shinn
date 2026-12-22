@@ -514,3 +514,35 @@ export const deleteExpenseSchema = z.object({
   groupId: idSchema,
   expenseId: idSchema,
 });
+
+/** Restore: the deleted expense's id (its copy keeps it) and the group. */
+export const restoreExpenseSchema = deleteExpenseSchema;
+
+const minorUnitsTextSchema = z.string().regex(/^\d+$/);
+
+/**
+ * DeletedExpense.data: the expense as it was, so a restore can write it back
+ * under the same id. Names are kept to say who is missing when a member was
+ * removed since. Amounts and values are minor units as text (JSON has no
+ * bigint); createdAt is an ISO time.
+ */
+export const deletedExpenseDataSchema = z.object({
+  description: z.string().nullable(),
+  amount: minorUnitsTextSchema,
+  date: z.string(),
+  splitMode: z.enum(SPLIT_MODES),
+  createdAt: z.iso.datetime(),
+  payer: z.object({ id: idSchema, name: z.string() }),
+  participants: z
+    .array(
+      z.object({
+        id: idSchema,
+        name: z.string(),
+        value: minorUnitsTextSchema.nullable(),
+        note: z.string().nullable(),
+      }),
+    )
+    .min(1),
+});
+
+export type DeletedExpenseData = z.infer<typeof deletedExpenseDataSchema>;

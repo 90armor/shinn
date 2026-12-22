@@ -16,13 +16,14 @@ Public v1 has only the following 9 features — **nothing beyond these**:
 8. Share summary — copy a plain-text summary of one expense (each person, what they had, how much) or of who pays whom, to paste into a chat
 9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its newest copy in list order: newest date, then last added); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
 
-Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours.
+Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. Restoring a deleted expense for 7 days (the user asked for it in the outsider review, item 5) is in scope too. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours.
 
 Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
 
 ## Known limitations
 
 - Anyone with a group link can view, edit and delete that group, including undoing payments (no login in v1). The activity log shows what changed and when, not who.
+- A deleted expense can be restored for 7 days; its copy is removed for good after at least 7 days (on the next delete, restore or group page load, no timer).
 
 ## Git Workflow
 

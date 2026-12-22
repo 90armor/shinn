@@ -225,3 +225,23 @@ describe("describeActivity: payment.undone", () => {
     ).toBe("Undid a payment: Bo Bo paid Aung 23,667 MMK");
   });
 });
+
+describe("describeActivity: expense.restored", () => {
+  it("shows what came back", () => {
+    const restored = (description: string | null) => ({
+      kind: "expense.restored" as const,
+      data: {
+        description,
+        amount: "45500",
+        payer: "Bo Bo",
+        participantCount: 3,
+      },
+    });
+    expect(describeActivity(restored("Dinner"), "MMK")).toBe(
+      "Restored expense “Dinner” 45,500 MMK — paid by Bo Bo, shared by 3",
+    );
+    expect(describeActivity(restored(null), "MMK")).toBe(
+      "Restored an expense of 45,500 MMK — paid by Bo Bo, shared by 3",
+    );
+  });
+});

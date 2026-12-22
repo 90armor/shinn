@@ -1308,6 +1308,8 @@ describe("deleteExpense (row gone between read and delete)", () => {
         deleteMany: () => Promise.resolve({ count: 0 }),
       },
       expenseParticipant: { deleteMany: () => Promise.resolve({ count: 0 }) },
+      // Old copies are removed first, outside the transaction.
+      deletedExpense: { deleteMany: () => Promise.resolve({ count: 0 }) },
       activity: { create: activityCreate },
     };
     fake.$transaction = (fn: (tx: unknown) => unknown) => fn(fake);

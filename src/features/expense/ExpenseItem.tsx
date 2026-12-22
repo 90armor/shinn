@@ -7,7 +7,7 @@ import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
-import { useToastOnSuccess } from "@/components/Toast";
+import { useToast, useToastOnSuccess } from "@/components/Toast";
 import { useShowError } from "@/components/useShowError";
 import { cx } from "@/lib/cx";
 import type { CurrencyCode } from "@/lib/currency";
@@ -23,6 +23,7 @@ import { formatCalendarDate } from "@/lib/time";
 import { deleteExpenseAction, updateExpenseAction } from "./actions";
 import { useBrowserTimeZone } from "./browserClock";
 import { ExpenseFields } from "./ExpenseFields";
+import { restoreFromToast } from "./RestoreExpenseButton";
 import { personShares, splitLong, splitShort } from "./expenseSummary";
 import { NO_DESCRIPTION_TEXT } from "./RepeatList";
 import {
@@ -93,12 +94,20 @@ export function ExpenseItem({
     initialEditExpenseFormState(groupId, expense),
   );
   const editFormRef = useShowError(editState);
+  const showToast = useToast();
   const [deleteState, deleteAction, deletePending] = useActionState(
     useToastOnSuccess(
       keepFormOnFailure(deleteExpenseAction, (error, formData) =>
         toDeleteExpenseFormState(error, readDeleteExpenseForm(formData)),
       ),
-      "Expense deleted",
+      () => ({
+        message: "Expense deleted",
+        extra: {
+          // Just "Undo": the toast's text names what it undoes.
+          label: "Undo",
+          onAction: () => restoreFromToast(groupId, expense.id, showToast),
+        },
+      }),
     ),
     initialDeleteExpenseFormState(groupId, expense.id),
   );
@@ -286,7 +295,7 @@ export function ExpenseItem({
               </p>
             )}
             <p className="break-words text-muted">
-              {`${what} will be removed from this group and the balance. This can't be undone.`}
+              {`${what} will be removed from this group and the balance. You can restore it for 7 days.`}
             </p>
             <input type="hidden" name="groupId" value={groupId} />
             <input type="hidden" name="expenseId" value={expense.id} />

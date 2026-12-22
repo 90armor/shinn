@@ -4,13 +4,17 @@ import { appError, type AppError } from "@/lib/appError";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/currency";
 import type { Money } from "@/lib/money";
 import { fail, ok, type Result } from "@/lib/result";
+import { canRestore, purgeCutoff } from "@/lib/retention";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
 import {
   addExpenseGroupSchema,
   addExpenseSchema,
   deleteExpenseSchema,
+  deletedExpenseDataSchema,
+  restoreExpenseSchema,
   SPLIT_MODES,
+  type DeletedExpenseData,
   updateExpenseSchema,
   type SplitMode,
 } from "./schema";
@@ -469,9 +473,13 @@ export async function updateExpense(
 }
 
 /**
- * Deletes an expense of THIS group and its participants, and writes an
- * expense.deleted entry with a snapshot of it, in one transaction. Another
- * group's expense or a missing one -> the same NOT_FOUND; nothing is deleted.
+ * Deletes an expense of THIS group and its participants, keeps a copy of it
+ * (DeletedExpense, same id) for restoreExpense, and writes an expense.deleted
+ * entry, in one transaction. The copy is written only after the counted
+ * delete removed the row, so two deletes at once make one copy and the
+ * second gets NOT_FOUND. Another group's expense or a missing one -> the same
+ * NOT_FOUND; nothing is deleted. Copies past keeping are removed first
+ * (purgeDeletedExpenses; a failure there is logged and ignored).
  */
 export async function deleteExpense(
   db: PrismaClient,
@@ -480,6 +488,8 @@ export async function deleteExpense(
   const parsed = parseWith(deleteExpenseSchema, input);
   if (!parsed.ok) return parsed;
   const { groupId, expenseId } = parsed.value;
+  const now = new Date();
+  await purgeDeletedExpenses(db, now);
 
   try {
     return await db.$transaction(
@@ -490,28 +500,60 @@ export async function deleteExpense(
           select: {
             amount: true,
             description: true,
-            payer: { select: { name: true } },
-            _count: { select: { participants: true } },
+            date: true,
+            splitMode: true,
+            createdAt: true,
+            payer: { select: memberSelect },
+            participants: {
+              orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
+              select: {
+                value: true,
+                note: true,
+                member: { select: memberSelect },
+              },
+            },
           },
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
 
         // Participants first (FK Restrict). Then the scoped, counted delete:
-        // a row deleted in between is NOT_FOUND, with no log entry. Returning
-        // fail() commits the participant delete, but that is a no-op then:
-        // whoever deleted the expense deleted its participants too.
+        // a row deleted in between is NOT_FOUND, with no copy and no log
+        // entry. Returning fail() commits the participant delete, but that is
+        // a no-op then: whoever deleted the expense deleted its participants too.
         await tx.expenseParticipant.deleteMany({ where: { expenseId } });
         const { count } = await tx.expense.deleteMany({
           where: { id: expenseId, groupId },
         });
         if (count === 0) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
+        const copy: DeletedExpenseData = {
+          description: current.description,
+          amount: current.amount.toString(),
+          date: current.date,
+          splitMode: current.splitMode as SplitMode,
+          createdAt: current.createdAt.toISOString(),
+          payer: current.payer,
+          participants: current.participants.map(({ value, note, member }) => ({
+            id: member.id,
+            name: member.name,
+            value: value === null ? null : value.toString(),
+            note,
+          })),
+        };
+        await tx.deletedExpense.create({
+          data: {
+            id: expenseId,
+            groupId,
+            data: JSON.stringify(copy),
+            deletedAt: now,
+          },
+        });
         await recordActivity(tx, groupId, {
           kind: "expense.deleted",
           data: {
             description: current.description,
             amount: current.amount.toString(),
             payer: current.payer.name,
-            participantCount: current._count.participants,
+            participantCount: current.participants.length,
           },
         });
         return ok({ id: expenseId });
@@ -519,5 +561,200 @@ export async function deleteExpense(
     );
   } catch (error) {
     return fail(unexpected("deleteExpense failed", error));
+  }
+}
+
+/** A deleted expense that can still be restored, for the Expenses tab's list. */
+export type DeletedExpense = Readonly<{
+  id: string;
+  description: string | null;
+  amount: Money;
+  deletedAt: Date;
+}>;
+
+const RESTORE_GONE =
+  "Can't restore: already restored, or deleted more than 7 days ago.";
+
+/**
+ * Removes for good every expense copy that can no longer be restored, in all
+ * groups (src/lib/retention.ts). Runs before deletes, restores and each group
+ * page load, outside their transactions; a failure is logged and ignored, as
+ * the next run tries again.
+ */
+export async function purgeDeletedExpenses(
+  db: PrismaClient,
+  now: Date,
+): Promise<void> {
+  try {
+    await db.deletedExpense.deleteMany({
+      where: { deletedAt: { lte: purgeCutoff(now) } },
+    });
+  } catch (error) {
+    unexpected("purgeDeletedExpenses failed", error);
+  }
+}
+
+/**
+ * The group's deleted expenses that can still be restored, last deleted
+ * first. Malformed id -> VALIDATION. A copy that does not parse is left out
+ * (and logged): it could not be restored anyway.
+ */
+export async function listDeletedExpenses(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<DeletedExpense[]>> {
+  const groupId = parseWith(idSchema, input);
+  if (!groupId.ok) return groupId;
+  const now = new Date();
+
+  try {
+    const rows = await db.deletedExpense.findMany({
+      where: { groupId: groupId.value, deletedAt: { gt: purgeCutoff(now) } },
+      orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        data: true,
+        deletedAt: true,
+        group: { select: { currency: true } },
+      },
+    });
+    const list: DeletedExpense[] = [];
+    for (const row of rows) {
+      const currency = row.group.currency;
+      if (!isCurrencyCode(currency)) {
+        return fail(unsupportedCurrency(groupId.value, currency));
+      }
+      const copy = readCopy(row.id, row.data);
+      if (!copy) continue;
+      list.push({
+        id: row.id,
+        description: copy.description,
+        amount: { amount: BigInt(copy.amount), currency },
+        deletedAt: row.deletedAt,
+      });
+    }
+    return ok(list);
+  } catch (error) {
+    return fail(unexpected("listDeletedExpenses failed", error));
+  }
+}
+
+/** The parsed copy, or null (logged) when it does not fit its schema. */
+function readCopy(id: string, data: string): DeletedExpenseData | null {
+  try {
+    const parsed = deletedExpenseDataSchema.safeParse(JSON.parse(data));
+    if (parsed.success) return parsed.data;
+    unexpected(`deleted expense copy does not parse (${id})`, parsed.error);
+  } catch (error) {
+    unexpected(`deleted expense copy is not JSON (${id})`, error);
+  }
+  return null;
+}
+
+/**
+ * Puts a deleted expense of THIS group back from its copy: the same id, date,
+ * split, notes and createdAt (its place in the list), and writes an
+ * expense.restored entry with today's member names. One transaction, in this
+ * order: every check (the copy exists in this group and can still be
+ * restored, the payer and everyone sharing are still members), then the
+ * counted delete of the copy, then the writes. Checks come first because a
+ * returned fail() commits what ran before it, and a refused restore must keep
+ * its copy. A missing copy (never deleted, already restored, or removed for
+ * good), one past keeping, another group's, or one gone between the read and
+ * its delete (another restore won) -> the same NOT_FOUND; a member removed
+ * since -> CONFLICT naming them. The
+ * date is not checked against Add expense's range: it was valid when saved.
+ */
+export async function restoreExpense(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<{ id: string }>> {
+  const parsed = parseWith(restoreExpenseSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, expenseId } = parsed.value;
+  const now = new Date();
+  await purgeDeletedExpenses(db, now);
+
+  try {
+    return await db.$transaction(
+      async (tx): Promise<Result<{ id: string }>> => {
+        const row = await tx.deletedExpense.findFirst({
+          where: { id: expenseId, groupId },
+          select: { data: true, deletedAt: true },
+        });
+        if (!row || !canRestore(row.deletedAt, now)) {
+          return fail(appError("NOT_FOUND", RESTORE_GONE));
+        }
+        const copy = readCopy(expenseId, row.data);
+        if (!copy) {
+          return fail(
+            appError("UNEXPECTED", "Something went wrong. Please try again."),
+          );
+        }
+
+        const people = [copy.payer, ...copy.participants];
+        const names = await findMemberNames(
+          tx,
+          groupId,
+          people.map((person) => person.id),
+        );
+        const missing = [
+          ...new Set(
+            people
+              .filter((person) => !names.has(person.id))
+              .map((person) => person.name),
+          ),
+        ];
+        if (missing.length > 0) {
+          return fail(
+            appError(
+              "CONFLICT",
+              `Can't restore: ${missing.join(", ")} ${
+                missing.length === 1 ? "is" : "are"
+              } no longer in the group.`,
+            ),
+          );
+        }
+
+        const { count } = await tx.deletedExpense.deleteMany({
+          where: { id: expenseId, groupId },
+        });
+        if (count === 0) {
+          return fail(appError("NOT_FOUND", RESTORE_GONE));
+        }
+        await tx.expense.create({
+          data: {
+            id: expenseId,
+            groupId,
+            payerId: copy.payer.id,
+            amount: BigInt(copy.amount),
+            description: copy.description,
+            date: copy.date,
+            splitMode: copy.splitMode,
+            createdAt: new Date(copy.createdAt),
+          },
+        });
+        await tx.expenseParticipant.createMany({
+          data: copy.participants.map((person) => ({
+            expenseId,
+            memberId: person.id,
+            value: person.value === null ? null : BigInt(person.value),
+            note: person.note,
+          })),
+        });
+        await recordActivity(tx, groupId, {
+          kind: "expense.restored",
+          data: {
+            description: copy.description,
+            amount: copy.amount,
+            payer: names.get(copy.payer.id) ?? copy.payer.name,
+            participantCount: copy.participants.length,
+          },
+        });
+        return ok({ id: expenseId });
+      },
+    );
+  } catch (error) {
+    return fail(unexpected("restoreExpense failed", error));
   }
 }
