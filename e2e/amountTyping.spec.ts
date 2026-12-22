@@ -122,6 +122,14 @@ test("undo never mixes old and new digits in an amount", async ({ page }) => {
   // Without the block in amountTyping.ts this gives 12,341,234.56.
   await amount.press("ControlOrMeta+z");
   await expectField(amount, "1,234|");
+  // The browser keeps one undo history for the page, so from another field too.
+  const description = dialog.getByLabel("Description (optional)");
+  await description.focus();
+  await description.press("ControlOrMeta+z");
+  await expect(amount).toHaveValue("1,234");
+  await description.pressSequentially("Tea");
+  for (let i = 0; i < 4; i++) await description.press("ControlOrMeta+z");
+  await expect(amount).toHaveValue("1,234");
 });
 
 // An input method that composes text (some Burmese keyboards): formatted once

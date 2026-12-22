@@ -13,7 +13,15 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 
 ### Commas while typing an amount
 
-Amount and each Exact amounts row show thousands commas as they are typed, and turn Burmese digits into 0-9 (Shares too): `formatAmountTyping` (rules) and the ref `amountTyping` (events) in `src/features/expense/amountTyping.ts`. A comma the user puts in an odd place is never dropped: "12,50" stays and the server rejects it, as before. Backspace or Delete over one of our commas takes the digit next to it. Ctrl+Z does nothing in a field the app has rewritten, until that input is remounted. Why: the fields stay uncontrolled, so React's form reset and the kept draft still work; "12,50" may be a decimal comma, and 1,250 is 100 times that; after a rewrite the browser's undo mixes old and new digits (1234.56, select all, Backspace, 1234, Ctrl+Z gave "12,341,234.56" in Chromium). Rejected: an undo history of our own, because it is much code for a short field (user's choice). Limit: a long amount scrolls inside its box: 100,000,000 and more in an exact row (98px of text in 88px), 1,000,000 and more in Amount on a 320px phone (96px in 93px; 10,000,000 fits from 360px). Measured 2026-12-22, Playwright 1.65.1's Chromium. Limit: tested in Chromium only. (claude/project-thread-96pt5t)
+Amount and each Exact amounts row show thousands commas as they are typed and turn Burmese digits into 0-9 (Shares too): `src/features/expense/amountTyping.ts`. A comma the user puts in an odd place is never dropped: "12,50" stays and the server rejects it. Backspace or Delete over one of our commas takes the digit next to it. Why: "12,50" may be a decimal comma, and 1,250 is 100 times that; the inputs stay uncontrolled, so React's form reset and the kept draft still work. Limit: tested in Chromium only. (claude/project-thread-96pt5t)
+
+### Undo is off in a rewritten amount
+
+Ctrl+Z does nothing to an amount the app has rewritten, until its input is remounted, also when pressed in another field (Chromium sends `beforeinput` to the field it would undo). Why: after a rewrite the browser's undo mixes old and new digits (1234.56, select all, Backspace, 1234, Ctrl+Z gave "12,341,234.56"). Rejected: an undo history of our own, because it is much code for a short field. (claude/project-thread-96pt5t)
+
+### Long amounts scroll in their box
+
+100,000,000 and more in an exact row (98px of text in 88px), and 1,000,000 and more in Amount on a 320px phone (96px in 93px; 10,000,000 fits from 360px), scroll inside the field. Why: one person's part is rarely that large, and a wider box narrows the note beside it. Measured 2026-12-22, Playwright 1.65.1. (claude/project-thread-96pt5t)
 
 ## Table and phone layout
 

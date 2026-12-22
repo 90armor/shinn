@@ -4,7 +4,7 @@
 
 ## Decisions
 
-- Commas appear while typing; an oddly placed comma ("12,50") is never dropped; Ctrl+Z is off in a rewritten field (user OKed the plan). Details: `docs/decisions/expenses.md` › Commas while typing an amount.
+- Commas appear while typing; an oddly placed comma ("12,50") is never dropped; Ctrl+Z is off in a rewritten field (user OKed the plan). Details: `docs/decisions/expenses.md` › Commas while typing an amount, › Undo is off in a rewritten amount.
 - Burmese digits count as 0-9 in amounts and shares. Details: `docs/decisions/money.md` › parseAmount is strict, `docs/decisions/expense-split.md` › Burmese digits in a share.
 
 ## Next
