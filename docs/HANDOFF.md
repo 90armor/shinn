@@ -70,79 +70,128 @@ Numbered when folded in. Decisions newer than the last fold are in `docs/handoff
 34. Compact Theme and Currency (2026-12-21, user: they took too much room; mockup https://claude.ai/artifact/Y3bWVsouHALBHV8At7d561, 90Armor account): both are `SegmentedControl size="small"`: the bar is only as wide as its segments (36px segments in a 44px bar, each hit area the bar's full height; icon segments 44px wide). Theme puts the word on the bar's line (`layout="inline"`); Currency sits at the right end of its row. The user weighed a dropdown so new currencies need no UI change, and chose the segment for now (one tap, and no new currency is planned); revisit if more currencies come. Create group's Group name placeholder is "Enter a group name" (not the "Trip to Bagan" example). Details: `docs/decisions/ui.md` › Compact Theme and Currency.
 35. Forms polish (2026-12-21, UI polish PR 4, audit items 6, 12, 13; same mockups): Edit group shows the currency under the name as a read-only row with a padlock and "Set when the group was made. It can't change." (decision 7). The Amount placeholder is "0" / "0.00" in normal weight, still muted grey (the mockup's lighter grey is about 3:1, too faint). A Paid by or Shared by error turns the legend red over one message; the pills get no red ring. Details: `docs/decisions/ui.md` › Forms polish.
 36. 404 and toast polish (2026-12-21, UI polish PR 5, audit items 10, 11; same mockups): a missing group link says "Group not found" in the heading and the tab (its own `groups/[id]/not-found.tsx`); other bad addresses say "Page not found" in both. On desktop the toast centres on the main column (right of the sidebar), still on the window inside a dialog. Details: `docs/decisions/ui.md` › 404 and toast polish.
+37. Handoff entries (2026-12-21, #100): a finished PR adds its own file in `docs/handoff/`; only a fold PR edits this file. Details: `docs/decisions/claude-workflow.md` › Handoff entries.
+38. Who Shinn is for (2026-12-21, user): it stays an app for groups that share a link, over a personal-use app. It is used first with the user's own friends; opening it to the public is decided after that.
+39. Same payment marked twice (2026-12-21, #101): a page that has not seen the newest payment between two people can't mark that line as paid: nothing is saved, the page refreshes and a toast says "Not saved: …" (user, over an alert in the form). An old page can still pay a debt that has since been paid to someone else. Details: `docs/decisions/balance-settle.md` › Same payment marked twice.
+40. Forms offline (2026-12-21, #102, #103): every form on the group page, and Create group, keeps what was typed and shows an error when the request fails (user, over only Add and Edit expense). If the server saved but its answer was lost, a retry adds a second expense (the message warns about it) or a second group (the first stays unused): user's choice, over an id sent with the form. Details: `docs/decisions/forms-and-pages.md` › Form kept when the request fails, › Create group kept when the request fails.
+41. Texts in the app are short and plain (2026-12-21, user): "Connection problem. Try again. …" over a longer text that explained what may have been saved.
+42. Inputs have no border (user's own choice; confirmed 2026-12-21 after the outsider review asked for one). Don't propose borders.
+43. Neutral look (2026-12-21, #104; mockup https://claude.ai/artifact/WBzk4rpKqBqz8sq8SU1wsM): neutral grey everywhere with a near-black / near-white main button and full-round buttons, like https://bencho.dev/ (user's reference), over teal, pure black and white (harsh) and charcoal on beige (looked dirty). The secondary button stays borderless with a stronger grey fill (user, over an outline). Name pills are 36px tall with a 44px hit area. A dialog's ✕ sits in its corner and focus starts on the title. Supersedes the teal and the colour values in decisions 12, 15, 26, 30 and 32. Details: `docs/decisions/ui.md` › Neutral palette, round buttons, smaller name pills, › Dialog ✕ in the corner, focus on the title.
+44. Leaving a page closes its open dialog, like the ✕ (2026-12-21, #105, over opening it again on return). Details: `docs/decisions/forms-and-pages.md` › A dialog closes when its page is left.
+45. Other people's changes (2026-12-21, #106): an open group page asks every 15 s and when the tab is shown again (over only when it is shown again), with a Server Action (over a POST route). The jump to Expenses on a friend's very first expense is accepted. Details: `docs/decisions/groups-members.md` › Other people's changes on an open group page.
+46. Toasts and dialogs (2026-12-21, #107): a dialog opening takes the toast away, with its Undo; toasts that say something failed stay (over clearing all). Details: `docs/decisions/ui.md` › A toast leaves when a dialog opens.
+47. A failed form scrolls to its first error, without moving focus (2026-12-21, #108). Details: `docs/decisions/forms-and-pages.md` › A failed form scrolls to its error.
+48. Deleted things are kept 7 days (2026-12-22, user; #109, #111): an expense comes back from the toast's Undo or "Deleted in the last 7 days" in Expenses; a group from the toast's Undo or its link ("This group was deleted", Restore group). Restore and the About page were added to the v1 scope (user said yes). Details: `docs/decisions/expenses.md` › Restore a deleted expense, `docs/decisions/groups-members.md` › Restore a deleted group.
+49. mysql2 override (2026-12-22, user, #110): `overrides.prisma.mysql2 = 3.25.0`, for an advisory that failed `audit` on every PR. Details: `docs/decisions/security.md` › Audit, mysql2.
+50. About page (2026-12-22, #112): contact is an email address shown on the page (user, over a Telegram or GitHub link). Details: `docs/decisions/ui.md` › About page.
 
 ### Merged PRs
 
-| PR  | What                                                                                                      |
-| --- | --------------------------------------------------------------------------------------------------------- |
-| #63 | v1 scope grows to 9 features (Share summary, Repeat, per-person note)                                     |
-| #64 | Sidebar with this device's groups, Menu drawer on phones                                                  |
-| #65 | Borderless field styles, field and segment tokens, cool-grey dark palette, SegmentedControl for currency  |
-| #66 | Create group as settings-style rows with member chips; members saved with the group                       |
-| #67 | Get started card on a new group, member count in the header                                               |
-| #68 | Fix: Balance shows the debt a payment leaves after its expense is deleted                                 |
-| #69 | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                           |
-| #71 | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions             |
-| #72 | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline  |
-| #73 | Per-person note on exact-amount splits, shown in the Expenses list                                        |
-| #74 | Share summary: newest expense or who pays whom as plain text, with Copy text                              |
-| #75 | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today        |
-| #76 | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                         |
-| #77 | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                       |
-| #78 | Group last-updated time or day in the sidebar and home lists, last updated first                          |
-| #79 | Group header: Summary, Copy link and Edit icons, total spent, phone "‹ Groups" + "⋯" bar                  |
-| #80 | Who-pays-whom rows: initials A → B, a right-aligned 65,000 MMK column, a short Paid button on phones      |
-| #81 | Expenses under date headings with short rows, and an Expense detail view with who owes what, Edit, Delete |
-| #82 | Members tab rows as one button: initials, In N of M expenses, gets back / owes, Edit member dialog        |
-| #83 | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
-| #84 | Home page Your groups list with each group's summary and status, and a first-visit welcome                |
-| #85 | Toasts after every save (Undo on Payment marked), group page skeleton, new 404 page, icon buttons with ✕  |
-| #86 | Members and Payments show the amount bold and right-aligned, like Expenses                                |
-| #87 | Calendar with Today and round arrows in its header, a Split bar that fits its words, round ✕ buttons      |
-| #88 | Member removal names the payment when only a payment is left                                              |
-| #90 | Playwright MCP for browser checks of UI changes, local dev server only                                    |
-| #91 | Chip × tap areas no longer overlap when chips wrap onto more lines                                        |
-| #92 | Money reads amount first (4,625 MMK) everywhere, and Expense detail's gets back shows the currency        |
-| #94 | Underline group tabs with count badges, and the group page fits a 320px phone                             |
-| #95 | Activity and Payments under day headings, Undo with its word, tinted initials, long names stop at 2 lines |
-| #96 | Compact Theme and Currency segments, and Group name placeholder says what to type                         |
-| #97 | Edit group shows the currency read-only, Amount placeholder is a plain 0, pill errors mark the label      |
-| #98 | A missing group's 404 says Group not found like its tab; desktop toasts centre on the main column         |
-| #99 | Claude may merge a PR when the user says merge, through `/merge` and a guard check against GitHub         |
+| PR   | What                                                                                                      |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| #63  | v1 scope grows to 9 features (Share summary, Repeat, per-person note)                                     |
+| #64  | Sidebar with this device's groups, Menu drawer on phones                                                  |
+| #65  | Borderless field styles, field and segment tokens, cool-grey dark palette, SegmentedControl for currency  |
+| #66  | Create group as settings-style rows with member chips; members saved with the group                       |
+| #67  | Get started card on a new group, member count in the header                                               |
+| #68  | Fix: Balance shows the debt a payment leaves after its expense is deleted                                 |
+| #69  | Group page who-pays-whom card and Expenses / Members / Payments / Activity tabs                           |
+| #71  | Phone layout: bottom sheets that close on a swipe down, one-row tabs, full-width main actions             |
+| #72  | Dark colours: soft-fill secondary buttons, field hover and open-group fills, mockup selected-tab outline  |
+| #73  | Per-person note on exact-amount splits, shown in the Expenses list                                        |
+| #74  | Share summary: newest expense or who pays whom as plain text, with Copy text                              |
+| #75  | Repeat an expense: Repeat… lists one row per description, opens Add expense filled in, dated today        |
+| #76  | Theme choice as an icon segmented bar at the bottom of the sidebar and phone Menu                         |
+| #77  | Selected segment and open tab without an outline (fill, stronger shadow, bold text)                       |
+| #78  | Group last-updated time or day in the sidebar and home lists, last updated first                          |
+| #79  | Group header: Summary, Copy link and Edit icons, total spent, phone "‹ Groups" + "⋯" bar                  |
+| #80  | Who-pays-whom rows: initials A → B, a right-aligned 65,000 MMK column, a short Paid button on phones      |
+| #81  | Expenses under date headings with short rows, and an Expense detail view with who owes what, Edit, Delete |
+| #82  | Members tab rows as one button: initials, In N of M expenses, gets back / owes, Edit member dialog        |
+| #83  | Add expense form: Amount beside Date, Paid by and Shared by as teal pills, a one-row Split bar            |
+| #84  | Home page Your groups list with each group's summary and status, and a first-visit welcome                |
+| #85  | Toasts after every save (Undo on Payment marked), group page skeleton, new 404 page, icon buttons with ✕  |
+| #86  | Members and Payments show the amount bold and right-aligned, like Expenses                                |
+| #87  | Calendar with Today and round arrows in its header, a Split bar that fits its words, round ✕ buttons      |
+| #88  | Member removal names the payment when only a payment is left                                              |
+| #90  | Playwright MCP for browser checks of UI changes, local dev server only                                    |
+| #91  | Chip × tap areas no longer overlap when chips wrap onto more lines                                        |
+| #92  | Money reads amount first (4,625 MMK) everywhere, and Expense detail's gets back shows the currency        |
+| #94  | Underline group tabs with count badges, and the group page fits a 320px phone                             |
+| #95  | Activity and Payments under day headings, Undo with its word, tinted initials, long names stop at 2 lines |
+| #96  | Compact Theme and Currency segments, and Group name placeholder says what to type                         |
+| #97  | Edit group shows the currency read-only, Amount placeholder is a plain 0, pill errors mark the label      |
+| #98  | A missing group's 404 says Group not found like its tab; desktop toasts centre on the main column         |
+| #99  | Claude may merge a PR when the user says merge, through `/merge` and a guard check against GitHub         |
+| #100 | Handoff news goes in one docs/handoff/ file per PR, so parallel PRs stop conflicting here                 |
+| #101 | The same payment marked on two devices is recorded once, and an old page says it was not saved            |
+| #102 | A failed connection keeps the group page forms open with what was typed                                   |
+| #103 | A failed connection keeps the Create group form too; shorter connection errors                            |
+| #104 | Neutral black and white look, round buttons, smaller name pills, a cornered dialog close                  |
+| #105 | A dialog closes when its page is left, so the app can be used after deleting a group                      |
+| #106 | An open group page shows what others change without a reload                                              |
+| #107 | A toast leaves when a dialog opens, so it no longer covers the dialog's button                            |
+| #108 | A failed form scrolls to its error                                                                        |
+| #109 | A deleted expense can be restored for 7 days                                                              |
+| #110 | mysql2 override to 3.25.0 so the audit job passes                                                         |
+| #111 | A deleted group can be restored for 7 days, from its toast or its link                                    |
+| #112 | About page: what is stored, who can see it, what a delete does, contact                                   |
 
 Later PRs: `gh pr list --state merged`, and their `docs/handoff/` entries.
 
 ### Next
 
-Newer items and the current next step: the newest `docs/handoff/` entries.
+State on 2026-12-22, after #112. Newer items: the newest `docs/handoff/` entries.
 
-Follow `README.md` › Phase 5, in this order:
+Done: the UI redesign, the UI polish series, and all five must-fix items of the outsider UI/UX review (2026-12-21, https://claude.ai/artifact/WG7bHWoAeBuyXdc4uuevCk). No PR is in progress. (The phone calendar reaching the screen edges is on purpose: `DatePicker`.) The lists below are open items, not approved work: ask the user which one comes next, then plan it.
 
-1. Phone layout: done in #71 (bottom sheets with swipe-down close, tab row of equal columns, full-width main actions). The phone header came in #79 and the home groups list in PR F (item 10). The slide-up animation is later (user).
-2. Dark colours: done in #72 (secondary button as a soft fill, `field` hover and open-group fills, `segment` chips). A full dark walkthrough found nothing else.
-3. Per-person note: done in #73 (exact amounts only; docs/decisions/expense-split.md › Per-person note).
-4. Share summary: done in #74 (decision 17; the code is `src/features/share/`).
-5. Repeat an expense: done in #75 (decision 18; the code is in `src/features/expense/`, `repeatChoices.ts` and `RepeatList.tsx`).
-6. Selected segment and open tab with no outline: done in #77 (decision 15 updated; docs/decisions/ui.md › Selected segment and open tab without an outline).
-7. Theme choice in the sidebar: done in #76 (decision 19).
-8. Group dates in the sidebar and home lists: done in #78 (decision 20).
-9. UI review PRs A–G (decision 21). A, the group header with the phone "‹ Groups" + "⋯" bar: done in #79 (decision 22). B, the who-pays-whom rows: done in #80 (decision 23). C, the Expenses list date headings and Expense detail view: done in #81 (decision 24). D, the Members tab: done in #82 (decision 25). E, the Add expense form: done in #83 (decision 26). F, the home groups list: done in #84 (decision 27). G: done in #85 (item 10).
-10. PR G, toasts / skeleton / 404 / icon buttons (decision 28): done in #85. The review PRs A–G are all done.
-11. Amount column on Members and Payments (decision 29): done in #86.
-12. Date picker, Split bar and ✕ polish (decision 30): done in #87.
-13. Member removal message (from the post-redesign review): a member whose only record is a payment (its expense was deleted) is now told to undo the payment, not that they paid for or share an expense. Done in #88. Details: `docs/decisions/balance-settle.md` › Member removal message after an expense is deleted.
+#### Before going public
 
-14. Playwright MCP for browser checks of UI changes (phone/desktop, light/dark): `.mcp.json` and CLAUDE.md › Browser checks, done in #90. Why: `docs/decisions/claude-workflow.md` › Playwright MCP.
+- The user decides whether and when Shinn opens to the public (decision 38).
+- Hosting has its own plan, not written yet: deploy, backups, rate limits (README › v1 Scope). It must also update the About page: who hosts, logs, backups (`docs/decisions/ui.md` › About page).
+- Not tested yet: a real iPhone (Safari) and Android phone, forms with the phone keyboard open, a screen reader, Firefox.
+- The review suggests watching about 3 people who have never seen Shinn use it.
 
-15. Chip × tap areas (first Playwright MCP check, 2026-12-21): with `gap-1.5` the 44px × hit areas of wrapped chip rows overlapped by 6px and a tap there removed the chip below. The row gap is now 12px (`gap-x-1.5 gap-y-3`), so a row is 44px; E2E checks it at 320, 375 and 1280px. Done in #91.
+#### Small follow-ups, suggested and not decided
 
-16. UI polish plan (2026-12-21, user OK; 5 PRs from the walkthrough, mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm). PR 1, money format (item 4, decision 31): done in #92. PR 2, phone group page (items 2, 3, 7, 8, 14, decision 32): done in #94. PR 3, lists (items 5, 9, 15, 16, decision 33): done in #95. PR 4, forms (items 6, 12, 13, decision 35): done in #97. PR 5, 404 + toast (items 10, 11, decision 36): this PR (fix/404-toast). The UI polish series is done.
+- An About link in the group page's ⋯ menu: on a phone an open group page has no Menu, so About is behind "‹ Groups".
+- A Copy link button in the delete-group confirmation: after the toast, only the link leads back to a deleted group.
+- "1,000 MMK left" while typing exact amounts (review item 4; the other parts are done).
+- Add `src/lib/retention.ts` to `.github/CODEOWNERS`? It holds the 7-day rule. `.github/` is a code zone, so the user merges that PR.
+- The slide-up animation of the phone sheets (decision 14: later).
 
-17. Compact Theme and Currency segments, Group name placeholder (decision 34): done in #96.
+#### Review, priority 2: to feel like a public app
 
-18. Claude merges PRs (2026-12-21, user's OK; plan https://claude.ai/artifact/R9TtnJkD9iFsxQCQJFSsLS): `/merge` skill, guard check of the merge command against GitHub, CLAUDE.md › Git Workflow › Merging (chore/self-merge). Why: `docs/decisions/claude-workflow.md` › Claude merges PRs. Next in that plan: per-PR HANDOFF entry files, so parallel PRs stop conflicting in this file (chore/handoff-entries).
+Checked against the code on 2026-12-22; the numbers are the review's. Item 7 (borders on inputs) is left out: decision 42.
 
-Next: the UI polish series (item 16) is done; ask the user what comes next. The phone calendar reaching the screen edges is on purpose (`DatePicker`).
+- 6: no "me". Ask once "Who are you?", keep it on this device, and show "You owe 33,334 MMK" at the top. It is a new feature outside the v1 scope, so the user must add it to README › v1 Scope first.
+- 8: Home has only words: show a sample group or a demo (the user chose no sample card in decision 27, so ask again). "MMK, USD and more" means only KHR more: write "MMK, USD, KHR".
+- 9: on phones the button says "Paid", which reads as already paid; the review suggests "Mark paid". "Paid" was the user's choice (decision 23).
+- 10: sharing is copy-only: open the phone's share menu, and add a preview image and text for links in chats. (The review's `?created=1` point is already handled: the page drops it from the address bar.)
+- 11: amounts: add the thousands commas while typing, accept Burmese digits, and show each person's part before saving ("45,000 MMK each").
+- 12: with many people the group page is long: show about 3 payments and "Show all", and keep Add expense at the bottom of the screen.
+
+#### Review, priority 3: small
+
+- Create group: the Group name error stays red while it is being corrected.
+- Tapping a member opens the rename form; people may rather want to see why they owe that amount.
+- "Type a name, press Enter" is unclear on a phone: add a small Add button.
+- Split by shares starts with empty boxes: start each person at 1.
+- "Shinn works out the fewest payments" is not always true (the method is greedy): "fewer payments" is.
+
+#### Review: things to cut
+
+Each needs the user's word; the user chose some of them earlier.
+
+- "Up to 60 / 100 / 40 characters" hints: show them only near the limit.
+- "Step 1 of 2" on Create group: there is no "Step 2".
+- Desktop Home with no groups has both New group (sidebar) and Create a group: keep one.
+- "Groups opened on this device…" in the sidebar when there are no groups yet.
+- Repeat… beside Add expense: move it into the Add expense form (decision 18 put it there).
+- The Mark as paid confirmation: the toast already has Undo.
+- The Theme choice always in the sidebar (decision 19).
+
+Not now, says the review: login, multi-currency, receipt photos, recurring expenses, notifications, charts (all but charts are also listed as out of scope in the README).
 
 ## Things learned the hard way
 
@@ -152,3 +201,12 @@ New lessons go in a `docs/handoff/` entry until the next fold.
 - Next 16 `cacheComponents` keeps left pages mounted in `<Activity>`, so component state survives Back.
 - Running `next dev` with a SQLite file inside the repo causes a reload loop (the file watcher sees DB writes).
 - `/work` and `/open-pr` can only be started by the user typing them. `/merge` has no such limit: in a project thread the user's "merge" message starts it.
+- E2E after an in-app navigation: `getByLabel` and `locator` also match the page that was left (it stays in the document, hidden); `getByRole` does not. After a navigation, click something: a visible heading doesn't show that the page is blocked.
+- The same `cacheComponents` pages re-run their effects when shown again: an effect-only component that leaves the page must be reset when the page is hidden, or it leaves again on return.
+- E2E: the group page sends a timed Server Action. Count or hold saves with `countServerActions` or `isServerAction` (e2e/helpers.ts), which leave it out. `page.clock.install()` + `runFor` moves the 15 s without waiting.
+- E2E: a toast leaves by itself after 4 s and Playwright waits 5 s, so a check that it is gone needs a short timeout.
+- `toBeInViewport()` passes when one pixel shows; use `{ ratio: 1 }` for "can be read".
+- With the clock frozen in a test, activity entries share one createdAt and their order is random: move the clock between writes.
+- Deleting a group's only expense switches the page to Get started, whose tabs open on Members.
+- With full-round buttons, a button that holds only an icon needs `size="icon"`; the text sizes' padding turns it into an oval.
+- An `audit` failure on a PR that changes no package is almost always a new advisory: check `main` and the advisory date before reading the diff.
