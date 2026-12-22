@@ -1,6 +1,6 @@
 # feat/restore-expense: a deleted expense can be restored for 7 days
 
-2026-12-22. Item 5 of the outsider UI/UX review (https://claude.ai/artifact/WG7bHWoAeBuyXdc4uuevCk), first of three PRs (then feat/restore-group, feat/about-page). Plan: /mnt/project-files/item5-plan.md.
+2026-12-22. Item 5 of the outsider UI/UX review (https://claude.ai/artifact/WG7bHWoAeBuyXdc4uuevCk), first of three PRs (then feat/restore-group, feat/about-page). The plan is in the PR body of feat/restore-expense (and in the project files as item5-plan.md).
 
 ## Decisions
 

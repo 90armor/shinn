@@ -257,7 +257,7 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
       await deleteExpense(testDb.db, { groupId: groupA, expenseId: id }),
     ).toEqual({ ok: true, value: { id } });
     expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("[expense]"),
+      expect.stringContaining("[expense] purgeDeletedExpenses failed"),
       expect.any(Error),
     );
   });
@@ -315,14 +315,28 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
     expect(await testDb.db.deletedExpense.count()).toBe(1);
   });
 
-  it("deleting the group removes its copies too", async () => {
+  it("deleting the group removes its copies too, and only its own", async () => {
     const id = await addExact();
     await deleted(id);
+    const copy = await testDb.db.deletedExpense.findUniqueOrThrow({
+      where: { id },
+    });
+    const otherId = "8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f";
+    await testDb.db.deletedExpense.create({
+      data: {
+        id: otherId,
+        groupId: groupB,
+        data: copy.data,
+        deletedAt: new Date(),
+      },
+    });
     expect(await deleteGroup(testDb.db, { groupId: groupA })).toEqual({
       ok: true,
       value: { id: groupA },
     });
-    expect(await testDb.db.deletedExpense.count()).toBe(0);
+    expect(
+      await testDb.db.deletedExpense.findMany({ select: { id: true } }),
+    ).toEqual([{ id: otherId }]);
   });
 
   it("names everyone removed since", async () => {
