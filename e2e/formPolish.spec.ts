@@ -48,6 +48,7 @@ test("Paid by error: red legend and message, pills keep their grey edge", async 
   const edge = await pills
     .first()
     .evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(edge).toContain("1px inset");
   await dialog.getByLabel("Amount (MMK)").fill("5000");
   await dialog.getByRole("button", { name: "Add expense" }).click();
 

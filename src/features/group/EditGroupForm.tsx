@@ -170,7 +170,7 @@ export function EditGroupForm({
         title={view === "edit" ? "Edit group" : "Delete group?"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
-          // Keys as in EditExpenseForm: the secondary button (Delete… / Back)
+          // Keys as in ExpenseItem: the first button (red Delete… / grey Back)
           // keeps one key so keyboard focus stays on it across views; the
           // main buttons get their own, so Save never morphs into the red one.
           view === "edit" ? (

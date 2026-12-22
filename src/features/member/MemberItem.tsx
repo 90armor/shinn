@@ -136,7 +136,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
         title={view === "edit" ? "Edit member" : "Remove member?"}
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
-          // The secondary button (Remove… / Back) keeps one key, so the same
+          // The first button (red Remove… / grey Back) keeps one key, so the same
           // node stays focused when a keyboard user switches views; the main
           // buttons get their own, so the primary Save never turns into the red
           // Remove member with a colour transition.

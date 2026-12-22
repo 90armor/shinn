@@ -137,6 +137,8 @@ describe("RadioGroup", () => {
             "before:-inset-y-1",
             "inset-ring",
             "inset-ring-chosen",
+            "has-checked:inset-ring-0",
+            "not-has-checked:not-has-disabled:hover:bg-field",
             "has-checked:bg-chosen",
             "has-checked:font-semibold",
             "forced-colors:has-checked:outline-2",
