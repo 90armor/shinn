@@ -33,6 +33,18 @@ describe("ShareGroup", () => {
     expect(html).toMatch(/<p role="status" aria-live="polite"[^>]*><\/p>/);
   });
 
+  it("has no share icon in the server render: it needs JavaScript", () => {
+    const html = renderToStaticMarkup(
+      createElement(ShareGroup, {
+        groupId: GROUP_ID,
+        justCreated: true,
+        withShare: true,
+      }),
+    );
+    expect(html).toContain('aria-label="Copy link"');
+    expect(html).not.toContain("Share this link");
+  });
+
   it("shows the created notice, with who can edit, only right after creating", () => {
     const notice = "Group created — save this link to come back.";
     const edit =

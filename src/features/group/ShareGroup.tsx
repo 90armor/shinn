@@ -9,10 +9,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/Button";
-import { CheckIcon, CopyIcon, LinkIcon } from "@/components/Icons";
+import { CheckIcon, CopyIcon, LinkIcon, ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { cx } from "@/lib/cx";
+import { sharePhone, usePhoneShare } from "./phoneShare";
 
 export type ShareGroupProps = {
   groupId: string;
@@ -23,6 +24,11 @@ export type ShareGroupProps = {
    * header's Copy link button covers every other visit.
    */
   noticeOnly?: boolean;
+  /**
+   * Add the share icon, where the phone has a share menu. Left out in "Delete
+   * group?": no reason to send a link that is about to go.
+   */
+  withShare?: boolean;
 };
 
 // A successful copy shows a toast; only the fallback text stays here.
@@ -50,21 +56,24 @@ export function useGroupLink(groupId: string): string {
 }
 
 /**
- * A compact "Share link" field (the link with a copy icon inside) and, right
- * after creating the group, the "save this link" notice: there is no login,
- * so the link is the only way back. The link is always
- * `origin + /groups/<id>`, never the current URL (it may carry `?created=1`).
+ * A compact "Share link" field (the link with a copy icon inside, and on
+ * phones a share icon that opens the phone's share menu) and, right after
+ * creating the group, the "save this link" notice: there is no login, so the
+ * link is the only way back. The link is always `origin + /groups/<id>`,
+ * never the current URL (it may carry `?created=1`).
  */
 export function ShareGroup({
   groupId,
   justCreated,
   className,
   noticeOnly = false,
+  withShare = false,
 }: ShareGroupProps) {
   const link = useGroupLink(groupId);
   const inputId = useId();
   const [status, setStatus] = useState<CopyStatus>("idle");
   const showToast = useToast();
+  const canShare = usePhoneShare() && withShare;
   // With cacheComponents, Next keeps a page left by an in-app link (the
   // sidebar) mounted but hidden in <Activity>, and Back shows it again with
   // its props, justCreated included (cacheComponents.md › Navigation with
@@ -107,6 +116,12 @@ export function ShareGroup({
     setStatus("manual");
   }
 
+  async function shareLink() {
+    setStatus("idle");
+    if ((await sharePhone(navigator, { url: link })) === "failed")
+      await copyLink();
+  }
+
   if (noticeOnly && !showNotice) return null;
 
   return (
@@ -126,7 +141,7 @@ export function ShareGroup({
         Share link
       </label>
       {/* One soft field (mockup "Share link"): the link, cut with … when
-          long, and the copy icon inside it. */}
+          long, and its icons inside it. */}
       <div className="flex min-h-11 items-center gap-1 rounded-md bg-field pl-3 has-[input:focus-visible]:bg-surface forced-colors:border">
         <input
           id={inputId}
@@ -146,6 +161,19 @@ export function ShareGroup({
         >
           <CopyIcon />
         </Button>
+        {/* Not named "Share link": that is the field's own label. */}
+        {canShare && (
+          <Button
+            variant="quiet"
+            size="icon"
+            aria-label="Share this link"
+            title="Share this link"
+            className="-ml-1 shrink-0"
+            onClick={shareLink}
+          >
+            <ShareIcon />
+          </Button>
+        )}
       </div>
       <p role="status" aria-live="polite" className="text-sm font-medium">
         {STATUS_TEXT[status]}
