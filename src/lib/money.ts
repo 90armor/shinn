@@ -25,6 +25,18 @@ const TOO_MANY_DECIMALS_PATTERN = new RegExp(
 );
 const ANY_DECIMALS_PATTERN = new RegExp(String.raw`^${INTEGER_PART}\.\d+$`);
 
+/** Burmese digits ၀-၉ (U+1040 to U+1049) as 0-9; all other text unchanged. */
+export function toLatinDigits(text: string): string {
+  return text.replace(/[\u1040-\u1049]/g, (digit) =>
+    String(digit.charCodeAt(0) - 0x1040),
+  );
+}
+
+/** "1234567" -> "1,234,567": commas between a whole number's thousands. */
+export function groupThousands(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 function invalid(message: string): Result<Money> {
   return fail(appError("VALIDATION", message));
 }
@@ -32,16 +44,17 @@ function invalid(message: string): Result<Money> {
 /**
  * Parses a user-entered amount into minor units: "1,234.5" for a currency
  * with 2 decimals (USD), "1,234" for a whole-unit currency (MMK, KHR), which
- * rejects any decimal point.
+ * rejects any decimal point. Burmese digits count as 0-9.
  */
 export function parseAmount(
   input: string,
   currency: CurrencyCode,
 ): Result<Money> {
   const exponent = CURRENCY_EXPONENT[currency];
-  const text = input.trim();
-  if (text === "") return invalid("Amount is required");
-  if (text.length > MAX_INPUT_LENGTH) return invalid("Amount is too large");
+  const trimmed = input.trim();
+  if (trimmed === "") return invalid("Amount is required");
+  if (trimmed.length > MAX_INPUT_LENGTH) return invalid("Amount is too large");
+  const text = toLatinDigits(trimmed);
   if (text.startsWith("-")) return invalid("Amount cannot be negative");
   if (exponent === 0) {
     if (!WHOLE_PATTERN.test(text)) {
@@ -71,9 +84,7 @@ export function formatAmount(money: Money): string {
   const scale = 10n ** BigInt(exponent);
   const negative = money.amount < 0n;
   const abs = negative ? -money.amount : money.amount;
-  const integerPart = (abs / scale)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const integerPart = groupThousands((abs / scale).toString());
   const fractionPart =
     exponent === 0
       ? ""

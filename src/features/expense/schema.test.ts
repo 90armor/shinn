@@ -409,6 +409,16 @@ describe("split: exact amounts", () => {
   const exact = (rows: unknown[], extra: Record<string, unknown> = {}) =>
     parseSplit({ splitMode: "exact", exactAmounts: rows, ...extra });
 
+  it("reads Burmese digits", () => {
+    expect(splitOf(exact(["၆၀၀", "400", ""]))).toEqual({
+      mode: "exact",
+      parts: [
+        { participantId: PAYER, value: 600n, note: null },
+        { participantId: OTHER, value: 400n, note: null },
+      ],
+    });
+  });
+
   it("600 / 400 of 1,000: an exact split, and the people sharing as participantIds", () => {
     const result = exact(["600", "400", ""]);
     expect(result.ok && result.value.split).toEqual({
@@ -609,6 +619,19 @@ describe("split: shares", () => {
         { participantId: THIRD, value: 1n },
       ],
     });
+  });
+
+  it("reads Burmese digits, with the same range", () => {
+    expect(splitOf(shares(["၂", "၁", ""]))).toEqual({
+      mode: "shares",
+      parts: [
+        { participantId: PAYER, value: 2n },
+        { participantId: OTHER, value: 1n },
+      ],
+    });
+    expect(
+      splitErrors({ splitMode: "shares", shareCounts: ["1", "၁၀၁", ""] }),
+    ).toEqual({ "shareCounts.1": SPLIT_MESSAGES.shareRange });
   });
 
   it('accepts " 2 " as 2 and "007" as 7, the largest share 100, and drops "0" and "00"', () => {

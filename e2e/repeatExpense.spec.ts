@@ -96,7 +96,7 @@ test("Repeat…: lists one row per description and adds the picked one again, fi
   await expect(list).toBeHidden();
   const filled = page.getByRole("dialog", { name: "Add expense" });
   await expect(filled).toBeVisible();
-  await expect(filled.getByLabel("Amount (MMK)")).toHaveValue("6000");
+  await expect(filled.getByLabel("Amount (MMK)")).toHaveValue("6,000");
   await expect(filled.getByLabel("Description (optional)")).toHaveValue(
     "Coffee",
   );
@@ -115,7 +115,7 @@ test("Repeat…: lists one row per description and adds the picked one again, fi
   ).toBeChecked();
   const rowsFilled = filled.getByRole("group", { name: "Exact amounts" });
   await expect(rowsFilled.getByLabel("Bo Bo", { exact: true })).toHaveValue(
-    "3500",
+    "3,500",
   );
   await expect(rowsFilled.getByLabel("What Bo Bo had (optional)")).toHaveValue(
     "Tea",

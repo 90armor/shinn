@@ -16,6 +16,7 @@ import {
 import { formatAmount } from "@/lib/money";
 import type { ExpenseSplit } from "@/lib/split";
 import { subtractYears } from "@/lib/time";
+import { amountTyping } from "./amountTyping";
 import { useLocalToday } from "./browserClock";
 import {
   splitRowField,
@@ -94,6 +95,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
           phones too; the calendar opens across both (rightOfPair). */}
       <div className="grid grid-cols-2 items-start gap-3">
         <Input
+          ref={amountTyping}
           label={`Amount (${currency})`}
           name="amount"
           inputMode={wholeUnits ? "numeric" : "decimal"}
@@ -267,6 +269,8 @@ function SplitRows({
           // break-words is inherited: a long name wraps in Input's label.
           <div key={member.id} className="min-w-0 break-words">
             <Input
+              // For Burmese digits: a share is too small for commas.
+              ref={amountTyping}
               label={member.name}
               name={list}
               inputMode={inputMode}
@@ -328,6 +332,7 @@ function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
             )}
           />
           <input
+            ref={amountTyping}
             id={amountId}
             name="exactAmounts"
             inputMode={inputMode}

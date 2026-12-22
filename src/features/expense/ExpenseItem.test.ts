@@ -245,7 +245,7 @@ describe("ExpenseDetail", () => {
 });
 
 describe("EditExpenseBody", () => {
-  it("starts the form from the expense (plain decimal amount, date, payer, participants)", () => {
+  it("starts the form from the expense (amount with commas, date, payer, participants)", () => {
     const html = renderEdit();
     // The DatePicker posts the saved day and shows it on its button.
     expect(html).toContain(
@@ -253,7 +253,7 @@ describe("EditExpenseBody", () => {
     );
     expect(html).toMatch(/<button[^>]*>[\s\S]*?5 Dec 2026/);
     expect(tag(html, /<input[^>]*name="amount"[^>]*>/)).toContain(
-      'value="1234"',
+      'value="1,234"',
     );
     expect(tag(html, /<input[^>]*name="description"[^>]*>/)).toContain(
       'value="Dinner"',
