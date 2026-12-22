@@ -96,7 +96,7 @@ Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body sc
 
 ### Sheet floats 12px from the edges
 
-2026-12-22, user: on a phone the dialogs should be a little narrower than the screen. Below `sm` every Modal now leaves 12px on both sides and under it, with a border and round corners all round (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 7). This supersedes "full width on the bottom edge" in Phone layout: bottom sheet and tab grid. The 3rem above it, the drag handle, the swipe and the 24px padding stay. Limit: the fields are 26px narrower. Limit: not tested on a real phone, so how the 12px meets the iPhone's home bar is not checked. (claude/project-thread-a5ihl0, PR 2)
+2026-12-22: below `sm` every Modal leaves 12px on both sides and under it, with a border and round corners all round (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 7). Why: the user wanted phone dialogs a little narrower than the screen. This supersedes "full width on the bottom edge" in Phone layout: bottom sheet and tab grid. The 3rem above it, the drag handle, the swipe and the 24px padding stay. Limit: the fields are 26px narrower. Limit: not tested on a real phone, so how the 12px meets the iPhone's home bar is not checked. (claude/project-thread-a5ihl0, PR 2)
 
 ### Sheet closes on a swipe down
 

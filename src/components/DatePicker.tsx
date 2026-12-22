@@ -201,6 +201,8 @@ export function DatePicker({
           // Same borderless field as Input.
           "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-field px-3 text-left text-base text-ink focus-visible:bg-surface forced-colors:border",
           FOCUS_RING,
+          // Half a phone's sheet is narrow: room for a whole "28 May 2026".
+          rightOfPair && "max-[389px]:gap-1 max-[389px]:px-2",
           error && "inset-ring-2 inset-ring-danger",
         )}
       >
@@ -210,7 +212,7 @@ export function DatePicker({
         >
           {value ? formatCalendarDate(value) : "Choose a date"}
         </span>
-        {/* Right of a pair on a phone under 360px, the date needs the room. */}
+        {/* Right of a pair on a phone under 372px, the date needs the room. */}
         <CalendarIcon narrowHidden={rightOfPair} />
       </button>
       {open && (
@@ -386,7 +388,7 @@ function CalendarIcon({ narrowHidden }: { narrowHidden: boolean }) {
       viewBox="0 0 20 20"
       className={cx(
         "size-5 shrink-0 text-muted",
-        narrowHidden && "max-[359px]:hidden",
+        narrowHidden && "max-[371px]:hidden",
       )}
       fill="none"
       stroke="currentColor"

@@ -16,6 +16,7 @@ test.describe.configure({ mode: "parallel" });
 const SIZES = [
   { name: "desktop", width: 1280, height: 900 },
   { name: "phone 375", width: 375, height: 812 },
+  { name: "phone 360", width: 360, height: 740 },
   { name: "phone 320", width: 320, height: 640 },
 ];
 
@@ -111,6 +112,15 @@ for (const size of SIZES) {
     expect(a.x + a.width).toBeLessThan(d.x);
     // The date ("17 Dec 2026") stays on one line, at 320px too.
     expect(Math.round(d.height)).toBe(44);
+    // And is not cut ("28 May 2026" is the widest month's, whatever today is).
+    const cut = await date.locator("span").evaluate((span) => {
+      const shown = span.textContent;
+      span.textContent = "28 May 2026";
+      const result = span.scrollWidth > span.clientWidth;
+      span.textContent = shown;
+      return result;
+    });
+    expect(cut).toBe(false);
 
     // Split: three segments side by side, each one 44px line, none clipped.
     const split = dialog.getByRole("radiogroup", { name: "Split" });
