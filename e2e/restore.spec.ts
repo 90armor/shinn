@@ -206,3 +206,22 @@ test("an Undo that fails puts the group back in the list, to restore it from its
   await page.getByRole("button", { name: "Restore group" }).click();
   await expect(groupHeading(page, name)).toBeVisible();
 });
+
+test("saving on a page whose group a friend deleted says the group is not found", async ({
+  page,
+  browser,
+}) => {
+  const name = "E2E deleted under an open page";
+  await groupWithLunch(page, name);
+  // Open while the friend deletes: no timed check runs behind a dialog.
+  const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+  const context = await browser.newContext();
+  const friend = await context.newPage();
+  await friend.goto(page.url());
+  await deleteGroup(friend, name);
+  await context.close();
+
+  await add.getByLabel("Amount (MMK)").fill("500");
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add.getByRole("alert")).toHaveText("Error: Group not found");
+});

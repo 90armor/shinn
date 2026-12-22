@@ -480,7 +480,11 @@ describe("restoring a deleted group (temp SQLite with migrations applied)", () =
     expect(await restoreGroup(fake, { groupId: MISSING_ID })).toEqual(
       UNEXPECTED,
     );
-    for (const name of ["getDeletedGroup", "restoreGroup"]) {
+    // Its purge fails and logs too, so the delete's own log is named.
+    expect(await deleteGroup(fake, { groupId: MISSING_ID })).toEqual(
+      UNEXPECTED,
+    );
+    for (const name of ["getDeletedGroup", "restoreGroup", "deleteGroup"]) {
       expect(errorSpy).toHaveBeenCalledWith(
         `[group] ${name} failed:`,
         expect.any(Error),
