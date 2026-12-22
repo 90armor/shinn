@@ -62,7 +62,7 @@ export function AboutContent() {
           {/* before: makes the tap area 44px tall without a taller line. */}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="relative rounded-md font-medium break-words before:absolute before:inset-x-0 before:-inset-y-2.5 text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="relative rounded-md font-medium break-words before:absolute before:inset-x-0 before:-inset-y-3 text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {CONTACT_EMAIL}
           </a>
