@@ -1,0 +1,76 @@
+import type { ReactNode } from "react";
+import { DELETED_KEEP_DAYS } from "@/lib/retention";
+
+/** Shown to everyone on the About page (the user's choice, 2026-12-22). */
+export const CONTACT_EMAIL = "phyonainghtun.itwk90@gmail.com";
+
+/**
+ * The About page's text. Every sentence is a promise about how the app works:
+ * a change to what is stored, for how long, or who can see it changes this
+ * page in the same PR (docs/decisions/ui.md › About page).
+ */
+export function AboutContent() {
+  return (
+    <article className="flex w-full max-w-2xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">About Shinn</h1>
+        <p className="text-muted">
+          Shinn splits group costs and shows who pays whom. There is no account
+          and no login.
+        </p>
+      </header>
+      <Section title="Who can see a group">
+        <p>
+          Anyone with a group&apos;s link can see it and change it. They can
+          also delete it. Share the link only with people in the group.
+        </p>
+      </Section>
+      <Section title="What is stored">
+        <p>
+          On the server that runs Shinn: the group&apos;s name, its
+          members&apos; names, expenses, payments and a log of changes. If
+          something goes wrong, the server&apos;s error log can hold parts of
+          these too.
+        </p>
+        <p>
+          On this device: the list of groups you opened here and your theme
+          choice.
+        </p>
+        <p>Shinn has no ads and no tracking.</p>
+      </Section>
+      <Section title="When you delete something">
+        <p>
+          A deleted expense or group can be restored for {DELETED_KEEP_DAYS}{" "}
+          days. After that it can&apos;t be restored, and Shinn removes it for
+          good the next time it clears old deletions.
+        </p>
+        <p>
+          The log of changes keeps a short note of each change, such as a
+          deleted expense&apos;s name, its amount and who paid, for as long as
+          the group exists.
+        </p>
+      </Section>
+      <Section title="Contact">
+        <p>
+          Questions, or a problem with your data? Write to{" "}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="rounded-md font-medium break-words text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
+      </Section>
+    </article>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}

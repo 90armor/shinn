@@ -1,0 +1,55 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { DELETED_KEEP_DAYS } from "@/lib/retention";
+import { AboutContent, CONTACT_EMAIL } from "./AboutContent";
+import { AboutLink } from "./AboutLink";
+
+const html = renderToStaticMarkup(createElement(AboutContent));
+/** The words as read: tags gone, spaces joined, entities back. */
+const text = html
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&#x27;/g, "'")
+  .replace(/\s+/g, " ");
+
+describe("AboutContent", () => {
+  it("has one h1 and a heading per question, in order", () => {
+    expect(html.match(/<h1[^>]*>([^<]*)<\/h1>/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1[^>]*>About Shinn<\/h1>/);
+    expect(
+      [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]),
+    ).toEqual([
+      "Who can see a group",
+      "What is stored",
+      "When you delete something",
+      "Contact",
+    ]);
+  });
+
+  it("says anyone with the link can see and change a group", () => {
+    expect(text).toContain(
+      "Anyone with a group's link can see it and change it",
+    );
+  });
+
+  // The number comes from the rule itself, so the page can't promise another.
+  it("says how long a deleted expense or group can be restored", () => {
+    expect(text).toContain(
+      `A deleted expense or group can be restored for ${DELETED_KEEP_DAYS} days.`,
+    );
+  });
+
+  it("gives the contact address as a mail link", () => {
+    expect(html).toMatch(
+      new RegExp(`<a [^>]*href="mailto:${CONTACT_EMAIL}"[^>]*>`),
+    );
+    expect(text).toContain(CONTACT_EMAIL);
+  });
+});
+
+describe("AboutLink", () => {
+  it("goes to /about", () => {
+    const link = renderToStaticMarkup(createElement(AboutLink));
+    expect(link).toMatch(/<a [^>]*href="\/about"[^>]*>About and privacy<\/a>/);
+  });
+});

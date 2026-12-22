@@ -8,7 +8,7 @@ No entries here. The log lives in `docs/decisions/`, one file per area. Read the
 | [database.md](decisions/database.md)                     | SQLite and Prisma models; Server-only code; Test and dev databases                                                                                 |
 | [docker.md](decisions/docker.md)                         | Dev and production images; Database in Docker; CI docker-smoke job; Runner image contents and smoke additions                                      |
 | [money.md](decisions/money.md)                           | Money type and currencies; Parsing and formatting amounts; zod; Whole-unit MMK/KHR                                                                 |
-| [ui.md](decisions/ui.md)                                 | Design tokens; Components; Get started card; Group page hero + tabs; Phone layout; /dev/components; Observed build cache                           |
+| [ui.md](decisions/ui.md)                                 | Design tokens; Components; Get started card; Group page hero + tabs; Phone layout; About page; /dev/components; Observed build cache               |
 | [forms-and-pages.md](decisions/forms-and-pages.md)       | Services and validation; Form helpers; Cache Components; Group page layout and Modals                                                              |
 | [groups-members.md](decisions/groups-members.md)         | Create group; Members; Name limits; Share link, recent groups, page titles; Uppercase ids; Rename and delete                                       |
 | [expenses.md](decisions/expenses.md)                     | Expense model and add; Table and phone layout; Edit and delete; Repeat an expense                                                                  |

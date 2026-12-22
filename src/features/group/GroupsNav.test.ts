@@ -93,6 +93,14 @@ describe("NavContent", () => {
     expect(theme).toBeLessThan(note);
   });
 
+  it("ends with the About link, after the note", () => {
+    const html = render({ groups: [TRIP] });
+    expect(links(html).at(-1)).toEqual(["/about", null, "About and privacy"]);
+    expect(html.indexOf('href="/about"')).toBeGreaterThan(
+      html.indexOf("Groups opened on this device"),
+    );
+  });
+
   it("leaves out the heading and list when there are no groups, but keeps the note", () => {
     const html = render();
     expect(html).not.toContain("Your groups");
