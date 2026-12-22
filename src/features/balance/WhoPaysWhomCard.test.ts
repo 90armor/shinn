@@ -187,6 +187,29 @@ describe("WhoPaysWhomCard", () => {
     expect(sent).toEqual(["s-2", ""]);
   });
 
+  it("5 payments: shows 3 and Show all 5, the heading counts them all", () => {
+    const html = render({
+      ...EXAMPLE_1,
+      transfers: [1n, 2n, 3n, 4n, 5n].map((amount) => ({
+        from: BO_BO,
+        to: AUNG,
+        amount: usd(amount),
+      })),
+    });
+    expect(html).toMatch(/<h2[^>]*>5 payments settle everything<\/h2>/);
+    const list = html.match(/<ul[^>]*aria-label="Who pays whom"[\s\S]*?<\/ul>/);
+    const lines = list?.[0].match(/<li[^>]*>/g) ?? [];
+    expect(lines).toHaveLength(5);
+    expect(lines.filter((line) => !line.includes(' hidden=""'))).toHaveLength(
+      3,
+    );
+    expect(html).toMatch(/<button[^>]*>Show all 5<\/button>/);
+  });
+
+  it("puts Add expense in the phone's bottom bar", () => {
+    expect(render(EXAMPLE_1).match(/data-bottom-bar=""/g)).toHaveLength(1);
+  });
+
   it("one payment: singular heading", () => {
     const html = render({
       ...EXAMPLE_1,

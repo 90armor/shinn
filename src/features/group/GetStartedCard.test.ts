@@ -46,6 +46,11 @@ describe("GetStartedCard", () => {
     expect(step(html, 2)).toContain("Add the first expense");
   });
 
+  it("keeps Add expense in step 2, not in a phone bottom bar", () => {
+    expect(step(render([AUNG]), 2)).toContain("Add expense");
+    expect(render([AUNG])).not.toContain("data-bottom-bar");
+  });
+
   it("with no members: step 1 is not done, no Add expense, and says to add a member first", () => {
     const html = render([]);
     expect(step(html, 1)).toMatch(/aria-hidden="true"[^>]*>1<\/span>/);

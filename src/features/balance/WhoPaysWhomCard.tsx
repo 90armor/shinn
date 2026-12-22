@@ -9,6 +9,7 @@ import { SettleForm } from "@/features/settlement/SettleForm";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatAmount } from "@/lib/money";
 import { settleHeading, type BalanceView } from "./balanceView";
+import { FoldedList } from "./FoldedList";
 
 export type WhoPaysWhomCardProps = {
   groupId: string;
@@ -24,11 +25,13 @@ export type WhoPaysWhomCardProps = {
 /**
  * The group page's hero, once the group has an expense or a payment (Get
  * started stands in before that): how many payments settle everything, the
- * group's one main "Add expense", then each payment (who pays whom, in ink)
+ * group's one main "Add expense" (on phones a bar at the bottom of the
+ * screen), then each payment (who pays whom, in ink)
  * as one row (initials "A → B", the names (wrapping, never cut), the amount as a right-aligned
  * column, "65,000 MMK" with the currency small and muted; on phones the
  * names sit over the amount) with its own "Mark as paid" button ("Mark
- * paid" on phones) + confirm Modal (SettleForm). Each
+ * paid" on phones) + confirm Modal (SettleForm); 5 or more show the first 3
+ * and "Show all" (FoldedList). Each
  * member's net is in the Members tab (MembersSection).
  */
 export function WhoPaysWhomCard({
@@ -62,36 +65,34 @@ export function WhoPaysWhomCard({
             currency={currency}
             members={members}
             repeatFrom={expenses}
+            phoneBar
           />
         )}
       </div>
       {count > 0 && (
-        <ul
-          aria-label="Who pays whom"
-          className="flex flex-col border-t border-border"
-        >
-          {view.transfers.map((transfer) => (
+        <FoldedList
+          label="Who pays whom"
+          rows={view.transfers.map((transfer) => ({
             // A recomputed balance can contain a line with the same
             // from-to-amount key (settling a later greedy line need not
             // zero anyone); React then keeps its SettleForm and state,
             // so SettleForm closes its own Modal on success.
-            <li
-              key={`${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`}
-              className="flex min-h-14 items-center gap-2 border-b border-border py-2 last:border-b-0 sm:gap-3"
-            >
-              {/* Decoration: the names say the same. Dropped under 360px, where
+            key: `${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`,
+            content: (
+              <>
+                {/* Decoration: the names say the same. Dropped under 360px, where
                   the names and amount need the room. */}
-              <span
-                aria-hidden="true"
-                className="flex shrink-0 items-center max-[359px]:hidden"
-              >
-                <Initials name={transfer.from.name} tone="owe" />
-                <span className="text-muted">
-                  <ArrowRightIcon />
+                <span
+                  aria-hidden="true"
+                  className="flex shrink-0 items-center max-[359px]:hidden"
+                >
+                  <Initials name={transfer.from.name} tone="owe" />
+                  <span className="text-muted">
+                    <ArrowRightIcon />
+                  </span>
+                  <Initials name={transfer.to.name} tone="owed" />
                 </span>
-                <Initials name={transfer.to.name} tone="owed" />
-              </span>
-              {/* Names are never cut: the line wraps between the names and
+                {/* Names are never cut: the line wraps between the names and
                   "pays", never inside a name that fits a line (inline-block),
                   and only a name longer than the line breaks inside. From sm
                   up the amount is its own right-aligned column (`contents`:
@@ -99,37 +100,38 @@ export function WhoPaysWhomCard({
                   phones the names sit over the amount, so neither squeezes
                   the other out; only a huge amount on a narrow phone breaks
                   onto a second line. */}
-              <span className="flex min-w-0 flex-1 flex-col sm:contents">
-                <span className="text-sm break-words text-ink sm:min-w-0 sm:flex-1 sm:text-base">
-                  <span className="inline-block max-w-full">
-                    {transfer.from.name}
+                <span className="flex min-w-0 flex-1 flex-col sm:contents">
+                  <span className="text-sm break-words text-ink sm:min-w-0 sm:flex-1 sm:text-base">
+                    <span className="inline-block max-w-full">
+                      {transfer.from.name}
+                    </span>{" "}
+                    <span className="text-muted">pays</span>{" "}
+                    <span className="inline-block max-w-full">
+                      {transfer.to.name}
+                    </span>
                   </span>{" "}
-                  <span className="text-muted">pays</span>{" "}
-                  <span className="inline-block max-w-full">
-                    {transfer.to.name}
-                  </span>
-                </span>{" "}
-                <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
-                  {formatAmount(transfer.amount)}{" "}
-                  <span className="text-xs font-medium text-muted">
-                    {transfer.amount.currency}
+                  <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
+                    {formatAmount(transfer.amount)}{" "}
+                    <span className="text-xs font-medium text-muted">
+                      {transfer.amount.currency}
+                    </span>
                   </span>
                 </span>
-              </span>
-              <SettleForm
-                groupId={groupId}
-                from={transfer.from}
-                to={transfer.to}
-                amount={transfer.amount}
-                lastPaymentId={newestPaymentId(
-                  settlements,
-                  transfer.from.id,
-                  transfer.to.id,
-                )}
-              />
-            </li>
-          ))}
-        </ul>
+                <SettleForm
+                  groupId={groupId}
+                  from={transfer.from}
+                  to={transfer.to}
+                  amount={transfer.amount}
+                  lastPaymentId={newestPaymentId(
+                    settlements,
+                    transfer.from.id,
+                    transfer.to.id,
+                  )}
+                />
+              </>
+            ),
+          }))}
+        />
       )}
     </section>
   );
