@@ -72,4 +72,8 @@ describe("ShareSummary", () => {
       /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Copy text<\/button>/,
     );
   });
+
+  it("has no Share… button in the server render: it needs JavaScript", () => {
+    expect(render()).not.toContain("Share…");
+  });
 });

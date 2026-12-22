@@ -32,7 +32,7 @@ export type GroupHeaderProps = {
  * 2026-12-17: icons alone where they are plain, icon + text where not), then
  * the meta line. Below md (mockup D-Group): a bar with "‹ Groups" (the home
  * groups list) and "⋯", which opens a sheet with the Share link field (its
- * copy icon is Copy link), Share summary, Settings and the About link (no Menu
+ * icons: Copy link, and the phone's share menu), Share summary, Settings and the About link (no Menu
  * on this page to hold it); the header buttons are hidden then. The Share link field and its notice show on the page at every
  * width only right after creating the group (mockup C-States).
  * The bar carries data-group-phone-bar (the group id), which hides the
@@ -107,10 +107,15 @@ export function GroupHeader({
         </div>
       </div>
       <p className="text-sm text-muted">{summary}</p>
-      <ShareGroup groupId={groupId} justCreated={justCreated} noticeOnly />
+      <ShareGroup
+        groupId={groupId}
+        justCreated={justCreated}
+        noticeOnly
+        withShare
+      />
       <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         <div className="flex flex-col gap-4">
-          <ShareGroup groupId={groupId} justCreated={false} />
+          <ShareGroup groupId={groupId} justCreated={false} withShare />
           <div className="flex flex-col gap-2">
             {newestExpense && (
               <Button

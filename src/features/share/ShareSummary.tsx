@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
+import { sharePhone, usePhoneShare } from "@/features/group/phoneShare";
 import { copyText, useGroupLink } from "@/features/group/ShareGroup";
 import { cx } from "@/lib/cx";
 import { expenseSummaryText, whoPaysWhomSummaryText } from "./summaryText";
@@ -45,7 +46,8 @@ function isScope(value: string): value is Scope {
 /**
  * "Share summary" button in the group header + Modal: plain text of the
  * newest expense or of who pays whom, shown as a chat bubble, with Copy
- * text, to paste into Viber or Messenger (mockup B-Summary). Nothing is
+ * text, to paste into Viber or Messenger (mockup B-Summary), and on phones
+ * Share…, which opens the phone's share menu. Nothing is
  * saved: the text is built in the browser from what the page loaded.
  */
 export function ShareSummary({
@@ -65,6 +67,7 @@ export function ShareSummary({
   const [opened, setOpened] = useState(0);
   const textId = useId();
   const link = useGroupLink(groupId);
+  const canShare = usePhoneShare();
 
   function start() {
     setScope("expense");
@@ -110,6 +113,11 @@ export function ShareSummary({
     setStatus("manual");
   }
 
+  async function share() {
+    setStatus("idle");
+    if ((await sharePhone(navigator, { text })) === "failed") await copy();
+  }
+
   return (
     <>
       <Button
@@ -128,15 +136,23 @@ export function ShareSummary({
         onClose={() => setOpen(false)}
         title="Share summary"
         actions={
-          <Button onClick={copy}>
-            <CopyIcon />
-            Copy text
-          </Button>
+          <>
+            <Button variant={canShare ? "secondary" : "primary"} onClick={copy}>
+              <CopyIcon />
+              Copy text
+            </Button>
+            {canShare && (
+              <Button onClick={share}>
+                <ShareIcon />
+                Share…
+              </Button>
+            )}
+          </>
         }
       >
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            Paste it in your group chat. Nobody else needs to open Shinn.
+            Send it to your group chat. Nobody else needs to open Shinn.
           </p>
           <div onChange={pickScope}>
             <SegmentedControl
