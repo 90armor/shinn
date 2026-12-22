@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
 import { MoreIcon, PencilIcon, ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { AboutLink } from "@/features/about/AboutLink";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { ShareSummary } from "@/features/share/ShareSummary";
@@ -31,8 +32,8 @@ export type GroupHeaderProps = {
  * 2026-12-17: icons alone where they are plain, icon + text where not), then
  * the meta line. Below md (mockup D-Group): a bar with "‹ Groups" (the home
  * groups list) and "⋯", which opens a sheet with the Share link field (its
- * copy icon is Copy link), Share summary and Settings; the header buttons are
- * hidden then. The Share link field and its notice show on the page at every
+ * copy icon is Copy link), Share summary, Settings and the About link (no Menu
+ * on this page to hold it); the header buttons are hidden then. The Share link field and its notice show on the page at every
  * width only right after creating the group (mockup C-States).
  * The bar carries data-group-phone-bar (the group id), which hides the
  * layout's phone bar (Logo + Menu) on this page (GroupsNav's
@@ -134,6 +135,8 @@ export function GroupHeader({
               Settings
             </Button>
           </div>
+          {/* The Modal closes itself when its page is left. */}
+          <AboutLink />
         </div>
       </Modal>
     </div>

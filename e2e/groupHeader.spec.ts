@@ -148,6 +148,15 @@ test.describe("phone", () => {
     await settings.getByRole("button", { name: "Close" }).click();
     await expect(settings).toBeHidden();
 
+    // ⋯ → About and privacy: the About page.
+    menu = await openMenu();
+    await menu.getByRole("link", { name: "About and privacy" }).click();
+    await expect(page).toHaveURL("/about");
+    await expect(
+      page.getByRole("heading", { name: "About Shinn", level: 1 }),
+    ).toBeVisible();
+    await page.goto(path);
+
     // ‹ Groups: the home page's groups list.
     await page.getByRole("link", { name: "Groups", exact: true }).click();
     await expect(page).toHaveURL("/");

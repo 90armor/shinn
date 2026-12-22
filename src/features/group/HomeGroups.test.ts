@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { CURRENCY_CODES } from "@/lib/currency";
 import { HomeGroups, HomeGroupsView } from "./HomeGroups";
 
 const TRIP = {
@@ -145,6 +146,20 @@ describe("HomeGroupsView first visit", () => {
     expect(html).toMatch(
       /<a [^>]*href="\/groups\/new"[^>]*>Create a group<\/a>/,
     );
+  });
+});
+
+describe("HomeGroupsView first visit wording", () => {
+  // "and more" stood for one more currency, KHR.
+  it("names every currency there is", () => {
+    expect(view([])).toContain(`${CURRENCY_CODES.join(", ")}</span>`);
+    expect(view([])).not.toContain("and more");
+  });
+
+  // The balance is worked out greedily, so not always the fewest.
+  it("does not promise the fewest payments", () => {
+    expect(view([])).toContain("Shinn works out a short list of payments.");
+    expect(view([])).not.toContain("fewest");
   });
 });
 

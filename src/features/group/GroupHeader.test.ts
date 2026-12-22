@@ -85,6 +85,16 @@ describe("GroupHeader", () => {
     expect(menu).toMatch(/>Settings<\/button>/);
   });
 
+  // On a phone an open group page has no Menu, the About link's other place.
+  it("links to the About page at the end of the ⋯ menu", () => {
+    const dialogs = render().match(/<dialog[\s\S]*?<\/dialog>/g) ?? [];
+    const menu = dialogs.find((dialog) => dialog.includes(">Settings<")) ?? "";
+    expect(menu).toMatch(/<a [^>]*href="\/about"[^>]*>About and privacy<\/a>/);
+    expect(menu.indexOf('href="/about"')).toBeGreaterThan(
+      menu.indexOf(">Settings<"),
+    );
+  });
+
   it("leaves Share summary out of the header and the menu with no expense", () => {
     const html = render({ withExpense: false });
     expect(html).not.toContain("Share summary");

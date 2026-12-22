@@ -31,6 +31,7 @@ import {
   type RenameGroupFormState,
 } from "./formState";
 import { LeaveDeletedGroup } from "./LeaveDeletedGroup";
+import { ShareGroup } from "./ShareGroup";
 
 export type EditGroupFormProps = {
   groupId: string;
@@ -260,21 +261,26 @@ export function EditGroupForm({
             </div>
           </form>
         ) : (
-          <form
-            id={deleteFormId}
-            action={deleteAction}
-            className="flex flex-col gap-4"
-          >
-            {deleteError && (
-              <p role="alert" className={ALERT}>
-                Error: {deleteError}
+          <div className="flex flex-col gap-4">
+            <form
+              id={deleteFormId}
+              action={deleteAction}
+              className="flex flex-col gap-4"
+            >
+              {deleteError && (
+                <p role="alert" className={ALERT}>
+                  Error: {deleteError}
+                </p>
+              )}
+              <p className="break-words text-muted">
+                {`“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for ${DELETED_KEEP_DAYS} days.`}
               </p>
-            )}
-            <p className="break-words text-muted">
-              {`“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for ${DELETED_KEEP_DAYS} days.`}
-            </p>
-            <input type="hidden" name="groupId" value={groupId} />
-          </form>
+              <input type="hidden" name="groupId" value={groupId} />
+            </form>
+            {/* Once the toast is gone, the link is the only way back. The field,
+              not CopyLinkButton: its fallback opens a Modal inside this one. */}
+            <ShareGroup groupId={groupId} justCreated={false} />
+          </div>
         )}
       </Modal>
     </>

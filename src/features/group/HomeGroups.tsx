@@ -20,6 +20,7 @@ import {
   UsersIcon,
 } from "@/components/Icons";
 import { AboutLink } from "@/features/about/AboutLink";
+import { CURRENCY_CODES } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { groupsOverviewAction } from "./actions";
@@ -273,7 +274,7 @@ const STEPS: readonly { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <SettleIcon />,
     title: "Settle up",
-    text: "Shinn works out the fewest payments. Mark them paid.",
+    text: "Shinn works out a short list of payments. Mark them paid.",
   },
 ];
 
@@ -331,7 +332,7 @@ function FirstVisit() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CoinIcon />
-            MMK, USD and more
+            {CURRENCY_CODES.join(", ")}
           </span>
         </p>
         <AboutLink />

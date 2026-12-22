@@ -1690,6 +1690,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
 
 test("Delete group: a rejected delete keeps the confirmation open; a delete goes home, drops the group from the recent list, and its link says it was deleted", async ({
   page,
+  context,
 }) => {
   await createGroup(page, "E2E delete group");
   const groupUrl = page.url();
@@ -1744,10 +1745,19 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     return confirm;
   };
 
+  // The confirmation has the link, the way back to a deleted group.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const confirm = await openDeleteView();
+  await expect(confirm.getByLabel("Share link")).toHaveValue(groupUrl);
+  await confirm.getByRole("button", { name: "Copy link" }).click();
+  await expect(toast(page)).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    groupUrl,
+  );
+
   // No user input can make a delete fail, so force a server rejection: a
   // malformed groupId (VALIDATION). A hidden input has no role, label or
   // text, hence the name selector.
-  const confirm = await openDeleteView();
   await confirm
     .locator('input[name="groupId"]')
     .evaluate((input: HTMLInputElement) => {

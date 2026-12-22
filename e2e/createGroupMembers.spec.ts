@@ -81,6 +81,65 @@ test("a failed create keeps the chips and the typed name", async ({ page }) => {
   await expect(box).toHaveValue("Su");
 });
 
+test("a name error goes once the name is changed, and comes back on the next failed submit", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const name = page.getByLabel("Group name");
+  await waitForHydration(page.getByLabel("Who's in it?", { exact: true }));
+  const create = page.getByRole("button", { name: "Create group" });
+  const error = page.getByText("Error: Name is required");
+
+  await create.click();
+  await expect(error).toBeVisible();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await name.fill("T");
+  await expect(error).toHaveCount(0);
+  await expect(name).not.toHaveAttribute("aria-invalid");
+
+  await name.fill("");
+  await create.click();
+  await expect(error).toBeVisible();
+});
+
+test("Add beside a typed name makes it a chip and keeps the box focused", async ({
+  page,
+}) => {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  const add = page.getByRole("button", { name: /^Add / });
+  const chips = page
+    .getByRole("list", { name: "Added names" })
+    .getByRole("listitem");
+
+  // Nothing to add yet: no button, also with only spaces.
+  await expect(add).toHaveCount(0);
+  await box.fill("  ");
+  await expect(add).toHaveCount(0);
+
+  // The box does not jump when the button appears.
+  const height = (await box.boundingBox())!.y;
+  await box.fill("အောင်");
+  await expect(add).toHaveAccessibleName("Add အောင်");
+  expect((await box.boundingBox())!.y).toBe(height);
+  await add.click();
+  await expect(chips).toHaveText(["အောင်"]);
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await expect(add).toHaveCount(0);
+
+  // The next name can be typed at once. The same name twice is refused as
+  // with Enter, and stays in the box.
+  await page.keyboard.type("Su");
+  await add.click();
+  await expect(chips).toHaveText(["အောင်", "Su"]);
+  await page.keyboard.type("su");
+  await add.click();
+  await expect(chips).toHaveCount(2);
+  await expect(box).toHaveValue("su");
+});
+
 test("Create group with no connection keeps everything typed, and a retry creates it", async ({
   page,
 }) => {
@@ -183,7 +242,7 @@ test("Create group works without JavaScript", async ({ browser }) => {
   }
 });
 
-test("chips on several lines: each ×'s tap area reaches only its own chip, on a phone and on desktop", async ({
+test("chips on several lines: the tap areas of each ×, the text box and Add never overlap, on a phone and on desktop", async ({
   page,
 }) => {
   for (const viewport of [
@@ -218,14 +277,23 @@ test("chips on several lines: each ×'s tap area reaches only its own chip, on a
       14,
     );
 
-    // Every point of each ×'s hit area (the button grown by its before:
-    // layer, read from the page) and of the text box must hit that element.
+    // A name still being typed, so Add shows too.
+    await box.fill("Zin");
+    await expect(
+      page.getByRole("button", { name: "Add Zin", exact: true }),
+    ).toBeVisible();
+
+    // Every point of each button's hit area (× and Add, grown by their
+    // before: layer, read from the page) and of the text box must hit that
+    // element.
     const misses = await page.evaluate(() => {
       const input = document.querySelector<HTMLInputElement>(
         'input[placeholder="Add a name"]',
       )!;
       const targets: [Element, DOMRect][] = [
-        ...document.querySelectorAll('button[aria-label^="Remove "]'),
+        ...document.querySelectorAll(
+          'button[aria-label^="Remove "], button[aria-label^="Add "]',
+        ),
       ].map((button) => {
         const r = button.getBoundingClientRect();
         const before = getComputedStyle(button, "::before");
@@ -251,7 +319,7 @@ test("chips on several lines: each ×'s tap area reaches only its own chip, on a
             const hitControl = document
               .elementFromPoint(x, y)
               ?.closest(
-                'button[aria-label^="Remove "], input[placeholder="Add a name"]',
+                'button[aria-label^="Remove "], button[aria-label^="Add "], input[placeholder="Add a name"]',
               );
             if (hitControl && hitControl !== el) {
               found.push(

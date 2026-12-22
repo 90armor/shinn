@@ -16,8 +16,8 @@ export type MemberChipsInputProps = {
 };
 
 /**
- * Names as chips, in a settings-style row: type a name and press Enter to add
- * it, × (or Backspace in the empty box) to remove one. Each chip posts as a
+ * Names as chips, in a settings-style row: type a name and press Enter or
+ * Add (shown while there is one to add) to add it, × (or Backspace in the empty box) to remove one. Each chip posts as a
  * hidden input and the text box posts too, so a name still being typed when
  * the form is sent is not lost (the server drops it if blank). The same name
  * twice (Add member's rule, memberNameKey) is refused here with a note; the
@@ -48,6 +48,12 @@ export function MemberChipsInput({
     setChips(next.chips);
     setDraft(next.draft);
     setNote(next.note);
+  }
+
+  function addFromButton(): void {
+    add();
+    // Back to the box for the next name; a phone keeps its keyboard open.
+    inputRef.current?.focus();
   }
 
   function remove(index: number): void {
@@ -130,23 +136,38 @@ export function MemberChipsInput({
             ))}
           </ul>
         )}
-        <input
-          ref={inputRef}
-          id={inputId}
-          name={name}
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setNote("");
-          }}
-          onKeyDown={onKeyDown}
-          autoComplete="off"
-          enterKeyHint="enter"
-          placeholder="Add a name"
-          aria-describedby={describedBy || undefined}
-          aria-invalid={error ? true : undefined}
-          className="min-h-8 min-w-24 flex-1 bg-transparent px-1.5 text-base text-ink placeholder:text-muted focus-visible:outline-none"
-        />
+        {/* One flex item, as wide as the box and Add need, so nothing moves
+            when Add appears. */}
+        <div className="flex min-w-40 flex-1 items-center gap-1">
+          <input
+            ref={inputRef}
+            id={inputId}
+            name={name}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setNote("");
+            }}
+            onKeyDown={onKeyDown}
+            autoComplete="off"
+            enterKeyHint="enter"
+            placeholder="Add a name"
+            aria-describedby={describedBy || undefined}
+            aria-invalid={error ? true : undefined}
+            className="min-h-8 min-w-0 flex-1 bg-transparent px-1.5 text-base text-ink placeholder:text-muted focus-visible:outline-none"
+          />
+          {draft.trim() !== "" && (
+            // Looks 32px tall; the before: layer makes it 44px to tap.
+            <button
+              type="button"
+              aria-label={`Add ${draft.trim()}`}
+              onClick={addFromButton}
+              className="relative min-h-8 min-w-11 shrink-0 rounded-full bg-primary px-3 text-sm font-medium text-on-primary before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            >
+              Add
+            </button>
+          )}
+        </div>
       </div>
       <p
         id={noteId}
