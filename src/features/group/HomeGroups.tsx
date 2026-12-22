@@ -19,6 +19,7 @@ import {
   SettleIcon,
   UsersIcon,
 } from "@/components/Icons";
+import { AboutLink } from "@/features/about/AboutLink";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { groupsOverviewAction } from "./actions";
@@ -153,7 +154,7 @@ function GroupsList({
           </li>
         ))}
       </ul>
-      {/* The sidebar shows this note from md. */}
+      {/* The sidebar shows this note and the About link from md. */}
       <p className="flex gap-2 text-sm text-muted md:hidden">
         <InfoIcon />
         <span>
@@ -161,6 +162,9 @@ function GroupsList({
           elsewhere.
         </span>
       </p>
+      <div className="flex md:hidden">
+        <AboutLink />
+      </div>
       <div
         data-bottom-bar=""
         className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-4 md:hidden"
@@ -329,6 +333,7 @@ function FirstVisit() {
             MMK, USD and more
           </span>
         </p>
+        <AboutLink />
       </div>
     </div>
   );

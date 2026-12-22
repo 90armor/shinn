@@ -14,6 +14,7 @@ import { Button, buttonClassName } from "@/components/Button";
 import { Drawer } from "@/components/Drawer";
 import { MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
+import { AboutLink } from "@/features/about/AboutLink";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
 import {
@@ -198,8 +199,8 @@ export type NavContentProps = {
 };
 
 /**
- * Logo, New group, this device's groups, the theme choice and a note; the
- * same in the sidebar and the Drawer.
+ * Logo, New group, this device's groups, the theme choice, a note and
+ * the About link; the same in the sidebar and the Drawer.
  */
 export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
   // Rendered twice (sidebar and Drawer), so no fixed id.
@@ -253,10 +254,13 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
       )}
       <div className="mt-auto flex flex-col gap-4">
         <ThemeChoice />
-        <p className="text-sm text-muted">
-          Groups opened on this device. Share a group&apos;s link to open it
-          elsewhere.
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted">
+            Groups opened on this device. Share a group&apos;s link to open it
+            elsewhere.
+          </p>
+          <AboutLink onNavigate={onNavigate} />
+        </div>
       </div>
     </nav>
   );

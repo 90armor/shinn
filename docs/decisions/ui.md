@@ -154,6 +154,10 @@ When a dialog opens (any one, the ☰ Menu included, on every screen size), the 
 - Split bar (`SegmentedControl compact`): the cause was equal columns, too narrow for bold "Exact amounts" on desktop, so it spilled out of its pill. Compact now sizes columns to their words at every width (as phones already did) and keeps each label's bold width, so nothing shifts on a change. Currency and Theme bars are unchanged.
 - ✕ (Modal, Drawer): a new Button `size="icon"`, a 44px circle, so its hover fill is round like the arrows instead of a square; still `-mr-3` so the cross lines up with the content edge.
 
+## About page
+
+`/about` ("About Shinn", linked as "About and privacy") says in plain English who can see a group, what is stored on the server and on the device, what a delete does, and an email address for contact. Links: under the note in the sidebar and the phone's Menu, and on the home page (with groups listed, only below md, as the sidebar has it from md). Why: an outsider review found nothing that said how data is kept or whom to ask (item 5); the user chose an email address over a Telegram or GitHub link (2026-12-22). The text is `src/features/about/AboutContent.tsx`, and the days come from `DELETED_KEEP_DAYS`. A change to what is stored, for how long, or who can see it must change this text in the same PR. Limit: it names no hosting company, because none is chosen yet; the hosting plan updates it (logs and backups too). Limit: the address is public, so it can get spam. Limit: on a phone an open group page has its own bar without the Menu, so About is one step away, through "‹ Groups". (feat/about-page)
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

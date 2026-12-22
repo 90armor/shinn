@@ -148,6 +148,15 @@ describe("HomeGroupsView first visit", () => {
   });
 });
 
+describe("HomeGroupsView About link", () => {
+  it.each([
+    ["with groups", [TRIP]],
+    ["on the first visit", []],
+  ])("is there %s", (_, groups) => {
+    expect(view(groups)).toMatch(/<a [^>]*href="\/about"/);
+  });
+});
+
 describe("HomeGroupsView before storage is read", () => {
   it("renders nothing", () => {
     expect(view(null)).toBe("");
