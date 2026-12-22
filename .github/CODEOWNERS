@@ -16,6 +16,7 @@
 /src/lib/limits.ts @90armor
 /src/lib/validation.ts @90armor
 /src/features/*/schema.ts @90armor
+/src/features/expense/splitRows.ts @90armor
 /src/features/balance/balanceView.ts @90armor
 /src/features/settlement/formState.ts @90armor
 

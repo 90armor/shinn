@@ -276,17 +276,21 @@ describe("EditExpenseBody", () => {
     ]);
   });
 
-  it("starts an equal expense on Equally, with blank exact and shares rows", () => {
+  it("starts an equal expense on Equally, with blank exact rows and shares at 1 for its people", () => {
     const html = renderEdit();
     expect(
       tag(html, /<input[^>]*name="splitMode"[^>]*value="equal"[^>]*>/),
     ).toContain("checked");
-    for (const name of ["exactAmounts", "shareCounts"]) {
+    for (const [name, rows] of [
+      ["exactAmounts", ["", "", ""]],
+      // Chit does not share this expense.
+      ["shareCounts", ["1", "1", ""]],
+    ] as const) {
       const inputs =
         html.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`, "g")) ?? [];
       expect(
         inputs.map((input) => input.match(/value="([^"]*)"/)?.[1]),
-      ).toEqual(["", "", ""]);
+      ).toEqual(rows);
     }
   });
 

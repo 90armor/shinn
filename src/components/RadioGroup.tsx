@@ -38,7 +38,7 @@ export function legendClassName(
   error?: boolean,
 ): string {
   return cx(
-    "mb-1.5 text-sm font-medium",
+    "text-sm font-medium",
     appearance === "pills" && error ? "text-danger" : "text-ink",
   );
 }
@@ -102,7 +102,7 @@ export function RadioGroup({
     >
       <legend
         id={legendId}
-        className={legendClassName(appearance, Boolean(error))}
+        className={cx("mb-1.5", legendClassName(appearance, Boolean(error)))}
       >
         {label}
       </legend>

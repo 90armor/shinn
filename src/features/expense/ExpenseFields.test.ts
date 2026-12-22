@@ -20,7 +20,7 @@ const DEFAULTS = {
   description: "Dinner",
   date: "2026-12-12",
   payerId: "m-1",
-  participantIds: [],
+  participantIds: [] as string[],
   splitMode: "exact",
   splitMemberIds: ["m-3", "m-1", "m-2"],
   exactAmounts: ["", "600", "-1"],
@@ -54,7 +54,8 @@ function render(
 function rowsOf(html: string, legend: string): Map<string, string> {
   const fieldset = html.match(
     new RegExp(
-      `<fieldset[^>]*>\\s*<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`,
+      // Its name is a <span> the fieldset points to: beside it, the live total.
+      `<fieldset aria-labelledby="([^"]*)"[^>]*><div[^>]*>(?:<div[^>]*>)?<span id="\\1"[^>]*>${legend}</span>[\\s\\S]*?</fieldset>`,
     ),
   )?.[0];
   if (!fieldset) throw new Error(`No ${legend} fieldset`);
@@ -148,6 +149,32 @@ describe("ExpenseFields split rows", () => {
     expect(
       html.split("Error: The amounts add up to 599 MMK, not 1,000 MMK"),
     ).toHaveLength(2);
+  });
+
+  it("starts shares at 1 for each person sharing", () => {
+    const html = render("MMK", {
+      splitMode: "equal",
+      participantIds: ["m-1", "m-4"],
+      splitMemberIds: [],
+      shareCounts: [],
+    });
+    const values = [...rowsOf(html, "Shares")].map(([name, row]) => [
+      name,
+      row.match(/<input[^>]*name="shareCounts"[^>]*\svalue="([^"]*)"/)![1],
+    ]);
+    expect(values).toEqual([
+      ["Aung", "1"],
+      ["Bo Bo", ""],
+      ["Chit", ""],
+      ["Daw", "1"],
+    ]);
+  });
+
+  // The browser fills them in after hydration (E2E): the amounts are what it
+  // reads from the fields.
+  it("has a polite live line for Equally and Exact amounts, empty at first", () => {
+    const html = render();
+    expect(html.match(/<p aria-live="polite"[^>]*><\/p>/g)).toHaveLength(2);
   });
 
   it.each([
@@ -259,7 +286,7 @@ describe("ExpenseFields layout (mockup C-Expense)", () => {
       ["Shared by", "checkbox"],
     ]) {
       const fieldset = html.match(
-        new RegExp(`<legend[^>]*>${legend}</legend>[\\s\\S]*?</fieldset>`),
+        new RegExp(`<(legend|span)[^>]*>${legend}</\\1>[\\s\\S]*?</fieldset>`),
       )![0];
       const labels = fieldset.match(/<label class="[^"]*"/g) ?? [];
       expect(labels).toHaveLength(MEMBERS.length);

@@ -1,6 +1,7 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
+import { CheckIcon } from "@/components/Icons";
 import { fieldInputClassName, Input } from "@/components/Input";
 import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -10,7 +11,6 @@ import {
   amountMaxMinorUnits,
   DESCRIPTION_MAX_LENGTH,
   EXPENSE_DATE_MAX_YEARS_BACK,
-  SHARES_MAX,
   SPLIT_NOTE_MAX_LENGTH,
 } from "@/lib/limits";
 import { formatAmount } from "@/lib/money";
@@ -19,11 +19,14 @@ import { subtractYears } from "@/lib/time";
 import { amountTyping } from "./amountTyping";
 import { useLocalToday } from "./browserClock";
 import {
+  shareRowValue,
   splitRowField,
   splitRowValue,
   type AddExpenseField,
   type SplitRowList,
 } from "./formState";
+import type { SplitPreview } from "./splitPreview";
+import { useSplitPreview } from "./useSplitPreview";
 
 const SPLIT_OPTIONS: readonly {
   value: ExpenseSplit["mode"];
@@ -88,6 +91,8 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
   const amountError = error("amount");
   // "0" / "0.00": a placeholder, not a sample amount that looks typed in.
   const example = formatAmount({ amount: 0n, currency });
+  const splitId = useId();
+  const preview = useSplitPreview(splitId, currency);
 
   return (
     <>
@@ -148,7 +153,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         defaultValue={defaults.payerId}
         error={error("payerId")}
       />
-      <div className="group/split flex flex-col gap-4">
+      <div id={splitId} className="group/split flex flex-col gap-4">
         {/* One bar of three segments (equal from sm; on a phone sized to
             their words); labels never wrap, so it stays one row at 320px. */}
         <SegmentedControl
@@ -181,28 +186,35 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
             options={options}
             defaultValues={defaults.participantIds}
             hint="Split equally between everyone checked."
+            aside={
+              <PreviewLine>
+                {preview?.mode === "equal" && preview.text}
+              </PreviewLine>
+            }
             error={error("participantIds")}
           />
         </div>
         <SplitRows
           list="exactAmounts"
           legend="Exact amounts"
-          hint={`Each person's amount in ${currency}, and what they had if you like (up to ${SPLIT_NOTE_MAX_LENGTH} characters). Leave blank for anyone not sharing. The amounts must add up to the total.`}
+          hint={`Each person's amount in ${currency}, and what they had if you like. Leave blank for anyone not sharing.`}
           inputMode={wholeUnits ? "numeric" : "decimal"}
           className={SHOWN_WHEN.exact}
           members={members}
           defaults={defaults}
           error={error}
+          preview={preview}
         />
         <SplitRows
           list="shareCounts"
           legend="Shares"
-          hint={`A whole number from 1 to ${SHARES_MAX} for each person, e.g. 2 and 1 for two thirds and one third. Leave blank for anyone not sharing.`}
+          hint="Give 2 to someone who pays double. Leave blank for anyone not sharing."
           inputMode="numeric"
           className={SHOWN_WHEN.shares}
           members={members}
           defaults={defaults}
           error={error}
+          preview={preview}
         />
       </div>
     </>
@@ -215,11 +227,33 @@ type SplitRowsProps = Pick<Props, "members" | "defaults" | "error"> & {
   hint: string;
   inputMode: "numeric" | "decimal";
   className: string;
+  preview: SplitPreview | null;
 };
+
+/** What the split comes to, beside its section's name; read out as it changes. */
+function PreviewLine({
+  children,
+  tone = "text-ink",
+}: {
+  children: ReactNode;
+  tone?: string;
+}) {
+  return (
+    <p
+      aria-live="polite"
+      className={cx(
+        "flex min-w-0 items-center gap-1 text-sm font-semibold tabular-nums",
+        tone,
+      )}
+    >
+      {children}
+    </p>
+  );
+}
 
 /**
  * One input per member for exact amounts or shares, labelled with the
- * member's name; the legend tells the two sections' inputs apart. Exact rows
+ * member's name; the section's name tells the two sections' inputs apart. Exact rows
  * also have an optional "What?" note beside the amount (ExactRow). Each row's
  * value and error are found by member id in what was sent or saved. The
  * section's own error (none filled, too many people, a wrong sum) shows below.
@@ -233,12 +267,15 @@ function SplitRows({
   members,
   defaults,
   error,
+  preview,
 }: SplitRowsProps) {
   const id = useId();
   const legendId = `${id}-legend`;
   const hintId = `${id}-hint`;
   const sectionError = error(list);
   const errorId = sectionError ? `${id}-error` : undefined;
+  const exact = preview?.mode === "exact" ? preview : null;
+  const amounts = preview?.mode === "shares" ? preview.byMember : null;
   return (
     <fieldset
       aria-labelledby={legendId}
@@ -246,9 +283,34 @@ function SplitRows({
       // min-w-0: a fieldset defaults to min-inline-size: min-content.
       className={cx("min-w-0 flex-col gap-3", className)}
     >
-      <legend id={legendId} className="mb-1.5 text-sm font-medium text-ink">
-        {legend}
-      </legend>
+      {/* Spans, not a <legend>: one can't stay at the top while its rows
+          scroll. aria-labelledby names the group. */}
+      {list === "exactAmounts" ? (
+        // -mx-1 px-1 covers the rows' focus rings as they pass under it.
+        <div className="sticky -top-1 -mx-1 bg-surface px-1 [container-type:scroll-state]">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-transparent py-2 [@container_scroll-state(stuck:top)]:border-border">
+            <span id={legendId} className="text-sm font-medium text-ink">
+              {legend}
+            </span>
+            <PreviewLine
+              tone={exact?.state === "over" ? "text-danger" : undefined}
+            >
+              {exact?.state === "done" && (
+                <span className="text-owed">
+                  <CheckIcon />
+                </span>
+              )}
+              {exact?.text}
+            </PreviewLine>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <span id={legendId} className="text-sm font-medium text-ink">
+            {legend}
+          </span>
+        </div>
+      )}
       <p id={hintId} className="text-sm text-muted">
         {hint}
       </p>
@@ -264,21 +326,14 @@ function SplitRows({
             />
           );
         }
-        const rowField = splitRowField(defaults, list, member.id);
         return (
-          // break-words is inherited: a long name wraps in Input's label.
-          <div key={member.id} className="min-w-0 break-words">
-            <Input
-              // For Burmese digits: a share is too small for commas.
-              ref={amountTyping}
-              label={member.name}
-              name={list}
-              inputMode={inputMode}
-              autoComplete="off"
-              defaultValue={splitRowValue(defaults, list, member.id)}
-              error={rowField ? error(rowField) : undefined}
-            />
-          </div>
+          <ShareRow
+            key={member.id}
+            member={member}
+            amount={amounts?.get(member.id)}
+            defaults={defaults}
+            error={error}
+          />
         );
       })}
       {sectionError && (
@@ -287,6 +342,63 @@ function SplitRows({
         </p>
       )}
     </fieldset>
+  );
+}
+
+type ShareRowProps = Pick<Props, "defaults" | "error"> & {
+  member: { id: string; name: string };
+  /** What the share comes to; undefined while it can't be worked out. */
+  amount: string | undefined;
+};
+
+/** One shares row: the name over the amount it comes to, then the share. */
+function ShareRow({ member, amount, defaults, error }: ShareRowProps) {
+  const id = useId();
+  const inputId = `${id}-share`;
+  const amountId = `${id}-amount`;
+  const field = splitRowField(defaults, "shareCounts", member.id);
+  const rowError = field ? error(field) : undefined;
+  const errorId = rowError ? `${id}-error` : undefined;
+  return (
+    // break-words is inherited: a long name wraps in the label.
+    <div className="min-w-0 break-words">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <label htmlFor={inputId} className="text-sm font-medium text-ink">
+            {member.name}
+          </label>
+          {/* min-h-5: the row keeps its height while there is no amount. */}
+          <span
+            id={amountId}
+            className="min-h-5 text-sm text-muted tabular-nums"
+          >
+            {amount}
+          </span>
+        </div>
+        <input
+          // For Burmese digits: a share is too small for commas.
+          ref={amountTyping}
+          id={inputId}
+          name="shareCounts"
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={shareRowValue(defaults, member.id)}
+          // It starts at 1: typing 2 must give 2, not 12.
+          onFocus={(event) => event.currentTarget.select()}
+          aria-describedby={[amountId, errorId].filter(Boolean).join(" ")}
+          aria-invalid={rowError ? true : undefined}
+          className={cx(
+            fieldInputClassName(Boolean(rowError)),
+            "w-18 shrink-0 text-center",
+          )}
+        />
+      </div>
+      {rowError && (
+        <p id={errorId} className="mt-1.5 text-sm font-medium text-danger">
+          Error: {rowError}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -328,7 +440,7 @@ function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
             aria-invalid={noteError ? true : undefined}
             className={cx(
               fieldInputClassName(Boolean(noteError)),
-              "min-w-0 flex-1",
+              "min-w-0 flex-1 scroll-mt-24",
             )}
           />
           <input
@@ -342,7 +454,7 @@ function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
             aria-invalid={amountError ? true : undefined}
             className={cx(
               fieldInputClassName(Boolean(amountError)),
-              "w-28 min-w-0",
+              "w-28 min-w-0 scroll-mt-24",
             )}
           />
         </div>

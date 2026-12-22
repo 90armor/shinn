@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import {
   PillCheck,
@@ -21,6 +21,8 @@ export type CheckboxGroupProps = {
   hint?: string;
   error?: string;
   disabled?: boolean;
+  /** At the right end of the label's line, e.g. each person's amount. */
+  aside?: ReactNode;
   /** "chips" (default): a native checkbox in a soft chip; "pills": a stronger grey when checked, with a ✓ (RadioGroup's ChoiceAppearance). */
   appearance?: ChoiceAppearance;
 };
@@ -34,6 +36,7 @@ export function CheckboxGroup({
   error,
   disabled,
   appearance = "chips",
+  aside,
 }: CheckboxGroupProps) {
   const id = useId();
   const legendId = `${id}-legend`;
@@ -52,12 +55,26 @@ export function CheckboxGroup({
       // long unbreakable label would make it wider than its container.
       className="flex min-w-0 flex-col gap-1.5"
     >
-      <legend
-        id={legendId}
-        className={legendClassName(appearance, Boolean(error))}
-      >
-        {label}
-      </legend>
+      {aside === undefined ? (
+        <legend
+          id={legendId}
+          className={cx("mb-1.5", legendClassName(appearance, Boolean(error)))}
+        >
+          {label}
+        </legend>
+      ) : (
+        // Not a <legend>: nothing can sit beside one. aria-labelledby names
+        // the group either way.
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+          <span
+            id={legendId}
+            className={legendClassName(appearance, Boolean(error))}
+          >
+            {label}
+          </span>
+          {aside}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         {options.map((option) =>
           appearance === "pills" ? (
