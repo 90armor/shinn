@@ -138,6 +138,11 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
 
   // Remove a member who pays for an expense (CONFLICT): stays open.
   const removeAung = await openRemoveMember(page, await members(page), "Aung");
+  for (const name of ["Back", "Remove member"]) {
+    await expect(
+      removeAung.getByRole("button", { name }).locator("svg"),
+    ).toHaveCount(1);
+  }
   await removeAung.getByRole("button", { name: "Remove member" }).click();
   await expect(removeAung.getByRole("alert")).toHaveText(
     "Error: This member paid for or shares an expense and can't be removed.",
@@ -997,7 +1002,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await expect(editLunch.getByLabel("Description (optional)")).toHaveValue(
     "Lunch",
   );
-  // By keyboard: switching views keeps focus on the secondary footer button
+  // By keyboard: switching views keeps focus on the first footer button
   // (Delete… <-> Back), so it never drops to the page.
   await editLunch.getByRole("button", { name: "Delete…" }).focus();
   await page.keyboard.press("Enter");
