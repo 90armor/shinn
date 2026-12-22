@@ -19,6 +19,8 @@
   /* Soft fill of a borderless field; segment is the selected segment. */
   --color-field: light-dark(#efefef, #262626);
   --color-segment: light-dark(#ffffff, #434343);
+  /* A toast floats over any ground, so in dark it is lighter than surface. */
+  --color-toast: light-dark(#ffffff, #262626);
   --color-border: light-dark(#e5e5e5, #2a2a2a);
   --color-border-strong: light-dark(#858585, #7d7d7d);
   --color-ink: light-dark(#17181a, #ededed);

@@ -229,7 +229,7 @@ describe("SegmentedControl", () => {
       ),
     );
     expect(attr(html, "aria-describedby")?.split(" ")).toHaveLength(2);
-    // One line even in the 240px sidebar with a wider font: no wrap, and the
+    // One line even in the sidebar with a wider font: no wrap, and the
     // bar never shrinks.
     const line = classes(
       html.match(/<div class="[^"]*justify-between[^"]*"/)![0],

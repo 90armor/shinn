@@ -1,8 +1,8 @@
 import { formatUpdatedAt } from "./recentGroups";
 
 /**
- * At the right end of a group's row in the groups lists (sidebar, home page):
- * when it last changed, "2:05 PM" today, else "Thu 17 Dec". Nothing when the
+ * In a group's row of the groups lists (under the name in the sidebar, at the
+ * right end on the home page): when it last changed, "2:05 PM" today, else "Thu 17 Dec". Nothing when the
  * time is not known yet. The clock is read at render; the lists only render
  * in the browser (their server snapshot is empty), so there is no mismatch.
  */

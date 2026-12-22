@@ -47,6 +47,8 @@ test("saves show a toast at the bottom; Payment marked can be undone from it", a
   const sidebar = await page.locator("aside").first().boundingBox();
   const mainCentre = (sidebar!.x + sidebar!.width + viewport.width) / 2;
   expect(Math.abs(box!.x + box!.width / 2 - mainCentre)).toBeLessThan(2);
+  // One line, not taller than its ✕ and edges need.
+  expect(box!.height).toBeLessThanOrEqual(56);
   await expect(toast(page)).toHaveText("", { timeout: 5_000 });
 
   // Mark as paid: "Payment marked" with Undo; Undo removes the payment.
@@ -137,6 +139,22 @@ test("a hovered toast that a dialog takes away does not leave the next one stuck
   await page.mouse.move(0, 0);
   await addMember("Mya");
   await expect(toast(page)).toHaveText("", { timeout: 5_000 });
+});
+
+test("a toast's ✕ takes it away at once", async ({ page }) => {
+  await groupOfTwo(page, "E2E toast dismiss");
+  const members = await openTab(page, "Members");
+  const add = await openDialog(
+    page,
+    members.getByRole("button", { name: "Add member" }),
+    "Add member",
+  );
+  await add.getByLabel("Name").fill("Su");
+  await add.getByRole("button", { name: "Add member" }).click();
+  await expect(toast(page)).toHaveText("Member added");
+  // Under 4 s, when it leaves by itself.
+  await toast(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(toast(page)).toHaveText("", { timeout: 1_000 });
 });
 
 test("dialogs close from the ✕ in their title row, with no footer Close", async ({
