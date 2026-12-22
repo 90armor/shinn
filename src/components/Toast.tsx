@@ -55,7 +55,7 @@ export type ToastFor<S> =
  * Wraps a form action for useActionState: once it finishes without an error,
  * shows the toast. Called from the action, not from an effect, because a
  * save often unmounts the form that made it (a deleted row, a paid line).
- * Errors stay in the form, never in a toast (DESIGN_SYSTEM.md names the two
+ * Errors stay in the form, never in a toast (DESIGN_SYSTEM.md names the
  * exceptions).
  */
 export function useToastOnSuccess<S extends { error: unknown }>(

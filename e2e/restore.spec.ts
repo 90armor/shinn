@@ -72,6 +72,7 @@ test("a deleted expense comes back from the Expenses tab's list, once", async ({
   page,
 }) => {
   await groupWithLunch(page, "E2E restore from list");
+  // splitEqually(6000, 2) = 3,000 each: Bo Bo pays Aung 3,000 MMK.
   await deleteLunch(page);
   // With no expense left the page is back at Get started, whose tabs open on
   // Members: the list is in Expenses, under "No expenses yet."

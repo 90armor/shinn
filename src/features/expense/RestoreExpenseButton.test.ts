@@ -26,14 +26,14 @@ describe("restoreDeletedExpense (Undo on Expense deleted, and Restore)", () => {
         ({
           error: {
             code: "CONFLICT",
-            message: "Can't restore: Kyaw is no longer in the group.",
+            message: "Can't restore: Kyaw was removed from the group.",
           },
           values: {},
         }) as never,
     );
     await restoreDeletedExpense("g1", "e1", showToast, restore);
     expect(showToast).toHaveBeenCalledWith(
-      "Error: Can't restore: Kyaw is no longer in the group.",
+      "Error: Can't restore: Kyaw was removed from the group.",
       "failed",
     );
   });

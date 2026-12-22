@@ -303,15 +303,15 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
 
   it("two deletes at the same time: one deletes, the other gets NOT_FOUND", async () => {
     const id = await addExact();
-    const both = await Promise.all(
-      [deleted(id), deleted(id)].map((p) =>
-        p.then(
-          () => "ok",
-          () => "fail",
-        ),
-      ),
-    );
-    expect(both.sort()).toEqual(["fail", "ok"]);
+    const input = { groupId: groupA, expenseId: id };
+    const both = await Promise.all([
+      deleteExpense(testDb.db, input),
+      deleteExpense(testDb.db, input),
+    ]);
+    expect(both.map((r) => (r.ok ? "ok" : r.error.code)).sort()).toEqual([
+      "NOT_FOUND",
+      "ok",
+    ]);
     expect(await testDb.db.deletedExpense.count()).toBe(1);
   });
 

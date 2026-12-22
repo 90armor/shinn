@@ -1276,7 +1276,7 @@ describe("expense service (database failure)", () => {
     ],
   ])(
     "%s returns a generic UNEXPECTED error and logs the details",
-    async (_, call) => {
+    async (name, call) => {
       const result = await call();
 
       expect(result).toEqual({
@@ -1285,7 +1285,7 @@ describe("expense service (database failure)", () => {
       });
       expect(JSON.stringify(result)).not.toContain("boom");
       expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("[expense]"),
+        expect.stringContaining(`[expense] ${name} failed`),
         expect.any(Error),
       );
     },
