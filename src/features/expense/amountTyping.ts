@@ -34,10 +34,12 @@ export function formatAmountTyping(
   if (!AMOUNT_CHARACTERS.test(value)) return after;
 
   const beforeWellGrouped = WELL_GROUPED.test(toLatinDigits(before.value));
-  // What replaced the selection; "" (or a negative length) for a delete.
+  // What replaced the selection; "" for a delete (its end is before the start,
+  // and a negative end would count from the back).
+  const insertedEnd = value.length - (before.value.length - before.end);
   const inserted = value.slice(
     before.start,
-    value.length - (before.value.length - before.end),
+    Math.max(before.start, insertedEnd),
   );
   if (
     value.includes(",") &&

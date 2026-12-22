@@ -21,7 +21,7 @@ Ctrl+Z does nothing to an amount the app has rewritten, until its input is remou
 
 ### Long amounts scroll in their box
 
-100,000,000 and more in an exact row (98px of text in 88px), and 1,000,000 and more in Amount on a 320px phone (96px in 93px; 10,000,000 fits from 360px), scroll inside the field. Why: one person's part is rarely that large, and a wider box narrows the note beside it. Measured 2026-12-22, Playwright 1.65.1. (claude/project-thread-96pt5t)
+100,000,000 and more in an exact row (98px of text in 88px), and 1,000,000 and more in Amount on a 320px phone (96px in 93px; 10,000,000 fits from 360px), scroll inside the field. Why: one person's part is rarely that large, and a wider exact box narrows the note beside it; in Amount only the narrowest phones are affected, by 3px, so the layout was left as it is. Measured 2026-12-22, Playwright 1.65.1. (claude/project-thread-96pt5t)
 
 ## Table and phone layout
 

@@ -95,6 +95,9 @@ describe("formatAmountTyping: Backspace and Delete", () => {
     ["12,|345", "backward", "1|,345"],
     ["1|,234", "forward", "1|34"],
     ["1,234|,567", "forward", "123,4|67"],
+    // Delete at the very start.
+    ["|1,234", "forward", "|234"],
+    ["|1,234,567", "forward", "|234,567"],
     // The comma itself was selected: only the comma goes, and comes back.
     ["1[,]234", "backward", "1|,234"],
     ["[1,234]", "backward", "|"],
