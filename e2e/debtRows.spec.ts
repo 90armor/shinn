@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
 
 // Who pays whom rows (review PR B): initials "A → B", the amount as a
-// right-aligned column, a short "Paid" button on phones. Names are never cut
+// right-aligned column, a shorter "Mark paid" button on
+// phones, where the initials go under 360px. Names are never cut
 // (UI polish PR 2, audit item 3): a long one wraps between the names.
 test.describe.configure({ mode: "parallel" });
 
@@ -43,8 +44,10 @@ async function groupWithDebts(page: Page, total: string) {
 // The largest total (9,999,999,999), and a usual one (120,000: 30,000 each).
 const CASES = [
   { width: 320, total: "9999999999" },
+  { width: 320, total: "120000" },
   { width: 375, total: "9999999999" },
   { width: 375, total: "120000" },
+  { width: 390, total: "120000" },
   { width: 1280, total: "9999999999" },
 ];
 
@@ -69,12 +72,13 @@ for (const { width, total } of CASES) {
         (await amount.boundingBox())!,
         (await button.boundingBox())!,
       ];
-      // Short names fit one line, except beside the largest amount on a
+      // Short names fit one line (two at 375px, beside "Mark paid": the
+      // user's choice over "Paid", 2026-12-22), except beside the largest amount on a
       // phone (a narrower column; then they wrap between the names, as the
       // 40-character name may anywhere). The amount is one line from sm up
       // (on phones the largest amount may break, never overlap the button).
       if (!label.includes(LONG) && !(phone && huge))
-        expect(n.height, label).toBeLessThan(30);
+        expect(n.height, label).toBeLessThan(width === 375 ? 50 : 30);
       if (!phone || !huge) expect(a.height, label).toBeLessThan(30);
       // Never cut: no "…", nothing hidden.
       expect(
@@ -97,8 +101,10 @@ for (const { width, total } of CASES) {
       expect(b.x, label).toBeGreaterThanOrEqual(
         Math.max(n.x + n.width, a.x + a.width),
       );
-      // innerText: only the visible label ("Paid" or "Mark as paid").
-      expect(await button.innerText()).toBe(phone ? "Paid" : "Mark as paid");
+      // innerText: only the visible label ("Mark paid" or "Mark as paid").
+      expect(await button.innerText()).toBe(
+        phone ? "Mark paid" : "Mark as paid",
+      );
       edges.push(Math.round(phone ? a.x : a.x + a.width));
     }
     // A column: same left edge on phones, same right edge from sm up.

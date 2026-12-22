@@ -111,6 +111,10 @@ Dragging the sheet's handle or title down with the main button closes it past a 
 - Who-pays-whom names are no longer cut with "…" (supersedes the truncate exception of review PR B): each name is an `inline-block`, so "Thandar Win pays / Phyo Wai" breaks between parts, "pays" is muted, and the `title` is gone. Expenses rows' "Paid by Su · split 4 ways" breaks only after the "·" the same way.
 - No line under the last row of the Get started and who-pays-whom lists (`last:border-b-0`): the card's edge is enough.
 
+### "Mark paid" on phones
+
+Below `sm` the who-pays-whom button says "Mark paid", with 12px side padding, not "Paid". Why: "Paid" read as already paid (outsider review); the user chose it over keeping "Paid" after seeing both (2026-12-22). Its cost, measured: "Daw Mya pays Aung" fits one line from 390px and takes two at 360 and 375px. Under 360px the initials and arrow, which only repeat the names, are hidden; otherwise even "30,000 MMK" broke onto two lines at 320px. (claude/project-thread-gehlmx)
+
 ### Lists polish (UI polish PR 3)
 
 2026-12-21, audit items 5, 9, 15, 16 (mockups https://claude.ai/artifact/8XEGwG55VqkWmdHKgaqeAm boards "Activity, Members and Payments tabs" and "Desktop", 90Armor account). (fix/lists-undo-initials)
@@ -170,7 +174,9 @@ When a dialog opens (any one, the ☰ Menu included, on every screen size), the 
 
 `/about` ("About Shinn", linked as "About and privacy") says in plain English who can see a group, what is stored on the server and on the device, what a delete does, and an email address for contact. Links: under the note in the sidebar and the phone's Menu, and on the home page (with groups listed, only below md, as the sidebar has it from md). The text is `src/features/about/AboutContent.tsx`, and the days come from `DELETED_KEEP_DAYS`. A change to what is stored, for how long, or who can see it must change this text in the same PR. Why: an outsider review found nothing that said how data is kept or whom to ask (item 5); the user chose an email address over a Telegram or GitHub link (2026-12-22). Limit: it names no hosting company, because none is chosen yet; the hosting plan updates it (logs and backups too). Limit: the address is public, so it can get spam. Limit: on a phone an open group page has its own bar without the Menu, so About is one step away, through "‹ Groups". (feat/about-page)
 
-An open group page's phone "⋯" sheet ends with the same link. This supersedes the limit above that About is one step away there. (claude/project-thread-gehlmx)
+### About link in the phone ⋯ sheet
+
+An open group page's phone "⋯" sheet ends with the "About and privacy" link. Supersedes the limit above that About is one step away there. Why: that page has no Menu to hold it (user's OK 2026-12-22). (claude/project-thread-gehlmx)
 
 ## /dev/components
 

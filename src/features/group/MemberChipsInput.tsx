@@ -162,7 +162,7 @@ export function MemberChipsInput({
               type="button"
               aria-label={`Add ${draft.trim()}`}
               onClick={addFromButton}
-              className="relative min-h-8 min-w-11 shrink-0 rounded-full bg-primary px-3 text-sm font-medium text-on-primary before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+              className="relative min-h-8 min-w-11 shrink-0 rounded-full bg-primary px-3 text-sm font-medium text-on-primary before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Add
             </button>

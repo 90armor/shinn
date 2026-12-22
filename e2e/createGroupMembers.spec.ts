@@ -118,11 +118,8 @@ test("Add beside a typed name makes it a chip and keeps the box focused", async 
   await box.fill("  ");
   await expect(add).toHaveCount(0);
 
-  // The box does not jump when the button appears.
-  const height = (await box.boundingBox())!.y;
   await box.fill("အောင်");
   await expect(add).toHaveAccessibleName("Add အောင်");
-  expect((await box.boundingBox())!.y).toBe(height);
   await add.click();
   await expect(chips).toHaveText(["အောင်"]);
   await expect(box).toHaveValue("");
@@ -254,6 +251,10 @@ test("chips on several lines: the tap areas of each ×, the text box and Add nev
     await page.goto("/groups/new");
     const box = page.getByLabel("Who's in it?", { exact: true });
     await waitForHydration(box);
+    // How far Create group is below the name field: grows with the box.
+    const formHeight = async () =>
+      (await page.getByRole("button", { name: "Create group" }).boundingBox())!
+        .y - (await page.getByLabel("Group name").boundingBox())!.y;
     for (const name of [
       "Aung",
       "Su",
@@ -270,7 +271,11 @@ test("chips on several lines: the tap areas of each ×, the text box and Add nev
       "Tun Tun",
       "Yadanar",
     ]) {
+      const before = await formHeight();
       await box.fill(name);
+      // Add shows now, and moved nothing, however full the last line is.
+      await expect(page.getByRole("button", { name: /^Add / })).toBeVisible();
+      expect(await formHeight(), `${viewport.width}px, ${name}`).toBe(before);
       await box.press("Enter");
     }
     await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(

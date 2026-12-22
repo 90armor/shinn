@@ -53,14 +53,14 @@ describe("SettleForm", () => {
     );
   });
 
-  it("says Paid on phones and Mark as paid from sm up, so a line stays one line", () => {
+  it("says Mark paid on phones, with less side padding, and Mark as paid from sm up, so a line stays one line", () => {
     const [beforeDialog] = render().split("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*><span class="sm:hidden">Paid<\/span><span class="max-sm:hidden">Mark as paid<\/span><\/button>/,
+      /<button type="button"[^>]*><span class="sm:hidden">Mark paid<\/span><span class="max-sm:hidden">Mark as paid<\/span><\/button>/,
     );
-    expect(attr(tag(beforeDialog, /<button[^>]*>/), "class")).toContain(
-      "shrink-0",
-    );
+    const classes = attr(tag(beforeDialog, /<button[^>]*>/), "class");
+    expect(classes).toContain("shrink-0");
+    expect(classes).toContain("max-sm:px-3");
   });
 
   it("renders the dialog closed on the first render", () => {
