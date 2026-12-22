@@ -5,7 +5,7 @@ import { CheckIcon } from "./Icons";
 export type RadioOption = { value: string; label: string };
 
 /**
- * "pills": each option a rounded pill, a stronger grey (chosen) when chosen, with the
+ * "pills": each option a rounded pill, outlined, filled grey (chosen) when chosen, with the
  * native input stretched over it with no appearance, so clicks, arrow keys,
  * form posts and reset stay the browser's (mockup C-Expense: Paid by,
  * Shared by), and a ✓ on the chosen ones. Shared with CheckboxGroup.
@@ -19,7 +19,9 @@ export type ChoiceAppearance = "chips" | "pills";
  */
 export function pillLabelClassName(): string {
   return cx(
-    "group/pill relative flex min-h-9 max-w-full min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-field px-3.5 text-sm text-ink",
+    "group/pill relative flex min-h-9 max-w-full min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-sm text-ink inset-ring inset-ring-chosen",
+    // The thin edge goes when the fill comes: outline or fill, never both.
+    "not-has-checked:not-has-disabled:hover:bg-field has-checked:inset-ring-0",
     // 36px tall, hit area stretched to 44px; rows sit 8px apart (gap-2), so
     // the hit areas of two rows meet and never overlap.
     "before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']",

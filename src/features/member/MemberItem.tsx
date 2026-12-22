@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { ChevronRightIcon, TrashIcon } from "@/components/Icons";
+import { ArrowLeftIcon, ChevronRightIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -136,7 +136,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
         title={view === "edit" ? "Edit member" : "Remove member?"}
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
-          // The secondary button (Remove… / Back) keeps one key, so the same
+          // The first button (red Remove… / grey Back) keeps one key, so the same
           // node stays focused when a keyboard user switches views; the main
           // buttons get their own, so the primary Save never turns into the red
           // Remove member with a colour transition.
@@ -144,7 +144,8 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
             <>
               <Button
                 key="switch-view"
-                variant="secondary"
+                variant="danger-soft"
+                className="sm:mr-auto"
                 onClick={() => setView("remove")}
               >
                 <TrashIcon />
@@ -167,6 +168,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
                 disabled={removePending}
                 onClick={() => setView("edit")}
               >
+                <ArrowLeftIcon />
                 Back
               </Button>
               <Button
@@ -176,6 +178,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
                 variant="danger"
                 disabled={removePending}
               >
+                <TrashIcon />
                 {removePending ? "Removing…" : "Remove member"}
               </Button>
             </>

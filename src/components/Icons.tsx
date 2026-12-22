@@ -81,6 +81,16 @@ export function ArrowRightIcon() {
   );
 }
 
+/** An arrow pointing left: back to the view before. */
+export function ArrowLeftIcon() {
+  return (
+    <Icon>
+      <path d="M16 10H4" />
+      <path d="M8.5 5.5L4 10l4.5 4.5" />
+    </Icon>
+  );
+}
+
 /** Three dots in a row: more. */
 export function MoreIcon() {
   return (

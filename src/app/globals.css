@@ -28,7 +28,8 @@
   --color-primary-hover: light-dark(#333438, #ffffff);
   --color-on-primary: light-dark(#ffffff, #0a0a0a);
 
-  /* Secondary button (one step stronger than a field), and the chosen pill. */
+  /* Secondary button (one step stronger than a field), the chosen pill,
+     and the edge of the pills not chosen. */
   --color-button: light-dark(#e4e4e4, #363636);
   --color-button-hover: light-dark(#d8d8d8, #434343);
   --color-chosen: light-dark(#d4d4d4, #4a4a4a);

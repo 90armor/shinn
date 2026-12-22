@@ -50,8 +50,9 @@ describe("UndoPaymentForm", () => {
       `<input type="hidden" name="settlementId" value="${PAYMENT_ID}"/>`,
     );
     const submit =
-      html.match(/<button type="submit"[^>]*>Undo payment<\/button>/)?.[0] ??
-      "";
+      html.match(
+        /<button type="submit"[^>]*><svg(?:(?!<\/svg>).)*<\/svg>Undo payment<\/button>/,
+      )?.[0] ?? "";
     expect(submit).toContain("bg-danger");
     expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
   });

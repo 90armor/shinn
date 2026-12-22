@@ -155,6 +155,9 @@ export default function ComponentsPage() {
             <Button size={size} variant="danger">
               Delete {size}
             </Button>
+            <Button size={size} variant="danger-soft">
+              Delete… {size}
+            </Button>
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-3">
@@ -167,6 +170,9 @@ export default function ComponentsPage() {
           </Button>
           <Button disabled variant="danger">
             Danger disabled
+          </Button>
+          <Button disabled variant="danger-soft">
+            Danger soft disabled
           </Button>
         </div>
         {/* Icons: alone when plain (with aria-label and title), else before

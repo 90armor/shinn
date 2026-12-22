@@ -138,6 +138,11 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
 
   // Remove a member who pays for an expense (CONFLICT): stays open.
   const removeAung = await openRemoveMember(page, await members(page), "Aung");
+  for (const name of ["Back", "Remove member"]) {
+    await expect(
+      removeAung.getByRole("button", { name }).locator("svg"),
+    ).toHaveCount(1);
+  }
   await removeAung.getByRole("button", { name: "Remove member" }).click();
   await expect(removeAung.getByRole("alert")).toHaveText(
     "Error: This member paid for or shares an expense and can't be removed.",
@@ -997,7 +1002,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await expect(editLunch.getByLabel("Description (optional)")).toHaveValue(
     "Lunch",
   );
-  // By keyboard: switching views keeps focus on the secondary footer button
+  // By keyboard: switching views keeps focus on the first footer button
   // (Delete… <-> Back), so it never drops to the page.
   await editLunch.getByRole("button", { name: "Delete…" }).focus();
   await page.keyboard.press("Enter");
@@ -1074,10 +1079,26 @@ test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edi
     /^BBBo Bo\s*5\.00 USD\s*owes Aung$/,
   ]);
 
+  // Delete… stands apart from Edit: at the footer's left end.
+  const deleteBox = (await detail
+    .getByRole("button", { name: "Delete…" })
+    .boundingBox())!;
+  const editBox = (await detail
+    .getByRole("button", { name: "Edit" })
+    .boundingBox())!;
+  const dialogBox = (await detail.boundingBox())!;
+  expect(deleteBox.x - dialogBox.x).toBeLessThan(40);
+  expect(editBox.x - (deleteBox.x + deleteBox.width)).toBeGreaterThan(100);
+
   // Delete… from the detail: Back returns to the detail, not the edit form.
   await detail.getByRole("button", { name: "Delete…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
   await expect(confirm).toBeVisible();
+  for (const name of ["Back", "Delete expense"]) {
+    await expect(
+      confirm.getByRole("button", { name }).locator("svg"),
+    ).toHaveCount(1);
+  }
   await confirm.getByRole("button", { name: "Back" }).click();
   await expect(detail).toBeVisible();
   await expect(detail.getByRole("button", { name: "Edit" })).toBeVisible();

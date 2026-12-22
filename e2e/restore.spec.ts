@@ -106,6 +106,11 @@ async function deleteGroup(page: Page, name: string) {
   );
   await edit.getByRole("button", { name: "Delete group…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete group?" });
+  for (const name of ["Back", "Delete group"]) {
+    await expect(
+      confirm.getByRole("button", { name }).locator("svg"),
+    ).toHaveCount(1);
+  }
   await expect(confirm).toContainText(
     `“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for 7 days.`,
   );

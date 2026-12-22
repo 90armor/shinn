@@ -125,7 +125,7 @@ describe("RadioGroup", () => {
   });
 
   describe('appearance="pills"', () => {
-    it("draws each option as a 36px pill with a 44px hit area, grey when checked, over a native radio", () => {
+    it("draws each option as a 36px pill with a 44px hit area, outlined, grey when checked, over a native radio", () => {
       const html = render({ appearance: "pills", defaultValue: "USD" });
       const labels = html.match(/<label class="[^"]*"/g) ?? [];
       expect(labels).toHaveLength(3);
@@ -135,11 +135,17 @@ describe("RadioGroup", () => {
             "rounded-full",
             "min-h-9",
             "before:-inset-y-1",
+            "inset-ring",
+            "inset-ring-chosen",
+            "has-checked:inset-ring-0",
+            "not-has-checked:not-has-disabled:hover:bg-field",
             "has-checked:bg-chosen",
             "has-checked:font-semibold",
             "forced-colors:has-checked:outline-2",
           ]),
         );
+        // No fill until chosen, so a glance tells the two apart.
+        expect(classes(label)).not.toContain("bg-field");
       }
       const inputs = radios(html);
       for (const input of inputs) {
