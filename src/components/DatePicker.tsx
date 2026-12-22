@@ -202,7 +202,7 @@ export function DatePicker({
           "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-field px-3 text-left text-base text-ink focus-visible:bg-surface forced-colors:border",
           FOCUS_RING,
           // Half a phone's sheet is narrow: room for a whole "28 May 2026".
-          rightOfPair && "max-[389px]:gap-1 max-[389px]:px-2",
+          rightOfPair && "max-[411px]:gap-1 max-[411px]:px-1.5",
           error && "inset-ring-2 inset-ring-danger",
         )}
       >

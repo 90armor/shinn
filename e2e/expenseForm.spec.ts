@@ -113,12 +113,15 @@ for (const size of SIZES) {
     expect(a.x + a.width).toBeLessThan(d.x);
     // The date ("17 Dec 2026") stays on one line, at 320px too.
     expect(Math.round(d.height)).toBe(44);
-    // And is not cut ("28 May 2026" is the widest month's, whatever today is).
+    // And is not cut ("28 May 2026" is the widest month's, whatever today is),
+    // also where text is drawn a little wider (Linux CI was): 3px in all.
     const cut = await date.locator("span").evaluate((span) => {
       const shown = span.textContent;
       span.textContent = "28 May 2026";
+      span.style.letterSpacing = "0.3px";
       const result = span.scrollWidth > span.clientWidth;
       span.textContent = shown;
+      span.style.letterSpacing = "";
       return result;
     });
     expect(cut).toBe(false);
