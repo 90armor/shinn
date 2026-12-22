@@ -24,6 +24,7 @@ export function AboutContent() {
           Anyone with a group&apos;s link can see it and change it. They can
           also delete it. Share the link only with people in the group.
         </p>
+        <p>Whoever runs the server can also read what is stored on it.</p>
       </Section>
       <Section title="What is stored">
         <p>
@@ -41,21 +42,27 @@ export function AboutContent() {
       <Section title="When you delete something">
         <p>
           A deleted expense or group can be restored for {DELETED_KEEP_DAYS}{" "}
-          days. After that it can&apos;t be restored, and Shinn removes it for
-          good the next time it clears old deletions.
+          days. An expense can&apos;t be restored if someone in it has been
+          removed from the group since.
+        </p>
+        <p>
+          After that, Shinn removes it for good the next time it clears old
+          deletions. An expense you deleted before deleting its whole group is
+          removed together with the group.
         </p>
         <p>
           The log of changes keeps a short note of each change, such as a
           deleted expense&apos;s name, its amount and who paid, for as long as
-          the group exists.
+          the group is stored.
         </p>
       </Section>
       <Section title="Contact">
         <p>
           Questions, or a problem with your data? Write to{" "}
+          {/* before: makes the tap area 44px tall without a taller line. */}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="rounded-md font-medium break-words text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="relative rounded-md font-medium break-words before:absolute before:inset-x-0 before:-inset-y-2.5 text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {CONTACT_EMAIL}
           </a>

@@ -39,6 +39,18 @@ describe("AboutContent", () => {
     );
   });
 
+  it("says when a deleted expense can't come back", () => {
+    expect(text).toContain(
+      "An expense can't be restored if someone in it has been removed from the group since.",
+    );
+  });
+
+  it("says whoever runs the server can read it too", () => {
+    expect(text).toContain(
+      "Whoever runs the server can also read what is stored on it.",
+    );
+  });
+
   it("gives the contact address as a mail link", () => {
     expect(html).toMatch(
       new RegExp(`<a [^>]*href="mailto:${CONTACT_EMAIL}"[^>]*>`),
