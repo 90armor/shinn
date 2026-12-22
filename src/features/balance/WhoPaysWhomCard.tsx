@@ -27,8 +27,8 @@ export type WhoPaysWhomCardProps = {
  * group's one main "Add expense", then each payment (who pays whom, in ink)
  * as one row (initials "A → B", the names (wrapping, never cut), the amount as a right-aligned
  * column, "65,000 MMK" with the currency small and muted; on phones the
- * names sit over the amount) with its own "Mark as paid" button ("Paid" on
- * phones) + confirm Modal (SettleForm). Each
+ * names sit over the amount) with its own "Mark as paid" button ("Mark
+ * paid" on phones) + confirm Modal (SettleForm). Each
  * member's net is in the Members tab (MembersSection).
  */
 export function WhoPaysWhomCard({
@@ -79,8 +79,12 @@ export function WhoPaysWhomCard({
               key={`${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`}
               className="flex min-h-14 items-center gap-2 border-b border-border py-2 last:border-b-0 sm:gap-3"
             >
-              {/* Decoration: the names say the same. */}
-              <span aria-hidden="true" className="flex shrink-0 items-center">
+              {/* Decoration: the names say the same. Dropped under 360px, where
+                  the names and amount need the room. */}
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 items-center max-[359px]:hidden"
+              >
                 <Initials name={transfer.from.name} tone="owe" />
                 <span className="text-muted">
                   <ArrowRightIcon />

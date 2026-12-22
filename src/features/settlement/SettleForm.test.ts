@@ -43,24 +43,27 @@ function hiddenValue(html: string, name: string): string | undefined {
 }
 
 describe("SettleForm", () => {
-  it("renders a Mark as paid opener before the dialog, labelled with the whole line", () => {
+  it("renders a Mark as paid opener before the dialog, named by its words and the whole line", () => {
     const html = render();
     const [beforeDialog] = html.split("<dialog");
     expect(html).toContain("<dialog");
-    const opener = tag(beforeDialog, /<button type="button"[^>]*>/);
-    expect(attr(opener, "aria-label")).toBe(
-      "Mark as paid: Bo Bo pays Aung 631,192 MMK",
+    // No aria-label: it would hide one of the two visible labels.
+    expect(tag(beforeDialog, /<button type="button"[^>]*>/)).not.toContain(
+      "aria-label",
+    );
+    expect(beforeDialog).toContain(
+      '<span class="sr-only">Bo Bo pays Aung 631,192 MMK</span></button>',
     );
   });
 
-  it("says Paid on phones and Mark as paid from sm up, so a line stays one line", () => {
+  it("says Mark paid on phones, with less side padding, and Mark as paid from sm up, to leave room for the names", () => {
     const [beforeDialog] = render().split("<dialog");
     expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*><span class="sm:hidden">Paid<\/span><span class="max-sm:hidden">Mark as paid<\/span><\/button>/,
+      /<button type="button"[^>]*><span class="sm:hidden">Mark paid<\/span><span class="max-sm:hidden">Mark as paid<\/span>/,
     );
-    expect(attr(tag(beforeDialog, /<button[^>]*>/), "class")).toContain(
-      "shrink-0",
-    );
+    const classes = attr(tag(beforeDialog, /<button[^>]*>/), "class");
+    expect(classes).toContain("shrink-0");
+    expect(classes).toContain("max-sm:px-3");
   });
 
   it("renders the dialog closed on the first render", () => {

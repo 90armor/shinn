@@ -2,7 +2,8 @@ import Link from "next/link";
 
 /**
  * The way to the About page: in the sidebar and the phone's Menu (under the
- * note) and on the home page.
+ * note), on the home page, and in an open group's phone "⋯" menu, where there
+ * is no Menu.
  */
 export function AboutLink({
   onNavigate,

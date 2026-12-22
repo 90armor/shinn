@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
@@ -41,6 +41,9 @@ export function CreateGroupForm() {
   );
   const formRef = useShowError(state);
   const topError = formError(state);
+  // The state whose name was changed since: its name error is out of date. A
+  // finished submit makes a new state, so a new error shows.
+  const [nameEditedOn, setNameEditedOn] = useState<typeof state | null>(null);
 
   // React resets uncontrolled fields after an action; the default* props come
   // from state.values, so the reset restores what the user submitted. The
@@ -64,7 +67,8 @@ export function CreateGroupForm() {
           placeholder="Enter a group name"
           hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
           defaultValue={state.values.name}
-          error={fieldError(state, "name")}
+          onChange={() => setNameEditedOn(state)}
+          error={state === nameEditedOn ? undefined : fieldError(state, "name")}
         />
         <SegmentedControl
           layout="row"
@@ -84,7 +88,7 @@ export function CreateGroupForm() {
           defaultValue={state.values.members
             .map((member) => member.trim())
             .filter(Boolean)}
-          hint="Type a name, press Enter. You can add more later."
+          hint="You can add more later."
           error={fieldError(state, "members")}
         />
       </div>

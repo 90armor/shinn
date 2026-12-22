@@ -57,7 +57,7 @@ test("saves show a toast at the bottom; Payment marked can be undone from it", a
     .getByRole("list", { name: "Who pays whom" });
   const settle = await openDialog(
     page,
-    lines.getByRole("button", { name: /^Mark as paid: Bo Bo pays Aung/ }),
+    lines.getByRole("button", { name: /^Mark as paid Bo Bo pays Aung/ }),
     "Mark as paid?",
   );
   await settle

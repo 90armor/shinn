@@ -94,13 +94,15 @@ export function SettleForm({
     <>
       <Button
         variant="secondary"
-        aria-label={`Mark as paid: ${line}`}
         onClick={() => setOpen(true)}
-        className="shrink-0"
+        className="shrink-0 max-sm:px-3"
       >
-        {/* Short on phones, so the line stays one line; the label says all. */}
-        <span className="sm:hidden">Paid</span>
+        {/* Shorter on phones, to leave room for the names. No aria-label: the
+            name must start with the words shown (voice control), and they
+            differ by width; the hidden rest says which line. */}
+        <span className="sm:hidden">Mark paid</span>
         <span className="max-sm:hidden">Mark as paid</span>
+        <span className="sr-only">{line}</span>
       </Button>
       {/* Generic title: Modal's heading has no break-words, so the possibly
           long names go in the body instead. */}

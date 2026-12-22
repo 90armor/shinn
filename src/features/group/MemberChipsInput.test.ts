@@ -53,9 +53,15 @@ describe("MemberChipsInput", () => {
     expect(render()).not.toContain("<ul");
   });
 
+  // It shows once a name is typed (E2E), so never without JavaScript, where
+  // it could do nothing.
+  it("has no Add button in the server render", () => {
+    expect(render({ defaultValue: ["Aung"] })).not.toMatch(/>Add<\/button>/);
+  });
+
   it("wires hint and error to the text box and marks it invalid", () => {
     const html = render({
-      hint: "Type a name, press Enter.",
+      hint: "You can add more later.",
       error: "“Aung” is in the list twice",
     });
     const box = inputs(html).at(-1) ?? "";
