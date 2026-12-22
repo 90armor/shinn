@@ -357,6 +357,11 @@ export default function ComponentsPage() {
           <CheckboxGroup
             label="Shared by (pills)"
             name="demo-shared-pills"
+            aside={
+              <span className="text-sm font-semibold text-ink">
+                45,000 MMK each
+              </span>
+            }
             appearance="pills"
             options={memberOptions}
             defaultValues={["aung", "chit"]}

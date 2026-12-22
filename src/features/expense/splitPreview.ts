@@ -1,5 +1,5 @@
 import type { CurrencyCode } from "@/lib/currency";
-import { amountMaxMinorUnits } from "@/lib/limits";
+import { amountMaxMinorUnits, PARTICIPANTS_MAX } from "@/lib/limits";
 import {
   formatAmount,
   formatMoney,
@@ -37,6 +37,9 @@ function readTotal(text: string, currency: CurrencyCode): Money | null {
     : null;
 }
 
+/** How many people one expense can have, as the schema checks it. */
+const canShare = (people: number) => people > 0 && people <= PARTICIPANTS_MAX;
+
 /**
  * Each member's row as a number, blank as 0 (not sharing), in the order of
  * the hidden member ids; null when any row can't be read.
@@ -59,7 +62,8 @@ function readRows(
 /**
  * The typed values as the amounts the server would save, from the same rules
  * (parseAmount, splitRows.ts, split.ts). Null, and so nothing shown, while
- * the amount or a row can't be read or nobody shares: never a guess.
+ * the amount or a row can't be read, or nobody or too many people share: never
+ * a guess.
  */
 export function splitPreview(
   values: SplitPreviewValues,
@@ -69,7 +73,7 @@ export function splitPreview(
   if (total === null) return null;
 
   if (values.splitMode === "equal") {
-    if (values.participantIds.length === 0) return null;
+    if (!canShare(values.participantIds.length)) return null;
     const shares = splitEqually(total, values.participantIds);
     // The extra units go to the first ones: the last has the smallest share.
     const most = shares[0].share;
@@ -88,6 +92,9 @@ export function splitPreview(
       readExactRow(text, currency),
     );
     if (parts === null) return null;
+    // Nobody yet is fine here: the whole amount is left.
+    const sharing = parts.filter(({ value }) => value > 0n).length;
+    if (sharing > PARTICIPANTS_MAX) return null;
     const left = parts.reduce((rest, { value }) => rest - value, total.amount);
     if (left === 0n) return { mode: "exact", state: "done", text: "Adds up" };
     const state = left > 0n ? "left" : "over";
@@ -106,7 +113,7 @@ export function splitPreview(
       readShareRow,
     );
     const sharing = parts?.filter(({ value }) => value > 0n) ?? [];
-    if (sharing.length === 0) return null;
+    if (!canShare(sharing.length)) return null;
     const byMember = new Map(
       values.splitMemberIds.map((id) => [id, "Not sharing"]),
     );

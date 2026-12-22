@@ -201,6 +201,44 @@ test("a check that hangs is not joined by more, so a save waits for one at most"
   await expect(expensesTab(page, 2)).toBeVisible();
 });
 
+// The one change that can reach an open dialog: its check was already sent.
+test("a member who arrives while Add expense is open counts in each person's part", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates preview");
+  await addExpense(page, "Mine");
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (isGroupCheck(route.request())) await gate;
+    await route.continue();
+  });
+  const checks = collectChecks(page);
+  await page.clock.runFor(CHECK_MS);
+  await expect.poll(() => checks.length).toBe(1);
+
+  const friend = await openAsFriend(browser, url);
+  const members = await openTab(friend, "Members");
+  const add = await openDialog(
+    friend,
+    members.getByRole("button", { name: "Add member" }),
+    "Add member",
+  );
+  await add.getByLabel("Member name").fill("Chit");
+  await add.getByRole("button", { name: "Add member" }).click();
+  await expect(add).toBeHidden();
+  await friend.context().close();
+
+  const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await dialog.getByRole("textbox", { name: /^Amount/ }).fill("900");
+  // 900 / 2, then / 3.
+  await expect(dialog.getByText(/^450\b.* each$/)).toBeVisible();
+  release();
+  await expect(dialog.getByRole("checkbox", { name: "Chit" })).toBeChecked();
+  await expect(dialog.getByText(/^300\b.* each$/)).toBeVisible();
+});
+
 test("a check that finds no change does not send the page again", async ({
   page,
 }) => {

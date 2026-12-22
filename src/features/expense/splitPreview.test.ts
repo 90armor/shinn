@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CurrencyCode } from "@/lib/currency";
-import { formatMoney } from "@/lib/money";
+import { PARTICIPANTS_MAX } from "@/lib/limits";
+import { formatAmount, formatMoney } from "@/lib/money";
 import { splitByShares, splitEqually } from "@/lib/split";
 import { splitPreview, type SplitPreviewValues } from "./splitPreview";
 
@@ -54,10 +55,15 @@ describe("splitPreview", () => {
     });
 
     it("names exactly the amounts splitEqually gives", () => {
-      const given = splitEqually({ amount: 100000n, currency: "MMK" }, IDS).map(
-        ({ share }) => share.amount,
-      );
-      expect(new Set(given)).toEqual(new Set([33333n, 33334n]));
+      const given = splitEqually({ amount: 100000n, currency: "MMK" }, IDS)
+        .map(({ share }) => share.amount)
+        .sort((a, b) => Number(a - b));
+      const amount = (value: bigint) =>
+        formatAmount({ amount: value, currency: "MMK" });
+      expect(preview({ amount: "100,000" })).toEqual({
+        mode: "equal",
+        text: `${amount(given[0])} or ${amount(given[2])} MMK each`,
+      });
     });
 
     it("shows nothing with nobody chosen", () => {
@@ -74,6 +80,25 @@ describe("splitPreview", () => {
       expect(shares(["1", "1", "1"], { amount })).toBeNull();
     },
   );
+
+  it("shows nothing for more people than one expense takes, in any mode", () => {
+    const people = (count: number) => {
+      const ids = Array.from({ length: count }, (_, i) => `m-${i}`);
+      const ones = ids.map(() => "1");
+      return {
+        amount: "1,000",
+        participantIds: ids,
+        splitMemberIds: ids,
+        exactAmounts: ones,
+        shareCounts: ones,
+      };
+    };
+    for (const splitMode of ["equal", "exact", "shares"]) {
+      const at = (count: number) => preview({ ...people(count), splitMode });
+      expect(at(PARTICIPANTS_MAX)).not.toBeNull();
+      expect(at(PARTICIPANTS_MAX + 1)).toBeNull();
+    }
+  });
 
   it("shows nothing for an unknown mode", () => {
     expect(preview({ splitMode: "" })).toBeNull();

@@ -153,4 +153,14 @@ test("composed Burmese digits are formatted when the composition ends", async ({
   await expectField(amount, "၄၅၀၀|");
   await cdp.send("Input.insertText", { text: "၄၅၀၀" });
   await expectField(amount, "4,500|");
+  // The split preview reads the finished number, not "4,500၀".
+  await cdp.send("Input.imeSetComposition", {
+    text: "၀",
+    selectionStart: 1,
+    selectionEnd: 1,
+  });
+  await cdp.send("Input.insertText", { text: "၀" });
+  await expectField(amount, "45,000|");
+  // 45,000 between two.
+  await expect(dialog.getByText("22,500 MMK each")).toBeVisible();
 });

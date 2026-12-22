@@ -68,6 +68,7 @@ test("shows each person's part while typing, saves the same, then starts clean",
   await expect(exact.getByText("Adds up")).toBeVisible();
 
   // Shares: everyone starts at 1; the amount describes the box.
+  // splitByShares(135,000): 1 : 1 : 1, then 2 : 1.
   await mode(dialog, "Shares").check();
   const share = (name: string) => shares.getByLabel(name, { exact: true });
   for (const name of ["Aung", "Bo Bo", "Chit"]) {
@@ -156,6 +157,7 @@ test("on a small phone nothing is cut, and the amount left stays in view in a lo
   await createGroup(page, names);
   const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
   await dialog.getByLabel("Amount (MMK)").fill("100000000");
+  // splitEqually: 100,000,000 / 7 = 14,285,714, remainder 2.
   const noSideScroll = async () =>
     expect(
       await dialog.evaluate((el) =>
