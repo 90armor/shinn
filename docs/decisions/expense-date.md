@@ -33,3 +33,7 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 ### Sheet body clips the date picker
 
 On a phone the bottom sheet's scrolling body, not the `<dialog>`, clips the calendar that spans `--modal-padding`; the body carries that padding, so the 4px for the day focus rings still holds. This supersedes "the `<dialog>` clips its content at its padding box" in Date picker, for phones. Why: a scrolling box clips both axes and would cut the calendar's sides without its own padding (ui.md › Phone layout). The 360px E2E also checks the body has no sideways scroll. (feat/phone-layout)
+
+### Calendar is a card on a phone
+
+2026-12-22, user: the date picker should not fill the dialog's width on a phone. The calendar now stops 8px from the sheet's edge, with its own border and round corners, instead of spanning all of `--modal-padding` with no side border. Its side padding is 0 there, so a day is still 45px wide at 360px and about 39px at 320px (40px before). Rejected: lining it up with the fields, because the days would drop under 44px on every phone up to about 385px. (claude/project-thread-a5ihl0, PR 2)

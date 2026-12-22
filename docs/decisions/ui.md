@@ -94,6 +94,10 @@ Why: the user wanted buttons like other public apps, in black and white, with ht
 
 Below `sm` every Modal is a bottom sheet (full width on the bottom edge, body scrolling between title row and footer), the group tabs are one row of equal columns, and the page's main action is full width. A tab count too long for its column wraps under the label; from `sm` up the tab row looks the same. This supersedes "phone bottom sheets" in Not in this PR under Group page hero + tabs. Why: at 375px the tab row scrolled sideways and cut Activity off, and a centred dialog left a strip on each side (mockup row D, redesign decision 11). Rejected: hiding the tab counts on phones (user: same tabs as on the web). Limit: iOS Safari (keyboard over the sheet, `100dvh`) not tested. (feat/phone-layout)
 
+### Sheet floats 12px from the edges
+
+2026-12-22, user: on a phone the dialogs should be a little narrower than the screen. Below `sm` every Modal now leaves 12px on both sides and under it, with a border and round corners all round (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 7). This supersedes "full width on the bottom edge" in Phone layout: bottom sheet and tab grid. The 3rem above it, the drag handle, the swipe and the 24px padding stay. Limit: the fields are 26px narrower. Limit: not tested on a real phone, so how the 12px meets the iPhone's home bar is not checked. (claude/project-thread-a5ihl0, PR 2)
+
 ### Sheet closes on a swipe down
 
 Dragging the sheet's handle or title down with the main button closes it past a quarter of its height or on a quick flick (`src/lib/sheetSwipe.ts`), the same as Close; otherwise it springs back. Close stays (a ✕ in the title row since PR G), and the mockup's top "Cancel" is not added. Why: the user chose a working handle over a visual-only one, and a swipe alone fails WCAG 2.5.1. Limit: no backdrop close, no slide-up animation (user: later); the reset when the sheet closes mid-drag has no test (in Chromium pointerup resets it anyway). (feat/phone-layout)

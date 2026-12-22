@@ -14,6 +14,9 @@ test.describe.configure({ mode: "parallel" });
 
 const PHONE = { width: 375, height: 812 };
 
+// The page shows on every side of a sheet (user, 2026-12-22).
+const SHEET_GAP = 12;
+
 // 12 members, so the Members tab shows a two-digit count ("Members 12").
 const NAMES = [
   "Aung",
@@ -49,7 +52,7 @@ async function openAddExpense(page: Page): Promise<Locator> {
   return openDialog(page, addExpenseOpener(page), "Add expense");
 }
 
-/** The dialog's box: a sheet sits on the viewport's bottom edge, full width. */
+/** The dialog's box: a sheet floats 12px from the viewport's sides and bottom. */
 async function expectSheet(page: Page, dialog: Locator) {
   const viewport = page.viewportSize()!;
   await expect
@@ -57,7 +60,11 @@ async function expectSheet(page: Page, dialog: Locator) {
       const box = await dialog.boundingBox();
       return box && [box.x, Math.round(box.y + box.height), box.width];
     })
-    .toEqual([0, viewport.height, viewport.width]);
+    .toEqual([
+      SHEET_GAP,
+      viewport.height - SHEET_GAP,
+      viewport.width - 2 * SHEET_GAP,
+    ]);
 }
 
 /**
@@ -102,7 +109,7 @@ async function expectTabsFit(page: Page) {
 test.describe("phone layout", () => {
   test.use({ viewport: PHONE });
 
-  test("tabs fit one row, Add expense is a full-width bottom sheet", async ({
+  test("tabs fit one row, Add expense is a floating bottom sheet", async ({
     page,
   }) => {
     await createGroupWithMembers(page, "E2E phone layout");
@@ -110,6 +117,16 @@ test.describe("phone layout", () => {
     // First expense through the sheet (Get started card's Add expense).
     const dialog = await openAddExpense(page);
     await expectSheet(page, dialog);
+    // Every corner round, an edge on every side.
+    const edges = await dialog.evaluate((d) => {
+      const s = getComputedStyle(d);
+      return {
+        radius: s.borderRadius,
+        border: s.borderWidth,
+        fitsAbove: d.getBoundingClientRect().top >= 48,
+      };
+    });
+    expect(edges).toEqual({ radius: "12px", border: "1px", fitsAbove: true });
     await dialog.getByLabel("Amount (USD)").fill("24.00");
     await dialog.getByLabel("Description (optional)").fill("Coffee");
     await dialog

@@ -128,7 +128,7 @@ for (const size of SIZES) {
     }
     expect(tops.size).toBe(1);
 
-    // The calendar spans the Amount | Date row (a phone: the sheet's width).
+    // The calendar spans the Amount | Date row (a phone: a little wider).
     await date.click();
     const calendar = dialog.getByRole("grid");
     await expect(calendar).toBeVisible();
