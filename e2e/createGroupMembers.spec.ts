@@ -411,7 +411,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
   ).toBeVisible();
   await expect(
     hero.getByRole("button", {
-      name: "Mark as paid: Chit pays Aung 5.00 USD",
+      name: "Mark as paid Chit pays Aung 5.00 USD",
       exact: true,
     }),
   ).toBeVisible();
@@ -478,7 +478,7 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
     page,
     page
       .getByRole("region", { name: "Who pays whom" })
-      .getByRole("button", { name: "Mark as paid: Bo Bo pays Aung 5.00 USD" }),
+      .getByRole("button", { name: "Mark as paid Bo Bo pays Aung 5.00 USD" }),
     "Mark as paid?",
   );
   await settleDialog

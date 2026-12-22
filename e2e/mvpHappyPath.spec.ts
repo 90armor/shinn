@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addExpenseOpener, openDialog, openTab } from "./helpers";
+import { addExpenseOpener, debtLine, openDialog, openTab } from "./helpers";
 
 test("create a group, add members and an expense, then mark a line as paid", async ({
   page,
@@ -64,11 +64,11 @@ test("create a group, add members and an expense, then mark a line as paid", asy
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) });
   const boBoLine = lines.getByRole("button", {
-    name: "Mark as paid: Bo Bo pays Aung 30.00 USD",
+    name: "Mark as paid Bo Bo pays Aung 30.00 USD",
     exact: true,
   });
   const chitLine = lines.getByRole("button", {
-    name: "Mark as paid: Chit pays Aung 30.00 USD",
+    name: "Mark as paid Chit pays Aung 30.00 USD",
     exact: true,
   });
 
@@ -76,12 +76,8 @@ test("create a group, add members and an expense, then mark a line as paid", asy
     balance.getByRole("heading", { name: "2 payments settle everything" }),
   ).toBeVisible();
   await expect(lines.getByRole("listitem")).toHaveCount(2);
-  await expect(
-    lines.getByText("Bo Bo pays Aung 30.00 USD", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    lines.getByText("Chit pays Aung 30.00 USD", { exact: true }),
-  ).toBeVisible();
+  await expect(debtLine(lines, "Bo Bo pays Aung 30.00 USD")).toBeVisible();
+  await expect(debtLine(lines, "Chit pays Aung 30.00 USD")).toBeVisible();
   await expect(boBoLine).toBeVisible();
   await expect(chitLine).toBeVisible();
   await expect(await memberRow("Aung")).toContainText("gets back 60.00 USD");

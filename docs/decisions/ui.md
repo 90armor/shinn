@@ -113,7 +113,7 @@ Dragging the sheet's handle or title down with the main button closes it past a 
 
 ### "Mark paid" on phones
 
-Below `sm` the who-pays-whom button says "Mark paid", with 12px side padding, not "Paid". Why: "Paid" read as already paid (outsider review); the user chose it over keeping "Paid" after seeing both (2026-12-22). Supersedes "Mark as paid / Paid" in Toasts, loading skeleton, 404 and icon buttons below. Its cost, measured: "Daw Mya pays Aung" fits one line from 390px and takes two at 360 and 375px. Under 360px the initials and arrow, which only repeat the names, are hidden; otherwise even "30,000 MMK" broke onto two lines at 320px. (claude/project-thread-gehlmx)
+Below `sm` the who-pays-whom button says "Mark paid", with 12px side padding, not "Paid". Why: "Paid" read as already paid (outsider review); the user chose it over keeping "Paid" after seeing both (2026-12-22). Supersedes "Mark as paid / Paid" in Toasts, loading skeleton, 404 and icon buttons below. Its cost, measured: "Daw Mya pays Aung" fits one line from 390px and takes two at 360 and 375px. Under 360px the initials and arrow, which only repeat the names, are hidden; otherwise even "30,000 MMK" broke onto two lines at 320px. The button has no `aria-label` now: its name is the words shown plus the line, hidden ("Mark paid Bo Bo pays Aung 5.00 USD"), so it starts with the visible text at every width (WCAG 2.5.3, voice control). Supersedes that part of Settle UI in balance-settle.md. (claude/project-thread-gehlmx)
 
 ### Lists polish (UI polish PR 3)
 

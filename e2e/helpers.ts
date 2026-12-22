@@ -274,3 +274,11 @@ export async function failActions(page: Page): Promise<() => Promise<void>> {
   );
   return () => page.unroute(url);
 }
+
+/**
+ * A who-pays-whom row's own "A pays B amount" text. Its button repeats the
+ * line in hidden text (its accessible name), so the first match is the row's.
+ */
+export function debtLine(scope: Locator, line: string): Locator {
+  return scope.getByText(line, { exact: true }).first();
+}

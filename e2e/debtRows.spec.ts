@@ -67,7 +67,12 @@ for (const { width, total } of CASES) {
       // "A pays B": the first box in the names-and-amount column.
       const names = line.locator(":scope > span:nth-child(2) > span").first();
       const amount = line.getByText(/^[\d,]+ MMK$/);
-      const button = line.getByRole("button", { name: /^Mark as paid: / });
+      const button = line.getByRole("button", {
+        // Starts with the words shown (voice control), then says the line.
+        name: phone
+          ? /^Mark paid .+ pays Aung /
+          : /^Mark as paid .+ pays Aung /,
+      });
       // The initials only repeat the names: they go under 360px, no wider.
       await expect(line.locator(":scope > span[aria-hidden]")).toBeVisible({
         visible: width >= 360,
@@ -108,10 +113,9 @@ for (const { width, total } of CASES) {
       expect(b.x, label).toBeGreaterThanOrEqual(
         Math.max(n.x + n.width, a.x + a.width),
       );
-      // innerText: only the visible label ("Mark paid" or "Mark as paid").
-      expect(await button.innerText()).toBe(
-        phone ? "Mark paid" : "Mark as paid",
-      );
+      await expect(
+        button.getByText(phone ? "Mark paid" : "Mark as paid", { exact: true }),
+      ).toBeVisible();
       edges.push(Math.round(phone ? a.x : a.x + a.width));
     }
     // A column: same left edge on phones, same right edge from sm up.

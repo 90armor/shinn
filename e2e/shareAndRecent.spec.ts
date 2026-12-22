@@ -235,7 +235,7 @@ test("home: first visit, then a row with the group's summary and status, and the
   const settle = await openDialog(
     page,
     page.getByRole("button", {
-      name: "Mark as paid: Bo Bo pays Aung 10.00 USD",
+      name: "Mark paid Bo Bo pays Aung 10.00 USD",
       exact: true,
     }),
     "Mark as paid?",
