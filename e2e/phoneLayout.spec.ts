@@ -201,14 +201,20 @@ test.describe("phone layout", () => {
       ).toBe(width);
     }
 
-    // From md the buttons are in the card, beside its heading.
+    // From md the buttons are in the card, between its heading and the lines.
+    // Beside the heading or wrapped under it: that depends on the font's
+    // width, and there are only a few pixels to spare.
     await page.setViewportSize({ width: 1280, height: 800 });
-    const heading = (await page
-      .getByRole("heading", { name: "11 payments settle everything" })
+    const card = page.getByRole("region", { name: "Who pays whom" });
+    const cardBox = (await card.boundingBox())!;
+    const list = (await card
+      .getByRole("list", { name: "Who pays whom" })
       .boundingBox())!;
     const add = (await addExpenseOpener(page).boundingBox())!;
-    expect(add.x).toBeGreaterThan(heading.x + heading.width);
-    expect(Math.abs(add.y - heading.y)).toBeLessThan(30);
+    expect(add.y).toBeGreaterThan(cardBox.y);
+    expect(add.y + add.height).toBeLessThanOrEqual(list.y);
+    expect(add.x).toBeGreaterThan(cardBox.x);
+    expect(add.x + add.width).toBeLessThan(cardBox.x + cardBox.width);
   });
 
   test("a long payment list shows 3 lines; Show all opens it, Show fewer folds it and stays in view", async ({
