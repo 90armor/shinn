@@ -138,7 +138,9 @@ export function EditGroupForm({
 
   return (
     <>
-      {deleted && <LeaveDeletedGroup groupId={groupId} onLeft={onLeft} />}
+      {deleted && (
+        <LeaveDeletedGroup groupId={groupId} name={name} onLeft={onLeft} />
+      )}
       {/* shrink-0: next to a possibly long title in a flex row. */}
       {/* Disabled once deleted: nothing to edit while the page is leaving. */}
       <Button

@@ -323,18 +323,21 @@ export async function restoreGroup(
 
         const inGroup = <T extends object>(rows: readonly T[]) =>
           rows.map((one) => ({ ...one, groupId }));
-        await tx.group.create({
-          data: {
-            id: groupId,
-            name: copy.name,
-            currency: copy.currency,
-            createdAt: copy.createdAt,
-          },
-        });
-        await tx.member.createMany({ data: inGroup(copy.members) });
+        // Rows are spread, never listed by column, so a column added to the
+        // copy's schema is also written back.
+        const {
+          members,
+          expenses: copiedExpenses,
+          settlements,
+          activities,
+          deletedExpenses,
+          ...group
+        } = copy;
+        await tx.group.create({ data: { ...group, id: groupId } });
+        await tx.member.createMany({ data: inGroup(members) });
         const expenses = [];
         const participants = [];
-        for (const { participants: sharing, ...expense } of copy.expenses) {
+        for (const { participants: sharing, ...expense } of copiedExpenses) {
           expenses.push(expense);
           for (const person of sharing) {
             participants.push({ ...person, expenseId: expense.id });
@@ -342,13 +345,11 @@ export async function restoreGroup(
         }
         await tx.expense.createMany({ data: inGroup(expenses) });
         await tx.expenseParticipant.createMany({ data: participants });
-        await tx.settlement.createMany({ data: inGroup(copy.settlements) });
-        await tx.activity.createMany({ data: inGroup(copy.activities) });
+        await tx.settlement.createMany({ data: inGroup(settlements) });
+        await tx.activity.createMany({ data: inGroup(activities) });
         await tx.deletedExpense.createMany({
           data: inGroup(
-            copy.deletedExpenses.filter((one) =>
-              canRestore(one.deletedAt, now),
-            ),
+            deletedExpenses.filter((one) => canRestore(one.deletedAt, now)),
           ),
         });
         await recordActivity(tx, groupId, {

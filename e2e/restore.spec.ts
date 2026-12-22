@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  CONNECTION_FAILED,
   addExpenseOpener,
   expenseRowButton,
+  isServerAction,
   openDialog,
   openExpenseDetail,
   openTab,
@@ -178,4 +180,29 @@ test("a deleted group's link offers Restore, once, to anyone who has it", async 
   );
   await expect(groupHeading(page, name)).toBeVisible();
   await context.close();
+});
+
+test("an Undo that fails puts the group back in the list, to restore it from its page", async ({
+  page,
+}) => {
+  const name = "E2E restore group offline";
+  await groupWithLunch(page, name);
+  await deleteGroup(page, name);
+  await expect(toast(page)).toContainText("Group deleted");
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+
+  // The action's request fails, as with no connection (posted from Home).
+  await page.route("**/*", (route) =>
+    isServerAction(route.request())
+      ? route.abort("internetdisconnected")
+      : route.continue(),
+  );
+  await toast(page).getByRole("button", { name: "Undo" }).click();
+  await expect(toast(page)).toHaveText(CONNECTION_FAILED);
+  await page.unroute("**/*");
+
+  await page.getByRole("main").getByRole("link", { name }).click();
+  await expect(groupHeading(page, "This group was deleted")).toBeVisible();
+  await page.getByRole("button", { name: "Restore group" }).click();
+  await expect(groupHeading(page, name)).toBeVisible();
 });

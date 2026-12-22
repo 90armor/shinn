@@ -91,5 +91,6 @@ A delete keeps a copy of the group and every row it had in `DeletedGroup` (same 
 - Expense copies go into the group's copy and come back with it, except those that passed their own 7 days meanwhile.
 - The deleted group's page neither adds the group to this device's lists nor drops it (the 404 does drop it): its row there is a way back. Opening the restored group adds it.
 - Undo is shown by `LeaveDeletedGroup`, because it needs the router to open the group again. Next keeps the page that was left hidden and shows it again with its state, so `LeaveDeletedGroup` tells `EditGroupForm` when it is hidden (`onLeft`); without that the reopened page still counted as deleted and went home again (found by the E2E).
+- An Undo that fails (no connection) puts the group back in this device's list, since the toast is gone: its row opens the page with Restore group.
 - When the copy is gone at Restore, the page is refreshed too: it then shows the group someone else restored, or the 404.
 - Limit: anyone with the link can restore, as anyone can delete (no login). A restore does not stop the next delete. (feat/restore-group)

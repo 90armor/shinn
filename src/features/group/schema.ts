@@ -154,5 +154,3 @@ export const deletedGroupDataSchema = z.object({
     z.object({ id: idSchema, data: z.string(), deletedAt: storedDate }),
   ),
 });
-
-export type DeletedGroupData = z.output<typeof deletedGroupDataSchema>;
