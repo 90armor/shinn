@@ -58,7 +58,7 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 
 ### Wider sidebar, room for Burmese names
 
-2026-12-22: the sidebar is 280px (`w-70`, was 240px), a group's time sits under its name instead of beside it, and names in the sidebar and the home list have a 28px line (`leading-7`) (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 6). Why: long names had little room, and Burmese ones were cut at the bottom, because `line-clamp-2` hides what sticks out of a 24px line. This supersedes "240px sticky sidebar" above. A name still stops at 2 lines, with the whole name on hover. Rejected: a sidebar the user can resize (more to build and remember for the same gain). Limit: checked with Padauk and Noto Sans Myanmar, not with the Mac's own Burmese font.
+2026-12-22: the sidebar is 280px (`w-70`, was 240px), a group's time sits under its name instead of beside it, and names in the sidebar and the home list have a 28px line (`leading-7`) (mockup https://claude.ai/artifact/ShTFiE1bYxWQtWYsckdTLW, board 6). Why: long names had little room, and Burmese ones were cut at the bottom, because `line-clamp-2` hides what sticks out of a 24px line. This supersedes "240px sticky sidebar" above and, for the sidebar only, the time "at the right end of the row (the user asked for the right edge, not a line under the name)" and "on the name's first line" (ui.md › Lists polish): the user OKed the mockup with the time under the name. The home list keeps the time at the right. A name still stops at 2 lines, with the whole name on hover. Rejected: a sidebar the user can resize (more to build and remember for the same gain). Limit: checked with Padauk and Noto Sans Myanmar, not with the Mac's own Burmese font.
 
 ### Home groups list
 
