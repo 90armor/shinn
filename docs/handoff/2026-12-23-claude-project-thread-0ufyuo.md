@@ -15,4 +15,4 @@
 ## Lessons
 
 - Playwright's `fullPage` screenshot, taken right after a scroll-snap row has scrolled, leaves the row halfway. A real resize or rotation does not. Make the viewport tall instead.
-- `page.clock` does not drive IntersectionObserver or smooth scrolling: advance it inside a retried `expect`, and before checking that nothing moved, wait for an observer of the test's own.
+- `page.clock` does not drive IntersectionObserver or smooth scrolling: advance it inside a retried `expect`, and before checking that nothing moved, wait for an observer of the test's own, then count the page's `scrollTo` calls instead of waiting to see a move.

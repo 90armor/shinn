@@ -72,6 +72,7 @@ export function HomeSwap() {
     };
   }, []);
 
+  const next = showsSteps ? "Show the example" : "Show how it works";
   const stop = () => once.current?.stop();
 
   return (
@@ -108,7 +109,8 @@ export function HomeSwap() {
       <Button
         variant="quiet"
         size="icon"
-        aria-label={showsSteps ? "Show the example" : "Show how it works"}
+        aria-label={next}
+        title={next}
         onClick={() => show(!showsSteps)}
       >
         <span aria-hidden="true" className="flex gap-1.5">

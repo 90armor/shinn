@@ -38,25 +38,34 @@ async function observersReported(page: Page) {
   );
 }
 
-/** Lets the wait pass, and again, then checks that the example still shows. */
+/** How often the page has moved the row itself (see beforeEach). */
+const ownMoves = (page: Page) =>
+  page.evaluate(
+    () => (window as typeof window & { ownMoves: number }).ownMoves,
+  );
+
+/**
+ * Lets the wait pass and checks that the page did not start a swap. Counting
+ * the calls needs no real time, while a swap would take some to show.
+ */
 async function expectNoSwap(page: Page) {
   await observersReported(page);
-  // The wait ends inside runFor; a swap would then scroll in real time, so
-  // look for it for a while instead of once.
+  const before = await ownMoves(page);
   await page.clock.runFor(PAST_THE_WAIT_MS);
-  await expect(
-    expect(toExample(page)).toBeVisible({ timeout: 1_500 }),
-  ).rejects.toThrow();
+  expect(await ownMoves(page)).toBe(before);
   await expect(toSteps(page)).toBeVisible();
   await expect(example(page)).toBeInViewport();
 }
 
 /** Lets time pass until it has swapped (the wait starts at a real frame). */
 async function expectSwap(page: Page) {
+  const before = await ownMoves(page);
   await expect(async () => {
     await page.clock.runFor(PAST_THE_WAIT_MS);
     await expect(toExample(page)).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
+  // One call, so the count in expectNoSwap does see a swap.
+  expect(await ownMoves(page)).toBe(before + 1);
   await expect(steps(page)).toBeInViewport();
   await expect(example(page)).not.toBeInViewport();
 }
@@ -81,6 +90,14 @@ async function openHome(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
+  await page.addInitScript(() => {
+    const counted = Object.assign(window, { ownMoves: 0 });
+    const scrollTo = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = function (...args: unknown[]) {
+      counted.ownMoves += 1;
+      return Reflect.apply(scrollTo, this, args);
+    };
+  });
 });
 
 test("untouched, the example swaps to the steps once, and not again after About and back", async ({
