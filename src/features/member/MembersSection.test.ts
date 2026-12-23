@@ -1,12 +1,26 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { Expense } from "@/features/expense/service";
 import { MembersSection, type MembersSectionProps } from "./MembersSection";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
 const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
 const CHIT = { id: "3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f", name: "Chit" };
+
+/** An expense Aung paid, split equally. */
+function expense(id: string, participants: (typeof AUNG)[]): Expense {
+  return {
+    id,
+    description: id,
+    date: "2026-12-05",
+    amount: { amount: 1000n, currency: "USD" },
+    payer: AUNG,
+    participants,
+    split: { mode: "equal", participantIds: participants.map((p) => p.id) },
+  };
+}
 
 /** The visible text of some HTML, without the closed dialogs. */
 function text(html: string): string {
@@ -76,10 +90,7 @@ describe("MembersSection", () => {
   it('with expenses: "In N of M expenses" counts the payer and the people sharing', () => {
     const html = render({
       members: [AUNG, BO_BO, CHIT],
-      expenses: [
-        { payer: AUNG, participants: [AUNG, BO_BO] },
-        { payer: AUNG, participants: [BO_BO] },
-      ],
+      expenses: [expense("dinner", [AUNG, BO_BO]), expense("taxi", [BO_BO])],
     });
     const items = (html.match(/<li[\s\S]*?<\/li>/g) ?? []).map(text);
     expect(items[0]).toContain("In 2 of 2 expenses");

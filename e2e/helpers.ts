@@ -33,20 +33,52 @@ export function memberRowButton(scope: Locator, name: string): Locator {
 }
 
 /**
- * Opens a member's Remove confirmation: Remove lives in the row's "Edit
- * member" dialog (Remove… switches it to "Remove member?").
+ * Opens a member's dialog from their row. It starts on the detail view, named
+ * after the member, or on "Edit member" in a group with nothing to explain
+ * yet (no expense, no payment).
+ */
+export async function openMember(
+  page: Page,
+  scope: Locator,
+  name: string,
+): Promise<Locator> {
+  const row = memberRowButton(scope, name);
+  const dialog = page
+    .getByRole("dialog", { name, exact: true })
+    .or(page.getByRole("dialog", { name: "Edit member" }));
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await row.click();
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  return dialog;
+}
+
+/** Opens a member's "Edit member" view (the name field). */
+export async function openRenameMember(
+  page: Page,
+  scope: Locator,
+  name: string,
+): Promise<Locator> {
+  const member = await openMember(page, scope, name);
+  const edit = page.getByRole("dialog", { name: "Edit member" });
+  if (!(await edit.isVisible())) {
+    await member.getByRole("button", { name: "Rename" }).click();
+  }
+  await expect(edit).toBeVisible();
+  return edit;
+}
+
+/**
+ * Opens a member's Remove confirmation: Remove… switches the member's dialog
+ * to "Remove member?", from either view.
  */
 export async function openRemoveMember(
   page: Page,
   scope: Locator,
   name: string,
 ): Promise<Locator> {
-  const rename = await openDialog(
-    page,
-    memberRowButton(scope, name),
-    "Edit member",
-  );
-  await rename.getByRole("button", { name: "Remove…" }).click();
+  const member = await openMember(page, scope, name);
+  await member.getByRole("button", { name: "Remove…" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove member?" });
   await expect(dialog).toBeVisible();
   return dialog;

@@ -255,6 +255,8 @@ async function GroupDetails({
                 // "settled up" noise under each name then.
                 nets={gettingStarted ? undefined : balance.value.members}
                 expenses={expenses.value}
+                settlements={settlements.value}
+                transfers={balance.value.transfers}
               />
             ),
           },

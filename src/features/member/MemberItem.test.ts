@@ -8,15 +8,21 @@ const MEMBER_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 
 // Server-render to an HTML string: only the first render (Modal closed) is
 // visible here; opening, closing and focus are browser behaviour (E2E).
-function render(memberName = "Aung"): string {
+function render(
+  memberName = "Aung",
+  detail?: ComponentProps<typeof MemberItem>["detail"],
+): string {
   return renderToStaticMarkup(
     createElement(
       MemberItem,
       // children comes as createElement's third argument (react/no-children-prop);
       // the cast tells TypeScript it is there.
-      { groupId: GROUP_ID, memberId: MEMBER_ID, memberName } as ComponentProps<
-        typeof MemberItem
-      >,
+      {
+        groupId: GROUP_ID,
+        memberId: MEMBER_ID,
+        memberName,
+        detail,
+      } as ComponentProps<typeof MemberItem>,
       createElement("span", null, memberName),
     ),
   );
@@ -50,6 +56,19 @@ describe("MemberItem", () => {
     expect(html.slice(html.indexOf("<dialog"))).toMatch(
       /<h2[^>]*>Edit member<\/h2>/,
     );
+  });
+
+  it("holds no name or amount of the detail view while closed", () => {
+    const net = { amount: -500n, currency: "USD" as const };
+    const html = render("Aung", {
+      net,
+      expenses: [],
+      settlements: [],
+      transfers: [],
+    });
+    const dialog = html.slice(html.indexOf("<dialog"));
+    expect(dialog).toMatch(/<h2[^>]*>Edit member<\/h2>/);
+    expect(dialog).not.toMatch(/How it adds up|5\.00/);
   });
 
   it("starts the name field from the member's current name", () => {

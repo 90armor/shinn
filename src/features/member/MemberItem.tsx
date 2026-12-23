@@ -2,7 +2,12 @@
 
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { ArrowLeftIcon, ChevronRightIcon, TrashIcon } from "@/components/Icons";
+import {
+  ArrowLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -21,6 +26,7 @@ import {
   type RemoveMemberFormState,
   type RenameMemberFormState,
 } from "./formState";
+import { MemberDetail, type MemberDetailProps } from "./MemberDetail";
 
 type Props = {
   groupId: string;
@@ -28,28 +34,40 @@ type Props = {
   memberName: string;
   /** The row's content (initials, name, count, net); the button wraps it. */
   children: ReactNode;
+  /** Why the net is what it is; none (nothing to explain yet): opens on edit. */
+  detail?: Omit<MemberDetailProps, "memberId">;
 };
 
-type View = "edit" | "remove";
+type View = "detail" | "edit" | "remove";
 
 const ALERT =
   "rounded-md bg-danger-subtle px-3 py-2 text-sm font-medium break-words text-danger";
 
 /**
- * One Members tab row and its "Edit member" Modal. The row is one button:
- * the content MembersSection gives (initials, name, "In N of M expenses",
- * the net) and a chevron, like an Expenses list row. The Modal has two views,
- * so no Modal ever opens inside another: "edit" (the name field, Remove… and
- * Save) and "remove" (a confirmation; Back returns to edit). Opening always
- * starts on "edit". Save: success closes the Modal and the page refreshes; an
+ * One Members tab row and its Modal. The row is one button: the content
+ * MembersSection gives (initials, name, "In N of M expenses", the net) and a
+ * chevron, like an Expenses list row. The Modal has three views, so no Modal
+ * ever opens inside another: "detail" (MemberDetail: why they owe; Remove…
+ * and Rename), "edit" (the name field, Remove… and Save) and "remove" (a
+ * confirmation; Back returns to the view it came from). Opening starts on
+ * "detail", or on "edit" when there is no `detail`. Closed, it holds the edit
+ * view, so no name or amount is hidden in every row. Save: success closes the Modal and the page refreshes; an
  * error keeps it open. Remove: success removes the row (refresh), unmounting
  * this; an error keeps the confirmation open. Same seen/dismissed pattern as
  * EditGroupForm. MembersSection keys rows by member id, so this state stays
  * with its row.
  */
-export function MemberItem({ groupId, memberId, memberName, children }: Props) {
+export function MemberItem({
+  groupId,
+  memberId,
+  memberName,
+  children,
+  detail,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("edit");
+  // Where the remove view's Back goes.
+  const [removeFrom, setRemoveFrom] = useState<"detail" | "edit">("edit");
   // Bumped on every open: the <form> remounts, so a name typed but never
   // submitted is dropped (the <dialog> stays mounted while closed) and the
   // field starts again from the saved name.
@@ -113,7 +131,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
         type="button"
         className="flex w-full min-h-14 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         onClick={() => {
-          setView("edit");
+          setView(detail ? "detail" : "edit");
           setOpened((count) => count + 1);
           setOpen(true);
         }}
@@ -123,29 +141,60 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
           <ChevronRightIcon />
         </span>
       </button>
-      {/* Generic titles: Modal's heading has no break-words, so the possibly
-          long name goes in the body instead. */}
       <Modal
         open={open}
         onClose={() => {
           setOpen(false);
+          setView("edit");
           setDismissedRename(renameState);
           setDismissedRemove(removeState);
         }}
-        title={view === "edit" ? "Edit member" : "Remove member?"}
+        title={
+          view === "detail"
+            ? memberName
+            : view === "edit"
+              ? "Edit member"
+              : "Remove member?"
+        }
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
           // The first button (red Remove… / grey Back) keeps one key, so the same
           // node stays focused when a keyboard user switches views; the main
           // buttons get their own, so the primary Save never turns into the red
           // Remove member with a colour transition.
-          view === "edit" ? (
+          view === "detail" ? (
             <>
               <Button
                 key="switch-view"
                 variant="danger-soft"
                 className="sm:mr-auto"
-                onClick={() => setView("remove")}
+                onClick={() => {
+                  setRemoveFrom("detail");
+                  setView("remove");
+                }}
+              >
+                <TrashIcon />
+                Remove…
+              </Button>
+              <Button
+                key="edit"
+                variant="secondary"
+                onClick={() => setView("edit")}
+              >
+                <PencilIcon />
+                Rename
+              </Button>
+            </>
+          ) : view === "edit" ? (
+            <>
+              <Button
+                key="switch-view"
+                variant="danger-soft"
+                className="sm:mr-auto"
+                onClick={() => {
+                  setRemoveFrom("edit");
+                  setView("remove");
+                }}
               >
                 <TrashIcon />
                 Remove…
@@ -165,7 +214,7 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
                 key="switch-view"
                 variant="secondary"
                 disabled={removePending}
-                onClick={() => setView("edit")}
+                onClick={() => setView(removeFrom)}
               >
                 <ArrowLeftIcon />
                 Back
@@ -184,7 +233,9 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
           )
         }
       >
-        {view === "edit" ? (
+        {view === "detail" && detail ? (
+          <MemberDetail memberId={memberId} {...detail} />
+        ) : view === "edit" ? (
           <form
             key={opened}
             id={renameFormId}
