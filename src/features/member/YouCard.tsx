@@ -69,6 +69,9 @@ export function YouCardView({
   // A member removed since is no answer: ask again.
   const me = nets.find(({ id }) => id === answer);
   const chosenId = me?.id;
+  // Another tab took the answer back while the detail was open: without this
+  // the next name tapped would open it again.
+  if (open && !me) setOpen(false);
 
   // Keyboard: the pressed button goes with its view, which would drop the
   // focus to the page's start: it goes to the You owe card, or to this name
@@ -198,6 +201,7 @@ export function YouCardView({
           <Button
             variant="secondary"
             onClick={() => {
+              if (isRepeatTap()) return;
               focusName.current = 0;
               setOpen(false);
               onAnswer(undefined);

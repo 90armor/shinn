@@ -126,6 +126,29 @@ test("Hide takes the question away, and This is me in Members brings it back", a
   await expect(ask(page)).toBeVisible();
 });
 
+test("an answer taken back in another tab closes the open detail for good", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E two tabs", ["Aung", "Su"], "20");
+  await nameButton(page, "Su").press("Enter");
+  // splitEqually(2000, 2): Su owes Aung 10.00.
+  const owe = "You owe 10.00 USD Pay Aung";
+  await page.getByRole("button", { name: owe }).press("Enter");
+  const detail = page.getByRole("dialog", { name: "Su (you)", exact: true });
+  await expect(detail).toBeVisible();
+
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await waitForHydration(other.getByRole("button", { name: owe }));
+  await other.getByRole("button", { name: owe }).press("Enter");
+  await other.getByRole("button", { name: "Not you?" }).press("Enter");
+
+  await expect(ask(page)).toBeVisible();
+  await nameButton(page, "Su").press("Enter");
+  await expect(page.getByRole("button", { name: owe })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test.describe("phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
