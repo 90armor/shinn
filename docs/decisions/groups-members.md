@@ -131,3 +131,13 @@ A delete keeps a copy of the group and every row it had in `DeletedGroup` (same 
 - When the copy is gone at Restore, the page is refreshed too: it then shows the group someone else restored, or the 404.
 - Limit: the device that deleted the group drops it from its list, so once the toast is gone (4 s) only the link leads back. "Until Tue 29 Dec" ends at the time of day of the delete.
 - Limit: anyone with the link can restore, as anyone can delete (no login). A restore does not stop the next delete. (feat/restore-group)
+
+### Why a member owes
+
+A Members row opens the member's detail: "owes" / "gets back" with the amount, whom they pay or who pays them, "How it adds up" (Paid for expenses, Own share, Payments made, Payments received), and the expenses they are in with their own share; the footer has Remove… and Rename. Supersedes, in Members tab above, "The row opens "Edit member"" and "Opening always starts on the edit view": that is now only for a group with no expense and no payment, which has nothing to explain. Why: "why do I owe this much?" is asked more often than a name is changed; the user OKed that renaming takes one more tap (2026-12-23).
+
+- `memberBreakdown` adds the parts up from the expenses and payments, never from the net, with the balance's own split; a test compares the sum with `computeNetBalances`.
+- The signs + and − stand only in the sum. The rows keep words without a sign (the user's earlier choice).
+- It explains the total, not a debt per person: Shinn shortens the list of payments, so a member may pay someone they never shared an expense with.
+- The detail is rendered only while open: every row's hidden copy would be up to members × expenses rows. Measured with 40 members and 300 expenses: the page's HTML grew by 0.1% (Next 16.4.6, 2026-12-23).
+- 5 or more payment lines show 3 and "and N more"; the who-pays-whom card has them all. (claude/project-thread-5clji6)

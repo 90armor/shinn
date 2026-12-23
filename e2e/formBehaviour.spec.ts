@@ -10,8 +10,9 @@ import {
   isServerAction,
   longDay,
   markPaid,
-  memberRowButton,
+  openMember,
   openRemoveMember,
+  openRenameMember,
   monthHeading,
   openDialog,
   openEditExpense,
@@ -1320,11 +1321,7 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
   await expenseDialog.getByRole("button", { name: "Add expense" }).click();
   await expect(expenseDialog).toBeHidden();
   const openRenameBoBo = async () =>
-    openDialog(
-      page,
-      memberRowButton(await members(page), "Bo Bo"),
-      "Edit member",
-    );
+    openRenameMember(page, await members(page), "Bo Bo");
 
   // Another member's name in another case (CONFLICT): stays open, alert, typed name kept.
   const dialog = await openRenameBoBo();
@@ -1377,12 +1374,53 @@ test("Rename member: a duplicate name keeps the dialog open; a rename closes it 
     (await openTab(page, "Activity")).getByText("Renamed member Bo Bo → Chit"),
   ).toBeVisible();
   // Reopen (the row's form, now named Chit): starts from the saved name.
-  const renameChit = await openDialog(
-    page,
-    memberRowButton(await members(page), "Chit"),
-    "Edit member",
-  );
+  const renameChit = await openRenameMember(page, await members(page), "Chit");
   await expect(renameChit.getByLabel("Member name")).toHaveValue("Chit");
+});
+
+test("Member detail: a tap shows how the amount adds up; Remove… and Rename keep the way back", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E member detail");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  // Aung pays 5.00 USD for Bo Bo alone, so Bo Bo owes Aung 5.00 USD.
+  await addExpenseFor(page, ["Aung", "Bo Bo"], "5", "Aung", "Bo Bo");
+  const list = await members(page);
+
+  const detail = await openMember(page, list, "Bo Bo");
+  await expect(detail).toHaveAccessibleName("Bo Bo");
+  await expect(detail.getByText("Pays Aung 5.00 USD")).toBeVisible();
+  // A <dt> and its <dd> are the term and definition roles.
+  await expect(detail.getByRole("term")).toHaveText([
+    "Paid for expenses",
+    "Own share",
+    "Owes",
+  ]);
+  await expect(detail.getByRole("definition")).toHaveText([
+    "0.00",
+    "− 5.00",
+    "5.00 USD",
+  ]);
+  await expect(detail.getByRole("listitem")).toHaveText(
+    /^No description .* · Aung paid 5\.00 USD$/,
+  );
+
+  // Back returns to the view Remove… was pressed on.
+  const remove = page.getByRole("dialog", { name: "Remove member?" });
+  await detail.getByRole("button", { name: "Remove…" }).click();
+  await remove.getByRole("button", { name: "Back" }).click();
+  await expect(detail.getByText("How it adds up")).toBeVisible();
+  await detail.getByRole("button", { name: "Rename" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit member" });
+  await edit.getByRole("button", { name: "Remove…" }).click();
+  await remove.getByRole("button", { name: "Back" }).click();
+  await edit.getByLabel("Member name").fill("Chit");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(await openMember(page, list, "Chit")).toHaveAccessibleName(
+    "Chit",
+  );
 });
 
 test("Delete group: a rejected delete keeps the confirmation open; a delete goes home, drops the group from the recent list, and its link says it was deleted", async ({
@@ -1650,11 +1688,7 @@ test("every other group page form stays open with the error when the connection 
   await add.getByRole("button", { name: "Close" }).click();
 
   const list = await members(page);
-  const rename = await openDialog(
-    page,
-    memberRowButton(list, "Chit"),
-    "Edit member",
-  );
+  const rename = await openRenameMember(page, list, "Chit");
   await rename.getByLabel("Member name").fill("Chit Chit");
   await rename.getByRole("button", { name: "Save" }).click();
   await expect(rename.getByRole("alert")).toHaveText(CONNECTION_FAILED);

@@ -1,7 +1,12 @@
 import { AmountText } from "@/components/AmountText";
 import { Initials } from "@/components/Initials";
-import type { MemberBalance } from "@/features/balance/balanceView";
+import type {
+  BalanceTransfer,
+  MemberBalance,
+} from "@/features/balance/balanceView";
 import { memberStatus } from "@/features/balance/memberStatus";
+import type { Expense } from "@/features/expense/service";
+import type { Settlement } from "@/features/settlement/service";
 import { cx } from "@/lib/cx";
 import { AddMemberForm } from "./AddMemberForm";
 import { expenseCounts } from "./expenseCounts";
@@ -14,7 +19,10 @@ export type MembersSectionProps = {
   /** Each member's net (the balance view), shown in the row; by member id. */
   nets?: readonly MemberBalance[];
   /** The group's expenses, for "In 2 of 6 expenses"; none: no such line. */
-  expenses?: Parameters<typeof expenseCounts>[0];
+  expenses?: readonly Expense[];
+  /** The recorded payments and who pays whom, for a member's detail. */
+  settlements?: readonly Settlement[];
+  transfers?: readonly BalanceTransfer[];
 };
 
 /**
@@ -23,7 +31,8 @@ export type MembersSectionProps = {
  * expenses" once there is an expense, the member's net when `nets` is given
  * (the amount bold and right-aligned as in Expenses, "gets back" / "owes"
  * small under it, or "settled up")
- * and a chevron; it opens "Edit member" (rename, Remove…). "Add member" opens
+ * and a chevron; it opens why they owe or get back that (MemberDetail), with
+ * Rename and Remove…, or "Edit member" with no `nets`. "Add member" opens
  * a separate Modal, so no Modal is ever opened inside another.
  */
 export function MembersSection({
@@ -31,6 +40,8 @@ export function MembersSection({
   members,
   nets,
   expenses = [],
+  settlements = [],
+  transfers = [],
 }: MembersSectionProps) {
   const netOf = new Map(nets?.map((balance) => [balance.id, balance.net]));
   const countOf = expenseCounts(expenses);
@@ -49,6 +60,9 @@ export function MembersSection({
                   groupId={groupId}
                   memberId={member.id}
                   memberName={member.name}
+                  detail={
+                    net ? { net, expenses, settlements, transfers } : undefined
+                  }
                 >
                   {/* Decoration: the name says the same. Tinted like Who
                       pays whom (owes clay, gets back green, settled grey);
