@@ -60,11 +60,11 @@ describe("MemberDetail", () => {
     );
     expect(text).not.toContain("Payments received");
     expect(text).toContain("In 2 of 2 expenses Own share");
-    // Another year than today's: the year shows.
+    // No year: the server render does not know today (formatDay's own test).
     expect(text).toContain(
-      "No description Sat 19 Dec 2020 · paid 10,000 MMK 5,000 MMK",
+      "No description Sat 19 Dec · paid 10,000 MMK 5,000 MMK",
     );
-    expect(text).toContain("Hotel Sat 19 Dec 2020 · Aung paid 30,000 MMK");
+    expect(text).toContain("Hotel Sat 19 Dec · Aung paid 30,000 MMK");
   });
 
   it("a member who gets back: who pays them, and payments received", () => {
@@ -89,6 +89,28 @@ describe("MemberDetail", () => {
     const text = render({ expenses: [], net: mmk(5000n), transfers: [] });
     expect(text).toContain("Payments made + 5,000 Gets back 5,000 MMK");
     expect(text).not.toMatch(/In \d|Not in any/);
+  });
+
+  it("one expense in the group: In 1 of 1 expense", () => {
+    expect(render({ expenses: [HOTEL] })).toContain("In 1 of 1 expense Own");
+  });
+
+  // Class check only: it proves the classes are rendered, not the layout.
+  it("a long or Burmese name wraps inside its chip and its row", () => {
+    for (const name of ["W".repeat(40), "ကျော်ကျော်"]) {
+      const friend = { ...AUNG, name };
+      const html = renderToStaticMarkup(
+        createElement(MemberDetail, {
+          ...BASE,
+          expenses: [{ ...HOTEL, payer: friend }],
+          transfers: [{ from: SU, to: friend, amount: mmk(20000n) }],
+        }),
+      );
+      const classOf = (text: string) =>
+        html.match(new RegExp(`class="([^"]*)">${text}`))?.[1] ?? "";
+      expect(classOf(`Pays ${name}`)).toMatch(/max-w-full.*break-words/);
+      expect(classOf(`Sat 19 Dec · ${name} paid`)).toMatch(/break-words/);
+    }
   });
 
   it("5 or more expenses: the first 3 and Show all", () => {

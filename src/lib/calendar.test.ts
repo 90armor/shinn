@@ -5,6 +5,7 @@ import {
   isPickable,
   formatLongDate,
   formatDateHeading,
+  formatDay,
   formatShortDate,
   formatMonthYear,
   monthGrid,
@@ -197,6 +198,14 @@ describe("formatShortDate", () => {
     ["2024-02-29", "Thu 29 Feb"],
   ])("%s -> %s (weekday, day, month; no year)", (date, text) => {
     expect(formatShortDate(date)).toBe(text);
+  });
+});
+
+describe("formatDay", () => {
+  it("adds the year only for another year than today's", () => {
+    expect(formatDay("2026-12-14", "2026-12-23")).toBe("Mon 14 Dec");
+    expect(formatDay("2025-12-15", "2026-12-23")).toBe("Mon 15 Dec 2025");
+    expect(formatDay("2025-12-15", "")).toBe("Mon 15 Dec");
   });
 });
 

@@ -9,7 +9,7 @@ import { useLocalToday } from "@/features/expense/browserClock";
 import { NO_DESCRIPTION_TEXT } from "@/features/expense/RepeatList";
 import type { Expense } from "@/features/expense/service";
 import type { Settlement } from "@/features/settlement/service";
-import { formatShortDate } from "@/lib/calendar";
+import { formatDay } from "@/lib/calendar";
 import { cx } from "@/lib/cx";
 import { formatAmount, formatMoney, isZero, type Money } from "@/lib/money";
 
@@ -37,7 +37,7 @@ export function MemberDetail({
   settlements,
   transfers,
 }: MemberDetailProps) {
-  const thisYear = useLocalToday().slice(0, 4);
+  const today = useLocalToday();
   const status = memberStatus(net);
   const own = memberBreakdown({
     memberId,
@@ -123,7 +123,7 @@ export function MemberDetail({
                           {expense.description ?? NO_DESCRIPTION_TEXT}
                         </span>{" "}
                         <span className="text-xs break-words text-muted">
-                          {`${dayText(expense.date, thisYear)} · ${
+                          {`${formatDay(expense.date, today)} · ${
                             expense.payer.id === memberId
                               ? `paid ${formatMoney(expense.amount)}`
                               : `${expense.payer.name} paid`
@@ -167,11 +167,4 @@ function SumRow({
       </dd>
     </div>
   );
-}
-
-/** "Sat 19 Dec", with the year unless it is this year's. */
-function dayText(date: string, thisYear: string): string {
-  const year = date.slice(0, 4);
-  const day = formatShortDate(date);
-  return year === thisYear ? day : `${day} ${Number(year)}`;
 }
