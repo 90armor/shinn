@@ -34,8 +34,8 @@ export function AboutContent() {
           these too.
         </p>
         <p>
-          On this device: the list of groups you opened here and your theme
-          choice.
+          On this device: the list of groups you opened here, who you are in
+          each if you said so, and your theme choice.
         </p>
         <p>Shinn has no ads and no tracking.</p>
       </Section>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AmountText } from "@/components/AmountText";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import { FoldedList, shownCount } from "@/features/balance/FoldedList";
@@ -21,6 +22,8 @@ export type MemberDetailProps = {
   expenses: readonly Expense[];
   settlements: readonly Settlement[];
   transfers: readonly BalanceTransfer[];
+  /** Under the amount and the chips: This is me (MemberItem). */
+  action?: ReactNode;
 };
 
 /**
@@ -36,6 +39,7 @@ export function MemberDetail({
   expenses,
   settlements,
   transfers,
+  action,
 }: MemberDetailProps) {
   const today = useLocalToday();
   const status = memberStatus(net);
@@ -80,6 +84,7 @@ export function MemberDetail({
             )}
           </p>
         )}
+        {action}
       </div>
       <section className="flex flex-col gap-1 border-t border-border pt-4">
         <h3 className="font-semibold">How it adds up</h3>

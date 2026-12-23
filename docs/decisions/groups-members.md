@@ -145,3 +145,13 @@ A Members row opens the member's detail: "owes" / "gets back" with the amount, w
 - It explains the total, not a debt per person: Shinn shortens the list of payments, so a member may pay someone they never shared an expense with.
 - The detail is rendered only while open: every row's hidden copy would be up to members × expenses rows. Measured with 40 members and 300 expenses: the page's HTML grew by 0.1% (Next 16.4.6, 2026-12-23).
 - 5 or more payment lines show 3 and "and N more"; the who-pays-whom card has them all. (claude/project-thread-5clji6)
+
+### Who are you
+
+Over the who-pays-whom card (never on Get started) a card asks "Who are you?" with every member's name as a button; one tap turns it into "You owe 17,250 MMK / Pay Aung", "You get back …" or "You're settled up" (`youLine`). That card opens the member's detail, titled "Su (you)", with "Not you?". ✕ hides the question for someone who is not in the group; This is me / Not me in a member's detail (Members tab) brings it back or takes the answer away. Why: most people open a group to see what they themselves owe (outsider review, item 6). The user chose the names in the page (2026-12-23) over a pop-up, which gets closed unread, stands in the way of adding an expense, and asks again in each app's own browser; and over one row that opens a list, which takes one more tap.
+
+- The answer is `me` on the group's entry in this device's list (`recentGroups.ts`): a member id, null for hidden, missing for not answered. It goes with the entry and is never sent to the server. A bad value, or a member removed since, asks again. An answer the storage did not keep lasts until a reload (`me.ts`).
+- The server can't know the answer, so the card is blank, as tall as "You owe", until JavaScript has run. Limit: the page below moves once on a load where nobody answered yet, or where the question is hidden; the common case, answered, does not move.
+- A tap on a name swaps what is under the finger, so this card, and Mark as paid under it, ignore a double tap's second tap (`useRepeatTap`).
+- Words in clay or green and the amount in ink, as in the Members tab (the user's earlier choice).
+- Limit: after deleting a group and Undo, and once 10 other groups have been opened since, it asks once more. (claude/project-thread-varg4g)

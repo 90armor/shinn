@@ -34,7 +34,7 @@ export function memberRowButton(scope: Locator, name: string): Locator {
 
 /**
  * Opens a member's dialog from their row. It starts on the detail view, named
- * after the member, or on "Edit member" in a group with nothing to explain
+ * after the member ("Su (you)" for the one chosen in "Who are you?"), or on "Edit member" in a group with nothing to explain
  * yet (no expense, no payment).
  */
 export async function openMember(
@@ -45,6 +45,7 @@ export async function openMember(
   const row = memberRowButton(scope, name);
   const dialog = page
     .getByRole("dialog", { name, exact: true })
+    .or(page.getByRole("dialog", { name: `${name} (you)`, exact: true }))
     .or(page.getByRole("dialog", { name: "Edit member" }));
   await expect(async () => {
     if (!(await dialog.isVisible())) await row.click();

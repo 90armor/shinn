@@ -85,6 +85,12 @@ describe("MemberDetail", () => {
     expect(text).not.toContain("pays");
   });
 
+  it("the action sits under the payment chips, before the sum", () => {
+    expect(render({ action: "This is me" })).toMatch(
+      /^ owes 20,000 MMK Pays Aung 20,000 MMK This is me How it adds up/,
+    );
+  });
+
   it("a group with a payment and no expenses: no expenses part", () => {
     const text = render({ expenses: [], net: mmk(5000n), transfers: [] });
     expect(text).toContain("Payments made + 5,000 Gets back 5,000 MMK");

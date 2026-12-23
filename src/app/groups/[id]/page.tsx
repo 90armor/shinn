@@ -32,6 +32,7 @@ import {
 } from "@/features/group/service";
 import { MembersSection } from "@/features/member/MembersSection";
 import { listMembers } from "@/features/member/service";
+import { YouCard } from "@/features/member/YouCard";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
 import { cx } from "@/lib/cx";
@@ -166,7 +167,8 @@ async function GroupDetails({
   if (!deleted.ok) throw new Error("Could not load deleted expenses");
 
   // Header, then the answer: Get started (no expenses and no payments yet) or
-  // the who-pays-whom card, each holding the page's one Add expense; then the
+  // the who-pays-whom card with "Who are you?" / "You owe" over it (YouCard),
+  // each holding the page's one Add expense; then the
   // tabs. Get started opens on Members (who is in the group is its step 1);
   // the key remounts the tabs when the first expense swaps the cards, so they
   // open on Expenses then.
@@ -215,14 +217,23 @@ async function GroupDetails({
           members={members.value}
         />
       ) : (
-        <WhoPaysWhomCard
-          groupId={group.id}
-          currency={group.currency}
-          members={members.value}
-          view={balance.value}
-          expenses={expenses.value}
-          settlements={settlements.value}
-        />
+        <div className="flex flex-col gap-4">
+          <YouCard
+            groupId={group.id}
+            nets={balance.value.members}
+            expenses={expenses.value}
+            settlements={settlements.value}
+            transfers={balance.value.transfers}
+          />
+          <WhoPaysWhomCard
+            groupId={group.id}
+            currency={group.currency}
+            members={members.value}
+            view={balance.value}
+            expenses={expenses.value}
+            settlements={settlements.value}
+          />
+        </div>
       )}
       <Tabs
         key={gettingStarted ? "getting-started" : "group"}

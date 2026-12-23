@@ -190,6 +190,10 @@ Supersedes "the list opens when a dialog inside one is open" in the entry on 5 o
 
 An open group page's phone "⋯" sheet ends with the "About and privacy" link. Supersedes the limit above that About is one step away there. Why: that page has no Menu to hold it (user's OK 2026-12-22). (claude/project-thread-gehlmx)
 
+### Two cards over the tabs
+
+"Who are you?" / "You owe" is its own card 16px over the who-pays-whom card. Supersedes "the answer card is the one surface" in Group page hero + tabs above. Why: a person's own amount is what they look for first, and it is an answer to them, not one of the group's lines (groups-members.md › Who are you). (claude/project-thread-varg4g)
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

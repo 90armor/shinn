@@ -21,6 +21,12 @@ describe("GroupPageSkeleton", () => {
     expect(html).not.toMatch(/[" ]animate-pulse/);
   });
 
+  it("has the You owe card, as tall as the real one, 16px over who pays whom", () => {
+    expect(html).toMatch(
+      /<div class="flex flex-col gap-4"><div class="flex min-h-18 [^"]*bg-surface/,
+    );
+  });
+
   it("has the card's two buttons only from md: below it they are in the bottom bar", () => {
     expect(html).toMatch(
       /<div class="[^"]*max-md:hidden[^"]*"><div [^>]*w-28[^>]*><\/div><div [^>]*w-36[^>]*><\/div><\/div>/,
