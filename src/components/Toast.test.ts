@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TOAST_MS, ToastViewport, toastOnSuccess } from "./Toast";
+import { toastMs, ToastViewport, toastOnSuccess } from "./Toast";
 
 type State = { error: string | null; id?: string };
 
@@ -32,20 +32,20 @@ describe("toastOnSuccess", () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
-  it("builds the message and action from the finished state (Payment marked + Undo)", async () => {
+  it("builds the message and action from the finished state (Su paid Aung 30,000 MMK + Undo)", async () => {
     const showToast = vi.fn();
     const onAction = vi.fn();
     const wrapped = toastOnSuccess(
       async (): Promise<State> => ({ error: null, id: "p1" }),
       (state) => ({
-        message: "Payment marked",
+        message: "Su paid Aung 30,000 MMK",
         extra: { label: "Undo", onAction: () => onAction(state.id) },
       }),
       showToast,
     );
     await wrapped({ error: null }, new FormData());
     const [message, action] = showToast.mock.calls[0];
-    expect(message).toBe("Payment marked");
+    expect(message).toBe("Su paid Aung 30,000 MMK");
     action.onAction();
     expect(onAction).toHaveBeenCalledWith("p1");
   });
@@ -80,12 +80,12 @@ describe("ToastViewport", () => {
   it("shows the message on a card in the theme's colours, and the action as a named button", () => {
     const html = render({
       id: 1,
-      message: "Payment marked",
+      message: "Su paid Aung 30,000 MMK",
       extra: { label: "Undo", ariaLabel: "Undo payment", onAction: () => {} },
     });
     expect(html).toMatch(/<div class="[^"]*\bbg-toast\b[^"]*\btext-ink\b/);
     expect(html).toMatch(/<div class="[^"]*\bborder-border\b/);
-    expect(html).toContain(">Payment marked</span>");
+    expect(html).toContain(">Su paid Aung 30,000 MMK</span>");
     expect(html).toMatch(
       /<button type="button" aria-label="Undo payment"[^>]*>Undo<\/button>/,
     );
@@ -115,7 +115,9 @@ describe("ToastViewport", () => {
     expect(buttons(failed)).toEqual(["Dismiss"]);
   });
 
-  it("stays 4 seconds (mockup)", () => {
-    expect(TOAST_MS).toBe(4000);
+  it("stays 4 seconds, 8 with an action to reach, and a failed one until it is dismissed", () => {
+    expect(toastMs()).toBe(4000);
+    expect(toastMs({ label: "Undo", onAction: () => {} })).toBe(8000);
+    expect(toastMs("failed")).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ describe("FoldedList", () => {
     expect(button).toContain(`aria-controls="${id}"`);
   });
 
-  it("keeps the folded lines rendered, so their forms keep their state", () => {
+  it("keeps the folded lines rendered, so one that is saving keeps its state", () => {
     expect(items(render(9))).toHaveLength(9);
   });
 

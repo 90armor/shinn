@@ -1,3 +1,4 @@
+import type { Member } from "@/features/member/service";
 import type { AppError } from "@/lib/appError";
 import {
   formError,
@@ -5,11 +6,11 @@ import {
   toFormState,
   type FormState,
 } from "@/lib/formState";
-import { formatAmount, type Money } from "@/lib/money";
+import { formatAmount, formatMoney, type Money } from "@/lib/money";
 import type { Settlement } from "./service";
 
 // Settle ("Mark as paid") form: every field is hidden (the line it belongs to),
-// so every error shows at form level.
+// so every error shows in the toast (settleToastMessage).
 export const SETTLE_FIELDS = [
   "groupId",
   "fromId",
@@ -22,27 +23,20 @@ export type SettleFormValues = Record<SettleField, string>;
 /**
  * After a successful submit, `settlementId` is the new payment (the toast's
  * Undo). `changed`: not saved, because a payment between the two was recorded
- * or undone after the page loaded. It has no `error`, so the Modal closes and
- * a toast says it: the refreshed list usually no longer has the line, and an
- * alert would go with it (docs/decisions/balance-settle.md).
+ * or undone after the page loaded; it is not an `error`, as the action then
+ * refreshes the page (docs/decisions/balance-settle.md).
  */
 export type SettleFormState = FormState<SettleField> & {
   settlementId?: string;
   changed?: true;
 };
 
-export function initialSettleFormState(
-  groupId: string,
-  fromId: string,
-  toId: string,
-  amount: string,
-  lastPaymentId: string,
-): SettleFormState {
-  return {
-    error: null,
-    values: { groupId, fromId, toId, amount, lastPaymentId },
-  };
-}
+/** One "Who pays whom" line, as the toast names it. */
+export type SettleLine = {
+  from: Pick<Member, "name">;
+  to: Pick<Member, "name">;
+  amount: Money;
+};
 
 /**
  * The newest payment from `fromId` to `toId` in `settlements` (newest first,
@@ -72,17 +66,19 @@ export function toSettleFormState(
   return toFormState(error, values);
 }
 
-/** The toast's text once the form has finished without an `error`. */
-export function settleToastMessage({
-  changed,
-}: Pick<SettleFormState, "changed">): string {
-  return changed
-    ? "Not saved: a payment between these two was already recorded or undone. Check Payments."
-    : "Payment marked";
-}
-
-export function settleFormError(state: SettleFormState): string | undefined {
-  return formError(state, []);
+/** The toast's text once a payment was saved, or was not. */
+export function settleToastMessage(
+  state: SettleFormState,
+  { from, to, amount }: SettleLine,
+): string {
+  if (state.changed) {
+    return `Not saved: a payment between ${from.name} and ${to.name} was already recorded or undone. Check Payments.`;
+  }
+  const error = formError(state, []);
+  if (error !== undefined) {
+    return `Error: ${from.name} pays ${to.name} ${formatMoney(amount)}. ${error}`;
+  }
+  return `${from.name} paid ${to.name} ${formatMoney(amount)}`;
 }
 
 /**

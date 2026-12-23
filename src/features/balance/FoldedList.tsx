@@ -25,34 +25,16 @@ export type FoldedListProps = {
  * The who-pays-whom lines: a long list shows its first FOLDED_ROWS and "Show
  * all N"; opened, all of them and "Show fewer".
  *
- * Like Tabs' closed panels, folded lines stay rendered and are `hidden`, so a
- * line's Mark as paid form keeps its state and a late error still reopens its
- * Modal. A Modal open inside a folded line would be drawn nowhere while the
- * page is inert, so the list opens then: when the Modal opens there, or when
- * a refresh moves its line past the shown ones.
+ * Folded lines stay rendered and are `hidden`, so one that is folded while it
+ * saves loses nothing.
  */
 export function FoldedList({ label, rows }: FoldedListProps) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
   const button = useRef<HTMLDivElement>(null);
   const justFolded = useRef(false);
   const shown = shownCount(rows.length, expanded);
   const foldable = shownCount(rows.length, false) < rows.length;
-
-  useEffect(() => {
-    const element = list.current;
-    if (!element) return;
-    const observer = new MutationObserver(() => {
-      if (element.querySelector("li[hidden] dialog[open]")) setExpanded(true);
-    });
-    observer.observe(element, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["open", "hidden"],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   // Show fewer takes away the lines above the button, which can leave it off
   // the screen: bring it back once they are gone.
@@ -64,7 +46,7 @@ export function FoldedList({ label, rows }: FoldedListProps) {
 
   return (
     <div className="flex flex-col border-t border-border">
-      <ul ref={list} id={id} aria-label={label} className="flex flex-col">
+      <ul id={id} aria-label={label} className="flex flex-col">
         {rows.map(({ key, content }, index) => (
           <li
             key={key}

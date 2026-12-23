@@ -14,7 +14,7 @@ export function ToastDemo() {
       <Button
         variant="secondary"
         onClick={() =>
-          showToast("Payment marked", {
+          showToast("Su paid Aung 30,000 MMK", {
             label: "Undo",
             onAction: () => showToast("Payment undone"),
           })

@@ -6,6 +6,7 @@ import type { Member } from "@/features/member/service";
 import { newestPaymentId } from "@/features/settlement/formState";
 import type { Settlement } from "@/features/settlement/service";
 import { SettleForm } from "@/features/settlement/SettleForm";
+import { SettleHeading, SettleLines } from "@/features/settlement/SettleLines";
 import type { CurrencyCode } from "@/lib/currency";
 import { formatAmount } from "@/lib/money";
 import { settleHeading, type BalanceView } from "./balanceView";
@@ -30,7 +31,7 @@ export type WhoPaysWhomCardProps = {
  * as one row (initials "A → B", the names (wrapping, never cut), the amount as a right-aligned
  * column, "65,000 MMK" with the currency small and muted; on phones the
  * names sit over the amount) with its own "Mark as paid" button ("Mark
- * paid" on phones) + confirm Modal (SettleForm); 5 or more show the first 3
+ * paid" on phones; SettleForm, SettleLines); 5 or more show the first 3
  * and "Show all" (FoldedList). Each
  * member's net is in the Members tab (MembersSection).
  */
@@ -43,96 +44,100 @@ export function WhoPaysWhomCard({
   settlements,
 }: WhoPaysWhomCardProps) {
   const count = view.transfers.length;
+  // A recomputed balance can contain a line with the same from-to-amount key
+  // (settling a later greedy line need not zero anyone).
+  const lines = view.transfers.map((transfer) => ({
+    transfer,
+    key: `${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`,
+  }));
   return (
-    <section
-      aria-label="Who pays whom"
-      className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card sm:p-6 forced-colors:border"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-xl font-semibold">{settleHeading(count)}</h2>
-          <p className="text-sm text-muted">
-            {count > 0
-              ? "Mark each one paid when the money changes hands."
-              : "No payments needed."}
-          </p>
+    <SettleLines linesKey={lines.map(({ key }) => key).join()}>
+      <section
+        aria-label="Who pays whom"
+        className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card sm:p-6 forced-colors:border"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <SettleHeading>{settleHeading(count)}</SettleHeading>
+            <p className="text-sm text-muted">
+              {count > 0
+                ? "Mark each one paid when the money changes hands."
+                : "No payments needed."}
+            </p>
+          </div>
+          {/* Always true here (an expense or a payment needs members); kept so
+              the card never offers a form the service would reject. */}
+          {members.length > 0 && (
+            <AddExpenseForm
+              groupId={groupId}
+              currency={currency}
+              members={members}
+              repeatFrom={expenses}
+              phoneBar
+            />
+          )}
         </div>
-        {/* Always true here (an expense or a payment needs members); kept so
-            the card never offers a form the service would reject. */}
-        {members.length > 0 && (
-          <AddExpenseForm
-            groupId={groupId}
-            currency={currency}
-            members={members}
-            repeatFrom={expenses}
-            phoneBar
+        {count > 0 && (
+          <FoldedList
+            label="Who pays whom"
+            rows={lines.map(({ transfer, key }) => ({
+              key,
+              content: (
+                <>
+                  {/* Decoration: the names say the same. Dropped under 360px, where
+                      the names and amount need the room. */}
+                  <span
+                    aria-hidden="true"
+                    className="flex shrink-0 items-center max-[359px]:hidden"
+                  >
+                    <Initials name={transfer.from.name} tone="owe" />
+                    <span className="text-muted">
+                      <ArrowRightIcon />
+                    </span>
+                    <Initials name={transfer.to.name} tone="owed" />
+                  </span>
+                  {/* Names are never cut: the line wraps between the names and
+                      "pays", never inside a name that fits a line (inline-block),
+                      and only a name longer than the line breaks inside. From sm
+                      up the amount is its own right-aligned column (`contents`:
+                      one element still holds the text "A pays B amount"); on
+                      phones the names sit over the amount, so neither squeezes
+                      the other out; only a huge amount on a narrow phone breaks
+                      onto a second line. */}
+                  <span className="flex min-w-0 flex-1 flex-col sm:contents">
+                    <span className="text-sm break-words text-ink sm:min-w-0 sm:flex-1 sm:text-base">
+                      <span className="inline-block max-w-full">
+                        {transfer.from.name}
+                      </span>{" "}
+                      <span className="text-muted">pays</span>{" "}
+                      <span className="inline-block max-w-full">
+                        {transfer.to.name}
+                      </span>
+                    </span>{" "}
+                    <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
+                      {formatAmount(transfer.amount)}{" "}
+                      <span className="text-xs font-medium text-muted">
+                        {transfer.amount.currency}
+                      </span>
+                    </span>
+                  </span>
+                  <SettleForm
+                    groupId={groupId}
+                    from={transfer.from}
+                    to={transfer.to}
+                    amount={transfer.amount}
+                    lastPaymentId={newestPaymentId(
+                      settlements,
+                      transfer.from.id,
+                      transfer.to.id,
+                    )}
+                  />
+                </>
+              ),
+            }))}
           />
         )}
-      </div>
-      {count > 0 && (
-        <FoldedList
-          label="Who pays whom"
-          rows={view.transfers.map((transfer) => ({
-            // A recomputed balance can contain a line with the same
-            // from-to-amount key (settling a later greedy line need not
-            // zero anyone); React then keeps its SettleForm and state,
-            // so SettleForm closes its own Modal on success.
-            key: `${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`,
-            content: (
-              <>
-                {/* Decoration: the names say the same. Dropped under 360px, where
-                  the names and amount need the room. */}
-                <span
-                  aria-hidden="true"
-                  className="flex shrink-0 items-center max-[359px]:hidden"
-                >
-                  <Initials name={transfer.from.name} tone="owe" />
-                  <span className="text-muted">
-                    <ArrowRightIcon />
-                  </span>
-                  <Initials name={transfer.to.name} tone="owed" />
-                </span>
-                {/* Names are never cut: the line wraps between the names and
-                  "pays", never inside a name that fits a line (inline-block),
-                  and only a name longer than the line breaks inside. From sm
-                  up the amount is its own right-aligned column (`contents`:
-                  one element still holds the text "A pays B amount"); on
-                  phones the names sit over the amount, so neither squeezes
-                  the other out; only a huge amount on a narrow phone breaks
-                  onto a second line. */}
-                <span className="flex min-w-0 flex-1 flex-col sm:contents">
-                  <span className="text-sm break-words text-ink sm:min-w-0 sm:flex-1 sm:text-base">
-                    <span className="inline-block max-w-full">
-                      {transfer.from.name}
-                    </span>{" "}
-                    <span className="text-muted">pays</span>{" "}
-                    <span className="inline-block max-w-full">
-                      {transfer.to.name}
-                    </span>
-                  </span>{" "}
-                  <span className="font-semibold tabular-nums max-sm:self-start max-sm:[overflow-wrap:anywhere] sm:shrink-0 sm:text-right sm:whitespace-nowrap">
-                    {formatAmount(transfer.amount)}{" "}
-                    <span className="text-xs font-medium text-muted">
-                      {transfer.amount.currency}
-                    </span>
-                  </span>
-                </span>
-                <SettleForm
-                  groupId={groupId}
-                  from={transfer.from}
-                  to={transfer.to}
-                  amount={transfer.amount}
-                  lastPaymentId={newestPaymentId(
-                    settlements,
-                    transfer.from.id,
-                    transfer.to.id,
-                  )}
-                />
-              </>
-            ),
-          }))}
-        />
-      )}
-    </section>
+      </section>
+    </SettleLines>
   );
 }
