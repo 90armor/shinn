@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { buttonClassName } from "@/components/Button";
 import {
   CoinIcon,
@@ -15,9 +9,6 @@ import {
   LinkIcon,
   LockIcon,
   PlusIcon,
-  ReceiptIcon,
-  SettleIcon,
-  UsersIcon,
 } from "@/components/Icons";
 import { AboutLink } from "@/features/about/AboutLink";
 import { CURRENCY_CODES } from "@/lib/currency";
@@ -25,6 +16,7 @@ import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { groupsOverviewAction } from "./actions";
 import { overviewStatusLabel, type GroupOverview } from "./groupOverview";
+import { HomeSwap } from "./HomeSwap";
 import {
   byLastUpdated,
   deviceStorage,
@@ -260,32 +252,15 @@ function StatusPill({ overview }: { overview: GroupOverview }) {
   );
 }
 
-const STEPS: readonly { icon: ReactNode; title: string; text: string }[] = [
-  {
-    icon: <UsersIcon />,
-    title: "Create a group",
-    text: "Name it and add the people in it.",
-  },
-  {
-    icon: <ReceiptIcon />,
-    title: "Add expenses",
-    text: "Who paid, who shared, split equally, by amount or by shares.",
-  },
-  {
-    icon: <SettleIcon />,
-    title: "Settle up",
-    text: "Shinn works out a short list of payments. Mark them paid.",
-  },
-];
-
 /**
- * No groups on this device: what Shinn does, three steps and Create a group.
- * Phones: text, steps, button. From md two columns: text and button on the
- * left, the steps on the right.
+ * No groups on this device: what Shinn does, Create a group, and an example
+ * group that swaps with the three steps (HomeSwap). Phones: in that order,
+ * then About. From md two columns: the words, button and About on the left,
+ * the swap on the right.
  */
 function FirstVisit() {
   return (
-    <div className="my-auto grid w-full max-w-4xl gap-6 md:grid-cols-2 md:gap-x-12 md:gap-y-6">
+    <div className="my-auto grid w-full max-w-4xl gap-x-12 gap-y-6 md:grid-cols-2 md:gap-y-4">
       <div className="flex flex-col gap-3 md:self-end">
         <p className="text-sm font-medium text-primary">
           Shared expenses, sorted
@@ -297,31 +272,16 @@ function FirstVisit() {
           For trips, house bills and the office coffee run. Add what everyone
           paid; Shinn tells each person what to send.
         </p>
-      </div>
-      <ol className="flex flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
-        {STEPS.map((step) => (
-          <li key={step.title} className="flex gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-field text-primary">
-              {step.icon}
-            </span>
-            <span className="flex flex-col">
-              <span className="font-semibold">{step.title}</span>
-              <span className="text-sm text-muted">{step.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-col gap-4 md:self-start">
         <Link
           href="/groups/new"
           className={buttonClassName({
             size: "lg",
-            className: "w-full md:w-auto md:self-start",
+            className: "mt-3 w-full md:w-auto md:self-start",
           })}
         >
           Create a group
         </Link>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5">
             <LockIcon />
             No login
@@ -335,6 +295,11 @@ function FirstVisit() {
             {CURRENCY_CODES.join(", ")}
           </span>
         </p>
+      </div>
+      <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
+        <HomeSwap />
+      </div>
+      <div className="flex md:self-start">
         <AboutLink />
       </div>
     </div>
