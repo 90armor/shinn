@@ -14,7 +14,7 @@ import {
 import { useRepeatTap } from "@/components/repeatTap";
 
 /** How long no line can be pressed after the lines change or a save ends. */
-export const SETTLE_PAUSE_MS = 1000;
+const SETTLE_PAUSE_MS = 1000;
 
 type SettleLinesValue = {
   /** The line being saved (SettleForm's own id), or null. */

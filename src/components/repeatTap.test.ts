@@ -24,9 +24,10 @@ describe("nextTap", () => {
     expect(nextTap(twice, 0, { ...tap, time: 5200 }).repeat).toBe(false);
   });
 
-  it("counts from the first tap, so tapping on is taken again after 1 s", () => {
+  it("counts from the newest tap: a third quick one is refused too, one a second later is not", () => {
     const twice = nextTap(after, 2, { ...tap, time: 5600 });
-    expect(twice.repeat).toBe(true);
-    expect(nextTap(twice, 3, { ...tap, time: 6100 }).repeat).toBe(false);
+    const third = nextTap(twice, 3, { ...tap, time: 6100 });
+    expect(third.repeat).toBe(true);
+    expect(nextTap(third, 1, { ...tap, time: 7100 }).repeat).toBe(false);
   });
 });
