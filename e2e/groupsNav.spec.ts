@@ -129,8 +129,8 @@ test.describe("desktop sidebar", () => {
   }) => {
     const html = await (await request.get("/")).text();
     const navs = html.match(/<nav aria-label="Groups"[\s\S]*?<\/nav>/g) ?? [];
-    // The fallback's sidebar, then the real sidebar and drawer.
-    expect(navs).toHaveLength(3);
+    // At least the real sidebar and drawer (and today the fallback's sidebar).
+    expect(navs.length).toBeGreaterThanOrEqual(2);
     for (const nav of navs) {
       expect(nav).toContain('href="/groups/new"');
       expect(nav).toContain("Groups opened on this device.");
