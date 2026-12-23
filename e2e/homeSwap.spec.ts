@@ -113,11 +113,17 @@ test("untouched, the example swaps to the steps once, and not again after About 
   await expectNoSwap(page);
 
   const main = page.getByRole("main");
-  await main.getByRole("link", { name: "About and privacy" }).click();
-  await expect(page).toHaveURL(/\/about$/);
-  await page.goBack();
-  await expect(toSteps(page)).toBeVisible();
-  await expectNoSwap(page);
+  // Back with the browser's button, then with a link.
+  for (const comeBack of [
+    () => page.goBack(),
+    () => page.getByRole("link", { name: "Shinn home" }).click(),
+  ]) {
+    await main.getByRole("link", { name: "About and privacy" }).click();
+    await expect(page).toHaveURL(/\/about$/);
+    await comeBack();
+    await expect(toSteps(page)).toBeVisible();
+    await expectNoSwap(page);
+  }
 });
 
 test("a page left before the swap still swaps after coming back", async ({
