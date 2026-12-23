@@ -11,6 +11,7 @@
 ## Next
 
 - Started by the user on 2026-12-23, one thread each, every one with its own mockup and plan to OK: a sample group on Home (decision 27 chose no sample card, so show it first) and why a member owes; then "Who are you?" / "You owe…" (outside the v1 scope: README › v1 Scope first).
+- `src/features/group/restore.test.ts` › "restores a group with thousands of rows" can pass its 5 s limit when other checks run beside it (it did twice in a small cloud container): raise its timeout in its own `fix/` PR.
 - Not tested: a real phone, Safari, a screen reader.
 
 ## Lessons

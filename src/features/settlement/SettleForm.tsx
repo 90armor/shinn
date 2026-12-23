@@ -33,8 +33,8 @@ type Props = {
  * "Mark as paid" button for one "Who pays whom" line: one press records that
  * `from` paid `to` the full suggested `amount`, and the page refreshes; the
  * line usually disappears, but the recomputed balance can contain the same
- * line again. The outcome is always a toast (savePayment): there is no form
- * left on the page to hold an error. When a press counts: SettleLines.
+ * line again. The outcome is always a toast (savePayment): the line has
+ * no place for an alert, and usually goes. When a press counts: SettleLines.
  */
 export function SettleForm({
   groupId,
