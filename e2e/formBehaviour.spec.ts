@@ -1398,7 +1398,7 @@ test("Member detail: a tap shows how the amount adds up; Remove… and Rename ke
     "Owes",
   ]);
   await expect(detail.getByRole("definition")).toHaveText([
-    "0",
+    "0.00",
     "− 5.00",
     "5.00 USD",
   ]);

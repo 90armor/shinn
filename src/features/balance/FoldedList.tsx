@@ -22,7 +22,7 @@ export type FoldedListProps = {
 };
 
 /**
- * The who-pays-whom lines: a long list shows its first FOLDED_ROWS and "Show
+ * The who-pays-whom lines, and the expenses in a member's detail: a long list shows its first FOLDED_ROWS and "Show
  * all N"; opened, all of them and "Show fewer".
  *
  * Folded lines stay rendered and are `hidden`, so one that is folded while it

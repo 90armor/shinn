@@ -51,11 +51,11 @@ const ALERT =
  * and Rename), "edit" (the name field, Remove… and Save) and "remove" (a
  * confirmation; Back returns to the view it came from). Opening starts on
  * "detail", or on "edit" when there is no `detail`. Closed, it holds the edit
- * view, so no name or amount is hidden in every row. Save: success closes the Modal and the page refreshes; an
- * error keeps it open. Remove: success removes the row (refresh), unmounting
- * this; an error keeps the confirmation open. Same seen/dismissed pattern as
- * EditGroupForm. MembersSection keys rows by member id, so this state stays
- * with its row.
+ * view, so no name or amount is hidden in every row. Save: success closes the
+ * Modal and the page refreshes; an error keeps it open. Remove: success
+ * removes the row (refresh), unmounting this; an error keeps the confirmation
+ * open. Same seen/dismissed pattern as EditGroupForm. MembersSection keys rows
+ * by member id, so this state stays with its row.
  */
 export function MemberItem({
   groupId,
@@ -266,7 +266,7 @@ export function MemberItem({
               }
             />
           </form>
-        ) : (
+        ) : view === "remove" ? (
           <form
             id={removeFormId}
             action={removeAction}
@@ -283,7 +283,7 @@ export function MemberItem({
             <input type="hidden" name="groupId" value={groupId} />
             <input type="hidden" name="memberId" value={memberId} />
           </form>
-        )}
+        ) : null}
       </Modal>
     </>
   );

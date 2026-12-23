@@ -163,7 +163,7 @@ function SumRow({
     <div className="flex flex-wrap justify-between gap-x-3 py-1.5">
       <dt className="text-muted">{label}</dt>
       <dd className="ml-auto tabular-nums">
-        {isZero(money) ? "0" : `${sign} ${formatAmount(money)}`}
+        {isZero(money) ? formatAmount(money) : `${sign} ${formatAmount(money)}`}
       </dd>
     </div>
   );
