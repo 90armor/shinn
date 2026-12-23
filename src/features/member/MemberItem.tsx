@@ -49,9 +49,10 @@ const ALERT =
  * One Members tab row and its Modal. The row is one button: the content
  * MembersSection gives (initials, name, "In N of M expenses", the net) and a
  * chevron, like an Expenses list row. The Modal has three views, so no Modal
- * ever opens inside another: "detail" (MemberDetail: why they owe; This
- * is me / Not me, for the YouCard; Remove… and Rename), "edit" (the name field, Remove… and Save) and "remove" (a
- * confirmation; Back returns to the view it came from). Opening starts on
+ * ever opens inside another: "detail" (MemberDetail: why they owe; This is me
+ * / Not me, for the YouCard; Remove… and Rename), "edit" (the name field,
+ * Remove… and Save) and "remove" (a confirmation; Back returns to the view it
+ * came from). Opening starts on
  * "detail", or on "edit" when there is no `detail`. Closed, it holds the edit
  * view, so no name or amount is hidden in every row. Save: success closes the
  * Modal and the page refreshes; an error keeps it open. Remove: success

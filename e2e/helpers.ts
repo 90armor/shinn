@@ -34,8 +34,9 @@ export function memberRowButton(scope: Locator, name: string): Locator {
 
 /**
  * Opens a member's dialog from their row. It starts on the detail view, named
- * after the member ("Su (you)" for the one chosen in "Who are you?"), or on "Edit member" in a group with nothing to explain
- * yet (no expense, no payment).
+ * after the member ("Su (you)" for the one chosen in "Who are you?"), or on
+ * "Edit member" in a group with nothing to explain yet (no expense, no
+ * payment).
  */
 export async function openMember(
   page: Page,

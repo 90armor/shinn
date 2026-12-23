@@ -62,10 +62,9 @@ export function YouCardView({
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const showToast = useToast();
-  // A tap swaps what is under the finger (a name for the You owe card, Show
-  // all for more names), so those ignore a double tap's second tap. Hide and
-  // Not you? never come under a finger: this card is at the page's top, the
-  // dialog's footer far below it.
+  // A tap swaps what is under the finger: a name for the You owe card, Show
+  // all for more names, a dialog's ✕ for Hide, the card for its dialog's Not
+  // you? in a short window. A double tap's second tap must do nothing here.
   const isRepeatTap = useRepeatTap();
 
   // A member removed since is no answer: ask again.
@@ -114,6 +113,7 @@ export function YouCardView({
             title="Hide"
             className="-mr-3 shrink-0"
             onClick={(event) => {
+              if (isRepeatTap()) return;
               focusSettleHeading(event.currentTarget);
               onAnswer(null);
               showToast("Hidden. Pick your name in Members any time.");
@@ -202,6 +202,7 @@ export function YouCardView({
           <Button
             variant="secondary"
             onClick={() => {
+              if (isRepeatTap()) return;
               focusName.current = 0;
               setOpen(false);
               onAnswer(undefined);

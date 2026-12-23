@@ -62,6 +62,18 @@ function buttonAt(page: Page, at: { x: number; y: number }) {
   );
 }
 
+/** The same for a button that is an icon alone: its label. */
+function labelAt(page: Page, at: { x: number; y: number }) {
+  return page.evaluate(
+    ({ x, y }) =>
+      document
+        .elementFromPoint(x, y)
+        ?.closest("button")
+        ?.getAttribute("aria-label"),
+    at,
+  );
+}
+
 async function centre(target: Locator) {
   const box = (await target.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -242,6 +254,64 @@ test.describe("phone", () => {
     await page.clock.runFor(1_000);
     await expect(heading).toBeVisible();
     expect(actions.count).toBe(0);
+  });
+
+  test("a double tap on a dialog's ✕ does not hide the question under it", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await createGroup(page, "E2E tap a cross", ["Aung", "Su"], "20");
+    await stopClock(page);
+    const hide = ask(page).getByRole("button", { name: "Hide" });
+    const dialog = await openDialog(
+      page,
+      addExpenseOpener(page),
+      "Add expense",
+    );
+    // The sheet hangs from the bottom: a screen as tall as puts its ✕ on Hide.
+    const close = dialog.getByRole("button", { name: "Close" });
+    const up = (await centre(hide)).y - (await centre(close)).y;
+    await page.setViewportSize({ width: 375, height: Math.round(812 + up) });
+    const at = await centre(close);
+    await page.mouse.click(at.x, at.y);
+    await expect(dialog).toBeHidden();
+    expect(await labelAt(page, at)).toBe("Hide");
+    await page.mouse.click(at.x, at.y);
+    await expect(ask(page)).toBeVisible();
+
+    // A second later the same tap is a real one.
+    await page.clock.runFor(1_000);
+    await page.mouse.click(at.x, at.y);
+    await expect(ask(page)).toHaveCount(0);
+  });
+
+  test("sideways: a double tap on the You owe card does not press Not you?", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width: 568, height: 320 });
+    // splitEqually(2000, 2): Su owes Aung 10.00.
+    await createGroup(page, "E2E tap sideways", ["Aung", "Su"], "20");
+    await nameButton(page, "Su").press("Enter");
+    const owe = page.getByRole("button", { name: /^You owe 10\.00 USD/ });
+    await expect(owe).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const card = (await owe.boundingBox())!;
+    await stopClock(page);
+
+    // The dialog's button comes right under the card: a fingertip away.
+    const first = { x: card.x + card.width / 2, y: card.y + card.height - 4 };
+    const second = { x: first.x, y: first.y + 20 };
+    await page.mouse.click(first.x, first.y);
+    await expect(page.getByRole("dialog", { name: "Su (you)" })).toBeVisible();
+    expect(await buttonAt(page, second)).toBe("Not you?");
+    await page.mouse.click(second.x, second.y);
+    await expect(page.getByRole("dialog", { name: "Su (you)" })).toBeVisible();
+
+    // A second later the same tap is a real one.
+    await page.clock.runFor(1_000);
+    await page.mouse.click(second.x, second.y);
+    await expect(ask(page)).toBeVisible();
   });
 
   test("a double tap on a Members row does not press the This is me that comes there", async ({

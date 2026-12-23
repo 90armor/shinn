@@ -28,9 +28,9 @@ export function nextTap(taps: Taps, detail: number, press: Press): Taps {
 
 /**
  * For a button that acts at once and can appear under a finger (Mark paid
- * when a dialog above it closes, a toast's Undo, "Who are you?" and This is me): the returned function says
- * whether the click being handled is the second tap of a double tap, whatever
- * the first one hit. Never true for the keyboard. Other buttons don't need
+ * when a dialog above it closes, a toast's Undo, "Who are you?" and This is
+ * me): the returned function says whether the click being handled is the
+ * second tap of a double tap, whatever the first one hit. Never true for the keyboard. Other buttons don't need
  * it: a form's button is disabled while it saves, and a delete asks first.
  */
 export function useRepeatTap(): () => boolean {

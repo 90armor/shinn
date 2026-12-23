@@ -152,6 +152,6 @@ Over the who-pays-whom card (never on Get started) a card asks "Who are you?" wi
 
 - The answer is `me` on the group's entry in this device's list (`recentGroups.ts`): a member id, null for hidden, missing for not answered. It goes with the entry and is never sent to the server. A bad value, or a member removed since, asks again. An answer the storage did not keep lasts until a reload (`me.ts`), and wins over a stored one, because it is newer. Limit: until then, or the next save that works, that tab does not show another tab's later answer.
 - The server can't know the answer, so the card is blank, as tall as "You owe", until JavaScript has run. Limit: the page below moves once on a load where nobody answered yet, or where the question is hidden; the common case, answered, does not move.
-- A tap on a name swaps what is under the finger, so the names, the You owe card, Mark as paid under it, and This is me in the dialog a row opens ignore a double tap's second tap (`useRepeatTap`).
+- A tap on a name swaps what is under the finger, so every button of this card and its dialog, Mark as paid under it, and This is me in the dialog a row opens ignore a double tap's second tap (`useRepeatTap`).
 - Words in clay or green and the amount in ink, as in the Members tab (the user's earlier choice).
 - Limit: after deleting a group and Undo, and once 10 other groups have been opened since, it asks once more. (claude/project-thread-varg4g)

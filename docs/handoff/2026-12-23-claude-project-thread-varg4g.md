@@ -14,4 +14,4 @@
 
 ## Lessons
 
-- A card that changes size under a finger needs `useRepeatTap` on what replaces it, and on what then lies under it. An E2E for it must first check which button is at that point, before and after the first tap, or it passes with no guard.
+- A card that changes size under a finger needs `useRepeatTap` on what replaces it, and on what then lies under it. An E2E for it must first check which button is at that point, before and after the first tap, or it passes with no guard. "It can't come under a finger" was wrong twice here: a dialog's ✕ closed over Hide, and in a short window a dialog's footer sat right below the card.
