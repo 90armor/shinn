@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
   countServerActions,
+  memberRowButton,
   openDialog,
   openMember,
   openTab,
@@ -59,6 +60,11 @@ function buttonAt(page: Page, at: { x: number; y: number }) {
       document.elementFromPoint(x, y)?.closest("button")?.textContent ?? "",
     at,
   );
+}
+
+async function centre(target: Locator) {
+  const box = (await target.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 test("one tap on a name shows what you owe, and this browser remembers", async ({
@@ -197,8 +203,16 @@ test.describe("phone", () => {
     // splitEqually(1200, 12): 1.00 each, so 11 lines.
     await createGroup(page, "E2E tap to pay", names, "12");
     await expect(ask(page).getByRole("button")).toHaveCount(8); // 6, Show all, Hide
-    await ask(page).getByRole("button", { name: "Show all 12" }).press("Enter");
+    // A double tap on Show all does not pick the name that comes there.
+    await stopClock(page);
+    const all = ask(page).getByRole("button", { name: "Show all 12" });
+    const allAt = await centre(all);
+    await page.mouse.click(allAt.x, allAt.y);
     await expect(nameButton(page, names[6])).toBeFocused();
+    expect(await buttonAt(page, allAt)).toBe(names[6]);
+    await page.mouse.click(allAt.x, allAt.y);
+    await expect(nameButton(page, names[11])).toBeVisible();
+    await page.clock.resume();
     const heading = page.getByRole("heading", {
       name: "11 payments settle everything",
     });
@@ -228,5 +242,38 @@ test.describe("phone", () => {
     await page.clock.runFor(1_000);
     await expect(heading).toBeVisible();
     expect(actions.count).toBe(0);
+  });
+
+  test("a double tap on a Members row does not press the This is me that comes there", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const names = "Aung Bo Chit Daw Ei Hla Ko Lin Min Nay Su Yoon".split(" ");
+    // splitEqually(1200, 12): 1.00 each.
+    await createGroup(page, "E2E tap a row", names, "12");
+    const members = await openTab(page, "Members");
+    const me = page.getByRole("button", { name: "This is me" });
+
+    // Where This is me comes, then the page is moved so that a row is there.
+    const seen = await openMember(page, members, "Ko");
+    const at = await centre(me);
+    await seen.getByRole("button", { name: "Close" }).press("Enter");
+    await expect(seen).toBeHidden();
+    const row = await centre(memberRowButton(members, "Ko"));
+    await page.evaluate((by) => window.scrollBy(0, by), row.y - at.y);
+    await stopClock(page);
+
+    expect(await buttonAt(page, at)).toContain("Ko");
+    await page.mouse.click(at.x, at.y);
+    await expect(me).toBeVisible();
+    expect(await buttonAt(page, at)).toBe("This is me");
+    await page.mouse.click(at.x, at.y);
+    await expect(me).toBeVisible();
+    await expect(page.getByRole("button", { name: "Not me" })).toHaveCount(0);
+
+    // A second later the same tap is a real one.
+    await page.clock.runFor(1_000);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.getByRole("button", { name: "Not me" })).toBeVisible();
   });
 });
