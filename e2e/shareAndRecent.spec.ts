@@ -179,7 +179,14 @@ test("home: first visit, then a row with the group's summary and status, and the
       name: "Split group costs and see who pays whom",
     }),
   ).toBeVisible();
-  await expect(main.getByRole("listitem")).toHaveCount(3);
+  // The example's 2 expenses and 2 payments, then the three steps.
+  await expect(main.getByRole("listitem")).toHaveCount(4 + 3);
+  await expect(
+    main.getByRole("listitem").filter({ hasText: "Mya pays Aung" }),
+  ).toContainText("40,000 MMK");
+  await expect(
+    main.getByRole("listitem").filter({ hasText: "Settle up" }),
+  ).toBeVisible();
   await expect(
     main.getByRole("link", { name: "Create a group", exact: true }),
   ).toBeVisible();

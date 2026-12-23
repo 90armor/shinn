@@ -136,13 +136,17 @@ describe("HomeGroupsView with groups", () => {
 });
 
 describe("HomeGroupsView first visit", () => {
-  it("shows the welcome, three steps and Create a group with no groups", () => {
+  it("shows the welcome, the example group, three steps and Create a group with no groups", () => {
     const html = view([]);
     expect(html).toMatch(
       /<h1[^>]*>Split group costs and see who pays whom<\/h1>/,
     );
     expect(html).not.toContain("Your groups");
-    expect(html.match(/<li/g)).toHaveLength(3);
+    // The example's 2 expenses and 2 payments, then the steps.
+    expect(html.match(/<li/g)).toHaveLength(4 + 3);
+    expect(html).toMatch(
+      /Bagan trip[\s\S]*Create a group<[\s\S]*Add expenses<[\s\S]*Settle up</,
+    );
     expect(html).toMatch(
       /<a [^>]*href="\/groups\/new"[^>]*>Create a group<\/a>/,
     );
