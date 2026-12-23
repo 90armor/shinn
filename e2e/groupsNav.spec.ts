@@ -92,6 +92,51 @@ test.describe("desktop sidebar", () => {
     await expect(second).toHaveAttribute("href", `/groups/${secondId}`);
   });
 
+  test("first visit: Home has one button to create a group, and the sidebar no note, until there is a group", async ({
+    page,
+  }) => {
+    const nav = page.getByRole("navigation", { name: "Groups" });
+    const newGroup = nav.getByRole("link", { name: "New group" });
+    const note = nav.getByText("Groups opened on this device.");
+
+    await page.goto("/");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Create a group" }),
+    ).toBeVisible();
+    await expect(newGroup).toHaveCount(0);
+    await expect(note).toHaveCount(0);
+
+    // Another page has no such button of its own.
+    await page.goto("/about");
+    await expect(note).toHaveCount(0);
+    await expect(newGroup).toBeVisible();
+
+    await createGroup(page, "E2E nav first visit");
+    await page.goto("/");
+    await expect(
+      nav.getByRole("link", { name: "E2E nav first visit" }),
+    ).toBeVisible();
+    await expect(newGroup).toBeVisible();
+    await expect(note).toBeVisible();
+  });
+
+  // What the server sends, before this device's list is read: with New group
+  // and the note left out, they would jump in for everyone who has groups.
+  test("without JavaScript the sidebar has New group and the note", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = await context.newPage();
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Groups" });
+    await expect(nav.getByRole("link", { name: "New group" })).toBeVisible();
+    await expect(nav.getByText("Groups opened on this device.")).toBeVisible();
+    await context.close();
+  });
+
   test("shows each group's last-updated day and lists the last updated first; opening a group changes neither", async ({
     page,
   }) => {

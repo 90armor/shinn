@@ -1,7 +1,6 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { MemberItem } from "./MemberItem";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -75,9 +74,9 @@ describe("MemberItem", () => {
     expect(form).toMatch(/<input[^>]*name="name"/);
   });
 
-  it("hints the 40-character limit and sets no maxlength on the name", () => {
+  it("does not mention the length limit and sets no maxlength on the name", () => {
     const html = render();
-    expect(html).toContain(`Up to ${MEMBER_NAME_MAX_LENGTH} characters`);
+    expect(html).not.toMatch(/Up to \d+ characters/);
     expect(tag(html, /<input[^>]*name="name"[^>]*>/)).not.toMatch(
       /\smaxlength=/i,
     );

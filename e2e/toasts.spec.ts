@@ -262,6 +262,12 @@ test.describe("phone", () => {
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await expect(drawer).toBeVisible();
     const close = drawer.getByRole("button", { name: "Close menu" });
+    // No groups on this device: New group stays here (Home's own button is
+    // behind the drawer), the note about the list does not.
+    await expect(drawer.getByRole("link", { name: "New group" })).toBeVisible();
+    await expect(drawer.getByText("Groups opened on this device.")).toHaveCount(
+      0,
+    );
     // Focus starts on the panel, so the ✕ does not open looking chosen.
     await expect(drawer.locator("[data-drawer-panel]")).toBeFocused();
     await page.keyboard.press("Tab");

@@ -8,7 +8,6 @@ import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useShowError } from "@/components/useShowError";
 import { CURRENCY_CODES } from "@/lib/currency";
-import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { createGroupAction } from "./actions";
 import { MemberChipsInput } from "./MemberChipsInput";
 import {
@@ -65,7 +64,6 @@ export function CreateGroupForm() {
           name="name"
           autoComplete="off"
           placeholder="Enter a group name"
-          hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
           defaultValue={state.values.name}
           onChange={() => setNameEditedOn(state)}
           error={state === nameEditedOn ? undefined : fieldError(state, "name")}
