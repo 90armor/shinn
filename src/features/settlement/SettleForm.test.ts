@@ -1,8 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { appError } from "@/lib/appError";
 import type { Money } from "@/lib/money";
-import { SettleForm, undoPayment } from "./SettleForm";
+import { savePayment, SettleForm, undoPayment } from "./SettleForm";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
@@ -10,8 +11,8 @@ const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "Bo Bo" };
 const MMK_631192: Money = { amount: 631192n, currency: "MMK" };
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
-// Only the first render is visible here; opening, closing, focus and the
-// Server -> Client prop serialization are browser/RSC behaviour (PR manual table).
+// Only the first render is visible here; pressing, the pause and focus are
+// browser behaviour (e2e/markPaid.spec.ts).
 function render(props: Partial<Parameters<typeof SettleForm>[0]> = {}): string {
   return renderToStaticMarkup(
     createElement(SettleForm, {
@@ -43,32 +44,32 @@ function hiddenValue(html: string, name: string): string | undefined {
 }
 
 describe("SettleForm", () => {
-  it("renders a Mark as paid opener before the dialog, named by its words and the whole line", () => {
+  it("is one submit button in a form, with no dialog, named by its words and the whole line", () => {
     const html = render();
-    const [beforeDialog] = html.split("<dialog");
-    expect(html).toContain("<dialog");
+    expect(html).not.toContain("<dialog");
+    expect(html).toMatch(/^<form[\s\S]*<\/form>/);
+    expect(html.match(/<button/g)).toHaveLength(1);
+    const button = tag(html, /<button type="submit"[^>]*>/);
     // No aria-label: it would hide one of the two visible labels.
-    expect(tag(beforeDialog, /<button type="button"[^>]*>/)).not.toContain(
-      "aria-label",
-    );
-    expect(beforeDialog).toContain(
+    expect(button).not.toContain("aria-label");
+    expect(html).toContain(
       '<span class="sr-only">Bo Bo pays Aung 631,192 MMK</span></button>',
     );
   });
 
   it("says Mark paid on phones, with less side padding, and Mark as paid from sm up, to leave room for the names", () => {
-    const [beforeDialog] = render().split("<dialog");
-    expect(beforeDialog).toMatch(
-      /<button type="button"[^>]*><span class="sm:hidden">Mark paid<\/span><span class="max-sm:hidden">Mark as paid<\/span>/,
+    const html = render();
+    expect(html).toMatch(
+      /<span class="sm:hidden">Mark paid<\/span><span class="max-sm:hidden">Mark as paid<\/span>/,
     );
-    const classes = attr(tag(beforeDialog, /<button[^>]*>/), "class");
-    expect(classes).toContain("shrink-0");
-    expect(classes).toContain("max-sm:px-3");
+    expect(attr(tag(html, /<form[^>]*>/), "class")).toContain("shrink-0");
+    expect(attr(tag(html, /<button[^>]*>/), "class")).toContain("max-sm:px-3");
   });
 
-  it("renders the dialog closed on the first render", () => {
-    const dialog = tag(render(), /<dialog[^>]*>/);
-    expect(dialog).not.toMatch(/\sopen[\s=>]/);
+  it("takes a press on the first render, and looks dimmed while it does not", () => {
+    const button = tag(render(), /<button[^>]*>/);
+    expect(button).not.toMatch(/\s(aria-)?disabled=/);
+    expect(attr(button, "class")).toContain("aria-disabled:opacity-50");
   });
 
   it("puts the line in hidden fields: group, who paid, who received", () => {
@@ -85,60 +86,68 @@ describe("SettleForm", () => {
     );
   });
 
-  it("sends an MMK amount over 1,000 as a plain decimal, but shows it grouped", () => {
-    const html = render();
-    expect(hiddenValue(html, "amount")).toBe("631192");
-    const dialogBody = html.slice(html.indexOf("<dialog"));
-    expect(dialogBody).toContain("Bo Bo paid Aung 631,192 MMK.");
-  });
-
-  it("keeps all five fields inside the form in the dialog", () => {
-    const html = render();
-    const dialogBody = html.slice(html.indexOf("<dialog"));
-    const form = tag(dialogBody, /<form[^>]*>[\s\S]*?<\/form>/);
-    for (const name of [
-      "groupId",
-      "fromId",
-      "toId",
-      "amount",
-      "lastPaymentId",
-    ]) {
-      expect(form).toMatch(new RegExp(`<input type="hidden" name="${name}"`));
-    }
-  });
-
-  it("ties the footer submit button to the form with form={id}", () => {
-    const html = render();
-    const formId = attr(tag(html, /<form[^>]*>/), "id");
-    expect(formId).toBeTruthy();
-    const submit = tag(html, /<button[^>]*type="submit"[^>]*>[^<]*<\/button>/);
-    expect(attr(submit, "form")).toBe(formId);
-    expect(submit).toMatch(/>Mark as paid<\/button>$/);
-    expect(html.indexOf(submit)).toBeGreaterThan(html.indexOf("</form>"));
-  });
-
-  it("titles the dialog and says where the payment can be undone", () => {
-    const html = render();
-    expect(html).toMatch(/<h2[^>]*>Mark as paid\?<\/h2>/);
-    expect(html).toContain("You can undo it under Payments.");
-    expect(html).not.toContain("undone");
-  });
-
-  it("lets a long name wrap in the dialog body", () => {
-    const long = { id: AUNG.id, name: "A".repeat(100) };
-    const html = render({ to: long });
-    const body = tag(html, new RegExp(`<p class="[^"]*">[^<]*${long.name}`));
-    expect(attr(body, "class")?.split(/\s+/)).toContain("break-words");
-  });
-
-  it("shows no error alert and uses no danger colour on the first render", () => {
-    const html = render();
-    expect(html).not.toContain('role="alert"');
-    expect(html).not.toContain("danger");
+  it("sends an MMK amount over 1,000 as a plain decimal", () => {
+    expect(hiddenValue(render(), "amount")).toBe("631192");
   });
 });
 
-describe("undoPayment (the Payment marked toast's Undo)", () => {
+describe("savePayment", () => {
+  const LINE = { from: BO_BO, to: AUNG, amount: MMK_631192 };
+  const save = async (settle: () => Promise<unknown>) => {
+    const showToast = vi.fn();
+    const formData = new FormData();
+    formData.set("groupId", "g1");
+    const action = vi.fn<
+      (state: unknown, formData: FormData) => Promise<never>
+    >(async () => (await settle()) as never);
+    await savePayment(LINE, formData, showToast, action);
+    expect(showToast).toHaveBeenCalledOnce();
+    expect(action.mock.calls[0][1]).toBe(formData);
+    return showToast.mock.calls[0];
+  };
+
+  it("says who paid whom how much, with Undo", async () => {
+    const [message, extra] = await save(async () => ({
+      error: null,
+      settlementId: "s1",
+    }));
+    expect(message).toBe("Bo Bo paid Aung 631,192 MMK");
+    expect(extra).toMatchObject({ label: "Undo" });
+  });
+
+  it("a line whose payments changed: Not saved, as failed", async () => {
+    const [message, extra] = await save(async () => ({
+      error: null,
+      changed: true,
+    }));
+    expect(message).toMatch(/^Not saved: a payment between Bo Bo and Aung /);
+    expect(extra).toBe("failed");
+  });
+
+  it("a rejected payment: Error, the payment and the reason, as failed", async () => {
+    expect(
+      await save(async () => ({
+        error: appError("NOT_FOUND", "Group not found"),
+      })),
+    ).toEqual([
+      "Error: Bo Bo pays Aung 631,192 MMK. Group not found",
+      "failed",
+    ]);
+  });
+
+  it("no connection: an Error toast too, never silent", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const [message, extra] = await save(() =>
+      Promise.reject(new TypeError("Failed to fetch")),
+    );
+    expect(message).toMatch(
+      /^Error: Bo Bo pays Aung 631,192 MMK\. Connection problem\. Try again\./,
+    );
+    expect(extra).toBe("failed");
+  });
+});
+
+describe("undoPayment (the paid toast's Undo)", () => {
   it("sends the group and payment ids, then toasts Payment undone", async () => {
     const showToast = vi.fn();
     const undo = vi.fn<(state: unknown, formData: FormData) => Promise<never>>(

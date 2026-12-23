@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
+  markPaid,
   openDialog,
   toast,
   waitForHydration,
@@ -232,18 +233,13 @@ test("home: first visit, then a row with the group's summary and status, and the
   await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
   // The home page stays mounted but hidden (<Activity>): its bar with it.
   await expect(bar).toBeHidden();
-  const settle = await openDialog(
-    page,
+  await markPaid(
     page.getByRole("button", {
       name: "Mark paid Bo Bo pays Aung 10.00 USD",
       exact: true,
     }),
-    "Mark as paid?",
   );
-  await settle
-    .getByRole("button", { name: "Mark as paid", exact: true })
-    .click();
-  await expect(settle).toBeHidden();
+  await expect(page.getByText("Everyone is settled up")).toBeVisible();
   await page.getByRole("link", { name: "Groups", exact: true }).click();
   await expect(page).toHaveURL("/");
   await expect(row).toContainText("Settled up");

@@ -12,9 +12,21 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
 import { CheckCircleIcon, CloseIcon, CrossCircleIcon } from "./Icons";
+import { useRepeatTap } from "./repeatTap";
 
-/** How long a toast stays (mockup C-States: "bottom centre, 4 s"). */
-export const TOAST_MS = 4000;
+/** How long a plain toast stays (mockup C-States: "bottom centre, 4 s"). */
+const TOAST_MS = 4000;
+/** And one with a button, which takes longer to read and reach. */
+const TOAST_ACTION_MS = 8000;
+
+/**
+ * How long a toast stays, or null: until it is dismissed or replaced, when it
+ * says that something failed, as nothing else on the page says it.
+ */
+export function toastMs(extra?: ToastExtra): number | null {
+  if (extra === "failed") return null;
+  return extra ? TOAST_ACTION_MS : TOAST_MS;
+}
 
 /**
  * Wait before a toast shows, so the viewport has moved out of a Modal that
@@ -33,7 +45,8 @@ export type ToastAction = {
 
 /**
  * What a toast has besides its message: a button, or "failed" when it says
- * that something did not work: a red ✕ icon, and it stays when a dialog opens.
+ * that something did not work: a red ✕ icon, and it stays until dismissed, also
+ * when a dialog opens.
  */
 export type ToastExtra = ToastAction | "failed";
 
@@ -102,7 +115,7 @@ function topModalDialog(): Element | null {
 
 /**
  * Holds the one toast (a new one replaces the old), bottom centre for
- * TOAST_MS, centred on the main column from md (the sidebar, GroupsNav's
+ * toastMs, centred on the main column from md (the sidebar, GroupsNav's
  * w-60, lg w-70, is left of it; in a dialog, on the window). A card in the
  * theme's colours: a status icon, the message, the action and a ✕. Its region
  * (role="status", polite) follows the topmost open Modal or Drawer, else the
@@ -117,6 +130,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const [target, setTarget] = useState<Element | null>(null);
   const nextId = useRef(0);
+  const isRepeatTap = useRepeatTap();
   const showTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Follows dialogs opening and closing (their `open` attribute), and an
@@ -147,7 +161,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast || paused) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    const ms = toastMs(toast.extra);
+    if (ms === null) return;
+    const timer = setTimeout(() => setToast(null), ms);
     return () => clearTimeout(timer);
   }, [toast, paused]);
 
@@ -176,6 +192,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <ToastViewport
             toast={toast}
             onAction={() => {
+              // It can appear under a finger that taps Mark paid twice.
+              if (isRepeatTap()) return;
               toastAction(toast)?.onAction();
               dismiss();
             }}

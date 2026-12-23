@@ -3,16 +3,15 @@ import { appError } from "@/lib/appError";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { parseAmount, type Money } from "@/lib/money";
 import {
-  initialSettleFormState,
   initialUndoPaymentFormState,
   newestPaymentId,
   readSettleForm,
   readUndoPaymentForm,
-  settleFormError,
   settleToastMessage,
   toAmountFieldValue,
   toSettleFormState,
   toUndoPaymentFormState,
+  type SettleLine,
   undoPaymentFormError,
 } from "./formState";
 
@@ -30,13 +29,13 @@ const VALUES = {
   lastPaymentId: "s-1",
 };
 
-describe("settle form state", () => {
-  it("starts with no error and the line's values", () => {
-    expect(
-      initialSettleFormState("g-1", "m-from", "m-to", "631192.00", "s-1"),
-    ).toEqual({ error: null, values: VALUES });
-  });
+const LINE: SettleLine = {
+  from: { name: "Bo Bo" },
+  to: { name: "Aung" },
+  amount: { amount: 30_000n, currency: "MMK" },
+};
 
+describe("settle form state", () => {
   it("reads the five hidden fields as sent and ignores other keys", () => {
     expect(
       readSettleForm(
@@ -79,9 +78,9 @@ describe("settle form state", () => {
     });
   });
 
-  it("shows every error at form level (all fields are hidden)", () => {
+  it("says every error in the toast, after the payment it is about (all fields are hidden)", () => {
     const at = (error: Parameters<typeof toSettleFormState>[0]) =>
-      settleFormError(toSettleFormState(error, VALUES));
+      settleToastMessage(toSettleFormState(error, VALUES), LINE);
 
     expect(
       at(
@@ -89,29 +88,25 @@ describe("settle form state", () => {
           fromId: "Choose a member of this group",
         }),
       ),
-    ).toBe("Choose a member of this group");
+    ).toBe("Error: Bo Bo pays Aung 30,000 MMK. Choose a member of this group");
     expect(
       at(
         appError("VALIDATION", "Invalid input", {
           amount: "Amount must be more than 0",
         }),
       ),
-    ).toBe("Amount must be more than 0");
+    ).toBe("Error: Bo Bo pays Aung 30,000 MMK. Amount must be more than 0");
     expect(
       at(appError("VALIDATION", "Invalid input", { _root: "Invalid input" })),
-    ).toBe("Invalid input");
+    ).toBe("Error: Bo Bo pays Aung 30,000 MMK. Invalid input");
     expect(at(appError("NOT_FOUND", "Group not found"))).toBe(
-      "Group not found",
+      "Error: Bo Bo pays Aung 30,000 MMK. Group not found",
     );
     expect(
       at(appError("UNEXPECTED", "Something went wrong. Please try again.")),
-    ).toBe("Something went wrong. Please try again.");
-  });
-
-  it("shows nothing when there is no error", () => {
-    expect(
-      settleFormError(initialSettleFormState("g-1", "a", "b", "1.00", "")),
-    ).toBeUndefined();
+    ).toBe(
+      "Error: Bo Bo pays Aung 30,000 MMK. Something went wrong. Please try again.",
+    );
   });
 });
 
@@ -121,10 +116,10 @@ describe("a payment that changed since the page loaded", () => {
     VALUES,
   );
 
-  it("is not an error in the form: the Modal closes and a toast says it", () => {
+  it("is not an error: the toast says nothing was saved, and between whom", () => {
     expect(changed).toEqual({ error: null, values: VALUES, changed: true });
-    expect(settleToastMessage(changed)).toBe(
-      "Not saved: a payment between these two was already recorded or undone. Check Payments.",
+    expect(settleToastMessage(changed, LINE)).toBe(
+      "Not saved: a payment between Bo Bo and Aung was already recorded or undone. Check Payments.",
     );
   });
 
@@ -132,8 +127,10 @@ describe("a payment that changed since the page loaded", () => {
     expect(changed.settlementId).toBeUndefined();
   });
 
-  it("says Payment marked after a save", () => {
-    expect(settleToastMessage({})).toBe("Payment marked");
+  it("says who paid whom how much after a save", () => {
+    expect(settleToastMessage({ error: null, values: VALUES }, LINE)).toBe(
+      "Bo Bo paid Aung 30,000 MMK",
+    );
   });
 });
 

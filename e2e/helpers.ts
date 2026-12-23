@@ -282,3 +282,14 @@ export async function failActions(page: Page): Promise<() => Promise<void>> {
 export function debtLine(scope: Locator, line: string): Locator {
   return scope.getByText(line, { exact: true }).first();
 }
+
+/**
+ * Marks a who-pays-whom line paid, given its button, with the keyboard: a
+ * click could land where the test last clicked, and then counts as a double
+ * tap (repeatTap.ts). Waits for the pause after a change (SettleLines).
+ * Presses with a pointer: markPaid.spec.ts.
+ */
+export async function markPaid(button: Locator): Promise<void> {
+  await expect(button).toBeEnabled();
+  await button.press("Enter");
+}

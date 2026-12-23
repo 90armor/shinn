@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
+  markPaid,
   openDialog,
   openTab,
   toast,
@@ -25,7 +26,7 @@ async function groupOfTwo(page: Page, name: string) {
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
 }
 
-test("saves show a toast at the bottom; Payment marked can be undone from it", async ({
+test("saves show a toast at the bottom; a payment can be undone from it", async ({
   page,
 }) => {
   await groupOfTwo(page, "E2E toasts");
@@ -51,21 +52,15 @@ test("saves show a toast at the bottom; Payment marked can be undone from it", a
   expect(box!.height).toBeLessThanOrEqual(56);
   await expect(toast(page)).toHaveText("", { timeout: 5_000 });
 
-  // Mark as paid: "Payment marked" with Undo; Undo removes the payment.
+  // Mark as paid: who paid whom, with Undo; Undo removes the payment.
   const lines = page
     .getByRole("region", { name: "Who pays whom" })
     .getByRole("list", { name: "Who pays whom" });
-  const settle = await openDialog(
-    page,
+  await markPaid(
     lines.getByRole("button", { name: /^Mark as paid Bo Bo pays Aung/ }),
-    "Mark as paid?",
   );
-  await settle
-    .getByRole("button", { name: "Mark as paid", exact: true })
-    .click();
-  await expect(settle).toBeHidden();
   await expect(lines).toHaveCount(0);
-  await expect(toast(page)).toContainText("Payment marked");
+  await expect(toast(page)).toContainText("Bo Bo paid Aung 3,000 MMK");
   await toast(page).getByRole("button", { name: "Undo" }).click();
   await expect(toast(page)).toHaveText("Payment undone");
   await expect(lines.getByRole("listitem")).toHaveCount(1);

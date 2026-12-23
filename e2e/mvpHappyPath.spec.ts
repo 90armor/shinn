@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { addExpenseOpener, debtLine, openDialog, openTab } from "./helpers";
+import {
+  markPaid,
+  addExpenseOpener,
+  debtLine,
+  openDialog,
+  openTab,
+} from "./helpers";
 
 test("create a group, add members and an expense, then mark a line as paid", async ({
   page,
@@ -85,16 +91,7 @@ test("create a group, add members and an expense, then mark a line as paid", asy
   await expect(await memberRow("Chit")).toContainText("owes 30.00 USD");
 
   // Mark Bo Bo's line as paid: Bo Bo 0, Aung +30.00, one line left.
-  const settleDialog = await openDialog(page, boBoLine, "Mark as paid?");
-  await expect(
-    settleDialog.getByText(
-      "Bo Bo paid Aung 30.00 USD. You can undo it under Payments.",
-    ),
-  ).toBeVisible();
-  await settleDialog
-    .getByRole("button", { name: "Mark as paid", exact: true })
-    .click();
-  await expect(settleDialog).toBeHidden();
+  await markPaid(boBoLine);
 
   // The line is gone, and the rest is checked too: with from/to swapped the
   // line would also vanish (replaced by "Bo Bo pays Aung 60.00 USD").

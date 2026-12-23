@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   failActions,
   isServerAction,
+  markPaid,
   openDialog,
   memberRowButton,
   openRemoveMember,
@@ -474,17 +475,11 @@ test("group tabs: arrow keys move between tabs, and the open tab stays open afte
 
   // splitEqually(1000, 2) = 500 each: Bo Bo pays Aung 5.00 USD.
   // Mark as paid refreshes the page; Activity stays the open tab and shows it.
-  const settleDialog = await openDialog(
-    page,
+  await markPaid(
     page
       .getByRole("region", { name: "Who pays whom" })
       .getByRole("button", { name: "Mark as paid Bo Bo pays Aung 5.00 USD" }),
-    "Mark as paid?",
   );
-  await settleDialog
-    .getByRole("button", { name: "Mark as paid", exact: true })
-    .click();
-  await expect(settleDialog).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "Everyone is settled up" }),
   ).toBeVisible();
