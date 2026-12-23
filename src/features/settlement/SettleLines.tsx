@@ -117,12 +117,25 @@ export function SettleLines({
   );
 }
 
+/**
+ * Moves the focus to the who-pays-whom heading of the page `from` is on, for
+ * a card outside SettleLines that goes when pressed (YouCard). By its page's
+ * <main>: a page that was left stays in the document, hidden.
+ */
+export function focusSettleHeading(from: Element): void {
+  from
+    .closest("main")
+    ?.querySelector<HTMLElement>("[data-settle-heading]")
+    ?.focus({ preventScroll: true });
+}
+
 /** The card's heading: takes the focus of a pressed line that goes. */
 export function SettleHeading({ children }: { children: ReactNode }) {
   const { heading } = useSettleLines();
   return (
     <h2
       ref={heading}
+      data-settle-heading=""
       tabIndex={-1}
       className="text-xl font-semibold outline-none"
     >

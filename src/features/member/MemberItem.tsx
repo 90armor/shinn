@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
+import { useRepeatTap } from "@/components/repeatTap";
 import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
 import { removeMemberAction, renameMemberAction } from "./actions";
@@ -27,6 +28,7 @@ import {
   type RenameMemberFormState,
 } from "./formState";
 import { MemberDetail, type MemberDetailProps } from "./MemberDetail";
+import { useMe } from "./useMe";
 
 type Props = {
   groupId: string;
@@ -35,7 +37,7 @@ type Props = {
   /** The row's content (initials, name, count, net); the button wraps it. */
   children: ReactNode;
   /** Why the net is what it is; none (nothing to explain yet): opens on edit. */
-  detail?: Omit<MemberDetailProps, "memberId">;
+  detail?: Omit<MemberDetailProps, "memberId" | "action">;
 };
 
 type View = "detail" | "edit" | "remove";
@@ -47,9 +49,10 @@ const ALERT =
  * One Members tab row and its Modal. The row is one button: the content
  * MembersSection gives (initials, name, "In N of M expenses", the net) and a
  * chevron, like an Expenses list row. The Modal has three views, so no Modal
- * ever opens inside another: "detail" (MemberDetail: why they owe; Remove…
- * and Rename), "edit" (the name field, Remove… and Save) and "remove" (a
- * confirmation; Back returns to the view it came from). Opening starts on
+ * ever opens inside another: "detail" (MemberDetail: why they owe; This is me
+ * / Not me, for the YouCard; Remove… and Rename), "edit" (the name field,
+ * Remove… and Save) and "remove" (a confirmation; Back returns to the view it
+ * came from). Opening starts on
  * "detail", or on "edit" when there is no `detail`. Closed, it holds the edit
  * view, so no name or amount is hidden in every row. Save: success closes the
  * Modal and the page refreshes; an error keeps it open. Remove: success
@@ -64,6 +67,11 @@ export function MemberItem({
   children,
   detail,
 }: Props) {
+  const [me, saveMe] = useMe(groupId);
+  const isMe = me === memberId;
+  // This is me can appear under the finger that opened the row, and turns
+  // into Not me under the one that pressed it.
+  const isRepeatTap = useRepeatTap();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("edit");
   // Where the remove view's Back goes.
@@ -151,7 +159,9 @@ export function MemberItem({
         }}
         title={
           view === "detail"
-            ? memberName
+            ? isMe
+              ? `${memberName} (you)`
+              : memberName
             : view === "edit"
               ? "Edit member"
               : "Remove member?"
@@ -234,7 +244,20 @@ export function MemberItem({
         }
       >
         {view === "detail" && detail ? (
-          <MemberDetail memberId={memberId} {...detail} />
+          <MemberDetail
+            memberId={memberId}
+            {...detail}
+            action={
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (!isRepeatTap()) saveMe(isMe ? undefined : memberId);
+                }}
+              >
+                {isMe ? "Not me" : "This is me"}
+              </Button>
+            }
+          />
         ) : view === "edit" ? (
           <form
             key={opened}

@@ -26,7 +26,7 @@ Files on disk can differ from the diff (a past commit, or uncommitted edits made
 
 ## Read first
 
-CLAUDE.md, `README.md` (v1 Scope: the 9 features, plus fixes/polish to them), `docs/FEATURE_PATTERN.md` (Layers, Form state, Cache Components, What to test, E2E, Types, Security, Final report), `docs/DESIGN_SYSTEM.md`, `src/lib/README.md`. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/` and the files in the diff.
+CLAUDE.md, `README.md` (v1 Scope: the 10 features, plus fixes/polish to them), `docs/FEATURE_PATTERN.md` (Layers, Form state, Cache Components, What to test, E2E, Types, Security, Final report), `docs/DESIGN_SYSTEM.md`, `src/lib/README.md`. Never read or search `.env` files (`.env.example` is fine). Limit Grep to `src/`, `e2e/`, `docs/`, `prisma/` and the files in the diff.
 
 ## What to check
 
@@ -40,7 +40,7 @@ CLAUDE.md, `README.md` (v1 Scope: the 9 features, plus fixes/polish to them), `d
 - **UI (DESIGN_SYSTEM):** token classes and `src/components` only, with no raw colors, `bg-[#…]` or Tailwind palette names (`red-600` …). Classes joined with `cx`. Focus ring and `min-h-11` on interactive elements. `min-w-0 break-words` around long text, and `min-w-0` on `<fieldset>`. Color is never the only signal. Form fields take `defaultValue` from `state.values`. Errors not tied to a visible field show in a `role="alert"` paragraph starting with "Error:". Submit is disabled while `pending`. No HTML `required`. `maxLength` only with a `src/lib/limits.ts` constant, never on name inputs; also flag what gets past lint (Limit in docs/decisions/tooling.md › JSX and E2E lint rules, or a later entry in tooling.md that changes it).
 - **Tests:** every new exported function or new branch in a schema, formState, service, `src/lib` file or component has a test next to it. Actions and pages need none; they go in the PR's manual test table (FEATURE_PATTERN › What to test). Grep for a test that calls it by name; a missing test is a finding. A new `src/lib` helper also needs a line in `src/lib/README.md`.
 - **E2E:** added only "for a user flow that crosses pages, Server Actions and browser-only behaviour (Modals, hydration, `refresh()`)", one happy path per flow; edge cases stay in unit tests. Exception: every Modal form needs E2E checks for close-on-success and stay-open-on-error (FEATURE_PATTERN › E2E); a missing one is a finding. No fixed sleeps of any kind. Selectors by role, label or text. Each test creates its own group. Expected amounts derived from the lib rules. Port 3100 and `./data/e2e.db` only.
-- **Scope:** anything beyond the README's v1 Scope (9 features, plus fixes/polish to them), or `.env` or secrets in the diff.
+- **Scope:** anything beyond the README's v1 Scope (10 features, plus fixes/polish to them), or `.env` or secrets in the diff.
 
 Do not report what Prettier or ESLint already catch (formatting, import order, unused variables). No praise, no summaries of what the diff does.
 

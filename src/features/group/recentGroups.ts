@@ -16,6 +16,12 @@ export type RecentGroup = Readonly<{
    * instant from the server. Missing until the server has said (older lists).
    */
   updatedAt?: string;
+  /**
+   * Who this device's user is in the group (docs/decisions/groups-members.md ›
+   * Who are you): a member id, or null when they hid the question. Missing:
+   * not answered. Never sent to the server.
+   */
+  me?: string | null;
 }>;
 
 export const RECENT_GROUPS_KEY = "shinn.recentGroups";
@@ -33,15 +39,18 @@ const entrySchema = z.object({
   name: z.string().trim().min(1),
   // A bad time only loses the date, not the group: the next refresh sets it.
   updatedAt: z.iso.datetime().optional().catch(undefined),
+  // A bad answer only asks again.
+  me: idSchema.nullable().optional().catch(undefined),
 });
 
-/** The entry with `updatedAt` only when there is one, so lists compare cleanly. */
-function entry(
-  id: string,
-  name: string,
-  updatedAt: string | undefined,
-): RecentGroup {
-  return updatedAt === undefined ? { id, name } : { id, name, updatedAt };
+/** The entry with only the keys that have a value, so lists compare cleanly. */
+function entry({ id, name, updatedAt, me }: RecentGroup): RecentGroup {
+  return {
+    id,
+    name,
+    ...(updatedAt !== undefined && { updatedAt }),
+    ...(me !== undefined && { me }),
+  };
 }
 
 /** Stored JSON -> list. Bad JSON or a non-array is `[]`; bad and duplicate entries are dropped; at most 10. */
@@ -60,9 +69,8 @@ export function parseRecentGroups(raw: string | null): RecentGroup[] {
   for (const item of data) {
     const parsed = entrySchema.safeParse(item);
     if (!parsed.success || seen.has(parsed.data.id)) continue;
-    const { id, name, updatedAt } = parsed.data;
-    seen.add(id);
-    list.push(entry(id, name, updatedAt));
+    seen.add(parsed.data.id);
+    list.push(entry(parsed.data));
     if (list.length === RECENT_GROUPS_MAX) break;
   }
   return list;
@@ -71,7 +79,8 @@ export function parseRecentGroups(raw: string | null): RecentGroup[] {
 /**
  * Puts the group first (with its current name), drops its old entry, keeps at
  * most 10 (the 10 opened last). `updatedAt` keeps the later of the new and the
- * stored time, so opening a group never moves its date back.
+ * stored time, so opening a group never moves its date back. Who the user is in
+ * it (`me`) stays as stored: only setMe changes that.
  */
 export function rememberGroup(
   list: readonly RecentGroup[],
@@ -79,7 +88,11 @@ export function rememberGroup(
 ): RecentGroup[] {
   const old = list.find((g) => g.id === group.id);
   return [
-    entry(group.id, group.name, later(old?.updatedAt, group.updatedAt)),
+    entry({
+      ...group,
+      updatedAt: later(old?.updatedAt, group.updatedAt),
+      me: old?.me,
+    }),
     ...list.filter((g) => g.id !== group.id),
   ].slice(0, RECENT_GROUPS_MAX);
 }
@@ -101,7 +114,7 @@ export function withUpdatedAt(
 ): RecentGroup[] {
   return list.map((g) =>
     Object.hasOwn(times, g.id)
-      ? entry(g.id, g.name, later(g.updatedAt, times[g.id]))
+      ? entry({ ...g, updatedAt: later(g.updatedAt, times[g.id]) })
       : g,
   );
 }
@@ -134,6 +147,18 @@ export function formatUpdatedAt(updatedAt: string, now: Date): string {
   const hours = then.getHours();
   const minutes = String(then.getMinutes()).padStart(2, "0");
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * Who this device's user is in the group (undefined takes the answer back).
+ * Changes only an entry that is there, and keeps its place and date.
+ */
+export function setMe(
+  list: readonly RecentGroup[],
+  id: string,
+  me: string | null | undefined,
+): RecentGroup[] {
+  return list.map((g) => (g.id === id ? entry({ ...g, me }) : g));
 }
 
 export function forgetGroup(

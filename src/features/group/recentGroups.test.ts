@@ -12,6 +12,7 @@ import {
   readRecentGroupsRaw,
   refreshUpdatedAt,
   rememberGroup,
+  setMe,
   subscribeRecentGroups,
   updateRecentGroups,
   withUpdatedAt,
@@ -101,6 +102,66 @@ describe("withUpdatedAt", () => {
       { ...group(1), updatedAt: DEC_10 },
       { ...group(2), updatedAt: DEC_16 },
       { ...group(3), updatedAt: DEC_10 },
+    ]);
+  });
+});
+
+describe("who you are in a group (me)", () => {
+  const ME = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+
+  it("opening the group again keeps who you are, and that you hid it", () => {
+    for (const me of [ME, null]) {
+      const list: RecentGroup[] = [group(1), { ...group(2), me }];
+      expect(
+        rememberGroup(list, { id: groupId(2), name: "Renamed" })[0],
+      ).toEqual({ id: groupId(2), name: "Renamed", me });
+    }
+  });
+
+  it("the server's times keep who you are", () => {
+    const at = "2026-12-17T07:05:00.000Z";
+    expect(
+      withUpdatedAt(
+        [
+          { ...group(1), me: ME },
+          { ...group(2), me: null },
+        ],
+        {
+          [groupId(1)]: at,
+          [groupId(2)]: at,
+        },
+      ),
+    ).toEqual([
+      { ...group(1), updatedAt: at, me: ME },
+      { ...group(2), updatedAt: at, me: null },
+    ]);
+  });
+
+  it("setMe changes that group only, and keeps its place and date", () => {
+    const at = "2026-12-17T07:05:00.000Z";
+    const list: RecentGroup[] = [group(1), { ...group(2), updatedAt: at }];
+    const chosen = setMe(list, groupId(2), ME);
+    expect(chosen).toEqual([group(1), { ...group(2), updatedAt: at, me: ME }]);
+    expect(setMe(chosen, groupId(2), null)[1].me).toBeNull();
+    expect(setMe(chosen, groupId(2), undefined)).toStrictEqual(list);
+    // Not in the list: nothing to change, and no entry without a name.
+    expect(setMe(list, groupId(3), ME)).toStrictEqual(list);
+  });
+
+  it("reads it back: null is not the same as missing, and a bad one drops only itself", () => {
+    const stored = JSON.stringify([
+      { ...group(1), me: ME.toUpperCase() },
+      { ...group(2), me: null },
+      group(3),
+      { ...group(4), me: "Su" },
+      { ...group(5), me: 7 },
+    ]);
+    expect(parseRecentGroups(stored)).toStrictEqual([
+      { ...group(1), me: ME },
+      { ...group(2), me: null },
+      group(3),
+      group(4),
+      group(5),
     ]);
   });
 });

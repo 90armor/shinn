@@ -32,6 +32,12 @@ describe("AboutContent", () => {
     );
   });
 
+  it("says who you are in a group stays on this device", () => {
+    expect(text).toContain(
+      "On this device: the list of groups you opened here, who you are in each if you said so, and your theme choice.",
+    );
+  });
+
   // The number comes from the rule itself, so the page can't promise another.
   it("says how long a deleted expense or group can be restored", () => {
     expect(text).toContain(
