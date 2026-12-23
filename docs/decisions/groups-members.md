@@ -42,7 +42,7 @@ The page no longer says "Step 1 of 2"; the line under the heading ("Next you'll 
 
 ### No length hints
 
-The name fields and the expense Description no longer say "Up to N characters". Why: almost nobody reaches a limit, so the hint was noise in every form (outsider review; user's OK, 2026-12-23). A name that is too long gets the server's message, which names the limit, and keeps what was typed; Description keeps its `maxLength`. Rejected: a hint only near the limit, because it needs a live counter in four forms for a rare case. Supersedes the hint in the entries above and in Rename group below. (claude/project-thread-tuc4bt)
+The name fields and the expense Description no longer say "Up to N characters". Why: almost nobody reaches a limit, so the hint was noise in every form (outsider review; user's OK, 2026-12-23). A name that is too long gets the server's message, which names the limit, and keeps what was typed; Description keeps its `maxLength`. Rejected: a hint only near the limit, because it needs a live counter in every form for a rare case. Supersedes the hint in the entries above and in Rename group below. (claude/project-thread-tuc4bt)
 
 ## Share link, recent groups, page titles
 
