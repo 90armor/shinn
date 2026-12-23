@@ -41,17 +41,21 @@ const FOCUS_RING =
 /**
  * Groups nav in the root layout: a sticky sidebar from md up; below md a top
  * bar whose Menu opens the same nav in a Drawer. The group list is this
- * device's recent groups (localStorage), so the server snapshot is null: the
- * server and hydration renders show no groups and the list appears after.
+ * device's recent groups (localStorage), so the server snapshot is `undefined`
+ * (as in HomeGroups): the server and hydration renders do not know the list
+ * yet, unlike the browser's `null` for "nothing stored".
  * Uses usePathname, so the layout wraps it in <Suspense> (cacheComponents).
  */
 export function GroupsNav() {
   const raw = useSyncExternalStore(
     subscribe,
     () => readRecentGroupsRaw(deviceStorage),
-    () => null,
+    () => undefined,
   );
-  const groups = useMemo(() => byLastUpdated(parseRecentGroups(raw)), [raw]);
+  const groups = useMemo(
+    () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
+    [raw],
+  );
   const pathname = usePathname();
   const currentId = groupIdFromPath(pathname);
   const drawerId = useId();
@@ -81,7 +85,11 @@ export function GroupsNav() {
   return (
     <>
       <Sidebar>
-        <NavContent groups={groups} currentId={currentId} />
+        <NavContent
+          groups={groups}
+          currentId={currentId}
+          newGroupOnPage={pathname === "/"}
+        />
       </Sidebar>
       {currentId && <style>{hidePhoneBarCss(currentId)}</style>}
       <PhoneBar
@@ -120,7 +128,7 @@ export function GroupsNavShell() {
   return (
     <>
       <Sidebar>
-        <NavContent groups={[]} currentId={null} />
+        <NavContent groups={null} currentId={null} />
       </Sidebar>
       <PhoneBar
         menu={
@@ -193,31 +201,48 @@ function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export type NavContentProps = {
-  groups: readonly RecentGroup[];
+  /** null: this device's list is not read yet (server render, hydration). */
+  groups: readonly RecentGroup[] | null;
   currentId: string | null;
+  /**
+   * The page behind has its own button to create a group when there are none
+   * (Home's first visit), so this one is left out then.
+   */
+  newGroupOnPage?: boolean;
   /** Called when a link is followed (the Drawer closes). */
   onNavigate?: () => void;
 };
 
 /**
- * Logo, New group, this device's groups, the theme choice, a note and
- * the About link; the same in the sidebar and the Drawer.
+ * Logo, New group, this device's groups, the theme choice, a note about the
+ * list and the About link, in the sidebar and the Drawer. With no groups the
+ * note goes, and on Home the sidebar's New group too (newGroupOnPage); while
+ * the list is not read yet both stay, or they would jump in for everyone who
+ * has groups.
  */
-export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
+export function NavContent({
+  groups,
+  currentId,
+  newGroupOnPage = false,
+  onNavigate,
+}: NavContentProps) {
+  const noGroups = groups?.length === 0;
   // Rendered twice (sidebar and Drawer), so no fixed id.
   const headingId = useId();
   return (
     <nav aria-label="Groups" className="flex flex-1 flex-col gap-6">
       <LogoLink onNavigate={onNavigate} />
-      <Link
-        href="/groups/new"
-        onClick={onNavigate}
-        className={buttonClassName({ className: "w-full" })}
-      >
-        <PlusIcon />
-        New group
-      </Link>
-      {groups.length > 0 && (
+      {!(noGroups && newGroupOnPage) && (
+        <Link
+          href="/groups/new"
+          onClick={onNavigate}
+          className={buttonClassName({ className: "w-full" })}
+        >
+          <PlusIcon />
+          New group
+        </Link>
+      )}
+      {groups && groups.length > 0 && (
         <section aria-labelledby={headingId} className="flex flex-col gap-2">
           <h2 id={headingId} className="px-3 text-sm font-semibold text-muted">
             Your groups
@@ -257,10 +282,12 @@ export function NavContent({ groups, currentId, onNavigate }: NavContentProps) {
       <div className="mt-auto flex flex-col gap-4">
         <ThemeChoice />
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-muted">
-            Groups opened on this device. Share a group&apos;s link to open it
-            elsewhere.
-          </p>
+          {!noGroups && (
+            <p className="text-sm text-muted">
+              Groups opened on this device. Share a group&apos;s link to open it
+              elsewhere.
+            </p>
+          )}
           <AboutLink onNavigate={onNavigate} />
         </div>
       </div>

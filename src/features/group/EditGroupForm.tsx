@@ -15,7 +15,6 @@ import { useToastOnSuccess } from "@/components/Toast";
 import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
-import { GROUP_NAME_MAX_LENGTH } from "@/lib/limits";
 import { DELETED_KEEP_DAYS } from "@/lib/retention";
 import { deleteGroupAction, renameGroupAction } from "./actions";
 import {
@@ -236,7 +235,6 @@ export function EditGroupForm({
               label="Group name"
               name="name"
               autoComplete="off"
-              hint={`Up to ${GROUP_NAME_MAX_LENGTH} characters`}
               defaultValue={
                 // While a failed save is on screen: what the user typed.
                 // Otherwise: the name as saved now, from props refreshed by

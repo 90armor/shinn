@@ -8,7 +8,6 @@ import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
-import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { removeMemberAction, renameMemberAction } from "./actions";
 import {
   initialRemoveMemberFormState,
@@ -203,7 +202,6 @@ export function MemberItem({ groupId, memberId, memberName, children }: Props) {
               label="Member name"
               name="name"
               autoComplete="off"
-              hint={`Up to ${MEMBER_NAME_MAX_LENGTH} characters`}
               defaultValue={
                 // While a failed save is on screen: what the user typed.
                 // Otherwise: the name as saved now, from props refreshed by

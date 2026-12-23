@@ -92,6 +92,51 @@ test.describe("desktop sidebar", () => {
     await expect(second).toHaveAttribute("href", `/groups/${secondId}`);
   });
 
+  test("first visit: Home has one button to create a group, and the sidebar no note, until there is a group", async ({
+    page,
+  }) => {
+    const nav = page.getByRole("navigation", { name: "Groups" });
+    const newGroup = nav.getByRole("link", { name: "New group" });
+    const note = nav.getByText("Groups opened on this device.");
+
+    await page.goto("/");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Create a group" }),
+    ).toBeVisible();
+    await expect(newGroup).toHaveCount(0);
+    await expect(note).toHaveCount(0);
+
+    // Another page has no such button of its own.
+    await page.goto("/about");
+    await expect(note).toHaveCount(0);
+    await expect(newGroup).toBeVisible();
+
+    await createGroup(page, "E2E nav first visit");
+    await page.goto("/");
+    await expect(
+      nav.getByRole("link", { name: "E2E nav first visit" }),
+    ).toBeVisible();
+    await expect(newGroup).toBeVisible();
+    await expect(note).toBeVisible();
+  });
+
+  // The HTML itself: with JavaScript off a browser shows only the Suspense
+  // fallback, not the server render of the nav that replaces it. With New
+  // group and the note left out here, they would jump in after hydration for
+  // everyone who has groups.
+  test("the server's HTML has New group and the note in every copy of the nav", async ({
+    request,
+  }) => {
+    const html = await (await request.get("/")).text();
+    const navs = html.match(/<nav aria-label="Groups"[\s\S]*?<\/nav>/g) ?? [];
+    // At least the real sidebar and drawer (and today the fallback's sidebar).
+    expect(navs.length).toBeGreaterThanOrEqual(2);
+    for (const nav of navs) {
+      expect(nav).toContain('href="/groups/new"');
+      expect(nav).toContain("Groups opened on this device.");
+    }
+  });
+
   test("shows each group's last-updated day and lists the last updated first; opening a group changes neither", async ({
     page,
   }) => {

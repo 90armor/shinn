@@ -8,7 +8,6 @@ import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { fieldError } from "@/lib/formState";
-import { MEMBER_NAME_MAX_LENGTH } from "@/lib/limits";
 import { addMemberAction } from "./actions";
 import {
   addMemberFormError,
@@ -85,7 +84,6 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
             name="name"
             autoComplete="off"
             placeholder="Aung Aung"
-            hint={`Up to ${MEMBER_NAME_MAX_LENGTH} characters`}
             defaultValue={state.values.name}
             error={showErrors ? fieldError(state, "name") : undefined}
           />

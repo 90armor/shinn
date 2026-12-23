@@ -279,6 +279,14 @@ describe("ExpenseFields layout (mockup C-Expense)", () => {
     },
   );
 
+  it("stops Description at 100 characters without a hint about it", () => {
+    const html = render();
+    const description = html.match(/<input[^>]*name="description"[^>]*>/)![0];
+    expect(description).toContain('maxLength="100"');
+    expect(description).not.toContain("aria-describedby");
+    expect(html).not.toMatch(/Up to \d+ characters/);
+  });
+
   it("draws Paid by and Shared by as pills, keeping native inputs", () => {
     const html = render("MMK", { splitMode: "equal" });
     for (const [legend, type] of [

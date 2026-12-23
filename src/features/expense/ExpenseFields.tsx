@@ -141,7 +141,6 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         autoComplete="off"
         placeholder="Dinner"
         maxLength={DESCRIPTION_MAX_LENGTH}
-        hint={`Up to ${DESCRIPTION_MAX_LENGTH} characters`}
         defaultValue={defaults.description}
         error={error("description")}
       />

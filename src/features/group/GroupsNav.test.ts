@@ -14,6 +14,9 @@ const TRIP = {
 };
 const HOUSE = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "အိမ်စရိတ်" };
 
+const NOTE =
+  "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.";
+
 // Only the pure part: GroupsNav itself reads localStorage and the pathname
 // (hooks), which E2E covers.
 function render(props: Partial<NavContentProps> = {}): string {
@@ -85,7 +88,7 @@ describe("NavContent", () => {
   });
 
   it("has the Theme choice just above the note", () => {
-    const html = render();
+    const html = render({ groups: [TRIP] });
     const theme = html.search(/<span id="[^"]*"[^>]*>Theme<\/span>/);
     const note = html.indexOf("Groups opened on this device");
     expect(theme).toBeGreaterThan(-1);
@@ -100,13 +103,31 @@ describe("NavContent", () => {
     );
   });
 
-  it("leaves out the heading and list when there are no groups, but keeps the note", () => {
-    const html = render();
+  it("explains the list in a note under it", () => {
+    expect(render({ groups: [TRIP] })).toContain(NOTE);
+  });
+
+  it("leaves out the heading, the list and its note when there are no groups", () => {
+    const html = render({ groups: [] });
     expect(html).not.toContain("Your groups");
     expect(html).not.toContain("<ul");
-    expect(html).toContain(
-      "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.",
-    );
+    expect(html).not.toContain("Groups opened on this device");
+  });
+
+  it("leaves out New group only when there are no groups and the page has its own", () => {
+    const hasNewGroup = (props: Partial<NavContentProps>) =>
+      links(render(props)).some(([href]) => href === "/groups/new");
+    expect(hasNewGroup({ groups: [], newGroupOnPage: true })).toBe(false);
+    expect(hasNewGroup({ groups: [] })).toBe(true);
+    expect(hasNewGroup({ groups: [TRIP], newGroupOnPage: true })).toBe(true);
+  });
+
+  // Else both would jump in for everyone who has groups.
+  it("keeps New group and the note while the list is not read yet", () => {
+    const html = render({ groups: null, newGroupOnPage: true });
+    expect(links(html)).toContainEqual(["/groups/new", null, "New group"]);
+    expect(html).toContain(NOTE);
+    expect(html).not.toContain("Your groups");
   });
 });
 
@@ -124,7 +145,14 @@ describe("hidePhoneBarCss", () => {
   });
 });
 
-describe("GroupsNavShell phone bar", () => {
+describe("GroupsNavShell", () => {
+  it("has the sidebar's New group and note, as before the list is read", () => {
+    const html = renderToStaticMarkup(createElement(GroupsNavShell));
+    const sidebar = html.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(links(sidebar)).toContainEqual(["/groups/new", null, "New group"]);
+    expect(sidebar).toContain(NOTE);
+  });
+
   // PR G: the phone bar's Menu is a ☰ icon alone, named "Menu".
   it("opens the Menu from a ☰ icon button named Menu, with a tooltip", () => {
     const html = renderToStaticMarkup(createElement(GroupsNavShell));
