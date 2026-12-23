@@ -45,7 +45,12 @@ import { getDb } from "@/server/db";
 // The last change is read before the group and all the page's other data: a
 // change in between then makes KeepGroupCurrent refresh once more, and is
 // never missed.
+// connection() comes before the first query: Prisma calls crypto.randomUUID()
+// for a group with many expenses, which Next.js reports as an error while
+// prerendering (docs/decisions/forms-and-pages.md › Group page reads after
+// connection()).
 const loadGroup = cache(async (id: string) => {
+  await connection();
   const lastChange = await getGroupsUpdatedAt(getDb(), [id]);
   const group = await getGroup(getDb(), id);
   const deleted =
