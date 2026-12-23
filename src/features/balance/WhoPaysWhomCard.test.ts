@@ -138,7 +138,10 @@ describe("WhoPaysWhomCard", () => {
   });
 
   it("gives each line its own Mark as paid button, carrying that line", () => {
-    const lines = listItemsHtml(render(EXAMPLE_1));
+    const html = render(EXAMPLE_1);
+    // The page starts with its buttons live: only a change pauses them.
+    expect(html).not.toContain("aria-disabled=");
+    const lines = listItemsHtml(html);
     expect(lines).toHaveLength(2);
     const hidden = (line: string, name: string) =>
       line.match(
