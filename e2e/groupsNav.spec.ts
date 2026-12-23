@@ -120,21 +120,21 @@ test.describe("desktop sidebar", () => {
     await expect(note).toBeVisible();
   });
 
-  // What the server sends, before this device's list is read: with New group
-  // and the note left out, they would jump in for everyone who has groups.
-  test("without JavaScript the sidebar has New group and the note", async ({
-    browser,
+  // The HTML itself: with JavaScript off a browser shows only the Suspense
+  // fallback, not the server render of the nav that replaces it. With New
+  // group and the note left out here, they would jump in after hydration for
+  // everyone who has groups.
+  test("the server's HTML has New group and the note in every copy of the nav", async ({
+    request,
   }) => {
-    const context = await browser.newContext({
-      javaScriptEnabled: false,
-      viewport: { width: 1280, height: 800 },
-    });
-    const page = await context.newPage();
-    await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Groups" });
-    await expect(nav.getByRole("link", { name: "New group" })).toBeVisible();
-    await expect(nav.getByText("Groups opened on this device.")).toBeVisible();
-    await context.close();
+    const html = await (await request.get("/")).text();
+    const navs = html.match(/<nav aria-label="Groups"[\s\S]*?<\/nav>/g) ?? [];
+    // The fallback's sidebar, then the real sidebar and drawer.
+    expect(navs).toHaveLength(3);
+    for (const nav of navs) {
+      expect(nav).toContain('href="/groups/new"');
+      expect(nav).toContain("Groups opened on this device.");
+    }
   });
 
   test("shows each group's last-updated day and lists the last updated first; opening a group changes neither", async ({
