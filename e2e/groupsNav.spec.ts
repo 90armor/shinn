@@ -97,7 +97,7 @@ test.describe("desktop sidebar", () => {
   }) => {
     const nav = page.getByRole("navigation", { name: "Groups" });
     const newGroup = nav.getByRole("link", { name: "New group" });
-    const note = nav.getByText("Groups opened on this device.");
+    const note = nav.getByText("This list is only in this browser");
 
     await page.goto("/");
     await expect(
@@ -133,7 +133,7 @@ test.describe("desktop sidebar", () => {
     expect(navs.length).toBeGreaterThanOrEqual(2);
     for (const nav of navs) {
       expect(nav).toContain('href="/groups/new"');
-      expect(nav).toContain("Groups opened on this device.");
+      expect(nav).toContain("This list is only in this browser");
     }
   });
 

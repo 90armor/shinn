@@ -95,7 +95,7 @@ export async function restoreGroupAction(
 }
 
 /**
- * Read only: this device's recent group ids -> each group's overview for the
+ * Read only: a batch of this device's recent group ids -> each group's overview for the
  * home page (summary line, status). The service validates the ids; any
  * failure is `{}`, so the rows show no overview.
  */

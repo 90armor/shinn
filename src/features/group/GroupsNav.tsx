@@ -17,12 +17,14 @@ import { Logo } from "@/components/Logo";
 import { AboutLink } from "@/features/about/AboutLink";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
+import { GroupsFoldButton } from "./GroupsFoldButton";
 import {
   byLastUpdated,
   deviceStorage,
   groupIdFromPath,
   parseRecentGroups,
   readRecentGroupsRaw,
+  shownGroups,
   subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
@@ -229,6 +231,8 @@ export function NavContent({
   const noGroups = groups?.length === 0;
   // Rendered twice (sidebar and Drawer), so no fixed id.
   const headingId = useId();
+  const listId = useId();
+  const [expanded, setExpanded] = useState(false);
   return (
     <nav aria-label="Groups" className="flex flex-1 flex-col gap-6">
       <LogoLink onNavigate={onNavigate} />
@@ -247,8 +251,8 @@ export function NavContent({
           <h2 id={headingId} className="px-3 text-sm font-semibold text-muted">
             Your groups
           </h2>
-          <ul className="flex flex-col gap-1">
-            {groups.map((group) => {
+          <ul id={listId} className="flex flex-col gap-1">
+            {shownGroups(groups, expanded, currentId).map((group) => {
               const current = group.id === currentId;
               return (
                 <li key={group.id}>
@@ -277,6 +281,14 @@ export function NavContent({
               );
             })}
           </ul>
+          {shownGroups(groups, false, currentId).length < groups.length && (
+            <GroupsFoldButton
+              listId={listId}
+              count={groups.length}
+              expanded={expanded}
+              onExpandedChange={setExpanded}
+            />
+          )}
         </section>
       )}
       <div className="mt-auto flex flex-col gap-4">
@@ -284,8 +296,8 @@ export function NavContent({
         <div className="flex flex-col gap-1">
           {!noGroups && (
             <p className="text-sm text-muted">
-              Groups opened on this device. Share a group&apos;s link to open it
-              elsewhere.
+              This list is only in this browser and can be cleared. Keep each
+              group&apos;s link in your chat.
             </p>
           )}
           <AboutLink onNavigate={onNavigate} />

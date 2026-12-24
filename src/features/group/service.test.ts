@@ -11,7 +11,6 @@ import { listActivity } from "@/features/activity/service";
 import { addExpense } from "@/features/expense/service";
 import { listMembers } from "@/features/member/service";
 import { addSettlement } from "@/features/settlement/service";
-import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroup,
   deleteGroup,
@@ -712,13 +711,16 @@ describe("group service (temp SQLite with migrations applied)", () => {
     it.each([
       ["not an array", MISSING_ID],
       ["a malformed id", ["not-a-uuid"]],
-      [
-        "more than RECENT_GROUPS_MAX ids",
-        Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => MISSING_ID),
-      ],
+      ["more than 100 ids", Array.from({ length: 101 }, () => MISSING_ID)],
     ])("rejects %s with VALIDATION", async (_, input) => {
       const result = await getGroupsUpdatedAt(testDb.db, input);
       expect(result.ok || result.error.code).toBe("VALIDATION");
+    });
+
+    // A full list on one device (RECENT_GROUPS_MAX).
+    it("takes 100 ids", async () => {
+      const ids = Array.from({ length: 100 }, () => MISSING_ID);
+      expect((await getGroupsUpdatedAt(testDb.db, ids)).ok).toBe(true);
     });
   });
 
@@ -842,13 +844,15 @@ describe("group service (temp SQLite with migrations applied)", () => {
     it.each([
       ["not an array", MISSING_ID],
       ["a malformed id", ["not-a-uuid"]],
-      [
-        "more than RECENT_GROUPS_MAX ids",
-        Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => MISSING_ID),
-      ],
+      ["more than 10 ids", Array.from({ length: 11 }, () => MISSING_ID)],
     ])("rejects %s with VALIDATION", async (_, input) => {
       const result = await getGroupsOverview(testDb.db, input);
       expect(result.ok || result.error.code).toBe("VALIDATION");
+    });
+
+    it("takes 10 ids", async () => {
+      const ids = Array.from({ length: 10 }, () => MISSING_ID);
+      expect((await getGroupsOverview(testDb.db, ids)).ok).toBe(true);
     });
   });
 });

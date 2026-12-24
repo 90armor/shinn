@@ -13,7 +13,23 @@ const HOUSE = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "အိမ်�
 const view = (
   groups: Parameters<typeof HomeGroupsView>[0]["groups"],
   overview: Parameters<typeof HomeGroupsView>[0]["overview"] = {},
-) => renderToStaticMarkup(createElement(HomeGroupsView, { groups, overview }));
+  expanded = false,
+) =>
+  renderToStaticMarkup(
+    createElement(HomeGroupsView, {
+      groups,
+      overview,
+      expanded,
+      onExpandedChange: () => {},
+    }),
+  );
+
+/** Groups 1 to `count`, in order. */
+const many = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `6f1c2b3a-4d5e-4f60-8a7b-${String(i + 1).padStart(12, "0")}`,
+    name: `Group ${i + 1}`,
+  }));
 
 describe("HomeGroupsView with groups", () => {
   it("lists each group as a link to its page, in order, under the h1 Your groups", () => {
@@ -130,8 +146,34 @@ describe("HomeGroupsView with groups", () => {
       expect.arrayContaining(["fixed", "bottom-0", "md:hidden"]),
     );
     expect(html).toContain(
-      "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.",
+      "This list is only in this browser and can be cleared. Keep each group&#x27;s link in your chat.",
     );
+  });
+});
+
+describe("HomeGroupsView with many groups", () => {
+  const rows = (html: string) => html.match(/<li /g)?.length;
+
+  it("shows 10 of 12 and Show all 12, and still counts them all", () => {
+    const html = view(many(12));
+    expect(rows(html)).toBe(10);
+    expect(html).toMatch(
+      /<button[^>]*aria-controls="home-groups-list"[^>]*>Show all 12<\/button>/,
+    );
+    expect(html).toContain('<ul id="home-groups-list"');
+    expect(html).toContain(">12 groups on this device<");
+  });
+
+  it("shows all of them and Show fewer when expanded", () => {
+    const html = view(many(12), {}, true);
+    expect(rows(html)).toBe(12);
+    expect(html).toContain(">Show fewer</button>");
+  });
+
+  it("shows 11 with no button", () => {
+    const html = view(many(11));
+    expect(rows(html)).toBe(11);
+    expect(html).not.toContain("<button");
   });
 });
 
