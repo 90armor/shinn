@@ -40,7 +40,8 @@ import { UpdatedDay } from "./UpdatedDay";
 const subscribe = (onChange: () => void) =>
   subscribeRecentGroups(window, onChange);
 
-type Overview = Readonly<Record<string, GroupOverview>>;
+/** undefined: the server left the group out (deleted, or a failed load). */
+type Overview = Readonly<Record<string, GroupOverview | undefined>>;
 
 /**
  * The home page: this device's groups (localStorage), or the first-visit

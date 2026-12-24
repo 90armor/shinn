@@ -355,6 +355,18 @@ describe("loadInBatches", () => {
     expect(GROUPS_OVERVIEW_MAX).toBe(10);
   });
 
+  it("says undefined for an id the server left out", async () => {
+    const answers: unknown[] = [];
+    await loadInBatches(
+      ids(2),
+      async ([first]) => ({ [first]: 1 }),
+      (answer) => answers.push(answer),
+      () => true,
+    );
+    expect(answers).toEqual([{ [groupId(1)]: 1, [groupId(2)]: undefined }]);
+    expect(Object.keys(answers[0] as object)).toEqual(ids(2));
+  });
+
   it("goes on after a batch that fails", async () => {
     const { calls, answers } = await run(25, { failing: 2 });
     expect(calls).toHaveLength(3);

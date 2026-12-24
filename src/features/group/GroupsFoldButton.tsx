@@ -1,13 +1,10 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button";
-import { cx } from "@/lib/cx";
 
 /**
  * "Show all N" / "Show fewer" under a groups list (Home, the sidebar and the
  * Menu); which rows show is shownGroups (recentGroups.ts). Not FoldedList: its
- * 3 rows and their styling are made for the who-pays-whom card.
+ * 3 rows and their styling are made for the who-pays-whom card. Nor its scroll
+ * back to the button: little follows it here, so it stays on the screen.
  */
 export function GroupsFoldButton({
   listId,
@@ -24,32 +21,14 @@ export function GroupsFoldButton({
   /** Home; else at the left edge, in line with the names. */
   fullWidth?: boolean;
 }) {
-  const button = useRef<HTMLDivElement>(null);
-  const justFolded = useRef(false);
-
-  // Show fewer takes away the rows above the button, which can leave it off
-  // the screen: bring it back once they are gone (as in FoldedList).
-  useEffect(() => {
-    if (expanded || !justFolded.current) return;
-    justFolded.current = false;
-    button.current?.scrollIntoView({ block: "nearest" });
-  }, [expanded]);
-
   return (
-    // scroll-mb: clear of Home's fixed New group bar below md. -ml-1: the
-    // button's px-4 against the names' px-3.
-    <div
-      ref={button}
-      className={cx("flex scroll-mb-24", !fullWidth && "-ml-1")}
-    >
+    // -ml-1: the button's px-4 against the names' px-3.
+    <div className={fullWidth ? "flex" : "-ml-1 flex"}>
       <Button
         variant="ghost"
         className={fullWidth ? "w-full" : undefined}
         aria-controls={listId}
-        onClick={() => {
-          justFolded.current = expanded;
-          onExpandedChange(!expanded);
-        }}
+        onClick={() => onExpandedChange(!expanded)}
       >
         {expanded ? "Show fewer" : `Show all ${count}`}
       </Button>

@@ -161,13 +161,14 @@ export function shownGroups(
 /**
  * Asks `fetchBatch` (the server) for at most GROUPS_OVERVIEW_MAX ids at a
  * time, in order, the next batch only after the last one ended. A batch that
- * fails is skipped. Once `isCurrent` is false (the page was left, a newer load
+ * fails is skipped. `onAnswer` gets every id of the batch, undefined for one the
+ * server left out (deleted), so an old value can be replaced. Once `isCurrent` is false (the page was left, a newer load
  * started) nothing more is asked and a late answer is dropped.
  */
 export async function loadInBatches<T>(
   ids: readonly string[],
   fetchBatch: (ids: string[]) => Promise<Record<string, T>>,
-  onAnswer: (answer: Record<string, T>) => void,
+  onAnswer: (answer: Record<string, T | undefined>) => void,
   isCurrent: () => boolean,
 ): Promise<void> {
   for (let start = 0; start < ids.length; start += GROUPS_OVERVIEW_MAX) {
@@ -175,7 +176,9 @@ export async function loadInBatches<T>(
     const batch = ids.slice(start, start + GROUPS_OVERVIEW_MAX);
     // Offline or a server error: those rows keep what they show.
     const answer = await fetchBatch(batch).catch(() => null);
-    if (answer && isCurrent()) onAnswer(answer);
+    if (answer && isCurrent()) {
+      onAnswer(Object.fromEntries(batch.map((id) => [id, answer[id]])));
+    }
   }
 }
 

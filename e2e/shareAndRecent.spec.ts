@@ -137,6 +137,7 @@ test("a visited group is listed on the home page and the link opens it", async (
 test("a 12th group drops none: Show all on Home reaches the oldest, with its summary", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   const oldest = await createGroup(page, "E2E oldest");
   await waitForRecent(page, oldest, true);
   // 10 more, changed later than the oldest. The server does not know these
@@ -170,11 +171,20 @@ test("a 12th group drops none: Show all on Home reaches the oldest, with its sum
   await expect(fewer).toBeFocused();
   await fewer.click();
   await expect(rows).toHaveCount(10);
+  // On screen, over the fixed New group bar.
+  const showAll = main.getByRole("button", { name: "Show all 12" });
+  await expect(showAll).toBeInViewport({ ratio: 1 });
+  const bar = main.getByRole("link", { name: "New group", exact: true });
+  const showAllBox = (await showAll.boundingBox())!;
+  expect(showAllBox.y + showAllBox.height).toBeLessThan(
+    (await bar.boundingBox())!.y,
+  );
 
   // Open, it is marked in the sidebar though not among the first 10 there.
-  await main.getByRole("button", { name: "Show all 12" }).click();
+  await showAll.click();
   await row.click();
   await expect(page).toHaveURL(new RegExp(`/groups/${oldest}$`));
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     page
       .getByRole("navigation", { name: "Groups" })
