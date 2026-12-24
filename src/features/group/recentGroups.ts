@@ -25,7 +25,12 @@ export type RecentGroup = Readonly<{
 }>;
 
 export const RECENT_GROUPS_KEY = "shinn.recentGroups";
-export const RECENT_GROUPS_MAX = 10;
+/** How many groups this device remembers; the oldest opened goes first. */
+export const RECENT_GROUPS_MAX = 100;
+/** How many a groups list shows before "Show all N". */
+export const GROUPS_SHOWN = 10;
+/** The most groups one overview request asks for: each loads its whole group. */
+export const GROUPS_OVERVIEW_MAX = 10;
 
 /** The parts of `Storage` used here, so tests can pass a fake. */
 export type RecentGroupsStorage = Pick<Storage, "getItem" | "setItem">;
@@ -53,7 +58,7 @@ function entry({ id, name, updatedAt, me }: RecentGroup): RecentGroup {
   };
 }
 
-/** Stored JSON -> list. Bad JSON or a non-array is `[]`; bad and duplicate entries are dropped; at most 10. */
+/** Stored JSON -> list. Bad JSON or a non-array is `[]`; bad and duplicate entries are dropped; at most RECENT_GROUPS_MAX. */
 export function parseRecentGroups(raw: string | null): RecentGroup[] {
   if (raw === null) return [];
   let data: unknown;
@@ -78,9 +83,9 @@ export function parseRecentGroups(raw: string | null): RecentGroup[] {
 
 /**
  * Puts the group first (with its current name), drops its old entry, keeps at
- * most 10 (the 10 opened last). `updatedAt` keeps the later of the new and the
- * stored time, so opening a group never moves its date back. Who the user is in
- * it (`me`) stays as stored: only setMe changes that.
+ * most RECENT_GROUPS_MAX (those opened last). `updatedAt` keeps the later of
+ * the new and the stored time, so opening a group never moves its date back.
+ * Who the user is in it (`me`) stays as stored: only setMe changes that.
  */
 export function rememberGroup(
   list: readonly RecentGroup[],
@@ -133,6 +138,49 @@ export function byLastUpdated(list: readonly RecentGroup[]): RecentGroup[] {
       return (ta === null ? 1 : 0) - (tb === null ? 1 : 0);
     return tb - ta;
   });
+}
+
+/**
+ * The rows a groups list shows: the first GROUPS_SHOWN, or all when expanded.
+ * The open group (`currentId`), when folded away, is added as the last row, so
+ * its mark never goes missing. One hidden group is shown instead: "Show all N"
+ * would take the room of the row it hides.
+ */
+export function shownGroups(
+  list: readonly RecentGroup[],
+  expanded: boolean,
+  currentId: string | null = null,
+): readonly RecentGroup[] {
+  if (expanded) return list;
+  const shown = list.filter(
+    (g, index) => index < GROUPS_SHOWN || g.id === currentId,
+  );
+  return shown.length + 1 >= list.length ? list : shown;
+}
+
+/**
+ * Asks `fetchBatch` (the server) for at most GROUPS_OVERVIEW_MAX ids at a
+ * time, in order, the next batch only after the last one ended. `onAnswer`
+ * gets every id of the batch, undefined for one the server left out (deleted,
+ * or its load failed), so an old value is replaced. A request that fails is
+ * skipped. Once `isCurrent` is false (the page was left, a newer load started)
+ * nothing more is asked and a late answer is dropped.
+ */
+export async function loadInBatches<T>(
+  ids: readonly string[],
+  fetchBatch: (ids: string[]) => Promise<Record<string, T>>,
+  onAnswer: (answer: Record<string, T | undefined>) => void,
+  isCurrent: () => boolean,
+): Promise<void> {
+  for (let start = 0; start < ids.length; start += GROUPS_OVERVIEW_MAX) {
+    if (!isCurrent()) return;
+    const batch = ids.slice(start, start + GROUPS_OVERVIEW_MAX);
+    // The request itself failed: those rows keep what they show.
+    const answer = await fetchBatch(batch).catch(() => null);
+    if (answer && isCurrent()) {
+      onAnswer(Object.fromEntries(batch.map((id) => [id, answer[id]])));
+    }
+  }
 }
 
 /**

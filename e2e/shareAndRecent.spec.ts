@@ -134,6 +134,64 @@ test("a visited group is listed on the home page and the link opens it", async (
   ).toBeVisible();
 });
 
+test("a 12th group drops none: Show all on Home reaches the oldest, with its summary", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const oldest = await createGroup(page, "E2E oldest");
+  await waitForRecent(page, oldest, true);
+  // 10 more, changed later than the oldest. The server does not know these
+  // ids, so it leaves their dates alone.
+  await page.evaluate((key) => {
+    const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const others = Array.from({ length: 10 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      name: `Other ${i + 1}`,
+      updatedAt: new Date(Date.now() + (i + 1) * 60_000).toISOString(),
+    }));
+    localStorage.setItem(key, JSON.stringify([...others, ...list]));
+  }, RECENT_GROUPS_KEY);
+  const newest = await createGroup(page, "E2E newest");
+  await waitForRecent(page, newest, true);
+  await waitForRecent(page, oldest, true);
+
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const rows = main.getByRole("listitem");
+  const row = main.getByRole("link", { name: /E2E oldest/ });
+  await expect(main.getByText("12 groups on this device")).toBeVisible();
+  await expect(rows).toHaveCount(10);
+  await expect(row).toHaveCount(0);
+
+  await main.getByRole("button", { name: "Show all 12" }).click();
+  await expect(rows).toHaveCount(12);
+  // The 12th row is in the second batch of summaries.
+  await expect(row).toContainText("No expenses yet");
+  const fewer = main.getByRole("button", { name: "Show fewer" });
+  await expect(fewer).toBeFocused();
+  await fewer.click();
+  await expect(rows).toHaveCount(10);
+  // On screen, over the fixed New group bar.
+  const showAll = main.getByRole("button", { name: "Show all 12" });
+  await expect(showAll).toBeInViewport({ ratio: 1 });
+  const bar = main.getByRole("link", { name: "New group", exact: true });
+  const showAllBox = (await showAll.boundingBox())!;
+  expect(showAllBox.y + showAllBox.height).toBeLessThan(
+    (await bar.boundingBox())!.y,
+  );
+
+  // Open, it is marked in the sidebar though not among the first 10 there.
+  await showAll.click();
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${oldest}$`));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(
+    page
+      .getByRole("navigation", { name: "Groups" })
+      .getByRole("link", { name: /E2E oldest/ }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
 test("a missing group shows the custom 404 and leaves the recent list", async ({
   page,
 }) => {

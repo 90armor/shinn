@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  GROUPS_OVERVIEW_MAX,
   RECENT_GROUPS_KEY,
   RECENT_GROUPS_EVENT,
   RECENT_GROUPS_MAX,
@@ -8,11 +9,13 @@ import {
   forgetGroup,
   formatUpdatedAt,
   groupIdFromPath,
+  loadInBatches,
   parseRecentGroups,
   readRecentGroupsRaw,
   refreshUpdatedAt,
   rememberGroup,
   setMe,
+  shownGroups,
   subscribeRecentGroups,
   updateRecentGroups,
   withUpdatedAt,
@@ -27,6 +30,11 @@ function groupId(n: number): string {
 
 function group(n: number): RecentGroup {
   return { id: groupId(n), name: `Group ${n}` };
+}
+
+/** Groups 1 to `count`, in order. */
+function groups(count: number): RecentGroup[] {
+  return Array.from({ length: count }, (_, i) => group(i + 1));
 }
 
 function fakeStorage(initial: string | null = null) {
@@ -44,7 +52,7 @@ const throwing = (): never => {
 };
 
 describe("rememberGroup", () => {
-  it("moves a revisited group to the front and keeps at most 10", () => {
+  it("moves a revisited group to the front and drops the one opened longest ago past the cap", () => {
     const list = Array.from({ length: RECENT_GROUPS_MAX }, (_, i) =>
       group(i + 1),
     );
@@ -54,11 +62,20 @@ describe("rememberGroup", () => {
     expect(revisited[0]).toEqual({ id: groupId(5), name: "Renamed" });
     expect(revisited.filter((g) => g.id === groupId(5))).toHaveLength(1);
 
-    const added = rememberGroup(list, group(11));
+    const added = rememberGroup(list, group(RECENT_GROUPS_MAX + 1));
     expect(added.map((g) => g.id)).toEqual([
-      groupId(11),
+      groupId(RECENT_GROUPS_MAX + 1),
       ...list.slice(0, RECENT_GROUPS_MAX - 1).map((g) => g.id),
     ]);
+  });
+
+  // The number itself, not the constant: 10 used to drop groups silently.
+  it("keeps all of 100 groups", () => {
+    let list: RecentGroup[] = [];
+    for (let n = 1; n <= 100; n++) list = rememberGroup(list, group(n));
+    expect(list).toHaveLength(100);
+    expect(list.at(-1)).toEqual(group(1));
+    expect(parseRecentGroups(JSON.stringify(list))).toEqual(list);
   });
 
   it("adds to an empty list", () => {
@@ -267,6 +284,102 @@ describe("refreshUpdatedAt", () => {
   });
 });
 
+describe("shownGroups", () => {
+  it("folds 12 groups to the first 10", () => {
+    expect(shownGroups(groups(12), false)).toEqual(groups(10));
+  });
+
+  it("shows 11 whole: the button would take the room of the one it hides", () => {
+    expect(shownGroups(groups(11), false)).toEqual(groups(11));
+  });
+
+  it("shows all when expanded", () => {
+    expect(shownGroups(groups(23), true)).toEqual(groups(23));
+  });
+
+  it("adds the open group as the last row when it is folded away", () => {
+    expect(shownGroups(groups(23), false, groupId(20))).toEqual([
+      ...groups(10),
+      group(20),
+    ]);
+  });
+
+  it("adds nothing for an open group already shown or not in the list", () => {
+    expect(shownGroups(groups(23), false, groupId(3))).toEqual(groups(10));
+    expect(shownGroups(groups(23), false, groupId(99))).toEqual(groups(10));
+  });
+
+  it("shows all 12, in order, when the open group would leave one hidden", () => {
+    expect(shownGroups(groups(12), false, groupId(12))).toEqual(groups(12));
+  });
+});
+
+describe("loadInBatches", () => {
+  const ids = (count: number) => groups(count).map((g) => g.id);
+
+  /** Runs with a fetch that records its calls; `failing` is the call that rejects. */
+  async function run(
+    count: number,
+    { failing, stopAfter }: { failing?: number; stopAfter?: number } = {},
+  ) {
+    const calls: string[][] = [];
+    const answers: string[] = [];
+    let running = 0;
+    await loadInBatches(
+      ids(count),
+      async (batch) => {
+        expect(running++).toBe(0); // never two at once
+        calls.push(batch);
+        const call = calls.length;
+        await Promise.resolve();
+        running--;
+        if (call === failing) throw new Error("offline");
+        return Object.fromEntries(batch.map((id) => [id, id]));
+      },
+      (answer) => answers.push(...Object.keys(answer)),
+      () => stopAfter === undefined || calls.length < stopAfter,
+    );
+    return { calls, answers };
+  }
+
+  it.each([
+    [0, []],
+    [10, [10]],
+    [11, [10, 1]],
+    [100, Array.from({ length: 10 }, () => 10)],
+  ])("asks for %i ids in order, one batch after another", async (n, sizes) => {
+    const { calls, answers } = await run(n);
+    expect(calls.map((batch) => batch.length)).toEqual(sizes);
+    expect(calls.flat()).toEqual(ids(n));
+    expect(answers).toEqual(ids(n));
+    expect(GROUPS_OVERVIEW_MAX).toBe(10);
+  });
+
+  it("says undefined for an id the server left out", async () => {
+    const answers: unknown[] = [];
+    await loadInBatches(
+      ids(2),
+      async ([first]) => ({ [first]: 1 }),
+      (answer) => answers.push(answer),
+      () => true,
+    );
+    expect(answers).toEqual([{ [groupId(1)]: 1, [groupId(2)]: undefined }]);
+    expect(Object.keys(answers[0] as object)).toEqual(ids(2));
+  });
+
+  it("goes on after a batch that fails", async () => {
+    const { calls, answers } = await run(25, { failing: 2 });
+    expect(calls).toHaveLength(3);
+    expect(answers).toEqual([...ids(25).slice(0, 10), ...ids(25).slice(20)]);
+  });
+
+  it("stops, and drops the late answer, once it is no longer current", async () => {
+    const { calls, answers } = await run(25, { stopAfter: 2 });
+    expect(calls).toHaveLength(2);
+    expect(answers).toEqual(ids(10));
+  });
+});
+
 describe("forgetGroup", () => {
   it("removes only that id", () => {
     expect(forgetGroup([group(1), group(2), group(3)], groupId(2))).toEqual([
@@ -350,8 +463,8 @@ describe("parseRecentGroups", () => {
     expect(parseRecentGroups(raw)).toEqual([group(1)]);
   });
 
-  it("keeps at most 10", () => {
-    const list = Array.from({ length: 15 }, (_, i) => group(i + 1));
+  it("keeps at most RECENT_GROUPS_MAX", () => {
+    const list = groups(RECENT_GROUPS_MAX + 5);
     expect(parseRecentGroups(JSON.stringify(list))).toEqual(
       list.slice(0, RECENT_GROUPS_MAX),
     );

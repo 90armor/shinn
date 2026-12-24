@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { buttonClassName } from "@/components/Button";
 import {
   CoinIcon,
@@ -16,12 +22,15 @@ import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { groupsOverviewAction } from "./actions";
 import { overviewStatusLabel, type GroupOverview } from "./groupOverview";
+import { GroupsFoldButton } from "./GroupsFoldButton";
 import { HomeSwap } from "./HomeSwap";
 import {
   byLastUpdated,
   deviceStorage,
+  loadInBatches,
   parseRecentGroups,
   readRecentGroupsRaw,
+  shownGroups,
   subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
@@ -31,14 +40,15 @@ import { UpdatedDay } from "./UpdatedDay";
 const subscribe = (onChange: () => void) =>
   subscribeRecentGroups(window, onChange);
 
-type Overview = Readonly<Record<string, GroupOverview>>;
+/** undefined: the server left the group out (deleted, or a failed load). */
+type Overview = Readonly<Record<string, GroupOverview | undefined>>;
 
 /**
  * The home page: this device's groups (localStorage), or the first-visit
  * welcome when there are none. The server snapshot is `undefined`, unlike the
  * browser's `null` for "nothing stored", so the server and hydration renders
  * show neither (the user accepted a blank main area until JS runs). Each
- * row's overview (summary line, status) comes from the server after.
+ * shown row's overview (summary line, status) comes from the server after.
  */
 export function HomeGroups() {
   const raw = useSyncExternalStore(
@@ -50,15 +60,24 @@ export function HomeGroups() {
     () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
     [raw],
   );
-  const overview = useGroupsOverview(groups);
-  return <HomeGroupsView groups={groups} overview={overview} />;
+  const [expanded, setExpanded] = useState(false);
+  const overview = useGroupsOverview(groups && shownGroups(groups, expanded));
+  return (
+    <HomeGroupsView
+      groups={groups}
+      overview={overview}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    />
+  );
 }
 
 /**
  * Asks the server for the groups' overviews: when the set of ids changes
  * (not when only a date does), and when the tab is shown again. A page left
  * and revealed again (cacheComponents' <Activity>) re-runs the effect, so it
- * asks again. An answer older than the latest request is dropped.
+ * asks again. Asked in batches, top rows first (loadInBatches); each answer is
+ * added to what is there. An answer older than the latest load is dropped.
  */
 function useGroupsOverview(groups: readonly RecentGroup[] | null): Overview {
   const [overview, setOverview] = useState<Overview>({});
@@ -68,20 +87,22 @@ function useGroupsOverview(groups: readonly RecentGroup[] | null): Overview {
         .sort()
         .join(",")
     : "";
+  // In display order; not a dependency, so a new order alone asks nothing.
+  const shownIds = useEffectEvent(() => (groups ?? []).map((g) => g.id));
 
   useEffect(() => {
     if (idsKey === "") return;
-    const ids = idsKey.split(",");
     let latest = 0;
     let active = true;
     const load = () => {
-      if (document.visibilityState !== "visible") return;
+      const visible = () => document.visibilityState === "visible";
+      if (!visible()) return;
       const request = ++latest;
-      groupsOverviewAction(ids).then(
-        (answer) => {
-          if (active && request === latest) setOverview(answer);
-        },
-        () => {}, // Offline or a server error: the rows keep what they show.
+      void loadInBatches(
+        shownIds(),
+        groupsOverviewAction,
+        (answer) => setOverview((shown) => ({ ...shown, ...answer })),
+        () => active && request === latest && visible(),
       );
     };
     load();
@@ -98,24 +119,31 @@ function useGroupsOverview(groups: readonly RecentGroup[] | null): Overview {
 /** null: storage not read yet (nothing); []: first visit; else the list. */
 export function HomeGroupsView({
   groups,
-  overview,
+  ...list
 }: {
   groups: readonly RecentGroup[] | null;
-  overview: Overview;
-}) {
+} & Omit<GroupsListProps, "groups">) {
   if (groups === null) return null;
   if (groups.length === 0) return <FirstVisit />;
-  return <GroupsList groups={groups} overview={overview} />;
+  return <GroupsList groups={groups} {...list} />;
 }
+
+type GroupsListProps = {
+  groups: readonly RecentGroup[];
+  overview: Overview;
+  /** All groups show, not only the first ones (shownGroups). */
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+};
 
 function GroupsList({
   groups,
   overview,
-}: {
-  groups: readonly RecentGroup[];
-  overview: Overview;
-}) {
+  expanded,
+  onExpandedChange,
+}: GroupsListProps) {
   const count = groups.length;
+  const foldable = shownGroups(groups, false).length < count;
   return (
     <section
       aria-labelledby="home-groups-heading"
@@ -140,19 +168,31 @@ function GroupsList({
           <NewGroupLink />
         </div>
       </div>
-      <ul className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        {groups.map((group) => (
+      <ul
+        id="home-groups-list"
+        className="overflow-hidden rounded-lg border border-border bg-surface shadow-card"
+      >
+        {shownGroups(groups, expanded).map((group) => (
           <li key={group.id} className="border-border not-first:border-t">
             <GroupRow group={group} overview={overview[group.id]} />
           </li>
         ))}
       </ul>
+      {foldable && (
+        <GroupsFoldButton
+          listId="home-groups-list"
+          count={count}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+          fullWidth
+        />
+      )}
       {/* The sidebar shows this note and the About link from md. */}
       <p className="flex gap-2 text-sm text-muted md:hidden">
         <InfoIcon />
         <span>
-          Groups opened on this device. Share a group&apos;s link to open it
-          elsewhere.
+          This list is only in this browser and can be cleared. Keep each
+          group&apos;s link in your chat.
         </span>
       </p>
       <div className="flex md:hidden">

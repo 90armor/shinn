@@ -17,7 +17,7 @@ import {
 } from "@/lib/retention";
 import { idSchema, parseWith } from "@/lib/validation";
 import { toGroupOverview, type GroupOverview } from "./groupOverview";
-import { RECENT_GROUPS_MAX } from "./recentGroups";
+import { GROUPS_OVERVIEW_MAX, RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroupSchema,
   deleteGroupSchema,
@@ -364,8 +364,11 @@ export async function restoreGroup(
   }
 }
 
-/** Up to RECENT_GROUPS_MAX group ids: the recent-groups list of one device. */
-const groupIdsSchema = z.array(idSchema).max(RECENT_GROUPS_MAX);
+/** The recent-groups list of one device. */
+const recentIdsSchema = z.array(idSchema).max(RECENT_GROUPS_MAX);
+
+/** One batch of that list: an overview loads each group whole. */
+const overviewIdsSchema = z.array(idSchema).max(GROUPS_OVERVIEW_MAX);
 
 /**
  * When each group last changed: its newest activity entry (every change writes
@@ -377,7 +380,7 @@ export async function getGroupsUpdatedAt(
   db: PrismaClient,
   input: unknown,
 ): Promise<Result<Record<string, Date>>> {
-  const ids = parseWith(groupIdsSchema, input);
+  const ids = parseWith(recentIdsSchema, input);
   if (!ids.ok) return ids;
   if (ids.value.length === 0) return ok({});
 
@@ -405,16 +408,16 @@ export async function getGroupsUpdatedAt(
 }
 
 /**
- * The home page's overview of this device's groups: for each id, the group
- * header's summary line and where the group stands (groupOverview.ts).
- * Malformed input or more than RECENT_GROUPS_MAX ids -> VALIDATION; an id with
+ * The home page's overview of some of this device's groups: for each id, the
+ * group header's summary line and where the group stands (groupOverview.ts).
+ * Malformed input or more than GROUPS_OVERVIEW_MAX ids -> VALIDATION; an id with
  * no group, or one whose rows fail to load, is left out.
  */
 export async function getGroupsOverview(
   db: PrismaClient,
   input: unknown,
 ): Promise<Result<Record<string, GroupOverview>>> {
-  const ids = parseWith(groupIdsSchema, input);
+  const ids = parseWith(overviewIdsSchema, input);
   if (!ids.ok) return ids;
 
   const overview: Record<string, GroupOverview> = {};

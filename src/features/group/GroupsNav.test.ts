@@ -15,7 +15,14 @@ const TRIP = {
 const HOUSE = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "အိမ်စရိတ်" };
 
 const NOTE =
-  "Groups opened on this device. Share a group&#x27;s link to open it elsewhere.";
+  "This list is only in this browser and can be cleared. Keep each group&#x27;s link in your chat.";
+
+/** Groups 1 to `count`, in order. */
+const many = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `6f1c2b3a-4d5e-4f60-8a7b-${String(i + 1).padStart(12, "0")}`,
+    name: `Group ${i + 1}`,
+  }));
 
 // Only the pure part: GroupsNav itself reads localStorage and the pathname
 // (hooks), which E2E covers.
@@ -87,10 +94,33 @@ describe("NavContent", () => {
     expect(current).toEqual([[`/groups/${HOUSE.id}`, "page", HOUSE.name]]);
   });
 
+  it("shows 10 of 12 groups and Show all 12; 11 show with no button", () => {
+    const html = render({ groups: many(12) });
+    expect(html.match(/<li>/g)).toHaveLength(10);
+    const listId = html.match(
+      /<button[^>]*aria-controls="([^"]+)"[^>]*>Show all 12</,
+    )?.[1];
+    expect(html).toContain(`<ul id="${listId}"`);
+
+    const eleven = render({ groups: many(11) });
+    expect(eleven.match(/<li>/g)).toHaveLength(11);
+    expect(eleven).not.toContain("Show all");
+  });
+
+  it("keeps the open group in the list, marked, when it is not among the first 10", () => {
+    const groups = many(23);
+    const html = render({ groups, currentId: groups[19].id });
+    expect(html.match(/<li>/g)).toHaveLength(11);
+    expect(links(html).filter(([, ariaCurrent]) => ariaCurrent)).toEqual([
+      [`/groups/${groups[19].id}`, "page", "Group 20"],
+    ]);
+    expect(html).toContain("Show all 23");
+  });
+
   it("has the Theme choice just above the note", () => {
     const html = render({ groups: [TRIP] });
     const theme = html.search(/<span id="[^"]*"[^>]*>Theme<\/span>/);
-    const note = html.indexOf("Groups opened on this device");
+    const note = html.indexOf("This list is only in this browser");
     expect(theme).toBeGreaterThan(-1);
     expect(theme).toBeLessThan(note);
   });
@@ -99,7 +129,7 @@ describe("NavContent", () => {
     const html = render({ groups: [TRIP] });
     expect(links(html).at(-1)).toEqual(["/about", null, "About and privacy"]);
     expect(html.indexOf('href="/about"')).toBeGreaterThan(
-      html.indexOf("Groups opened on this device"),
+      html.indexOf("This list is only in this browser"),
     );
   });
 
@@ -111,7 +141,7 @@ describe("NavContent", () => {
     const html = render({ groups: [] });
     expect(html).not.toContain("Your groups");
     expect(html).not.toContain("<ul");
-    expect(html).not.toContain("Groups opened on this device");
+    expect(html).not.toContain("This list is only in this browser");
   });
 
   it("leaves out New group only when there are no groups and the page has its own", () => {
