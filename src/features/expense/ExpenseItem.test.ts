@@ -2,11 +2,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ModalProps } from "@/components/Modal";
-import { initialEditExpenseFormState } from "./formState";
+import { appError } from "@/lib/appError";
+import { versionOf } from "./expenseVersion";
+import {
+  initialEditExpenseFormState,
+  toEditExpenseFormState,
+} from "./formState";
 import {
   EditExpenseBody,
   ExpenseDetail,
   ExpenseItem,
+  type EditExpenseBodyProps,
   type ExpenseItemProps,
 } from "./ExpenseItem";
 import type { Expense } from "./service";
@@ -54,18 +60,21 @@ function render(props: Partial<ExpenseItemProps> = {}): string {
 }
 
 /** The edit view's body as it first opens: the expense as saved. */
-function renderEdit(props: Partial<ExpenseItemProps> = {}): string {
-  const expense = props.expense ?? DINNER;
+function renderEdit({
+  expense = DINNER,
+  ...props
+}: Partial<ExpenseItemProps & EditExpenseBodyProps> = {}): string {
   return renderToStaticMarkup(
     createElement(EditExpenseBody, {
       groupId: GROUP_ID,
       currency: "MMK",
       members: [AUNG, BO_BO, CHIT],
-      expense,
-      ...props,
+      base: expense,
+      conflict: null,
       timeZone: "",
       state: initialEditExpenseFormState(GROUP_ID, expense),
       showErrors: true,
+      ...props,
     }),
   );
 }
@@ -370,6 +379,89 @@ describe("EditExpenseBody", () => {
     expect(html).toContain(
       `<input type="hidden" name="expenseId" value="${DINNER.id}"/>`,
     );
+  });
+
+  describe("after a save refused because the expense had changed", () => {
+    const typed = {
+      ...initialEditExpenseFormState(GROUP_ID, DINNER).values,
+      description: "Dinner with Thida",
+    };
+    const state = toEditExpenseFormState(
+      appError("CONFLICT", "This expense was changed since you opened it"),
+      typed,
+    );
+    const current: Expense = {
+      ...DINNER,
+      amount: { amount: 4500n, currency: "MMK" },
+      payer: AUNG,
+    };
+    const conflict = { base: DINNER, current, typed };
+
+    it("shows what changed instead of the red error, and the merged form", () => {
+      const html = renderEdit({ base: current, conflict, state });
+      expect(html.match(/role="alert"/g)).toHaveLength(1);
+      expect(html).toContain(
+        "Not saved yet: this expense was changed since you opened it",
+      );
+      expect(html).not.toContain("Error:");
+      expect(html).toContain("1,234 → 4,500 MMK");
+      expect(html).toContain("Bo Bo → Aung");
+      expect(tag(html, /<input[^>]*name="amount"[^>]*>/)).toContain(
+        'value="4,500"',
+      );
+      expect(tag(html, /<input[^>]*name="description"[^>]*>/)).toContain(
+        'value="Dinner with Thida"',
+      );
+    });
+
+    it("bases the next save on the expense it now starts from", () => {
+      const version = (expense: Expense) =>
+        renderToStaticMarkup(
+          createElement("input", {
+            type: "hidden",
+            name: "basedOn",
+            value: versionOf(expense),
+          }),
+        );
+      expect(renderEdit()).toContain(version(DINNER));
+      expect(renderEdit({ base: current, conflict, state })).toContain(
+        version(current),
+      );
+    });
+
+    // Old text must never be sent as if it were based on the newest version.
+    it("sends the version of the text it shows, not a newer base's", () => {
+      const html = renderEdit({ base: current, state });
+      expect(html).toContain('value="1,234"');
+      expect(tag(html, /<input[^>]*name="basedOn"[^>]*>/)).toBe(
+        renderToStaticMarkup(
+          createElement("input", {
+            type: "hidden",
+            name: "basedOn",
+            value: versionOf(DINNER),
+          }),
+        ),
+      );
+    });
+
+    it("keeps what was typed until the refreshed expense is here", () => {
+      const html = renderEdit({ state });
+      expect(html).toContain("Not saved yet");
+      expect(html).not.toContain("<dl");
+      expect(html).toContain('value="Dinner with Thida"');
+    });
+
+    it("is gone once the dialog was closed on it", () => {
+      const html = renderEdit({
+        base: current,
+        conflict,
+        state,
+        showErrors: false,
+      });
+      expect(html).not.toContain("Not saved yet");
+      expect(html).toContain('value="Dinner"');
+      expect(html).toContain('value="4,500"');
+    });
   });
 
   // The server cannot know the browser's time zone: blank in the server

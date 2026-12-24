@@ -10,6 +10,7 @@ import {
   isGroupCheck,
   isServerAction,
   openDialog,
+  openEditExpense,
   openTab,
   waitForHydration,
 } from "./helpers";
@@ -237,6 +238,112 @@ test("a member who arrives while Add expense is open counts in each person's par
   release();
   await expect(dialog.getByRole("checkbox", { name: "Chit" })).toBeChecked();
   await expect(dialog.getByText(/^300\b.* each$/)).toBeVisible();
+});
+
+/**
+ * Edit expense open on `page` with 900, and a check on its way that brings a
+ * friend's 1,200 to the page behind it once `release` is called.
+ */
+async function openEditBeforeFriendsChange(
+  page: Page,
+  browser: Browser,
+  name: string,
+) {
+  const url = await createGroup(page, name);
+  await addExpense(page, "Mine");
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (isGroupCheck(route.request())) await gate;
+    await route.continue();
+  });
+  const checks = collectChecks(page);
+  await page.clock.runFor(CHECK_MS);
+  await expect.poll(() => checks.length).toBe(1);
+
+  const friend = await openAsFriend(browser, url);
+  const theirs = await openEditExpense(
+    friend,
+    await openTab(friend, "Expenses"),
+    "Mine",
+  );
+  await theirs.getByRole("textbox", { name: /^Amount/ }).fill("1200");
+  await theirs.getByRole("button", { name: "Save" }).click();
+  await expect(theirs).toBeHidden();
+  await friend.context().close();
+
+  const mine = await openEditExpense(
+    page,
+    await openTab(page, "Expenses"),
+    "Mine",
+  );
+  return { url, mine, release };
+}
+
+// Behind an open modal dialog, so no role finds it: by CSS.
+function rowBehindDialog(page: Page) {
+  return page.locator("main button", { hasText: "Mine" }).first();
+}
+
+// The page behind the dialog is newer then, but the form is not, so its save
+// must still be refused.
+test("a friend's edit that arrives while Edit expense is open is not overwritten", async ({
+  page,
+  browser,
+}) => {
+  const { mine, release } = await openEditBeforeFriendsChange(
+    page,
+    browser,
+    "E2E updates edit",
+  );
+  release();
+  await expect(rowBehindDialog(page)).toContainText("1,200");
+  await expect(mine.getByRole("textbox", { name: /^Amount/ })).toHaveValue(
+    /^900/,
+  );
+  await mine.getByLabel("Description (optional)").fill("Ours");
+  await mine.getByRole("button", { name: "Save" }).click();
+  await expect(mine.getByRole("alert")).toContainText("Not saved yet");
+  await expect(mine.getByRole("textbox", { name: /^Amount/ })).toHaveValue(
+    /^1,200/,
+  );
+});
+
+// The refusal comes back to the form it was sent from, so what changed can
+// still be told and the old amount is not saved as if it were new.
+test("a refused edit that answers after Close and Edit again still says what changed", async ({
+  page,
+  browser,
+}) => {
+  const { url, mine, release } = await openEditBeforeFriendsChange(
+    page,
+    browser,
+    "E2E updates late edit",
+  );
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  let saves = 0;
+  await page.route(url, async (route) => {
+    if (!isServerAction(route.request())) return route.fallback();
+    saves += 1;
+    await answered;
+    await route.continue();
+  });
+  await mine.getByLabel("Description (optional)").fill("Ours");
+  await mine.getByRole("button", { name: "Save" }).click();
+  // Actions queue: the save is sent once the check is done.
+  release();
+  await expect.poll(() => saves).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(mine).toBeHidden();
+  // The row still says 900: React shows the check's news with the save's answer.
+  await openEditExpense(page, await openTab(page, "Expenses"), "Mine");
+  answer();
+  await expect(mine.getByRole("alert")).toContainText(/900\S* → 1,200/);
+  await expect(mine.getByRole("textbox", { name: /^Amount/ })).toHaveValue(
+    /^1,200/,
+  );
+  await expect(mine.getByLabel("Description (optional)")).toHaveValue("Ours");
 });
 
 test("a check that finds no change does not send the page again", async ({

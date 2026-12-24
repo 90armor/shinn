@@ -7,6 +7,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { canRestore, DELETED_KEEP_DAYS, purgeCutoff } from "@/lib/retention";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
+import { expenseVersion } from "./expenseVersion";
 import {
   addExpenseGroupSchema,
   addExpenseSchema,
@@ -16,6 +17,7 @@ import {
   SPLIT_MODES,
   type DeletedExpenseData,
   updateExpenseSchema,
+  updateExpenseTargetSchema,
   type SplitMode,
 } from "./schema";
 
@@ -328,35 +330,8 @@ function storedSplit(
   };
 }
 
-/**
- * Same split: same mode and the same value (and, for exact, note) per person
- * (order ignored).
- */
-function sameSplit(a: ExpenseSplit, b: ExpenseSplit): boolean {
-  if (a.mode !== b.mode) return false;
-  const valuesOf = (split: ExpenseSplit) =>
-    new Map<string, string>(
-      split.mode === "equal"
-        ? split.participantIds.map((id) => [id, ""])
-        : split.mode === "exact"
-          ? split.parts.map((part) => [
-              part.participantId,
-              JSON.stringify([part.value.toString(), part.note ?? null]),
-            ])
-          : split.parts.map((part) => [
-              part.participantId,
-              part.value.toString(),
-            ]),
-    );
-  const left = valuesOf(a);
-  const right = valuesOf(b);
-  return (
-    left.size === right.size &&
-    [...left].every(([id, value]) => right.has(id) && right.get(id) === value)
-  );
-}
-
 const EXPENSE_NOT_FOUND = "Expense not found";
+const EXPENSE_CHANGED = "This expense was changed since you opened it";
 
 /**
  * Changes an expense of THIS group: amount, description, date, payer and
@@ -367,7 +342,11 @@ const EXPENSE_NOT_FOUND = "Expense not found";
  * out of the date range, so a missing expense is NOT_FOUND even with invalid
  * fields. An expense of another group or a missing one
  * -> the same NOT_FOUND; nothing is changed. Payments already recorded are
- * not touched: the balance is recomputed from the new values. An edit that
+ * not touched: the balance is recomputed from the new values. An edit based on
+ * an older version of the expense (`basedOn`) -> CONFLICT, nothing changed,
+ * and before any field error: what no longer fits may be the other change's
+ * doing (a member removed since). Only an edit that is already saved (sent
+ * again after its answer got lost) still succeeds. An edit that
  * changes nothing writes nothing (no empty log entry) and still succeeds. The
  * log entry has no date: a date-only edit reads like a payer or participant
  * edit (same description and amount).
@@ -376,10 +355,10 @@ export async function updateExpense(
   db: PrismaClient,
   input: unknown,
 ): Promise<Result<{ id: string }>> {
-  // Step 1: the two ids only (same rule as delete), to load the expense.
-  const target = parseWith(deleteExpenseSchema, input);
+  // Step 1: the two ids, to load the expense, and the version edited.
+  const target = parseWith(updateExpenseTargetSchema, input);
   if (!target.ok) return target;
-  const { groupId, expenseId } = target.value;
+  const { groupId, expenseId, basedOn } = target.value;
 
   try {
     return await db.$transaction(
@@ -407,6 +386,18 @@ export async function updateExpense(
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
 
+        // Null for a stored split that does not fit its mode: no page can show
+        // that expense, so there is no version to compare, and an edit
+        // rewrites it.
+        const currentSplit = storedSplit(
+          current.splitMode,
+          current.participants,
+        );
+        const currentVersion =
+          currentSplit && expenseVersion({ ...current, split: currentSplit });
+        const outdated = currentVersion !== null && basedOn !== currentVersion;
+        const changed = () => fail(appError("CONFLICT", EXPENSE_CHANGED));
+
         const parsed = parseWith(
           updateExpenseSchema(currency.value, {
             now: new Date(),
@@ -414,27 +405,22 @@ export async function updateExpense(
           }),
           input,
         );
-        if (!parsed.ok) return parsed;
+        if (!parsed.ok) return outdated ? changed() : parsed;
         const { payerId, participantIds, amount, description, date, split } =
           parsed.value;
 
         const payer = await checkMembers(tx, groupId, payerId, split);
-        if (!payer.ok) return payer;
+        if (!payer.ok) return outdated ? changed() : payer;
 
-        // A stored split that does not fit its mode never equals a new one,
-        // so the edit rewrites it.
-        const currentSplit = storedSplit(
-          current.splitMode,
-          current.participants,
-        );
-        const unchanged =
-          current.payerId === payerId &&
-          current.amount === amount.amount &&
-          current.description === description &&
-          current.date === date &&
-          currentSplit !== null &&
-          sameSplit(currentSplit, split);
-        if (unchanged) return ok({ id: expenseId });
+        const version = expenseVersion({
+          payerId,
+          amount: amount.amount,
+          description,
+          date,
+          split,
+        });
+        if (version === currentVersion) return ok({ id: expenseId });
+        if (outdated) return changed();
 
         // Scoped again on the write, so it can never touch another group.
         await tx.expense.updateMany({

@@ -23,6 +23,7 @@ import {
   type AddExpenseFormValues,
   type EditExpenseFormValues,
 } from "./formState";
+import { expenseVersion } from "./expenseVersion";
 import type { Expense } from "./service";
 
 function formData(entries: Array<[string, string | Blob]>): FormData {
@@ -328,6 +329,7 @@ describe("edit expense form", () => {
   const editValues: EditExpenseFormValues = {
     ...values,
     expenseId: "e-1",
+    basedOn: "v",
   };
 
   it("starts from the expense: amount with commas, date, payer, participants", () => {
@@ -336,6 +338,13 @@ describe("edit expense form", () => {
       values: {
         groupId: GROUP_ID,
         expenseId: "e-1",
+        basedOn: expenseVersion({
+          payerId: "m-2",
+          amount: 63119250n,
+          description: "Dinner",
+          date: "2026-12-05",
+          split: EXPENSE.split,
+        }),
         payerId: "m-2",
         // With commas, as the field shows them while typing.
         amount: "631,192.50",
@@ -441,6 +450,7 @@ describe("edit expense form", () => {
         formData([
           ["groupId", GROUP_ID],
           ["expenseId", "e-1"],
+          ["basedOn", "v"],
           ["payerId", "m-1"],
           ["amount", " 1,000 "],
           ["description", " Taxi "],
@@ -458,6 +468,7 @@ describe("edit expense form", () => {
     ).toEqual({
       groupId: GROUP_ID,
       expenseId: "e-1",
+      basedOn: "v",
       payerId: "m-1",
       amount: " 1,000 ",
       description: " Taxi ",

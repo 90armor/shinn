@@ -14,6 +14,7 @@ import {
   addExpenseSchema,
   deleteExpenseSchema,
   updateExpenseSchema,
+  updateExpenseTargetSchema,
 } from "./schema";
 
 const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
@@ -845,6 +846,26 @@ describe("split: the mode", () => {
         { participantId: OTHER, value: 2n },
       ],
     });
+  });
+});
+
+describe("updateExpenseTargetSchema", () => {
+  const ids = { groupId: GROUP, expenseId: PAYER };
+
+  it("reads the version as sent, and a missing or non-text one as blank", () => {
+    const basedOn = (sent: object) => {
+      const result = parseWith(updateExpenseTargetSchema, { ...ids, ...sent });
+      return result.ok && result.value.basedOn;
+    };
+    expect(basedOn({ basedOn: " v " })).toBe(" v ");
+    expect(basedOn({})).toBe("");
+    expect(basedOn({ basedOn: 7 })).toBe("");
+  });
+
+  it("rejects a bad id", () => {
+    expect(
+      parseWith(updateExpenseTargetSchema, { ...ids, expenseId: "x" }).ok,
+    ).toBe(false);
   });
 });
 

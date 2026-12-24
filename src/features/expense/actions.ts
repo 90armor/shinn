@@ -40,14 +40,19 @@ export async function addExpenseAction(
 }
 
 // Same shape as add. On success the state keeps the saved values (no error),
-// so EditExpenseForm closes its Modal and a reopen shows what was saved.
+// so ExpenseItem closes its Modal and a reopen shows what was saved. An
+// expense that changed since the form was opened (CONFLICT) is refreshed too,
+// so the form can show what changed (editConflict.ts).
 export async function updateExpenseAction(
   _prevState: EditExpenseFormState,
   formData: FormData,
 ): Promise<EditExpenseFormState> {
   const values = readEditExpenseForm(formData);
   const result = await updateExpense(getDb(), values);
-  if (!result.ok) return toEditExpenseFormState(result.error, values);
+  if (!result.ok) {
+    if (result.error.code === "CONFLICT") refresh();
+    return toEditExpenseFormState(result.error, values);
+  }
 
   refresh();
   return { error: null, values };
