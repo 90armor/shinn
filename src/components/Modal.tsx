@@ -18,6 +18,7 @@ import {
 } from "@/lib/sheetSwipe";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
+import { useKeyboardRoom } from "./useKeyboardRoom";
 
 export type ModalProps = {
   open: boolean;
@@ -43,7 +44,8 @@ const PHONE_QUERY = "(width < 40rem)";
  *
  * Below sm it is a bottom sheet, floating 12px from the sides and the bottom
  * (user, 2026-12-22) and at least 3rem from the top, the body scrolling
- * between a fixed title row and footer. Dragging the handle or title row down closes it past a quarter
+ * between a fixed title row and footer; with a phone's keyboard up it moves
+ * above it and shrinks (`useKeyboardRoom`). Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
  * otherwise it springs back. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
@@ -84,6 +86,8 @@ export function Modal({
       dialog.style.transform = "";
     }
   }, [open]);
+  // After the effect above: it measures the open dialog.
+  useKeyboardRoom(dialogRef, open);
 
   // Next keeps a page that was left, hidden (Activity), and a dialog still
   // modal there blocks every click on the next page. So it closes when its
@@ -155,7 +159,7 @@ export function Modal({
       className={cx(
         "m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 text-ink shadow-modal backdrop:bg-scrim/40",
         // Bottom sheet: the inner column scrolls, so the dialog clips.
-        "max-sm:mb-3 max-sm:max-h-[calc(100dvh-3.75rem)] max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
+        "max-sm:mb-(--sheet-bottom,0.75rem) max-sm:max-h-(--sheet-room,calc(100dvh-3.75rem)) max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
@@ -163,7 +167,7 @@ export function Modal({
           (not this column), so the scrolling body clips nothing that spans
           it. Its max height is the dialog's less the two 1px borders. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(100dvh-3.75rem-2px)]">
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem))-2px)]">
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div
@@ -205,7 +209,10 @@ export function Modal({
           </div>
           {/* py-1 -my-1: room for the first and last field's focus ring, which
             the scrolling body would clip. */}
-          <div className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1">
+          <div
+            data-modal-body=""
+            className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1"
+          >
             {children}
           </div>
           {actions && (

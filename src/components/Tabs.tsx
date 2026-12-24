@@ -69,6 +69,29 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
     }
     return () => observer.disconnect();
   }, [tabIds]);
+
+  // Safari does not focus a tapped button but the panel around it, and gives
+  // the panel the focus back when the button's dialog closes, with a ring
+  // (:focus-visible). So the ring shows only when the Tab key moved the focus.
+  const byTabKey = useRef(false);
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      // Alt or Cmd may be on its way to another window: on return the browser
+      // focuses the panel again, and its ring must still be there.
+      if (["Alt", "Control", "Meta", "Shift"].includes(event.key)) return;
+      byTabKey.current = event.key === "Tab";
+    };
+    const onPointer = () => {
+      byTabKey.current = false;
+    };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
+
   const openId = tabs.some((tab) => tab.id === picked) ? picked : tabs[0]?.id;
 
   const tabId = (index: number) => `${id}-tab-${index}`;
@@ -168,7 +191,14 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
           // A panel may start with plain text, so it takes focus itself
           // (WAI-ARIA tabs pattern).
           tabIndex={0}
-          className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+          onFocus={(event) => {
+            if (event.target !== event.currentTarget) return;
+            event.currentTarget.toggleAttribute(
+              "data-tab-key",
+              byTabKey.current,
+            );
+          }}
+          className="not-data-tab-key:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           {tab.panel}
         </div>
