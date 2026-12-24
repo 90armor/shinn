@@ -439,18 +439,25 @@ describe("restoring a deleted group (temp SQLite with migrations applied)", () =
 
   it("restores a group with thousands of rows", async () => {
     const { groupId } = await fullGroup("Big");
-    await testDb.db.activity.createMany({
-      data: Array.from({ length: 10_000 }, (_, index) => ({
-        groupId,
-        kind: "member.added",
-        data: JSON.stringify({ name: `Member ${index}` }),
-      })),
-    });
+    // One SQL statement: createMany took over 1 s for these rows, about as
+    // long as the delete and restore this test is about.
+    await testDb.db.$executeRaw`
+      WITH RECURSIVE n(i) AS (
+        SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000
+      )
+      INSERT INTO "Activity" ("id", "groupId", "kind", "data", "createdAt")
+      SELECT printf('%08x-0000-4000-8000-000000000000', i), "groupId",
+        'member.added', json_object('name', 'Member ' || i), "createdAt"
+      FROM n, (SELECT "groupId", "createdAt" FROM "Activity"
+        WHERE "groupId" = ${groupId} LIMIT 1)`;
     const before = (await rowsOf(groupId)).activities.length;
+    expect(before).toBeGreaterThan(10_000);
     await remove(groupId);
     expect((await restore(groupId)).ok).toBe(true);
     expect((await rowsOf(groupId)).activities).toHaveLength(before + 1);
-  });
+    // About 2 s alone, but over 5 s (Vitest's default limit) when other checks
+    // share the CPU.
+  }, 30_000);
 
   it("finds the copy from an uppercase id", async () => {
     const { groupId } = await fullGroup("Trip");
