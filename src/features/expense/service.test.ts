@@ -1202,6 +1202,40 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(await testDb.db.activity.count()).toBe(before + 1);
     });
 
+    it("records which amounts and notes of an exact split changed, never a note's text", async () => {
+      const id = await added(
+        splitInput("exact", ["1,000", "234.50", ""], {
+          exactNotes: ["Latte", "", ""],
+        }),
+      );
+      await save({
+        ...splitInput("exact", ["1,000", "200", "34.50"], {
+          exactNotes: ["Mocha", "", ""],
+        }),
+        expenseId: id,
+      });
+
+      const row = await testDb.db.activity.findFirstOrThrow({
+        where: { groupId: groupA, kind: "expense.updated" },
+      });
+      expect(JSON.parse(row.data).changes).toEqual({
+        split: {
+          from: { mode: "exact", count: 2 },
+          to: { mode: "exact", count: 3 },
+          added: { names: ["Kyaw"], more: 0 },
+          removed: { names: [], more: 0 },
+          parts: {
+            changes: [
+              { name: "Aung", note: "changed" },
+              { name: "Mya", from: "23450", to: "20000" },
+            ],
+            more: 0,
+          },
+        },
+      });
+      expect(row.data).not.toMatch(/Latte|Mocha/);
+    });
+
     it("an edit repairs a stored split of an unknown mode, and logs that the split changed", async () => {
       const id = await added();
       await testDb.db.expense.update({

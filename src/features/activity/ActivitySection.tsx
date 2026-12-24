@@ -67,7 +67,7 @@ export function ActivitySection({
   } | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
   const firstAdded = useRef<HTMLSpanElement>(null);
-  const justLoaded = useRef(false);
+  const lastPageLoaded = useRef(false);
   const { activities, hasOlder } = mergeActivity(latest, loaded?.page ?? null);
 
   // The last page takes the button away, and the focus with it: go on from
@@ -75,8 +75,8 @@ export function ActivitySection({
   // the user has moved on. Once per press: effects run again when Next shows
   // a left page.
   useEffect(() => {
-    if (!justLoaded.current) return;
-    justLoaded.current = false;
+    if (!lastPageLoaded.current) return;
+    lastPageLoaded.current = false;
     if (document.activeElement === document.body) {
       firstAdded.current?.focus({ preventScroll: true });
     }
@@ -90,7 +90,7 @@ export function ActivitySection({
     const older = await olderActivityAction(groupId, last.id).catch(() => null);
     setStatus(older ? "idle" : "failed");
     if (!older) return;
-    justLoaded.current = true;
+    lastPageLoaded.current = !older.hasOlder;
     setLoaded({
       page: {
         activities: [...activities, ...older.activities],
@@ -161,6 +161,7 @@ export function ActivitySection({
       <p role="status" className="sr-only">
         {loaded &&
           status === "idle" &&
+          activities.some(({ id }) => id === loaded.firstId) &&
           `${loaded.count} older ${loaded.count === 1 ? "change" : "changes"} shown`}
       </p>
     </div>
