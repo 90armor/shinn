@@ -251,4 +251,4 @@ New lessons go in a `docs/handoff/` entry until the next fold.
 - A form that posts one row per member never posts what it started from: compare what the values mean, not the raw lists.
 - React resets only the form an action was sent from. A form closed and reopened (remounted) while its save is pending keeps its typed text, whatever the new defaults say: give it a new `key`.
 - After a Server Action that both refreshes and returns a state, don't rely on the new props being there in the same render as the state (ExpenseItem waits for them).
-- A test near Vitest's 5 s limit fails only when the CPU is shared. Run it beside busy loops to see it fail, and look first for time spent on preparing data: one SQL statement writes 10,000 rows in 0.03 s, `createMany` in 2 s.
+- A test near Vitest's 5 s limit fails only when the CPU is shared. Run it beside busy loops to see it fail, and look first for time spent on preparing data: one SQL statement writes 10,000 rows in about 0.03 s, `createMany` in 1.2 to 1.6 s.

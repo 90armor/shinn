@@ -439,8 +439,8 @@ describe("restoring a deleted group (temp SQLite with migrations applied)", () =
 
   it("restores a group with thousands of rows", async () => {
     const { groupId } = await fullGroup("Big");
-    // One SQL statement: createMany took about 2 s for these rows, more than
-    // the delete and restore this test is about.
+    // One SQL statement: createMany took over 1 s for these rows, about as
+    // long as the delete and restore this test is about.
     await testDb.db.$executeRaw`
       WITH RECURSIVE n(i) AS (
         SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10000
