@@ -75,6 +75,7 @@ export function UndoPaymentForm({
       {/* Generic title: Modal's heading has no break-words, so the possibly
           long names go in the body instead. */}
       <Modal
+        lazy
         open={open}
         onClose={() => {
           setOpen(false);

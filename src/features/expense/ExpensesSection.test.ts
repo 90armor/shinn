@@ -1,12 +1,24 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { ModalProps } from "@/components/Modal";
 import type { Expense } from "./service";
 import {
   ADD_MEMBER_FIRST_TEXT,
   ExpensesSection,
   type ExpensesSectionProps,
 } from "./ExpensesSection";
+
+// These tests read what a dialog holds, but node can't press the button that
+// first opens it, so the Modal here is not lazy: it has its content while
+// closed. That it is empty until then: closedDialogs.test.ts.
+vi.mock("@/components/Modal", async (importOriginal) => {
+  const { Modal } = await importOriginal<typeof import("@/components/Modal")>();
+  return {
+    Modal: (props: ModalProps) =>
+      createElement(Modal, { ...props, lazy: false }),
+  };
+});
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
@@ -48,8 +60,8 @@ const OPENER = /<button type="button"[^>]*>Add expense<\/button>/;
 
 /**
  * The expense rows, across every day's list: each `<li>` without a class
- * (the detail view's person rows inside each closed Modal have one). Each
- * holds its Modal, so they are long.
+ * (the detail view's person rows inside each Modal, filled here by the mock
+ * above, have one). Each holds its Modal, so they are long.
  */
 function listItems(html: string): string[] {
   return html.split(/(?=<li>)/).filter((part) => part.startsWith("<li>"));
@@ -96,7 +108,7 @@ describe("ExpensesSection", () => {
     expect(html).not.toContain("Newest first");
     // One heading per day, in the given (newest first) order; the server
     // render has no today, so no "Today" yet (the browser adds it).
-    // (The rows' closed Modals hold "Who owes what" h3s too.)
+    // (The rows' Modals, filled here by the mock above, hold "Who owes what" h3s too.)
     const headings = [...html.matchAll(/<h3[^>]*>(<time[\s\S]*?)<\/h3>/g)].map(
       (m) => m[1],
     );

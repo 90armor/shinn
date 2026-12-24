@@ -167,6 +167,7 @@ export function AddExpenseForm({
       </div>
       {choices.length > 0 && (
         <Modal
+          lazy
           open={repeatOpen}
           onClose={() => setRepeatOpen(false)}
           title="Repeat an expense"

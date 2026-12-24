@@ -1,9 +1,21 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { ModalProps } from "@/components/Modal";
 import type { CurrencyCode } from "@/lib/currency";
 import { AddExpenseForm } from "./AddExpenseForm";
 import type { Expense } from "./service";
+
+// These tests read what a dialog holds, but node can't press the button that
+// first opens it, so the Modal here is not lazy: it has its content while
+// closed. That it is empty until then: closedDialogs.test.ts.
+vi.mock("@/components/Modal", async (importOriginal) => {
+  const { Modal } = await importOriginal<typeof import("@/components/Modal")>();
+  return {
+    Modal: (props: ModalProps) =>
+      createElement(Modal, { ...props, lazy: false }),
+  };
+});
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const MEMBERS = [
