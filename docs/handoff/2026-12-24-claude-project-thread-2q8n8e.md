@@ -16,4 +16,5 @@
 ## Lessons
 
 - A form that posts one row per member never posts what it started from: compare what the values mean, not the raw lists.
+- React resets only the form an action was sent from. A form closed and reopened (remounted) while its save is pending keeps its typed text, whatever the new defaults say: give it a new `key`.
 - After a Server Action that both refreshes and returns a state, don't rely on the new props being there in the same render as the state (ExpenseItem waits for them).

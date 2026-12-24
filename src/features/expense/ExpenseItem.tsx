@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useActionState, useId, useState } from "react";
+import {
+  Fragment,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
 import {
@@ -306,7 +313,9 @@ export function ExpenseItem({
           <ExpenseDetail expense={expense} />
         ) : view === "edit" ? (
           <form
-            // Also starts again when a conflict gives it a new base.
+            // Also starts again when a conflict moves its base: React resets
+            // only the form that was sent, so one reopened since would keep
+            // the old text and send it as based on the newest version.
             key={`${opened} ${versionOf(base)}`}
             ref={editFormRef}
             id={editFormId}
@@ -433,10 +442,20 @@ function payerLine(total: Money, share: Money): string {
  */
 function ConflictNotice({ conflict }: { conflict: EditConflict | null }) {
   const lines = conflict ? conflictLines(conflict) : [];
+  const noticeRef = useRef<HTMLDivElement>(null);
+  // The form started again with this notice, so a save sent with Enter lost
+  // the field it was typed in: keep the keyboard in the dialog.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      noticeRef.current?.focus({ preventScroll: true });
+    }
+  }, []);
   return (
     <div
+      ref={noticeRef}
+      tabIndex={-1}
       role="alert"
-      className="flex flex-col gap-2 rounded-md bg-warning-subtle px-3 py-2 text-sm"
+      className="flex flex-col gap-2 rounded-md bg-warning-subtle px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <p className="font-semibold text-warning">
         Not saved yet: this expense was changed since you opened it
@@ -487,6 +506,17 @@ export function EditExpenseBody({
 }: EditExpenseBodyProps) {
   const outdated = showErrors && state.error?.code === "CONFLICT";
   const topError = showErrors ? editExpenseFormError(state) : undefined;
+  // After a conflict: what the user changed, over the expense as saved now.
+  // While another failed save is on screen: what the user typed. Otherwise
+  // (first open, after a save, after Close, which discards an unsaved edit):
+  // the expense as saved when Edit was pressed, never state from mount time,
+  // which another tab may have outdated.
+  const values =
+    outdated && conflict
+      ? mergeEdit(conflict)
+      : state.error && showErrors
+        ? state.values
+        : initialEditExpenseFormState(groupId, base).values;
   return (
     <>
       {outdated && <ConflictNotice conflict={conflict} />}
@@ -497,24 +527,12 @@ export function EditExpenseBody({
       )}
       <input type="hidden" name="groupId" value={groupId} />
       <input type="hidden" name="expenseId" value={base.id} />
-      <input type="hidden" name="basedOn" value={versionOf(base)} />
+      <input type="hidden" name="basedOn" value={values.basedOn} />
       <input type="hidden" name="timeZone" value={timeZone} />
       <ExpenseFields
         currency={currency}
         members={members}
-        defaults={
-          // After a conflict: what the user changed, over the expense as
-          // saved now. While another failed save is on screen: what the
-          // user typed. Otherwise (first open, after a save, after Close,
-          // which discards an unsaved edit): the expense as saved when Edit
-          // was pressed, never state from mount time, which another tab may
-          // have outdated.
-          outdated && conflict
-            ? mergeEdit(conflict)
-            : state.error && showErrors
-              ? state.values
-              : initialEditExpenseFormState(groupId, base).values
-        }
+        defaults={values}
         error={(field) => (showErrors ? fieldError(state, field) : undefined)}
       />
     </>

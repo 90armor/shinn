@@ -429,6 +429,21 @@ describe("EditExpenseBody", () => {
       );
     });
 
+    // Old text must never be sent as if it were based on the newest version.
+    it("sends the version of the text it shows, not a newer base's", () => {
+      const html = renderEdit({ base: current, state });
+      expect(html).toContain('value="1,234"');
+      expect(tag(html, /<input[^>]*name="basedOn"[^>]*>/)).toBe(
+        renderToStaticMarkup(
+          createElement("input", {
+            type: "hidden",
+            name: "basedOn",
+            value: versionOf(DINNER),
+          }),
+        ),
+      );
+    });
+
     it("keeps what was typed until the refreshed expense is here", () => {
       const html = renderEdit({ state });
       expect(html).toContain("Not saved yet");

@@ -951,7 +951,7 @@ test("Edit expense: a save over someone else's change says what changed, keeps b
   await expect(theirs).toBeHidden();
 
   await mine.getByLabel("Description (optional)").fill("Taxi home");
-  await mine.getByRole("button", { name: "Save" }).click();
+  await mine.getByLabel("Description (optional)").press("Enter");
   const notice = mine.getByRole("alert");
   await expect(notice).toContainText(
     "Not saved yet: this expense was changed since you opened it",
@@ -964,6 +964,8 @@ test("Edit expense: a save over someone else's change says what changed, keeps b
   await expect(mine.getByLabel("Description (optional)")).toHaveValue(
     "Taxi home",
   );
+  // Sent with Enter: the keyboard stays in the dialog, on the notice.
+  await expect(notice).toBeFocused();
 
   // A third change in between: refused again, this time on the same field.
   const again = await openEditExpense(friend, await expenses(friend), "Taxi");

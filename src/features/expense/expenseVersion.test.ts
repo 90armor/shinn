@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { expenseVersion, type VersionedExpense } from "./expenseVersion";
+import {
+  expenseVersion,
+  splitVersion,
+  type VersionedExpense,
+} from "./expenseVersion";
 
 const EXPENSE: VersionedExpense = {
   payerId: "m-1",
@@ -13,6 +17,24 @@ const exact = (
 ): VersionedExpense => ({ ...EXPENSE, split: { mode: "exact", parts } });
 const A = { participantId: "m-1", value: 1000n };
 const B = { participantId: "m-2", value: 234n };
+
+describe("splitVersion", () => {
+  it("tells splits apart by mode, people and values, not by order", () => {
+    const equal = splitVersion({
+      mode: "equal",
+      participantIds: ["m-1", "m-2"],
+    });
+    expect(
+      splitVersion({ mode: "equal", participantIds: ["m-2", "m-1"] }),
+    ).toBe(equal);
+    expect(splitVersion({ mode: "equal", participantIds: ["m-1"] })).not.toBe(
+      equal,
+    );
+    expect(splitVersion({ mode: "shares", parts: [A, B] })).not.toBe(
+      splitVersion({ mode: "exact", parts: [A, B] }),
+    );
+  });
+});
 
 describe("expenseVersion", () => {
   it("is the same in any order of people, and for a missing or null note", () => {

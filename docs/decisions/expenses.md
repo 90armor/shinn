@@ -59,6 +59,7 @@ An edit says which version of the expense it started from (hidden `basedOn`, `ex
 - The conflict wins over field and member errors: a friend may have removed the member the old form still names. Only an edit equal to what is saved (sent again after a lost answer) succeeds.
 - Parts are compared by meaning ("1000" is "1,000.00"); text that can't be read counts as changed. The split is one part (mode, people, amounts, notes, shares), so after a merge the exact amounts may not add up, and Save says so.
 - A stored split that does not fit its mode skips the check: no page can show that expense, and an edit still repairs it.
+- The form remounts with the conflict, because React resets only the form that was sent and one reopened meanwhile would keep its old text; if that takes the focus (Enter in a field), the notice gets it.
 - Limit: deleting an expense that changed since it was opened is not checked (it can be restored for 7 days); neither are renames of a group or member (one field). An expense deleted meanwhile still says "Expense not found". (claude/project-thread-2q8n8e)
 
 ### Edit and Repeat start with commas
