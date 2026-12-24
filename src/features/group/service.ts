@@ -408,8 +408,8 @@ export async function getGroupsUpdatedAt(
 }
 
 /**
- * The home page's overview of some of this device's groups: for each id, the group
- * header's summary line and where the group stands (groupOverview.ts).
+ * The home page's overview of some of this device's groups: for each id, the
+ * group header's summary line and where the group stands (groupOverview.ts).
  * Malformed input or more than GROUPS_OVERVIEW_MAX ids -> VALIDATION; an id with
  * no group, or one whose rows fail to load, is left out.
  */

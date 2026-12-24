@@ -83,9 +83,9 @@ export function parseRecentGroups(raw: string | null): RecentGroup[] {
 
 /**
  * Puts the group first (with its current name), drops its old entry, keeps at
- * most RECENT_GROUPS_MAX (those opened last). `updatedAt` keeps the later of the new and the
- * stored time, so opening a group never moves its date back. Who the user is in
- * it (`me`) stays as stored: only setMe changes that.
+ * most RECENT_GROUPS_MAX (those opened last). `updatedAt` keeps the later of
+ * the new and the stored time, so opening a group never moves its date back.
+ * Who the user is in it (`me`) stays as stored: only setMe changes that.
  */
 export function rememberGroup(
   list: readonly RecentGroup[],
@@ -160,10 +160,11 @@ export function shownGroups(
 
 /**
  * Asks `fetchBatch` (the server) for at most GROUPS_OVERVIEW_MAX ids at a
- * time, in order, the next batch only after the last one ended. A batch that
- * fails is skipped. `onAnswer` gets every id of the batch, undefined for one the
- * server left out (deleted), so an old value can be replaced. Once `isCurrent` is false (the page was left, a newer load
- * started) nothing more is asked and a late answer is dropped.
+ * time, in order, the next batch only after the last one ended. `onAnswer`
+ * gets every id of the batch, undefined for one the server left out (deleted,
+ * or its load failed), so an old value is replaced. A request that fails is
+ * skipped. Once `isCurrent` is false (the page was left, a newer load started)
+ * nothing more is asked and a late answer is dropped.
  */
 export async function loadInBatches<T>(
   ids: readonly string[],
@@ -174,7 +175,7 @@ export async function loadInBatches<T>(
   for (let start = 0; start < ids.length; start += GROUPS_OVERVIEW_MAX) {
     if (!isCurrent()) return;
     const batch = ids.slice(start, start + GROUPS_OVERVIEW_MAX);
-    // Offline or a server error: those rows keep what they show.
+    // The request itself failed: those rows keep what they show.
     const answer = await fetchBatch(batch).catch(() => null);
     if (answer && isCurrent()) {
       onAnswer(Object.fromEntries(batch.map((id) => [id, answer[id]])));
