@@ -778,6 +778,9 @@ test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edi
     /^TaxiPaid by Aung · split 2 ways\s*10\.00 USD$/,
   );
   const detail = await openExpenseDetail(page, await expenses(page), "Taxi");
+  // The row's Modal is empty until this first open: its title must be there
+  // in time to take the focus.
+  await expect(detail.getByRole("heading", { name: "Taxi" })).toBeFocused();
   await expect(detail).toContainText("Paid by Aung");
   await expect(detail).toContainText("Split equally · 2 people");
   await expect(detail.getByRole("listitem")).toHaveText([
@@ -815,6 +818,10 @@ test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edi
   await expect(edit.getByLabel("Amount (USD)")).toHaveValue("10.00");
   await edit.getByRole("button", { name: "Close" }).click();
   await expect(edit).toBeHidden();
+  // Closed again, the dialog keeps its content (hidden, so by text, not role).
+  await expect(
+    page.locator("dialog", { hasText: "Who owes what" }),
+  ).toHaveCount(1);
   await openExpenseDetail(page, await expenses(page), "Taxi");
   await expect(detail.getByText("Who owes what")).toBeVisible();
 });

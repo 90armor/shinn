@@ -5,6 +5,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -25,6 +26,12 @@ export type ModalProps = {
   children: ReactNode;
   /** Main action(s), in the footer row (none: no footer). */
   actions?: ReactNode;
+  /**
+   * For a dialog there are many of (one per list row): its content is
+   * rendered from the first open on, not with the page. Closed again, it
+   * stays, as in every Modal.
+   */
+  lazy?: boolean;
 };
 
 // Below Tailwind's sm breakpoint the Modal is a bottom sheet (mockup D-Sheet).
@@ -42,10 +49,21 @@ const PHONE_QUERY = "(width < 40rem)";
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
  * centred dialog. The ✕ sits at the end of the title row (user, PR G).
  */
-export function Modal({ open, onClose, title, children, actions }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  actions,
+  lazy = false,
+}: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const drag = useRef<SheetDragState | null>(null);
   const titleId = useId();
+  // Set while rendering, not in an effect: the title must be in the dialog
+  // before the effect below calls showModal(), or it would not get the focus.
+  const [filled, setFilled] = useState(open || !lazy);
+  if (open && !filled) setFilled(true);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -131,7 +149,7 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby={titleId}
+      aria-labelledby={filled ? titleId : undefined}
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       className={cx(
@@ -144,57 +162,59 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
           it. Its max height is the dialog's less the two 1px borders. */}
-      <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(100dvh-3.75rem-2px)]">
-        {/* The sheet's drag area: handle and title. touch-none keeps the
+      {filled && (
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(100dvh-3.75rem-2px)]">
+          {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
-        <div
-          onPointerDown={startDrag}
-          onPointerMove={moveDrag}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onLostPointerCapture={endDrag}
-          className="flex flex-col px-(--modal-padding) pt-3 max-sm:touch-none max-sm:pt-2"
-        >
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
-          />
-          <div className="flex items-start justify-between gap-2">
-            <h2
-              id={titleId}
-              tabIndex={-1}
-              data-modal-title=""
-              className="min-w-0 py-2 text-lg font-semibold break-words outline-none"
-            >
-              {title}
-            </h2>
-            {/* -mr-3: the icon lines up with the content's right edge, and the
+          <div
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            className="flex flex-col px-(--modal-padding) pt-3 max-sm:touch-none max-sm:pt-2"
+          >
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
+            />
+            <div className="flex items-start justify-between gap-2">
+              <h2
+                id={titleId}
+                tabIndex={-1}
+                data-modal-title=""
+                className="min-w-0 py-2 text-lg font-semibold break-words outline-none"
+              >
+                {title}
+              </h2>
+              {/* -mr-3: the icon lines up with the content's right edge, and the
                 button is 12px from the right, as the row's pt-3 is from the
                 top. */}
-            <Button
-              variant="quiet"
-              aria-label="Close"
-              title="Close"
-              onClick={onClose}
-              data-modal-close=""
-              size="icon"
-              className="-mr-3 shrink-0"
-            >
-              <CloseIcon />
-            </Button>
+              <Button
+                variant="quiet"
+                aria-label="Close"
+                title="Close"
+                onClick={onClose}
+                data-modal-close=""
+                size="icon"
+                className="-mr-3 shrink-0"
+              >
+                <CloseIcon />
+              </Button>
+            </div>
           </div>
-        </div>
-        {/* py-1 -my-1: room for the first and last field's focus ring, which
+          {/* py-1 -my-1: room for the first and last field's focus ring, which
             the scrolling body would clip. */}
-        <div className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1">
-          {children}
-        </div>
-        {actions && (
-          <div className="flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow sm:*:grow-0">
-            {actions}
+          <div className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1">
+            {children}
           </div>
-        )}
-      </div>
+          {actions && (
+            <div className="flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow sm:*:grow-0">
+              {actions}
+            </div>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

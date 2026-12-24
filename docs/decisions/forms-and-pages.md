@@ -50,3 +50,14 @@ Modal closes its `<dialog>` in a layout effect's cleanup, which runs when Next h
 ### A failed form scrolls to its error
 
 `useShowError(state)` (`src/components/useShowError.ts`) scrolls the form's first error to the middle, or as near as the form can scroll, after a submit that ends in an error; Add expense, Edit expense and Create group use it, the forms that can be longer than the screen. Each error is scrolled to once, so coming back to a kept page, by Back or a link, does not jump to an old one. Create group sent before JavaScript is ready scrolls once the page has hydrated (tried by hand, no E2E). Why: on a phone a wrong sum of exact amounts was under the sheet's footer and Create group's top error above the screen, so the button seemed to do nothing (outsider review, item 4). Rejected: moving focus to the field, because that opens a phone's keyboard over the form. Limit: a keyboard that is already open may still cover an error at the end of the form (not tried on a real phone). Limit: an Edit expense closed while saving, with another tab opened meanwhile, comes back with its error but not scrolled to it. (fix/show-form-error)
+
+### List dialogs are empty until opened
+
+A Modal with `lazy` is an empty `<dialog>` until its first open and then keeps its content, as every Modal does; an Expenses row, a payment's Undo and Repeat… use it, the dialogs that grow with the group's expenses and payments. Its content is added while rendering, not in an effect, because `showModal()` needs the title there to give it the focus. For these three it changes "the `<dialog>` stays mounted while closed" (Group page layout and Modals above) to: from the first open on. Why: every row carried its own closed, filled dialog, so with 10 people sharing 200 expenses 77% of the page's HTML was closed dialogs. Measured (production build, Next 16.4.6, 2026-12-24, people × expenses, everyone sharing every expense; HTML in KB of 1,024 bytes, gzip in brackets):
+
+|        | 5 × 30   | 10 × 200   | 20 × 500     |
+| ------ | -------- | ---------- | ------------ |
+| before | 456 (27) | 2,825 (76) | 10,335 (193) |
+| after  | 241 (22) | 820 (42)   | 2,406 (81)   |
+
+Rejected: `{open && …}` around the body, as in a member's detail, because each row keeps its title, buttons and icons in the HTML; `lazy` for every Modal, because the others do not grow with expenses; one dialog shared by the list, because it means rewriting the row's save, delete and error states. Limit: the page still sends every expense's data, about half of the HTML at 10 × 200, so it still grows with expenses. (claude/project-thread-sh0iff)

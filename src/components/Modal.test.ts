@@ -63,4 +63,29 @@ describe("Modal", () => {
       /<div class="flex flex-wrap justify-end[^"]*"><button type="submit">Save<\/button><\/div>/,
     );
   });
+
+  // A list has one dialog per row: filled while closed, they were most of a
+  // big group's page. That the content stays after a close is E2E.
+  describe("lazy", () => {
+    const actions = createElement("button", { type: "submit" }, "Save");
+
+    it("is an empty dialog until it is opened", () => {
+      expect(render({ lazy: true, actions })).toMatch(
+        /^<dialog[^>]*><\/dialog>$/,
+      );
+    });
+
+    it("names no title that is not there yet", () => {
+      expect(render({ lazy: true })).not.toContain("aria-labelledby");
+      expect(render({ lazy: true, open: true })).toContain("aria-labelledby");
+    });
+
+    it("has its title, body and actions once open, as without lazy", () => {
+      const open = render({ lazy: true, open: true, actions });
+      expect(open).toContain("Edit member</h2>");
+      expect(open).toContain("<p>Body</p>");
+      expect(open).toContain('<button type="submit">Save</button>');
+      expect(open).toBe(render({ actions }));
+    });
+  });
 });

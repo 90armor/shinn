@@ -69,6 +69,8 @@ type View = "detail" | "edit" | "delete";
  * Save: success closes the Modal and the page refreshes; an error keeps it
  * open. Delete: success removes the row (refresh), unmounting this; an error
  * keeps the confirmation open. Same seen/dismissed pattern as AddExpenseForm.
+ * The Modal is lazy: a list of filled, closed dialogs made a big group's page
+ * several times larger.
  * ExpensesSection keys rows by expense id, so this state stays with its row.
  */
 export function ExpenseItem({
@@ -82,8 +84,8 @@ export function ExpenseItem({
   // Where the delete view's Back goes.
   const [deleteFrom, setDeleteFrom] = useState<"detail" | "edit">("detail");
   // Bumped on every open: the edit <form> remounts, so fields typed but never
-  // submitted are dropped (the <dialog> stays mounted while closed, so the
-  // inputs would otherwise keep them) and start again from `defaults`.
+  // submitted are dropped (once opened, the Modal keeps its content while
+  // closed, so the inputs would otherwise keep them) and start again from `defaults`.
   const [opened, setOpened] = useState(0);
   const editFormId = useId();
   // For the date range: the server checks the date against the user's today.
@@ -186,6 +188,7 @@ export function ExpenseItem({
         </span>
       </button>
       <Modal
+        lazy
         open={open}
         onClose={() => {
           setOpen(false);
