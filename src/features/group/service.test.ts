@@ -142,7 +142,7 @@ describe("group service (temp SQLite with migrations applied)", () => {
       const activity = await listActivity(testDb.db, created.value.id);
       if (!activity.ok) throw new Error("expected ok");
       // Newest first.
-      expect(activity.value.map((a) => a.entry)).toEqual([
+      expect(activity.value.activities.map((a) => a.entry)).toEqual([
         { kind: "member.added", data: { name: "Aung" } },
         { kind: "member.added", data: { name: "Su" } },
         { kind: "group.created", data: { name: "Trip" } },
@@ -548,7 +548,9 @@ describe("group service (temp SQLite with migrations applied)", () => {
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
-      return result.ok ? result.value.map((activity) => activity.entry) : [];
+      return result.ok
+        ? result.value.activities.map((activity) => activity.entry)
+        : [];
     }
 
     it("createGroup records group.created with the group's name", async () => {

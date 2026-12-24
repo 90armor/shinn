@@ -1202,6 +1202,27 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect(await testDb.db.activity.count()).toBe(before + 1);
     });
 
+    it("an edit repairs a stored split of an unknown mode, and logs that the split changed", async () => {
+      const id = await added();
+      await testDb.db.expense.update({
+        where: { id },
+        data: { splitMode: "percent" },
+      });
+
+      expect(await save({ ...input(), expenseId: id })).toEqual({
+        ok: true,
+        value: { id },
+      });
+      expect((await list())[0]?.split.mode).toBe("equal");
+      const log = await listActivity(testDb.db, groupA);
+      const edit =
+        log.ok &&
+        log.value.activities.find((a) => a.entry?.kind === "expense.updated");
+      expect(edit && edit.entry?.data).toMatchObject({
+        changes: { split: "unreadable" },
+      });
+    });
+
     it("an edit with another group's member in splitMemberIds changes nothing", async () => {
       const id = await added(splitInput("shares", ["2", "1", ""]));
       const before = await list();
@@ -1275,7 +1296,9 @@ describe("expense service (temp SQLite with migrations applied)", () => {
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
-      return result.ok ? result.value.map((activity) => activity.entry) : [];
+      return result.ok
+        ? result.value.activities.map((activity) => activity.entry)
+        : [];
     }
 
     it("addExpense records expense.added with a snapshot of the expense", async () => {
@@ -1341,12 +1364,23 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           payer: "Mya",
           participantCount: 3,
           before: { description: "Dinner", amount: "123450" },
+          changes: {
+            payer: { from: "Aung", to: "Mya" },
+            split: {
+              from: { mode: "equal", count: 2 },
+              to: { mode: "equal", count: 3 },
+              added: { names: ["Kyaw"], more: 0 },
+              removed: { names: [], more: 0 },
+              parts: { changes: [], more: 0 },
+            },
+          },
         },
       });
     });
 
     it("an edit of the date only saves it and records expense.updated", async () => {
       const id = await added();
+      const savedDate = (await list())[0]?.date;
 
       const result = await save({
         ...input(),
@@ -1366,6 +1400,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
           payer: "Aung",
           participantCount: 2,
           before: { description: "Dinner", amount: "123450" },
+          changes: { date: { from: savedDate, to: "2026-12-01" } },
         },
       });
     });

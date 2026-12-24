@@ -85,6 +85,10 @@ An edit says which version of the expense it started from (hidden `basedOn`, `ex
 - Limit: when the user picked a member who was removed meanwhile, the notice says theirs is kept but the form has no pill for them; Save then asks who paid, and an equal or shares split just leaves them out.
 - Limit: deleting an expense that changed since it was opened is not checked (it can be restored for 7 days); neither are renames of a group or member (one field). An expense deleted meanwhile still says "Expense not found". (claude/project-thread-2q8n8e)
 
+### Edits in the activity log
+
+`updateExpense` also stores what the edit changed (`changes`: payer, date, split) beside `before` in its `expense.updated` entry; when the stored split did not fit its mode, only "Split changed". Supersedes "`expense.updated` with the new values plus `before`" above. Details and why: scope-and-activity.md › An edit says what it changed. (claude/project-thread-l10j9p)
+
 ## Expenses list and Expense detail
 
 - 2026-12-17, PR C of the UI review (feat/expense-dates; Su chose date headings over the mockup's DEC/14 tile, and asked for the detail view).

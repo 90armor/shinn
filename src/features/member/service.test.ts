@@ -777,7 +777,9 @@ describe("member service (temp SQLite with migrations applied)", () => {
   describe("activity log", () => {
     async function entries(groupId: string) {
       const result = await listActivity(testDb.db, groupId);
-      return result.ok ? result.value.map((activity) => activity.entry) : [];
+      return result.ok
+        ? result.value.activities.map((activity) => activity.entry)
+        : [];
     }
     const activityCount = () => testDb.db.activity.count();
 

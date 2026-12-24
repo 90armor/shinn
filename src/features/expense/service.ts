@@ -7,6 +7,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { canRestore, DELETED_KEEP_DAYS, purgeCutoff } from "@/lib/retention";
 import type { ExactPart, ExpenseSplit } from "@/lib/split";
 import { idSchema, parseWith } from "@/lib/validation";
+import { expenseChanges } from "./expenseChanges";
 import { expenseVersion } from "./expenseVersion";
 import {
   addExpenseGroupSchema,
@@ -84,7 +85,7 @@ export async function addExpense(
 
         const payer = await checkMembers(tx, groupId, payerId, split);
         if (!payer.ok) return payer;
-        const payerName = payer.value;
+        const { payerName } = payer.value;
 
         const expense = await tx.expense.create({
           data: {
@@ -171,8 +172,8 @@ function participantRows(expenseId: string, split: ExpenseSplit) {
 
 /**
  * Checks that the payer and every person sharing are members of `groupId`
- * (ids come from the form and are untrusted) and returns the payer's name for
- * the activity snapshot. Only the people sharing are checked: a blank row's
+ * (ids come from the form and are untrusted) and returns their names by id,
+ * for the activity snapshot. Only the people sharing are checked: a blank row's
  * member id is never looked up. Not a member -> VALIDATION on the field the
  * ids came from (participantIds for equal, the hidden splitMemberIds for
  * exact and shares), so another group's member looks the same as an id that
@@ -183,7 +184,7 @@ async function checkMembers(
   groupId: string,
   payerId: string,
   split: ExpenseSplit,
-): Promise<Result<string>> {
+): Promise<Result<{ payerName: string; names: Map<string, string> }>> {
   const participantIds = sharingIds(split);
   const names = await findMemberNames(tx, groupId, [
     payerId,
@@ -201,7 +202,7 @@ async function checkMembers(
   if (payerName === undefined || Object.keys(fields).length > 0) {
     return fail(appError("VALIDATION", "Invalid input", fields));
   }
-  return ok(payerName);
+  return ok({ payerName, names });
 }
 
 /**
@@ -348,8 +349,7 @@ const EXPENSE_CHANGED = "This expense was changed since you opened it";
  * doing (a member removed since). Only an edit that is already saved (sent
  * again after its answer got lost) still succeeds. An edit that
  * changes nothing writes nothing (no empty log entry) and still succeeds. The
- * log entry has no date: a date-only edit reads like a payer or participant
- * edit (same description and amount).
+ * log entry says which parts changed, old and new (expenseChanges).
  */
 export async function updateExpense(
   db: PrismaClient,
@@ -371,15 +371,17 @@ export async function updateExpense(
           where: { id: expenseId, groupId },
           select: {
             payerId: true,
+            payer: { select: memberSelect },
             amount: true,
             description: true,
             date: true,
             splitMode: true,
             participants: {
+              orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
               select: {
                 value: true,
                 note: true,
-                member: { select: { id: true } },
+                member: { select: memberSelect },
               },
             },
           },
@@ -442,12 +444,25 @@ export async function updateExpense(
           data: {
             description,
             amount: amount.amount.toString(),
-            payer: payer.value,
+            payer: payer.value.payerName,
             participantCount: participantIds.length,
             before: {
               description: current.description,
               amount: current.amount.toString(),
             },
+            changes: expenseChanges(
+              { ...current, split: currentSplit },
+              { payerId, date, split },
+              // Everyone in either version.
+              new Map([
+                [current.payer.id, current.payer.name],
+                ...current.participants.map(({ member }): [string, string] => [
+                  member.id,
+                  member.name,
+                ]),
+                ...payer.value.names,
+              ]),
+            ),
           },
         });
         return ok({ id: expenseId });
