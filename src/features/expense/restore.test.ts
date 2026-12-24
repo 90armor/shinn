@@ -177,7 +177,7 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
     await restore(id);
 
     const log = await listActivity(testDb.db, groupA);
-    expect(log.ok && log.value[0].entry).toEqual({
+    expect(log.ok && log.value.activities[0].entry).toEqual({
       kind: "expense.restored",
       data: {
         description: "Lunch",
@@ -199,7 +199,10 @@ describe("restoring a deleted expense (temp SQLite with migrations applied)", ()
     expect(await restore(id)).toEqual(GONE);
     const log = await listActivity(testDb.db, groupA);
     expect(
-      log.ok && log.value.filter((a) => a.entry?.kind === "expense.restored"),
+      log.ok &&
+        log.value.activities.filter(
+          (a) => a.entry?.kind === "expense.restored",
+        ),
     ).toHaveLength(1);
   });
 

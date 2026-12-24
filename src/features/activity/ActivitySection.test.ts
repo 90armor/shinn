@@ -2,13 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
-  ACTIVITY_LIMIT_TEXT,
   ActivitySection,
   NO_ACTIVITY_TEXT,
   type ActivitySectionProps,
 } from "./ActivitySection";
-import { ACTIVITY_LIST_LIMIT } from "./activityView";
-import type { Activity } from "./service";
+import type { Activity, ActivityPage } from "./service";
 
 const NOW = new Date("2026-11-30T10:00:00.000Z");
 
@@ -23,10 +21,15 @@ const CREATED: Activity = {
   entry: { kind: "group.created", data: { name: "Trip" } },
 };
 
-function render(props: Partial<ActivitySectionProps> = {}) {
+function render({
+  activities = [ADDED, CREATED],
+  hasOlder = false,
+  ...props
+}: Partial<ActivitySectionProps & ActivityPage> = {}) {
   return renderToStaticMarkup(
     createElement(ActivitySection, {
-      activities: [ADDED, CREATED],
+      groupId: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f",
+      latest: { activities, hasOlder },
       currency: "MMK",
       now: NOW,
       ...props,
@@ -87,16 +90,37 @@ describe("ActivitySection", () => {
     );
   });
 
-  it("says only the latest entries are shown when the list is full", () => {
-    const full = Array.from({ length: ACTIVITY_LIST_LIMIT }, (_, i) => ({
-      ...ADDED,
-      id: `${i}`,
-    }));
-    expect(ACTIVITY_LIMIT_TEXT).toBe(
-      `Showing the latest ${ACTIVITY_LIST_LIMIT} changes.`,
+  it("has Show older only when there are older entries", () => {
+    expect(render({ hasOlder: true })).toMatch(
+      /<button[^>]*>Show older<\/button>/,
     );
-    expect(render({ activities: full })).toContain(ACTIVITY_LIMIT_TEXT);
-    expect(render()).not.toContain(ACTIVITY_LIMIT_TEXT);
+    expect(render()).not.toContain("<button");
+  });
+
+  it("lists what an edit changed under its line, the old value muted", () => {
+    const html = render({
+      activities: [
+        {
+          ...ADDED,
+          entry: {
+            kind: "expense.updated",
+            data: {
+              description: "Dinner",
+              amount: "50000",
+              payer: "Aung",
+              participantCount: 3,
+              before: { description: "Dinner", amount: "50000" },
+              changes: { payer: { from: "Su", to: "Aung" } },
+            },
+          },
+        },
+      ],
+    });
+    expect(html).toContain("Edited expense “Dinner”</span>");
+    expect(html).toMatch(
+      /<dt[^>]*>Paid by<\/dt><dd[^>]*><span class="text-muted">Su → <\/span>Aung<\/dd>/,
+    );
+    expect(render()).not.toContain("<dl");
   });
 
   it("wraps long names instead of overflowing", () => {

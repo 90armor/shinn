@@ -161,7 +161,7 @@ async function GroupDetails({
   if (!activity.ok) throw new Error("Could not load activity");
   // Cache Components: read the clock only at request time, after connection()
   // (node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md ›
-  // Random values and timestamps). Passed down so ActivitySection stays pure.
+  // Random values and timestamps). Passed down, so ActivitySection reads no clock.
   await connection();
   const now = new Date();
   // Copies past keeping go for good when a group page opens (and on deletes
@@ -213,7 +213,7 @@ async function GroupDetails({
         id={group.id}
         name={group.name}
         // The log is newest first, so its first entry is the last change.
-        updatedAt={activity.value[0]?.createdAt.toISOString()}
+        updatedAt={activity.value.activities[0]?.createdAt.toISOString()}
       />
       {gettingStarted ? (
         <GetStartedCard
@@ -293,7 +293,8 @@ async function GroupDetails({
             label: "Activity",
             panel: (
               <ActivitySection
-                activities={activity.value}
+                groupId={group.id}
+                latest={activity.value}
                 currency={group.currency}
                 now={now}
               />

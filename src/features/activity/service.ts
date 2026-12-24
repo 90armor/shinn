@@ -3,13 +3,24 @@ import { appError, type AppError } from "@/lib/appError";
 import { fail, ok, type Result } from "@/lib/result";
 import { idSchema, parseWith } from "@/lib/validation";
 import { ACTIVITY_LIST_LIMIT } from "./activityView";
-import { activityEntrySchema, type ActivityEntry } from "./schema";
+import {
+  activityEntrySchema,
+  olderActivitySchema,
+  type ActivityEntry,
+} from "./schema";
 
 /** One log entry for the UI; `entry` is null when the stored row can't be read. */
 export type Activity = Readonly<{
   id: string;
   createdAt: Date;
   entry: ActivityEntry | null;
+}>;
+
+/** Up to ACTIVITY_LIST_LIMIT entries, newest first. */
+export type ActivityPage = Readonly<{
+  activities: readonly Activity[];
+  /** Whether the group has entries older than these. */
+  hasOlder: boolean;
 }>;
 
 /** Logs the details on the server; the caller only ever sees a generic message. */
@@ -82,25 +93,69 @@ function toEntry(row: {
 export async function listActivity(
   db: PrismaClient,
   input: unknown,
-): Promise<Result<Activity[]>> {
+): Promise<Result<ActivityPage>> {
   const groupId = parseWith(idSchema, input);
   if (!groupId.ok) return groupId;
 
   try {
-    const rows = await db.activity.findMany({
-      where: { groupId: groupId.value },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: ACTIVITY_LIST_LIMIT,
-      select: { id: true, kind: true, data: true, createdAt: true },
-    });
-    return ok(
-      rows.map((row) => ({
-        id: row.id,
-        createdAt: row.createdAt,
-        entry: toEntry(row),
-      })),
-    );
+    return ok(await readPage(db, { groupId: groupId.value }));
   } catch (error) {
     return fail(unexpected("listActivity failed", error));
+  }
+}
+
+/** One page of the rows `where` selects; one row more is read to know hasOlder. */
+async function readPage(
+  db: PrismaClient,
+  where: Prisma.ActivityWhereInput,
+): Promise<ActivityPage> {
+  const rows = await db.activity.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: ACTIVITY_LIST_LIMIT + 1,
+    select: { id: true, kind: true, data: true, createdAt: true },
+  });
+  return {
+    activities: rows.slice(0, ACTIVITY_LIST_LIMIT).map((row) => ({
+      id: row.id,
+      createdAt: row.createdAt,
+      entry: toEntry(row),
+    })),
+    hasOlder: rows.length > ACTIVITY_LIST_LIMIT,
+  };
+}
+
+/**
+ * The page of entries just before `beforeId` (the last one shown), in the
+ * same order. Entries are never changed or removed while their group exists,
+ * so pages neither overlap nor skip. `beforeId` in another group or missing
+ * -> the same NOT_FOUND.
+ */
+export async function listOlderActivity(
+  db: PrismaClient,
+  input: unknown,
+): Promise<Result<ActivityPage>> {
+  const parsed = parseWith(olderActivitySchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, beforeId } = parsed.value;
+
+  try {
+    // Scoped by groupId: another group's entry is not found here.
+    const before = await db.activity.findFirst({
+      where: { id: beforeId, groupId },
+      select: { id: true, createdAt: true },
+    });
+    if (!before) return fail(appError("NOT_FOUND", "Activity not found"));
+    return ok(
+      await readPage(db, {
+        groupId,
+        OR: [
+          { createdAt: { lt: before.createdAt } },
+          { createdAt: before.createdAt, id: { lt: before.id } },
+        ],
+      }),
+    );
+  } catch (error) {
+    return fail(unexpected("listOlderActivity failed", error));
   }
 }

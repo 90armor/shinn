@@ -554,11 +554,13 @@ test("Edit expense: a save closes the dialog and updates row, balance and activi
       "Bo Bo pays Aung 15.00 USD",
     ),
   ).toBeVisible();
-  await expect(
-    (await openTab(page, "Activity")).getByRole("listitem").first(),
-  ).toContainText(
-    "Edited expense “Taxi”: 10.00 USD → 30.00 USD — paid by Aung, shared by 2",
-  );
+  const newest = (await openTab(page, "Activity"))
+    .getByRole("listitem")
+    .first();
+  await expect(newest).toContainText("Edited expense “Taxi”");
+  await expect(newest.getByRole("definition")).toHaveText([
+    "10.00 → 30.00 USD",
+  ]);
 });
 
 test("Split by exact amounts with notes, then shares: a wrong sum keeps the dialog open with the typed rows; saves close it and update row and balance", async ({

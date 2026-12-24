@@ -1,7 +1,58 @@
 import { z } from "zod";
+import { idSchema } from "@/lib/validation";
 
 /** Minor units as a decimal string: bigint is not JSON-serializable. */
 const minorUnitsSchema = z.string().regex(/^\d+$/);
+
+const fromTo = <T extends z.ZodType>(value: T) =>
+  z.object({ from: value, to: value });
+
+const splitSideSchema = z.object({
+  mode: z.enum(["equal", "exact", "shares"]),
+  /** How many people share it. */
+  count: z.number().int().positive(),
+});
+
+/** The first few names, and how many more there are. */
+const someNamesSchema = z.object({
+  names: z.array(z.string()),
+  more: z.number().int().nonnegative(),
+});
+
+/**
+ * What an edit changed besides the description and the amount, only the parts
+ * that did (expenseChanges in the expense feature builds it). Long lists are
+ * cut there: an entry holds what is shown, plus counts.
+ */
+const expenseChangesSchema = z.object({
+  payer: fromTo(z.string()).optional(),
+  /** "YYYY-MM-DD". */
+  date: fromTo(z.string()).optional(),
+  split: z
+    .union([
+      /** The old split could not be read (updateExpense repairs those). */
+      z.literal("unreadable"),
+      fromTo(splitSideSchema).extend({
+        added: someNamesSchema,
+        removed: someNamesSchema,
+        /**
+         * The people in both whose value changed (minor units for exact, the
+         * count for shares) or whose note did. The notes themselves are not
+         * kept: the log outlives a deleted expense.
+         */
+        parts: z.object({
+          changes: z.array(
+            z.union([
+              fromTo(minorUnitsSchema).extend({ name: z.string() }),
+              z.object({ name: z.string(), note: z.literal("changed") }),
+            ]),
+          ),
+          more: z.number().int().nonnegative(),
+        }),
+      }),
+    ])
+    .optional(),
+});
 
 /**
  * One activity log entry: `kind` + a snapshot `data` taken when the change
@@ -55,6 +106,8 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
         description: z.string().nullable(),
         amount: minorUnitsSchema,
       }),
+      /** Missing only on entries written before edits recorded it. */
+      changes: expenseChangesSchema.optional(),
     }),
   }),
   z.object({
@@ -95,3 +148,10 @@ export const activityEntrySchema = z.discriminatedUnion("kind", [
 
 export type ActivityEntry = z.infer<typeof activityEntrySchema>;
 export type ActivityKind = ActivityEntry["kind"];
+export type ExpenseChanges = z.infer<typeof expenseChangesSchema>;
+
+/** "Show older": the entries before `beforeId`, one of the same group. */
+export const olderActivitySchema = z.object({
+  groupId: idSchema,
+  beforeId: idSchema,
+});

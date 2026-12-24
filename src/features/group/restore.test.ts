@@ -223,7 +223,9 @@ describe("restoring a deleted group (temp SQLite with migrations applied)", () =
     await remove(groupId);
     at(clock + 1000);
     await restore(groupId);
-    expect(value(await listActivity(testDb.db, groupId))[0].entry).toEqual({
+    expect(
+      value(await listActivity(testDb.db, groupId)).activities[0].entry,
+    ).toEqual({
       kind: "group.restored",
       data: { name: "Trip" },
     });

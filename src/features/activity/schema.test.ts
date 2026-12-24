@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityEntrySchema } from "./schema";
+import { activityEntrySchema, olderActivitySchema } from "./schema";
 
 const EXPENSE = {
   kind: "expense.added",
@@ -100,6 +100,46 @@ describe("activityEntrySchema: expense.updated and expense.deleted", () => {
     ).toBe(false);
   });
 
+  it("takes what an edit changed, or nothing (entries before that)", () => {
+    const names = { names: [], more: 0 };
+    const split = {
+      from: { mode: "exact", count: 2 },
+      to: { mode: "exact", count: 2 },
+      added: names,
+      removed: names,
+      parts: {
+        changes: [
+          { name: "Su", from: "100", to: "200" },
+          { name: "Su", note: "changed" },
+        ],
+        more: 0,
+      },
+    };
+    const changes = (value: unknown) =>
+      valid(withData(UPDATED, { changes: value }));
+    expect(changes({})).toBe(true);
+    expect(
+      changes({
+        payer: { from: "Su", to: "Mya" },
+        date: { from: "2026-12-21", to: "2026-12-22" },
+        split,
+      }),
+    ).toBe(true);
+    expect(changes({ split: "unreadable" })).toBe(true);
+    expect(changes({ payer: { from: "Su" } })).toBe(false);
+    expect(
+      changes({ split: { ...split, to: { mode: "percent", count: 2 } } }),
+    ).toBe(false);
+    expect(
+      changes({
+        split: {
+          ...split,
+          parts: { changes: [{ name: "Su", from: "1.5", to: "2" }], more: 0 },
+        },
+      }),
+    ).toBe(false);
+  });
+
   it("checks the deleted snapshot like expense.added", () => {
     expect(valid(withData(DELETED, { participantCount: 0 }))).toBe(false);
     expect(valid(withData(DELETED, { amount: "-1" }))).toBe(false);
@@ -147,5 +187,20 @@ describe("activityEntrySchema: member.renamed", () => {
     expect(valid(withData(RENAMED, { to: undefined }))).toBe(false);
     expect(valid(withData(RENAMED, { from: 1 }))).toBe(false);
     expect(valid({ kind: "member.renamed", data: { name: "X" } })).toBe(false);
+  });
+});
+
+describe("olderActivitySchema", () => {
+  const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+  const ENTRY = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+  const accepts = (input: unknown) =>
+    olderActivitySchema.safeParse(input).success;
+
+  it("takes a group id and an entry id, and nothing else in their place", () => {
+    expect(accepts({ groupId: GROUP, beforeId: ENTRY })).toBe(true);
+    expect(accepts({ groupId: "x", beforeId: ENTRY })).toBe(false);
+    expect(accepts({ groupId: GROUP, beforeId: "x" })).toBe(false);
+    expect(accepts({ groupId: GROUP })).toBe(false);
+    expect(accepts(null)).toBe(false);
   });
 });
