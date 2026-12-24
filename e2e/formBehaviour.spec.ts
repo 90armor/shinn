@@ -928,6 +928,62 @@ test("Edit expense starts from the latest saved expense, even after another tab 
   await expect(stale.getByLabel("Amount (USD)")).toHaveValue("30.00");
 });
 
+test("Edit expense: a save over someone else's change says what changed, keeps both edits, and saves the second time", async ({
+  page,
+  context,
+}) => {
+  await createGroup(page, "E2E edit conflict");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+  await addExpense(page, "30", "Taxi", "Aung");
+
+  // Both open the same expense, then the friend saves first.
+  const friend = await context.newPage();
+  await friend.goto(page.url());
+  const mine = await openEditExpense(page, await expenses(page), "Taxi");
+  const theirs = await openEditExpense(friend, await expenses(friend), "Taxi");
+  await theirs.getByLabel("Amount (USD)").fill("45");
+  await theirs
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Bo Bo" })
+    .check();
+  await theirs.getByRole("button", { name: "Save" }).click();
+  await expect(theirs).toBeHidden();
+
+  await mine.getByLabel("Description (optional)").fill("Taxi home");
+  await mine.getByRole("button", { name: "Save" }).click();
+  const notice = mine.getByRole("alert");
+  await expect(notice).toContainText(
+    "Not saved yet: this expense was changed since you opened it",
+  );
+  await expect(notice).toContainText("30.00 → 45.00 USD");
+  await expect(notice).toContainText("Aung → Bo Bo");
+  await expect(notice).not.toContainText("kept below");
+  await expect(mine.getByLabel("Amount (USD)")).toHaveValue("45.00");
+  await expect(mine.getByRole("radio", { name: "Bo Bo" })).toBeChecked();
+  await expect(mine.getByLabel("Description (optional)")).toHaveValue(
+    "Taxi home",
+  );
+
+  // A third change in between: refused again, this time on the same field.
+  const again = await openEditExpense(friend, await expenses(friend), "Taxi");
+  await again.getByLabel("Amount (USD)").fill("50");
+  await again.getByRole("button", { name: "Save" }).click();
+  await expect(again).toBeHidden();
+  await mine.getByLabel("Amount (USD)").fill("40");
+  await mine.getByRole("button", { name: "Save" }).click();
+  await expect(notice).toContainText("45.00 → 50.00 USD");
+  await expect(notice).toContainText("You typed 40. Yours is kept below.");
+  await expect(mine.getByLabel("Amount (USD)")).toHaveValue("40");
+
+  await mine.getByRole("button", { name: "Save" }).click();
+  await expect(mine).toBeHidden();
+  await expect(await expenseRow(page, "Taxi home")).toContainText("40.00 USD");
+  await expect(await expenseRow(page, "Taxi home")).toContainText(
+    "Paid by Bo Bo",
+  );
+});
+
 test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, removes the payment and brings the line back", async ({
   page,
 }) => {

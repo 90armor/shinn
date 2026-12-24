@@ -3,6 +3,7 @@ import { listActivity } from "@/features/activity/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { AMOUNT_MAX_MINOR_UNITS } from "@/lib/limits";
 import { createTestDb, type TestDb } from "@/server/testDb";
+import { versionOf } from "./expenseVersion";
 import {
   addExpense,
   deleteExpense,
@@ -39,6 +40,17 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         createdAt: new Date(memberClock),
       },
       select: { id: true, name: true },
+    });
+  }
+
+  /** An edit from an up-to-date page: based on the expense as saved now. */
+  async function save(fields: { groupId: string } & Record<string, unknown>) {
+    const all = await listExpenses(testDb.db, fields.groupId);
+    const saved = all.ok && all.value.find((e) => e.id === fields.expenseId);
+    // None (a missing or bad id, or a stored split that can't be read): "".
+    return updateExpense(testDb.db, {
+      basedOn: saved ? versionOf(saved) : "",
+      ...fields,
     });
   }
 
@@ -458,7 +470,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
 
   describe("updateExpense", () => {
     function edit(expenseId: string, overrides: Record<string, unknown> = {}) {
-      return updateExpense(testDb.db, {
+      return save({
         ...input(),
         expenseId,
         amount: "5,000",
@@ -615,6 +627,207 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     );
   });
 
+  // Two people edit one expense: the second save must not silently undo the
+  // first (docs/decisions/expenses.md › Edit of an expense changed meanwhile).
+  describe("updateExpense on an expense changed since it was opened", () => {
+    const CHANGED = {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: "This expense was changed since you opened it",
+      },
+    };
+    const exactInput = (rows: string[], notes = ["", "", ""]) =>
+      input({
+        splitMode: "exact",
+        splitMemberIds: [aung.id, mya.id, kyaw.id],
+        exactAmounts: rows,
+        exactNotes: notes,
+      });
+    const sharesInput = (rows: string[]) =>
+      input({
+        splitMode: "shares",
+        splitMemberIds: [aung.id, mya.id, kyaw.id],
+        shareCounts: rows,
+      });
+
+    it("refuses an edit based on an older version, and changes nothing", async () => {
+      const id = await added();
+      const basedOn = versionOf((await list())[0]);
+      await save({ ...input({ amount: "45" }), expenseId: id });
+      const before = await list();
+      const entries = await testDb.db.activity.count();
+
+      const result = await updateExpense(testDb.db, {
+        ...input({ description: "Dinner with Thida" }),
+        expenseId: id,
+        basedOn,
+      });
+
+      expect(result).toEqual(CHANGED);
+      expect(await list()).toEqual(before);
+      expect(await testDb.db.activity.count()).toBe(entries);
+    });
+
+    it.each<[string, () => object, () => object]>([
+      ["payer", () => input(), () => input({ payerId: mya.id })],
+      ["amount", () => input(), () => input({ amount: "1" })],
+      ["description", () => input(), () => input({ description: "" })],
+      ["date", () => input(), () => input({ date: "2026-12-10" })],
+      ["people", () => input(), () => input({ participantIds: [kyaw.id] })],
+      ["split mode", () => input(), () => sharesInput(["1", "1", ""])],
+      [
+        "exact value",
+        () => exactInput(["1,000", "234.50", ""]),
+        () => exactInput(["1,000.50", "234", ""]),
+      ],
+      [
+        "exact note",
+        () => exactInput(["1,000", "234.50", ""]),
+        () => exactInput(["1,000", "234.50", ""], ["Tea", "", ""]),
+      ],
+      [
+        "share count",
+        () => sharesInput(["1", "1", ""]),
+        () => sharesInput(["2", "1", ""]),
+      ],
+    ])("notices a changed %s", async (_, first, theirs) => {
+      const id = await added({ ...first() });
+      const basedOn = versionOf((await list())[0]);
+      expect(await save({ ...input(), ...theirs(), expenseId: id })).toEqual({
+        ok: true,
+        value: { id },
+      });
+      const before = await list();
+
+      const result = await updateExpense(testDb.db, {
+        ...input({ amount: "77" }),
+        expenseId: id,
+        basedOn,
+      });
+
+      expect(result).toEqual(CHANGED);
+      expect(await list()).toEqual(before);
+    });
+
+    it.each([[undefined], [""], [7]])(
+      "refuses an edit that sends %j as its version",
+      async (basedOn) => {
+        const id = await added();
+        expect(
+          await updateExpense(testDb.db, {
+            ...input({ amount: "45" }),
+            expenseId: id,
+            basedOn,
+          }),
+        ).toEqual(CHANGED);
+      },
+    );
+
+    // The first try was saved and only its answer got lost.
+    it("accepts the same edit sent again, and logs it once", async () => {
+      const id = await added();
+      const edit = {
+        ...input({ amount: "45" }),
+        expenseId: id,
+        basedOn: versionOf((await list())[0]),
+      };
+      expect(await updateExpense(testDb.db, edit)).toMatchObject({ ok: true });
+      const entries = await testDb.db.activity.count();
+      expect(await updateExpense(testDb.db, edit)).toEqual({
+        ok: true,
+        value: { id },
+      });
+      expect(await testDb.db.activity.count()).toBe(entries);
+    });
+
+    it("accepts the edit once it is based on the newest version", async () => {
+      const id = await added();
+      await save({ ...input({ amount: "45" }), expenseId: id });
+      expect(
+        await updateExpense(testDb.db, {
+          ...input({ amount: "45", description: "Dinner with Thida" }),
+          expenseId: id,
+          basedOn: versionOf((await list())[0]),
+        }),
+      ).toMatchObject({ ok: true });
+      expect((await list())[0]).toMatchObject({
+        description: "Dinner with Thida",
+        amount: { amount: 4500n },
+      });
+    });
+
+    it("saves one of two different edits sent at once", async () => {
+      const id = await added();
+      const basedOn = versionOf((await list())[0]);
+      const results = await Promise.all(
+        ["45", "46"].map((amount) =>
+          updateExpense(testDb.db, {
+            ...input({ amount }),
+            expenseId: id,
+            basedOn,
+          }),
+        ),
+      );
+      expect(results.filter((result) => result.ok)).toHaveLength(1);
+      expect(results).toContainEqual(CHANGED);
+    });
+
+    // The old form still holds what a friend took away: that is not the
+    // user's mistake, so it must not read as a field error.
+    it.each<[string, () => object]>([
+      ["payer", () => ({ payerId: kyaw.id })],
+      ["participant", () => ({ participantIds: [aung.id, kyaw.id] })],
+    ])(
+      "says changed, not a field error, when the old %s was removed from the group",
+      async (_, first) => {
+        const old = input(first() as Record<string, unknown>);
+        const id = await added(old);
+        const basedOn = versionOf((await list())[0]);
+        await save({ ...input(), expenseId: id });
+        await testDb.db.member.delete({ where: { id: kyaw.id } });
+
+        expect(
+          await updateExpense(testDb.db, { ...old, expenseId: id, basedOn }),
+        ).toEqual(CHANGED);
+      },
+    );
+
+    it("says changed, not a field error, when a friend moved an old date into range", async () => {
+      const id = await added();
+      await testDb.db.expense.update({
+        where: { id },
+        data: { date: "2020-01-01" },
+      });
+      const basedOn = versionOf((await list())[0]);
+      await save({ ...input(), expenseId: id });
+
+      expect(
+        await updateExpense(testDb.db, {
+          ...input({ date: "2020-01-01" }),
+          expenseId: id,
+          basedOn,
+        }),
+      ).toEqual(CHANGED);
+    });
+
+    it("gives another group's expense the same NOT_FOUND as a missing one", async () => {
+      const id = await added();
+      const other = await updateExpense(testDb.db, {
+        ...input({ groupId: groupB }),
+        expenseId: id,
+        basedOn: "old",
+      });
+      const missing = await updateExpense(testDb.db, {
+        ...input(),
+        expenseId: MISSING_ID,
+        basedOn: "old",
+      });
+      expect(other).toEqual(EXPENSE_NOT_FOUND);
+      expect(missing).toEqual(other);
+    });
+  });
+
   describe("deleteExpense", () => {
     it("deletes the expense and its participants", async () => {
       const id = await added();
@@ -742,7 +955,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
       const before = await testDb.db.activity.count();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...splitInput("exact", ["1,000.00", "234.50", ""], {
           exactNotes: ["", "Tea", ""],
         }),
@@ -767,7 +980,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       );
       const before = await testDb.db.activity.count();
 
-      await updateExpense(testDb.db, {
+      await save({
         ...splitInput("exact", ["1,000.00", "234.50", ""], {
           exactNotes: [" Latte ", " ", ""],
         }),
@@ -784,7 +997,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         }),
       );
 
-      await updateExpense(testDb.db, {
+      await save({
         ...splitInput("shares", ["1", "1", ""], {
           exactNotes: ["Latte", "Tea", ""],
         }),
@@ -863,7 +1076,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     it("an edit from equal to exact replaces the participants and their values", async () => {
       const id = await added();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...splitInput("exact", ["", "1,000.00", "234.50"]),
         expenseId: id,
       });
@@ -889,7 +1102,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const id = await added(splitInput("shares", ["2", "1", ""]));
       const before = await testDb.db.activity.count();
 
-      await updateExpense(testDb.db, {
+      await save({
         ...splitInput("shares", ["1", "2", ""]),
         expenseId: id,
       });
@@ -907,7 +1120,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     it("an edit that changes only the mode (same people) saves it", async () => {
       const id = await added();
 
-      await updateExpense(testDb.db, {
+      await save({
         ...splitInput("shares", ["1", "1", ""]),
         expenseId: id,
       });
@@ -938,7 +1151,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         const id = await added(before());
         const entries = await testDb.db.activity.count();
 
-        const result = await updateExpense(testDb.db, {
+        const result = await save({
           ...after(),
           expenseId: id,
         });
@@ -957,7 +1170,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const id = await added(splitInput("exact", ["1,000.00", "234.50", ""]));
       const before = await testDb.db.activity.count();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...splitInput("exact", ["1000", " 234.5 ", "0"]),
         expenseId: id,
       });
@@ -975,7 +1188,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       expect((await listExpenses(testDb.db, groupA)).ok).toBe(false);
       const before = await testDb.db.activity.count();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...input(),
         expenseId: id,
       });
@@ -993,7 +1206,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const id = await added(splitInput("shares", ["2", "1", ""]));
       const before = await list();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...splitInput("shares", ["1", "1", "1"], {
           splitMemberIds: [aung.id, mya.id, inB.id],
         }),
@@ -1111,7 +1324,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
 
     it("updateExpense records expense.updated with the new values and the old description and amount", async () => {
       const id = await added();
-      await updateExpense(testDb.db, {
+      await save({
         ...input(),
         expenseId: id,
         amount: "5,000",
@@ -1135,7 +1348,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     it("an edit of the date only saves it and records expense.updated", async () => {
       const id = await added();
 
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...input(),
         expenseId: id,
         date: "2026-12-01",
@@ -1162,7 +1375,7 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const before = await testDb.db.activity.count();
 
       // Same values; participants in another order; amount typed differently.
-      const result = await updateExpense(testDb.db, {
+      const result = await save({
         ...input(),
         expenseId: id,
         amount: "1234.5",
@@ -1177,17 +1390,17 @@ describe("expense service (temp SQLite with migrations applied)", () => {
       const id = await added();
       const before = await testDb.db.activity.count();
 
-      await updateExpense(testDb.db, {
+      await save({
         ...input(),
         expenseId: id,
         amount: "0",
       });
-      await updateExpense(testDb.db, {
+      await save({
         ...input(),
         expenseId: id,
         payerId: inB.id,
       });
-      await updateExpense(testDb.db, { ...input(), expenseId: MISSING_ID });
+      await save({ ...input(), expenseId: MISSING_ID });
 
       expect(await testDb.db.activity.count()).toBe(before);
     });

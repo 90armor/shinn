@@ -481,6 +481,17 @@ export function updateExpenseSchema(
   );
 }
 
+/**
+ * Edit, step 1: the two ids, to load the expense, and the version the edit
+ * started from (expenseVersion.ts). A missing one is "", which no expense has,
+ * so that edit is refused.
+ */
+export const updateExpenseTargetSchema = z.object({
+  groupId: idSchema,
+  expenseId: idSchema,
+  basedOn: z.string().catch(""),
+});
+
 /** Delete: only the two ids; the service scopes the expense by groupId. */
 export const deleteExpenseSchema = z.object({
   groupId: idSchema,

@@ -10,6 +10,7 @@ import {
   isGroupCheck,
   isServerAction,
   openDialog,
+  openEditExpense,
   openTab,
   waitForHydration,
 } from "./helpers";
@@ -237,6 +238,56 @@ test("a member who arrives while Add expense is open counts in each person's par
   release();
   await expect(dialog.getByRole("checkbox", { name: "Chit" })).toBeChecked();
   await expect(dialog.getByText(/^300\b.* each$/)).toBeVisible();
+});
+
+// The same late check, with Edit expense open: the page behind it is newer
+// then, but the form is not, so its save must still be refused.
+test("a friend's edit that arrives while Edit expense is open is not overwritten", async ({
+  page,
+  browser,
+}) => {
+  const url = await createGroup(page, "E2E updates edit");
+  await addExpense(page, "Mine");
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (isGroupCheck(route.request())) await gate;
+    await route.continue();
+  });
+  const checks = collectChecks(page);
+  await page.clock.runFor(CHECK_MS);
+  await expect.poll(() => checks.length).toBe(1);
+
+  const friend = await openAsFriend(browser, url);
+  const theirs = await openEditExpense(
+    friend,
+    await openTab(friend, "Expenses"),
+    "Mine",
+  );
+  await theirs.getByRole("textbox", { name: /^Amount/ }).fill("1200");
+  await theirs.getByRole("button", { name: "Save" }).click();
+  await expect(theirs).toBeHidden();
+  await friend.context().close();
+
+  const mine = await openEditExpense(
+    page,
+    await openTab(page, "Expenses"),
+    "Mine",
+  );
+  release();
+  // The page behind the dialog has the friend's amount; the form does not.
+  await expect(
+    page.locator("main button", { hasText: "Mine" }).first(),
+  ).toContainText("1,200");
+  await expect(mine.getByRole("textbox", { name: /^Amount/ })).toHaveValue(
+    /^900/,
+  );
+  await mine.getByLabel("Description (optional)").fill("Ours");
+  await mine.getByRole("button", { name: "Save" }).click();
+  await expect(mine.getByRole("alert")).toContainText("Not saved yet");
+  await expect(mine.getByRole("textbox", { name: /^Amount/ })).toHaveValue(
+    /^1,200/,
+  );
 });
 
 test("a check that finds no change does not send the page again", async ({

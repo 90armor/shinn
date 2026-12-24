@@ -7,6 +7,7 @@ import {
   type FormState,
 } from "@/lib/formState";
 import { formatAmount } from "@/lib/money";
+import { versionOf } from "./expenseVersion";
 import type { Expense } from "./service";
 
 // Hidden groupId and timeZone (the browser's, for the date range) + visible
@@ -180,15 +181,18 @@ export function addExpenseFormError(
   return formError(state, visibleFields(state.values));
 }
 
-// ---- Edit: the add fields plus the hidden expenseId ----
+// ---- Edit: the add fields plus the hidden expenseId and basedOn (expenseVersion) ----
 
 export const EDIT_EXPENSE_TEXT_FIELDS = [
   ...ADD_EXPENSE_TEXT_FIELDS,
   "expenseId",
+  "basedOn",
 ] as const;
-export type EditExpenseField = AddExpenseField | "expenseId";
+export type EditExpenseField = AddExpenseField | "expenseId" | "basedOn";
 export type EditExpenseFormValues = AddExpenseFormValues & {
   expenseId: string;
+  /** The version of the expense this edit started from. */
+  basedOn: string;
 };
 export type EditExpenseFormState = FormState<
   EditExpenseField,
@@ -224,6 +228,7 @@ export function initialEditExpenseFormState(
     values: {
       groupId,
       expenseId: expense.id,
+      basedOn: versionOf(expense),
       payerId: expense.payer.id,
       amount: formatAmount(expense.amount),
       description: expense.description ?? "",
@@ -245,7 +250,7 @@ export function initialEditExpenseFormState(
 
 /**
  * Add expense filled in from a past expense (Repeat…): the same fields as
- * Edit starts from, with no expense id and the date set to `today` (the
+ * Edit starts from, with no expense id or version and the date set to `today` (the
  * browser's, as a plain Add expense uses).
  */
 export function repeatExpenseFormValues(
@@ -254,7 +259,7 @@ export function repeatExpenseFormValues(
   today: string,
 ): AddExpenseFormValues {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: a repeat is a new expense
-  const { expenseId, ...values } = initialEditExpenseFormState(
+  const { expenseId, basedOn, ...values } = initialEditExpenseFormState(
     groupId,
     expense,
   ).values;

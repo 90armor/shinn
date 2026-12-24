@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { Fragment, useActionState, useId, useState } from "react";
 import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
 import {
@@ -28,6 +28,7 @@ import {
 import { formatCalendarDate } from "@/lib/time";
 import { deleteExpenseAction, updateExpenseAction } from "./actions";
 import { useBrowserTimeZone } from "./browserClock";
+import { conflictLines, mergeEdit, type EditConflict } from "./editConflict";
 import { ExpenseFields } from "./ExpenseFields";
 import { restoreFromToast } from "./RestoreExpenseButton";
 import { personShares, splitLong, splitShort } from "./expenseSummary";
@@ -45,6 +46,7 @@ import {
   type EditExpenseFormState,
 } from "./formState";
 import type { Expense } from "./service";
+import { versionOf } from "./expenseVersion";
 
 export type ExpenseItemProps = {
   groupId: string;
@@ -125,10 +127,27 @@ export function ExpenseItem({
   // shows it, since Close or Delete… may have switched views meanwhile (Back is
   // disabled while a delete is pending).
   const [seenEdit, setSeenEdit] = useState(editState);
+  // The expense the edit form starts from and says it is based on: taken when
+  // Edit is pressed, never the live prop, which a refresh already on its way
+  // can change while the form is open.
+  const [base, setBase] = useState(expense);
+  // The last save's conflict, once the refreshed expense is here (it can come
+  // a render after the state). From then on the form is based on that one.
+  const [conflict, setConflict] = useState<EditConflict | null>(null);
   if (editState !== seenEdit) {
     setSeenEdit(editState);
+    setConflict(null);
     setOpen(editState.error !== null);
     if (editState.error !== null) setView("edit");
+  }
+  if (
+    editState.error?.code === "CONFLICT" &&
+    conflict === null &&
+    editState.values.basedOn === versionOf(base) &&
+    versionOf(expense) !== versionOf(base)
+  ) {
+    setConflict({ base, current: expense, typed: editState.values });
+    setBase(expense);
   }
   const [seenDelete, setSeenDelete] = useState(deleteState);
   if (deleteState !== seenDelete) {
@@ -224,7 +243,13 @@ export function ExpenseItem({
                 <TrashIcon />
                 Delete…
               </Button>
-              <Button key="edit" onClick={() => setView("edit")}>
+              <Button
+                key="edit"
+                onClick={() => {
+                  setBase(expense);
+                  setView("edit");
+                }}
+              >
                 <PencilIcon />
                 Edit
               </Button>
@@ -281,7 +306,8 @@ export function ExpenseItem({
           <ExpenseDetail expense={expense} />
         ) : view === "edit" ? (
           <form
-            key={opened}
+            // Also starts again when a conflict gives it a new base.
+            key={`${opened} ${versionOf(base)}`}
             ref={editFormRef}
             id={editFormId}
             action={editAction}
@@ -291,7 +317,8 @@ export function ExpenseItem({
               groupId={groupId}
               currency={currency}
               members={members}
-              expense={expense}
+              base={base}
+              conflict={conflict}
               timeZone={timeZone}
               state={editState}
               showErrors={showEditErrors}
@@ -399,7 +426,44 @@ function payerLine(total: Money, share: Money): string {
   return isZero(back) ? "paid" : `gets back ${formatMoney(back)}`;
 }
 
-export type EditExpenseBodyProps = ExpenseItemProps & {
+/**
+ * "Not saved yet": what someone else changed while the form was open, old to
+ * new. Without `conflict` (the refreshed expense is not here yet), no list.
+ * Amber, not red: nothing the user typed is wrong.
+ */
+function ConflictNotice({ conflict }: { conflict: EditConflict | null }) {
+  const lines = conflict ? conflictLines(conflict) : [];
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-md bg-warning-subtle px-3 py-2 text-sm"
+    >
+      <p className="font-semibold text-warning">
+        Not saved yet: this expense was changed since you opened it
+      </p>
+      {lines.length > 0 && (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+          {lines.map(({ label, change, kept }) => (
+            <Fragment key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd className="min-w-0 break-words">
+                <span className="font-semibold tabular-nums">{change}</span>
+                {kept && <span className="block text-muted">{kept}</span>}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      <p>Check the form, then save again.</p>
+    </div>
+  );
+}
+
+export type EditExpenseBodyProps = Omit<ExpenseItemProps, "expense"> & {
+  /** The expense the form starts from: as saved when Edit was pressed. */
+  base: Expense;
+  /** What changed since then, when the last save was refused for it. */
+  conflict: EditConflict | null;
   /** The browser's time zone ("" on the server), posted with the edit. */
   timeZone: string;
   state: EditExpenseFormState;
@@ -408,41 +472,48 @@ export type EditExpenseBodyProps = ExpenseItemProps & {
 };
 
 /**
- * The edit view's form body: its error alert, the hidden ids and time zone,
- * and the expense fields.
+ * The edit view's form body: its error alert (or what someone else changed),
+ * the hidden ids, version and time zone, and the expense fields.
  */
 export function EditExpenseBody({
   groupId,
   currency,
   members,
-  expense,
+  base,
+  conflict,
   timeZone,
   state,
   showErrors,
 }: EditExpenseBodyProps) {
+  const outdated = showErrors && state.error?.code === "CONFLICT";
   const topError = showErrors ? editExpenseFormError(state) : undefined;
   return (
     <>
-      {topError && (
+      {outdated && <ConflictNotice conflict={conflict} />}
+      {topError && !outdated && (
         <p role="alert" className={ALERT}>
           Error: {topError}
         </p>
       )}
       <input type="hidden" name="groupId" value={groupId} />
-      <input type="hidden" name="expenseId" value={expense.id} />
+      <input type="hidden" name="expenseId" value={base.id} />
+      <input type="hidden" name="basedOn" value={versionOf(base)} />
       <input type="hidden" name="timeZone" value={timeZone} />
       <ExpenseFields
         currency={currency}
         members={members}
         defaults={
-          // While a failed save is on screen: what the user typed.
-          // Otherwise (first open, after a save, after Close, which
-          // discards an unsaved edit): the expense as saved now, from
-          // props refreshed by the server, never state from mount time,
-          // which another tab may have outdated.
-          state.error && showErrors
-            ? state.values
-            : initialEditExpenseFormState(groupId, expense).values
+          // After a conflict: what the user changed, over the expense as
+          // saved now. While another failed save is on screen: what the
+          // user typed. Otherwise (first open, after a save, after Close,
+          // which discards an unsaved edit): the expense as saved when Edit
+          // was pressed, never state from mount time, which another tab may
+          // have outdated.
+          outdated && conflict
+            ? mergeEdit(conflict)
+            : state.error && showErrors
+              ? state.values
+              : initialEditExpenseFormState(groupId, base).values
         }
         error={(field) => (showErrors ? fieldError(state, field) : undefined)}
       />
