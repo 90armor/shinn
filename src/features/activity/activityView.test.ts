@@ -459,6 +459,16 @@ describe("mergeActivity", () => {
     );
   });
 
+  it("joins or drops an answer that comes after the page refreshed, by what was shown when it was asked", () => {
+    // Asked with 4 and 3 on screen: the answer holds those and the older ones.
+    const answer = page([4, 3, 2, 1], true);
+    expect(mergeActivity(page([5, 4], true), answer)).toEqual(
+      page([5, 4, 3, 2, 1], true),
+    );
+    const refreshed = page([7, 6], true);
+    expect(mergeActivity(refreshed, answer)).toEqual(refreshed);
+  });
+
   it("drops the loaded ones when entries between the two are missing", () => {
     const latest = page([9, 8, 7], true);
     expect(mergeActivity(latest, page([4, 3, 2, 1], false))).toEqual(latest);

@@ -157,8 +157,10 @@ export function ActivitySection({
           {status === "loading" ? "Loading…" : "Show older"}
         </Button>
       )}
+      {/* Empty while loading, so the same count again is a new text to read. */}
       <p role="status" className="sr-only">
         {loaded &&
+          status === "idle" &&
           `${loaded.count} older ${loaded.count === 1 ? "change" : "changes"} shown`}
       </p>
     </div>

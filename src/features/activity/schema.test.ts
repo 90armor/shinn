@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityEntrySchema } from "./schema";
+import { activityEntrySchema, olderActivitySchema } from "./schema";
 
 const EXPENSE = {
   kind: "expense.added",
@@ -187,5 +187,20 @@ describe("activityEntrySchema: member.renamed", () => {
     expect(valid(withData(RENAMED, { to: undefined }))).toBe(false);
     expect(valid(withData(RENAMED, { from: 1 }))).toBe(false);
     expect(valid({ kind: "member.renamed", data: { name: "X" } })).toBe(false);
+  });
+});
+
+describe("olderActivitySchema", () => {
+  const GROUP = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+  const ENTRY = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+  const accepts = (input: unknown) =>
+    olderActivitySchema.safeParse(input).success;
+
+  it("takes a group id and an entry id, and nothing else in their place", () => {
+    expect(accepts({ groupId: GROUP, beforeId: ENTRY })).toBe(true);
+    expect(accepts({ groupId: "x", beforeId: ENTRY })).toBe(false);
+    expect(accepts({ groupId: GROUP, beforeId: "x" })).toBe(false);
+    expect(accepts({ groupId: GROUP })).toBe(false);
+    expect(accepts(null)).toBe(false);
   });
 });
