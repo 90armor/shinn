@@ -19,7 +19,7 @@ Public v1 has only the following 10 features — **nothing beyond these**:
 
 Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours. Restoring a deleted expense or a deleted group for 7 days (the user asked for it in the outsider review, item 5) is in scope too, and so is an About page (what is stored, who can see it, what a delete does, a contact address; same review).
 
-Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting (deploy, backup, rate limit) will be done under a separate plan.
+Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting: see Hosting below; backup and rate limit come in a later PR.
 
 ## Known limitations
 
@@ -42,7 +42,7 @@ Other features (login/accounts, multi-currency/FX, recurring expense, notificati
 
 ## Database
 
-SQLite + Prisma 7 (better-sqlite3 adapter). Schema: `prisma/schema.prisma`; migrations are committed in `prisma/migrations`. App code gets the client from `getDb()` in `src/server/db.ts`.
+SQLite + Prisma 7 (better-sqlite3 adapter for a file, libSQL adapter for Turso). Schema: `prisma/schema.prisma`; migrations are committed in `prisma/migrations`. App code gets the client from `getDb()` in `src/server/db.ts`.
 
 | Where | SQLite file | `DATABASE_URL` |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ SQLite + Prisma 7 (better-sqlite3 adapter). Schema: `prisma/schema.prisma`; migr
 | `docker compose up` (dev) | `./data/docker.db` on the host | `file:/app/data/docker.db` (set in `docker-compose.yml`) |
 | Production `runner` image | `/app/data/app.db` on a volume | `file:/app/data/app.db` (image default) |
 | `npm run test:e2e` (Playwright) | `./data/e2e.db` | set by `playwright.config.ts` |
+| Vercel (Hosting, below) | none: a Turso database | `libsql://…` + `DATABASE_AUTH_TOKEN`, set in Vercel only |
 
 Local and Docker dev use different files on purpose: two processes on one SQLite file over a Docker bind mount can hit lock errors.
 
@@ -58,6 +59,7 @@ Commands:
 - `npm run db:generate` — generate the Prisma client into `src/generated/prisma` (gitignored; run after clone and after schema changes)
 - `npm run db:migrate -- --name <change>` — create + apply a new migration from schema changes (dev only)
 - `npm run db:deploy` — apply committed migrations, no prompts
+- `npm run db:deploy:turso` — the same for the hosted Turso database, which `db:deploy` can't reach; Vercel runs it before each build
 - `npm run db:reset` — **DEV ONLY: deletes all data without asking**, then re-applies all migrations
   - `npm run db:reset` resets `./data/dev.db`
   - `docker compose run --rm app npm run db:reset` resets `./data/docker.db`
@@ -75,6 +77,20 @@ curl localhost:3000/api/health
 ```
 
 The container runs as uid 1001 and SQLite needs a writable `/app/data` directory. A named volume (above) works as is. To use a host folder instead (`-v "$PWD/prod-data":/app/data`), on a Linux host make it writable first: `sudo chown 1001:1001 prod-data` (Docker Desktop on macOS maps ownership automatically).
+
+## Hosting
+
+The public app runs on Vercel's free Hobby plan, with its data in a Turso database (free plan). Settings are in `vercel.json`: functions run in Singapore (`sin1`), next to the database, and only `main` is deployed. **Merging to `main` puts it live**: Vercel applies pending migrations to Turso, builds, then switches over. If the migration or the build fails, the version that is already live stays up.
+
+Set up once:
+
+1. Turso: create a database in Singapore (if that is not offered, take the nearest location and change `regions` in `vercel.json` to match). Copy its `libsql://…` URL and create a read and write token.
+2. Vercel: import this repo. Under Environment Variables, for **Production** only, add `DATABASE_URL` (the URL) and `DATABASE_AUTH_TOKEN` (the token), then deploy.
+3. Open `https://<project>.vercel.app/api/health` → `{"status":"ok"}`.
+
+Never put the token in the repo, a chat or `.env.example`. This repo is public, so never put a copy of the database in it or in a GitHub Actions artifact.
+
+Not set up yet: backups beyond Turso's 1-day restore, a rate limit, security headers.
 
 ## E2E tests
 

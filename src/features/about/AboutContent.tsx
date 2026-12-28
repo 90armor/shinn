@@ -34,6 +34,10 @@ export function AboutContent() {
           these too.
         </p>
         <p>
+          Shinn runs on Vercel and keeps its data in a Turso database. They can
+          hold copies of what is stored, such as logs and short-term backups.
+        </p>
+        <p>
           On this device: the list of groups you opened here, who you are in
           each if you said so, and your theme choice.
         </p>
