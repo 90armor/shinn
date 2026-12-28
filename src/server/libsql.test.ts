@@ -37,9 +37,13 @@ const statement = {
   argTypes: [],
 };
 
-async function causeOf(error: { message: string; code: string }) {
+async function causeOf(
+  error: { message: string; code: string },
+  inTransaction = false,
+) {
   const db = await tursoAnswering(error).connect();
-  const thrown: unknown = await db.executeRaw(statement).then(
+  const target = inTransaction ? await db.startTransaction() : db;
+  const thrown: unknown = await target.executeRaw(statement).then(
     () => undefined,
     (reason: unknown) => reason,
   );
@@ -76,6 +80,19 @@ describe("LibsqlAdapter", () => {
       ).toMatchObject({ kind: "ForeignKeyConstraintViolation" });
     },
   );
+
+  // The services write inside $transaction, which has its own execute.
+  it.each([
+    ["UNIQUE constraint failed: Member.nameKey", "UniqueConstraintViolation"],
+    ["FOREIGN KEY constraint failed", "ForeignKeyConstraintViolation"],
+  ])("does the same in a transaction: %s", async (words, kind) => {
+    expect(
+      await causeOf(
+        { code: "SQLITE_CONSTRAINT", message: `SQLite error: ${words}` },
+        true,
+      ),
+    ).toMatchObject({ kind });
+  });
 
   it("leaves any other error as it is", async () => {
     expect(

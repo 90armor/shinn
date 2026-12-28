@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applyMigrations, tursoConfig } from "./tursoMigrations";
+import {
+  applyMigrations,
+  checkForeignKeysOn,
+  tursoConfig,
+} from "./tursoMigrations";
 
 const REAL_MIGRATIONS = join(process.cwd(), "prisma", "migrations");
 
@@ -111,6 +115,19 @@ PRAGMA foreign_keys=ON;`,
     expect(await migrate()).toEqual(["1_a", "2_b"]);
     expect(await read('SELECT "p" FROM "c"')).toEqual([["x"]]);
   });
+
+  it("accepts a database that checks foreign keys", async () => {
+    await expect(withDb(checkForeignKeysOn)).resolves.toBeUndefined();
+  });
+
+  it("refuses a database that does not check foreign keys", async () => {
+    await expect(
+      withDb(async (db) => {
+        await db.executeScript("PRAGMA foreign_keys=OFF;");
+        await checkForeignKeysOn(db);
+      }),
+    ).rejects.toThrow("Foreign keys are off");
+  });
 });
 
 describe("tursoConfig", () => {
@@ -132,6 +149,15 @@ describe("tursoConfig", () => {
       ).toThrow("DATABASE_URL");
     },
   );
+
+  it("refuses a token pasted with a line break", () => {
+    const read = () =>
+      tursoConfig({
+        DATABASE_URL: "libsql://shinn.example",
+        DATABASE_AUTH_TOKEN: "test-\ntoken",
+      });
+    expect(read).toThrow("line break");
+  });
 
   it("refuses a missing token", () => {
     expect(() =>

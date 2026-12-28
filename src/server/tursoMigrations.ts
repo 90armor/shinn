@@ -64,6 +64,21 @@ PRAGMA foreign_keys=ON;`);
   return pending;
 }
 
+/**
+ * Throws unless a new connection checks foreign keys. removeMember relies on
+ * them alone, and a hosted database's default is not ours to set.
+ */
+export async function checkForeignKeysOn(db: SqlConnection): Promise<void> {
+  const { rows } = await db.queryRaw({
+    sql: "PRAGMA foreign_keys",
+    args: [],
+    argTypes: [],
+  });
+  if (Number(rows[0]?.[0]) !== 1) {
+    throw new Error("Foreign keys are off in this database: do not deploy");
+  }
+}
+
 /** The Turso URL and token, or an error that says which one to set. */
 export function tursoConfig(env: Record<string, string | undefined>): {
   url: string;
@@ -77,6 +92,11 @@ export function tursoConfig(env: Record<string, string | undefined>): {
   }
   if (!authToken) {
     throw new Error("DATABASE_AUTH_TOKEN is not set (README › Hosting)");
+  }
+  if (/\s/.test(url) || /\s/.test(authToken)) {
+    throw new Error(
+      "DATABASE_URL or DATABASE_AUTH_TOKEN has a space or a line break in it",
+    );
   }
   return { url, authToken };
 }
