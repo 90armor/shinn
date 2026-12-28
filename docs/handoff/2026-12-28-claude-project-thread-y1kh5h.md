@@ -10,7 +10,7 @@
 
 ## Next
 
-- After the merge the user sets up Turso and Vercel (README › Hosting). Then check on the real site: `/api/health`, create a group, a duplicate member name, and removing a member who is in an expense.
+- After the merge the user sets up Turso and Vercel (README › Hosting). Then check on the real site: `/api/health`, create a group, a duplicate member name, removing a member who is in an expense, and deleting and restoring a group with many expenses (each statement is a network call, inside Prisma's 5 s limit).
 - A second PR, before friends get the address: backup, security headers, the link preview, and a rate limit (one rule in Vercel's Firewall, set by the user).
 - Not tested: a real Turso server. The checks used a stand-in that speaks its HTTP protocol.
 

@@ -43,7 +43,7 @@ The hosted app runs on Vercel with a Turso database; everything else keeps a SQL
 
 ### Prisma client in src/server
 
-Server-only code lives in `src/server/` (`db.ts`), not `src/lib/`. `getDb()` is a lazy singleton cached on `globalThis` (one client per process, also across dev hot reloads) and throws a clear error if `DATABASE_URL` is missing; `createDbClient(url)` is exported separately so tests build their own client and never call `getDb()`. Why: `src/lib` stays framework- and Prisma-free, and lazy creation means `next build` imports route modules without needing a database. (feat/db-foundation)
+Server-only code lives in `src/server/` (`db.ts`), not `src/lib/`. `getDb()` is a lazy singleton cached on `globalThis` (one client per process, also across dev hot reloads) and throws a clear error if `DATABASE_URL` is missing; `createDbClient(url, authToken?)` is exported separately so tests build their own client and never call `getDb()`. Why: `src/lib` stays framework- and Prisma-free, and lazy creation means `next build` imports route modules without needing a database. (feat/db-foundation)
 
 ### Health route is dynamic
 

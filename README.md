@@ -80,7 +80,7 @@ The container runs as uid 1001 and SQLite needs a writable `/app/data` directory
 
 ## Hosting
 
-The public app runs on Vercel's free Hobby plan, with its data in a Turso database (free plan). Settings are in `vercel.json`: functions run in Singapore (`sin1`), next to the database, and only `main` is deployed. **Merging to `main` puts it live**: Vercel applies pending migrations to Turso, builds, then switches over. If the migration or the build fails, the version that is already live stays up.
+The public app runs on Vercel's free Hobby plan, with its data in a Turso database (free plan). Settings are in `vercel.json`: functions run in Singapore (`sin1`), next to the database, and only `main` is deployed. **Merging to `main` puts it live**: Vercel applies pending migrations to Turso, builds, then switches over. If the migration or the build fails, the version that is already live stays up. A migration is not undone when the build after it fails, so the live code must still work with the new schema (`docs/decisions/database.md` › Turso on Vercel). Not live until the set-up below is done.
 
 Set up once:
 

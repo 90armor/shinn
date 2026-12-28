@@ -93,6 +93,18 @@ describe("applyMigrations", () => {
     expect(await migrate()).toEqual(["2_b"]);
   });
 
+  // Prisma's own record of a migration that never finished.
+  it("runs a migration whose record says it did not finish", async () => {
+    await migrate();
+    await withDb((db) =>
+      db.executeScript(
+        `INSERT INTO "_prisma_migrations" ("id", "checksum", "migration_name") VALUES ('x', 'x', '1_a');`,
+      ),
+    );
+    addMigration("1_a", 'CREATE TABLE "a" ("id" TEXT);');
+    expect(await migrate()).toEqual(["1_a"]);
+  });
+
   // Prisma's redefined tables drop the old one while other rows point at it.
   it("keeps the rows that point at a table a migration rebuilds", async () => {
     addMigration(
@@ -141,7 +153,7 @@ describe("tursoConfig", () => {
   });
 
   // On Vercel a file is lost with each deploy, so the build must stop.
-  it.each([undefined, "", "file:./data/dev.db"])(
+  it.each([undefined, "", "file:./data/dev.db", "libsql://shinn .example"])(
     "refuses DATABASE_URL %s",
     (url) => {
       expect(() =>

@@ -75,7 +75,7 @@ describe("AboutContent", () => {
 
   it("names the companies that run the server and keep the data", () => {
     expect(text).toContain(
-      "Shinn runs on Vercel and keeps its data in a Turso database.",
+      "Shinn runs on Vercel and keeps its data in a Turso database. They can hold copies of what is stored, such as logs and short-term backups.",
     );
   });
 
