@@ -23,3 +23,9 @@ export function canRestore(deletedAt: Date, now: Date): boolean {
 export function purgeCutoff(now: Date): Date {
   return new Date(now.getTime() - KEEP_MS);
 }
+
+/**
+ * Days a backup made by `npm run db:backup` is kept: the next backup after
+ * that removes it (README › Hosting). The About page says this number.
+ */
+export const BACKUP_KEEP_DAYS = 30;

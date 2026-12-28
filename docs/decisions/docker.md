@@ -5,7 +5,7 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 ## Dev and production images
 
 - Added Docker support (Dockerfile + docker-compose.yml) for a reproducible dev environment — scoped to dev-container usage only; production deploy config is out of scope.
-- Chose Node 24 as the pinned runtime (`.nvmrc`, `engines`, Docker base image, `@types/node`) — Node 24 LTS, supported until April 2028, matches local dev machine's v24.16.0.
+- Chose Node 24 as the pinned runtime (`.nvmrc`, `engines`, Docker base image, `@types/node`) — Node 24 LTS, supported until April 2028, matches local dev machine's v24.16.0. `engines` is `24.x`, not `>=24`: Vercel takes the newest version it allows, and built with Node 26 while CI used 24 (claude/project-thread-r0ukha).
 - Added `output: "standalone"` to `next.config.ts` to support the Docker production `runner` stage (pruned standalone server output).
 - Docker base image is `node:24-slim`, not `node:24-alpine` — `better-sqlite3` is a native addon; Alpine's musl libc causes native-module build/runtime issues that slim's glibc avoids.
 - No Prisma models/migrations exist yet, so no `migrate deploy` entrypoint was added — deferred to the first feature PR that adds a model; it'll decide entrypoint script vs. separate `docker compose run` command. Resolved in feat/db-foundation: runner entrypoint runs `migrate deploy` (see below).

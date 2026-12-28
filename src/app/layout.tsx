@@ -21,6 +21,10 @@ export const metadata: Metadata = {
   // Pages set only their own part: "Trip to Bagan" -> "Trip to Bagan · Shinn".
   title: { default: "Shinn", template: "%s · Shinn" },
   description: "Split group expenses and see who owes whom.",
+  // The card a chat app shows for a link; the picture is opengraph-image.png.
+  // Next.js copies each page's title and description into it.
+  openGraph: { siteName: "Shinn", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 // The inline script sets data-theme on <html> from this device's stored

@@ -39,6 +39,10 @@ The hosted app runs on Vercel with a Turso database; everything else keeps a SQL
 - Only `main` is deployed (`vercel.json`): a PR preview would need a database of its own. The pattern is `**`, because `*` does not match a `/` in a branch name.
 - Two function instances can write at once. SQLite then lets one through and the other fails with the usual "try again" error; nothing is saved twice.
 
+### Backup of the hosted database
+
+`npm run db:backup` (`scripts/backup-turso.mjs`, `src/server/tursoBackup.ts`) runs `turso db shell shinn .dump` on the user's Mac and turns the dump into a SQLite file outside the repo, about once a week by hand; copies older than `BACKUP_KEEP_DAYS` (30) go when a new one is made (user's choice, 2026-12-28). The file is built elsewhere and copied in only after the dump is whole (`COMMIT;` last, no transaction left open) and `integrity_check`, `foreign_key_check` and the Group table are fine. Why: the repo is public, so no GitHub Actions; the CLI's own sign-in keeps the token out of files; a `.db` opens as it is in the Docker copy. The whole-dump check matters: CLI 1.0.34 prints whatever the server answers, an error page too, and exits 0 (read in its source, `internal/cmd/db_shell.go`). Rejected: `turso db export`, because Turso says it can miss the latest changes. Limit: a backup is only as new as the last run, and the tests use a dump written by hand in the CLI's format. (claude/project-thread-r0ukha)
+
 ## Server-only code
 
 ### Prisma client in src/server

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DELETED_KEEP_DAYS } from "@/lib/retention";
+import { BACKUP_KEEP_DAYS, DELETED_KEEP_DAYS } from "@/lib/retention";
 import { AboutContent, CONTACT_EMAIL } from "./AboutContent";
 import { AboutLink } from "./AboutLink";
 
@@ -48,6 +48,13 @@ describe("AboutContent", () => {
   it("says a deletion is removed for good after those days", () => {
     expect(text).toContain(
       `After ${DELETED_KEEP_DAYS} days, Shinn removes it for good the next time it clears old deletions.`,
+    );
+  });
+
+  // Without this, "removed for good" would not be true.
+  it("says a backup can hold a deletion for longer", () => {
+    expect(text).toContain(
+      `Backups can still hold it after that. A backup older than ${BACKUP_KEEP_DAYS} days is removed when a new one is made.`,
     );
   });
 

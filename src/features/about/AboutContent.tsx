@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DELETED_KEEP_DAYS } from "@/lib/retention";
+import { BACKUP_KEEP_DAYS, DELETED_KEEP_DAYS } from "@/lib/retention";
 
 /** Shown to everyone on the About page (the user's choice, 2026-12-22). */
 export const CONTACT_EMAIL = "phyonainghtun.itwk90@gmail.com";
@@ -54,6 +54,10 @@ export function AboutContent() {
           After {DELETED_KEEP_DAYS} days, Shinn removes it for good the next
           time it clears old deletions. An expense you deleted before deleting
           its whole group is removed together with the group.
+        </p>
+        <p>
+          Backups can still hold it after that. A backup older than{" "}
+          {BACKUP_KEEP_DAYS} days is removed when a new one is made.
         </p>
         <p>
           The log of changes keeps a short note of each change, such as a
