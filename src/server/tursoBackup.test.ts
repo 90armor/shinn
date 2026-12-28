@@ -4,14 +4,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { checkBackupFolder, removeOldBackups, saveBackup } from "./tursoBackup";
+import { removeOldBackups, saveBackup } from "./tursoBackup";
 
 const NOW = new Date("2026-12-28T08:55:16.123Z");
 
@@ -122,38 +122,18 @@ describe("saveBackup", () => {
     expect(files()).toEqual([]);
   });
 
+  it("lets only this user read the file, also in a folder others can open", () => {
+    mkdirSync(folder, { mode: 0o755 });
+    const { file } = saveBackup(GOOD, folder, NOW);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+  });
+
   it("never writes over a backup that is already there", () => {
     const { file } = saveBackup(GOOD, folder, NOW);
     const before = readFileSync(file);
     const other = dumpOf(GROUP, EXPENSE);
     expect(() => saveBackup(other, folder, NOW)).toThrow(/EEXIST/);
     expect(readFileSync(file).equals(before)).toBe(true);
-  });
-});
-
-describe("checkBackupFolder", () => {
-  it("refuses the repo, a folder in it, and a link into it", () => {
-    const repo = join(root, "shinn");
-    mkdirSync(join(repo, "data"), { recursive: true });
-    symlinkSync(join(repo, "data"), join(root, "link"));
-    for (const inside of [
-      repo,
-      join(repo, "data"),
-      join(repo, "not", "made", "yet"),
-      join(root, "link"),
-      join(root, "link", "deeper"),
-    ]) {
-      expect(() => checkBackupFolder(inside, repo), inside).toThrow(
-        /inside the repo/,
-      );
-    }
-  });
-
-  it("allows a folder next to the repo, also one not made yet", () => {
-    const repo = join(root, "shinn");
-    mkdirSync(repo);
-    expect(() => checkBackupFolder(folder, repo)).not.toThrow();
-    expect(() => checkBackupFolder(join(root, "shinn-b"), repo)).not.toThrow();
   });
 });
 

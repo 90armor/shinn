@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { waitForHydration } from "./helpers";
 
 // What a chat app and a browser get around the pages: the preview tags of a
-// group's link, and the security headers.
+// group's link, and the security headers. Not a user flow, but only a built
+// server shows where Next puts the tags and that the config is used.
 
 test("a group's link shows its name and the picture to Viber, never a member", async ({
   page,
@@ -36,7 +37,8 @@ test("a group's link shows its name and the picture to Viber, never a member", a
   expect(tag("og:image:width")).toBe("1200");
   expect(head).not.toMatch(/Aungpreview|Supreview/);
 
-  // The address in the tag is the hosted one; the path is served here too.
+  // On Vercel the tag has the site's own address, here localhost's: only the
+  // path is checked.
   const picture = new URL(tag("og:image") ?? "");
   const image = await request.get(picture.pathname + picture.search);
   expect(image.headers()["content-type"]).toBe("image/png");

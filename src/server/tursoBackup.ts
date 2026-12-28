@@ -1,16 +1,15 @@
 import {
+  chmodSync,
   constants,
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  realpathSync,
   rmSync,
   unlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { join } from "node:path";
 import Database from "better-sqlite3";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,24 +22,6 @@ const fileName = (now: Date) =>
     .toISOString()
     .replace(/\.\d+Z$/, "Z")
     .replace(/[-:]/g, "")}.db`;
-
-/** The real path, links followed, of a folder that may not exist yet. */
-function realFolder(folder: string): string {
-  const path = resolve(folder);
-  if (existsSync(path)) return realpathSync(path);
-  return join(realFolder(dirname(path)), relative(dirname(path), path));
-}
-
-/** Throws for a folder inside the repo: the repo is public. */
-export function checkBackupFolder(folder: string, repo: string): void {
-  const real = realFolder(folder);
-  const realRepo = realFolder(repo);
-  if (real === realRepo || real.startsWith(realRepo + sep)) {
-    throw new Error(
-      `${folder} is inside the repo, which is public. Choose a folder outside it`,
-    );
-  }
-}
 
 /** Loads the dump into a new file; throws unless all of it is there. */
 function loadDump(dump: string, file: string): void {
@@ -72,7 +53,7 @@ function checkDatabase(file: string): { groups: number; expenses: number } {
     if (integrity !== "ok") {
       throw new Error(`integrity_check: ${String(integrity)}`);
     }
-    const orphans = db.pragma("foreign_key_check") as unknown[];
+    const orphans = db.prepare("PRAGMA foreign_key_check").all();
     if (orphans.length > 0) {
       throw new Error(
         `foreign_key_check found ${orphans.length} rows whose parent is missing`,
@@ -109,10 +90,11 @@ export function saveBackup(
     loadDump(dump, built);
     const counts = checkDatabase(built);
 
-    // Only this Mac user can open the folder: it holds people's names.
+    // Only this user of the computer can open it: it holds people's names.
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     const file = join(folder, fileName(now));
     copyFileSync(built, file, constants.COPYFILE_EXCL);
+    chmodSync(file, 0o600);
     return { file, ...counts };
   } finally {
     rmSync(work, { recursive: true });

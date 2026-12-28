@@ -1,6 +1,6 @@
 // Copies the hosted Turso database into a SQLite file on this computer
 // (README › Hosting › Backup). Needs the Turso CLI, signed in.
-// Usage: npm run db:backup [-- <folder>]
+// Usage: npm run db:backup
 import { spawnSync } from "node:child_process";
 import {
   closeSync,
@@ -12,11 +12,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKUP_KEEP_DAYS } from "../src/lib/retention.ts";
-import {
-  checkBackupFolder,
-  removeOldBackups,
-  saveBackup,
-} from "../src/server/tursoBackup.ts";
+import { removeOldBackups, saveBackup } from "../src/server/tursoBackup.ts";
 
 const DATABASE = "shinn";
 
@@ -44,8 +40,9 @@ function dumpDatabase() {
 }
 
 try {
-  const folder = process.argv[2] ?? join(homedir(), "Shinn-backups");
-  checkBackupFolder(folder, join(import.meta.dirname, ".."));
+  // Always this folder, outside the repo (public): the 30 days on the About
+  // page hold only if every backup is where the next run looks.
+  const folder = join(homedir(), "Shinn-backups");
   const now = new Date();
   const { file, groups, expenses } = saveBackup(dumpDatabase(), folder, now);
   console.log(`[backup] saved ${file}: ${groups} groups, ${expenses} expenses`);
