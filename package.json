@@ -18,7 +18,7 @@
     "db:migrate": "prisma migrate dev --config prisma7.config.ts",
     "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
     "db:deploy:turso": "node scripts/migrate-turso.mjs",
-    "db:backup": "node scripts/backup-turso.mjs",
+    "db:backup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup-turso.mjs",
     "db:reset": "prisma migrate reset --force --config prisma7.config.ts",
     "test:e2e": "playwright test"
   },

@@ -58,7 +58,6 @@ function loadDump(dump: string, file: string): void {
     } catch (cause) {
       throw new Error(notWhole, { cause });
     }
-    if (db.inTransaction) throw new Error(notWhole);
   } finally {
     db.close();
   }

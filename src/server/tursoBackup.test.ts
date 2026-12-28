@@ -70,6 +70,12 @@ describe("saveBackup", () => {
     expect(files()).toEqual(["shinn-20261228T085516Z.db"]);
   });
 
+  // Turso's server writes the dump: do not count on its first line.
+  it("loads tables in any order, also without the dump's own PRAGMA", () => {
+    const dump = GOOD.replace("PRAGMA foreign_keys=OFF;\n", "");
+    expect(saveBackup(dump, folder, NOW).groups).toBe(2);
+  });
+
   it.each([
     ["cut between two statements", GOOD.slice(0, GOOD.lastIndexOf("COMMIT;"))],
     ["cut inside a statement", GOOD.slice(0, GOOD.indexOf("Office"))],
