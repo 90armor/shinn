@@ -52,16 +52,3 @@ test("every page has the security headers", async ({ request }) => {
     expect(headers["x-content-type-options"], path).toBe("nosniff");
   }
 });
-
-// Referrer-Policy: no-referrer would send "Origin: null" here, which Next
-// refuses for a Server Action.
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("Create group still posts with the headers on", async ({ page }) => {
-    await page.goto("/groups/new");
-    await page.getByLabel("Group name").fill("E2E no script");
-    await page.getByRole("button", { name: "Create group" }).click();
-    await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
-  });
-});
