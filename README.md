@@ -103,7 +103,7 @@ Every save is a POST, and an open group page asks for other people's changes 4 t
 
 ### Backup
 
-Turso can go back to any moment of the last 24 hours on the free plan (`turso db create <new name> --from-db shinn --timestamp <time>`). For anything older, about once a week:
+Turso can go back to any moment of the last 24 hours on the free plan (`turso db create <new name> --from-db shinn --timestamp <time>`, then steps 2 and 3 below with the new name). For anything older, about once a week:
 
 - Once: `brew install tursodatabase/tap/turso`, then `turso auth login`.
 - `npm run db:backup` saves a checked SQLite file such as `~/Shinn-backups/shinn-20261228T085516Z.db` (the time is UTC) and prints how many groups and expenses it holds. Never copy one into this public repo. Backups older than 30 days are removed when a new one is made; the About page tells people so.
