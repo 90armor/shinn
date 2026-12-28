@@ -19,7 +19,7 @@ Public v1 has only the following 10 features — **nothing beyond these**:
 
 Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours. Restoring a deleted expense or a deleted group for 7 days (the user asked for it in the outsider review, item 5) is in scope too, and so is an About page (what is stored, who can see it, what a delete does, a contact address; same review).
 
-Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting: see Hosting below; backup and rate limit come in a later PR.
+Other features (login/accounts, multi-currency/FX, recurring expense, notification, receipt photo, CSV export, Burmese UI, partial/manual payment amount, etc.) will not be added within this scope. Hosting: see Hosting below.
 
 ## Known limitations
 
@@ -60,6 +60,7 @@ Commands:
 - `npm run db:migrate -- --name <change>` — create + apply a new migration from schema changes (dev only)
 - `npm run db:deploy` — apply committed migrations, no prompts
 - `npm run db:deploy:turso` — the same for the hosted Turso database, which `db:deploy` can't reach; Vercel runs it before each build
+- `npm run db:backup` — copy the hosted Turso database into a file on this computer (Hosting › Backup)
 - `npm run db:reset` — **DEV ONLY: deletes all data without asking**, then re-applies all migrations
   - `npm run db:reset` resets `./data/dev.db`
   - `docker compose run --rm app npm run db:reset` resets `./data/docker.db`
@@ -80,7 +81,7 @@ The container runs as uid 1001 and SQLite needs a writable `/app/data` directory
 
 ## Hosting
 
-The public app runs on Vercel's free Hobby plan, with its data in a Turso database (free plan). Settings are in `vercel.json`: functions run in Singapore (`sin1`), next to the database, and only `main` is deployed. **Merging to `main` puts it live**: Vercel applies pending migrations to Turso, builds, then switches over. If the migration or the build fails, the version that is already live stays up. A migration is not undone when the build after it fails, so the live code must still work with the new schema (`docs/decisions/database.md` › Turso on Vercel). Not live until the set-up below is done.
+The public app runs on Vercel's free Hobby plan, with its data in a Turso database (free plan). Settings are in `vercel.json`: functions run in Singapore (`sin1`), next to the database, and only `main` is deployed. **Merging to `main` puts it live**: Vercel applies pending migrations to Turso, builds, then switches over. If the migration or the build fails, the version that is already live stays up. A migration is not undone when the build after it fails, so the live code must still work with the new schema (`docs/decisions/database.md` › Turso on Vercel).
 
 Set up once:
 
@@ -90,7 +91,28 @@ Set up once:
 
 Never put the token in the repo, a chat or `.env.example`. This repo is public, so never put a copy of the database in it or in a GitHub Actions artifact.
 
-Not set up yet: backups beyond Turso's 1-day restore, a rate limit, security headers.
+### Rate limit
+
+One rule in Vercel's Firewall (the Hobby plan allows one), set by hand; it is not in the code:
+
+1. Vercel: open the project › **Firewall** › **Configure** › **+ New Rule**. Name it `Limit saves`.
+2. **If**: Method, Equals, `POST`. **Then**: Rate Limit, Fixed Window, 60 seconds, 100 requests, key IP Address, action Too Many Requests (429).
+3. **Save Rule** › **Review Changes** › **Publish**.
+
+Every save is a POST, and an open group page asks for other people's changes 4 times a minute, also by POST. So 20 people with a group open behind one address (one Wi-Fi, or one mobile carrier) use 80, which leaves about 20 a minute for saves and for people coming back to the tab. Vercel counts per region. If the Firewall page shows real people being stopped, raise the 100.
+
+### Backup
+
+Turso can go back to any moment of the last 24 hours on the free plan (`turso db create <new name> --from-db shinn --timestamp <time>`, then steps 2 and 3 below with the new name). For anything older, about once a week:
+
+- Once: `brew install tursodatabase/tap/turso`, then `turso auth login`.
+- `npm run db:backup` saves a checked SQLite file such as `~/Shinn-backups/shinn-20261228T085516Z.db` (the time is UTC) and prints how many groups and expenses it holds. Never copy one into this public repo. Backups older than 30 days are removed when a new one is made; the About page tells people so.
+
+To bring one back, into a new database, so nothing is overwritten (steps from Turso's docs, not tried here yet):
+
+1. `turso db create shinn-restored --from-file ~/Shinn-backups/<file>`
+2. In Vercel, change `DATABASE_URL` and `DATABASE_AUTH_TOKEN` to the new database's, then redeploy and check the site.
+3. Change `DATABASE` in `scripts/backup-turso.mjs` to `shinn-restored`, or the next backup copies the old database.
 
 ## E2E tests
 

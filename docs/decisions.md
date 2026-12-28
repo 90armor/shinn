@@ -17,7 +17,7 @@ No entries here. The log lives in `docs/decisions/`, one file per area. Read the
 | [balance-settle.md](decisions/balance-settle.md)         | Balance logic; Balance view; Settle; Payment history and undo                                                                                      |
 | [scope-and-activity.md](decisions/scope-and-activity.md) | v1 scope; Activity log                                                                                                                             |
 | [e2e.md](decisions/e2e.md)                               | Setup; Browser behaviours                                                                                                                          |
-| [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history                                                                                           |
+| [security.md](decisions/security.md)                     | Access control; Dependency audit; Secrets in git history; Hosted site                                                                              |
 | [claude-hooks.md](decisions/claude-hooks.md)             | Settings deny rules; Guard hook; Format hook                                                                                                       |
 | [claude-workflow.md](decisions/claude-workflow.md)       | Human review zones; Reviewer agents; Task skills and push gates; Playwright MCP; Commit trailer; Decisions log; Claude merges PRs; Handoff entries |
 

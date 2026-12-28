@@ -216,6 +216,8 @@ test("phone: coming back to a failed Create group does not scroll to the old err
 test("Create group works without JavaScript", async ({ browser }) => {
   // The server render must keep a plain form POST: it is also what a click
   // before the scripts have loaded sends.
+  // It also fails if Referrer-Policy becomes no-referrer: the POST then sends
+  // "Origin: null", which Next refuses.
   const noScript = await browser.newContext({ javaScriptEnabled: false });
   const normal = await browser.newContext();
   try {

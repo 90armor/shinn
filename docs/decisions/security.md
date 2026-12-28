@@ -26,3 +26,13 @@ Index and where to add entries: [docs/decisions.md](../decisions.md).
 ## Secrets in git history
 
 - Secrets in git history (chore/secrets-and-image), checked with git and grep only. Scope: every ref (local and remote branches, tag `mvp-v1`), the reflog (33 commits that no ref reaches) and the 38 unreachable local blobs from `git fsck`. The only `.env*` path ever tracked is `.env.example`, in two versions, both a placeholder `file:` URL. The patches (`git log -p --all --reflog`) and every blob (387, via `git cat-file --batch`) have no match for private-key headers, AWS/GitHub/Slack/Google/Stripe/`sk-` keys, JWTs, `user:pass@` URLs, non-SQLite database URLs or npm `_authToken`. Every committed `DATABASE_URL` is a `file:` URL. The one keyword hit was `js-tokens` in the lockfile. Limits: a regex scan cannot find a secret with no known shape (a random password, a key with no prefix). It cannot read binary blobs (only `src/app/favicon.ico` and the empty `data/.gitkeep`). It does not cover GitHub-side data outside git (PR text, Actions logs and artifacts, forks) or other clones.
+
+## Hosted site
+
+### Security headers
+
+Every page sends a Content-Security-Policy, `X-Content-Type-Options`, `Referrer-Policy: same-origin` and a Permissions-Policy (`securityHeaders` in `src/server/httpConfig.ts`, used by `next.config.ts`); Vercel adds HSTS. Why: they stop outside scripts, the app inside another site's frame, and a group's URL, which is the key to the group, going to another site. Rejected: `no-referrer`, because a form posted without JavaScript then sends `Origin: null`, which Next refuses for a Server Action; a nonce, because it needs every page rendered per request and the static shell can't have one; `upgrade-insecure-requests`, because the copy at home runs on http. Limit: `'unsafe-inline'` stays for scripts, so the policy does not stop an injected inline script; React's escaping does. (claude/project-thread-r0ukha)
+
+### Rate limit
+
+One Vercel Firewall rule, 100 POSTs a minute per address, set by the user in the dashboard, not in code (README › Hosting › Rate limit has the steps and the sum). Why: it stops a flood before it uses the free plan's function time, and needs no store for counters. Over the limit a form keeps what was typed and shows its connection error, and the background checks fail silently. Limit: counted per Vercel region; people behind one address share it; Create group posted without JavaScript shows Vercel's plain 429 page. (claude/project-thread-r0ukha)
