@@ -73,6 +73,12 @@ describe("AboutContent", () => {
     );
   });
 
+  it("names the companies that run the server and keep the data", () => {
+    expect(text).toContain(
+      "Shinn runs on Vercel and keeps its data in a Turso database. They can hold copies of what is stored, such as logs and short-term backups.",
+    );
+  });
+
   it("gives the contact address as a mail link", () => {
     expect(html).toMatch(
       new RegExp(`<a [^>]*href="mailto:${CONTACT_EMAIL}"[^>]*>`),
