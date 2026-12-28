@@ -75,37 +75,10 @@ function checkDatabase(file: string): { groups: number; expenses: number } {
 }
 
 /**
- * Turns what `turso db shell <name> .dump` printed into a checked SQLite file
- * in `folder`. It is built in a temporary folder and copied only when every
- * check passed, so a file in `folder` is always a good one.
- */
-export function saveBackup(
-  dump: string,
-  folder: string,
-  now: Date,
-): { file: string; groups: number; expenses: number } {
-  const work = mkdtempSync(join(tmpdir(), "shinn-backup-"));
-  try {
-    const built = join(work, "backup.db");
-    loadDump(dump, built);
-    const counts = checkDatabase(built);
-
-    // Only this user of the computer can open it: it holds people's names.
-    mkdirSync(folder, { recursive: true, mode: 0o700 });
-    const file = join(folder, fileName(now));
-    copyFileSync(built, file, constants.COPYFILE_EXCL);
-    chmodSync(file, 0o600);
-    return { file, ...counts };
-  } finally {
-    rmSync(work, { recursive: true });
-  }
-}
-
-/**
  * Deletes this script's own backups older than `keepDays` and returns their
  * names. The age comes from the name; any other file is left alone.
  */
-export function removeOldBackups(
+function removeOldBackups(
   folder: string,
   now: Date,
   keepDays: number,
@@ -124,4 +97,37 @@ export function removeOldBackups(
     .sort();
   for (const name of old) unlinkSync(join(folder, name));
   return old;
+}
+
+/**
+ * Turns what `turso db shell <name> .dump` printed into a checked SQLite file
+ * in `folder`. It is built in a temporary folder and copied only when every
+ * check passed, so a file in `folder` is always a good one. Only then are its
+ * own backups older than `keepDays` removed.
+ */
+export function saveBackup(
+  dump: string,
+  folder: string,
+  now: Date,
+  keepDays: number,
+): { file: string; groups: number; expenses: number; removed: string[] } {
+  const work = mkdtempSync(join(tmpdir(), "shinn-backup-"));
+  try {
+    const built = join(work, "backup.db");
+    loadDump(dump, built);
+    const counts = checkDatabase(built);
+
+    // Only this user of the computer can open it: it holds people's names.
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const file = join(folder, fileName(now));
+    copyFileSync(built, file, constants.COPYFILE_EXCL);
+    chmodSync(file, 0o600);
+    return {
+      file,
+      ...counts,
+      removed: removeOldBackups(folder, now, keepDays),
+    };
+  } finally {
+    rmSync(work, { recursive: true });
+  }
 }

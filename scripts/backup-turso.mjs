@@ -12,8 +12,9 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKUP_KEEP_DAYS } from "../src/lib/retention.ts";
-import { removeOldBackups, saveBackup } from "../src/server/tursoBackup.ts";
+import { saveBackup } from "../src/server/tursoBackup.ts";
 
+/** The live database: change it after restoring into a new one. */
 const DATABASE = "shinn";
 
 /** The dump goes to a file first: a pipe would stop at Node's 1 MB limit. */
@@ -43,10 +44,14 @@ try {
   // Always this folder, outside the repo (public): the 30 days on the About
   // page hold only if every backup is where the next run looks.
   const folder = join(homedir(), "Shinn-backups");
-  const now = new Date();
-  const { file, groups, expenses } = saveBackup(dumpDatabase(), folder, now);
+  const { file, groups, expenses, removed } = saveBackup(
+    dumpDatabase(),
+    folder,
+    new Date(),
+    BACKUP_KEEP_DAYS,
+  );
   console.log(`[backup] saved ${file}: ${groups} groups, ${expenses} expenses`);
-  for (const name of removeOldBackups(folder, now, BACKUP_KEEP_DAYS)) {
+  for (const name of removed) {
     console.log(
       `[backup] removed ${name}, older than ${BACKUP_KEEP_DAYS} days`,
     );

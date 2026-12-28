@@ -99,7 +99,7 @@ One rule in Vercel's Firewall (the Hobby plan allows one), set by hand; it is no
 2. **If**: Method, Equals, `POST`. **Then**: Rate Limit, Fixed Window, 60 seconds, 100 requests, key IP Address, action Too Many Requests (429).
 3. **Save Rule** › **Review Changes** › **Publish**.
 
-Every save is a POST, and an open group page asks for other people's changes 4 times a minute, also by POST. So 20 people with a group open behind one address (one Wi-Fi, or one mobile carrier) use 80, which leaves 20 a minute for saves. Vercel counts per region. If the Firewall page shows real people being stopped, raise the 100.
+Every save is a POST, and an open group page asks for other people's changes 4 times a minute, also by POST. So 20 people with a group open behind one address (one Wi-Fi, or one mobile carrier) use 80, which leaves about 20 a minute for saves and for people coming back to the tab. Vercel counts per region. If the Firewall page shows real people being stopped, raise the 100.
 
 ### Backup
 
@@ -108,11 +108,11 @@ Turso can go back to any moment of the last 24 hours on the free plan (`turso db
 - Once: `brew install tursodatabase/tap/turso`, then `turso auth login`.
 - `npm run db:backup` saves a checked SQLite file such as `~/Shinn-backups/shinn-20261228T085516Z.db` (the time is UTC) and prints how many groups and expenses it holds. Never copy one into this public repo. Backups older than 30 days are removed when a new one is made; the About page tells people so.
 
-To bring one back, into a new database, so nothing is overwritten:
+To bring one back, into a new database, so nothing is overwritten (steps from Turso's docs, not tried here yet):
 
 1. `turso db create shinn-restored --from-file ~/Shinn-backups/<file>`
-2. In Vercel, change `DATABASE_URL` and `DATABASE_AUTH_TOKEN` to the new database's, then redeploy.
-3. Rename or remove the old database only after checking the site. `npm run db:backup` reads the database named `shinn`.
+2. In Vercel, change `DATABASE_URL` and `DATABASE_AUTH_TOKEN` to the new database's, then redeploy and check the site.
+3. Change `DATABASE` in `scripts/backup-turso.mjs` to `shinn-restored`, or the next backup copies the old database.
 
 ## E2E tests
 

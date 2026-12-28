@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { removeOldBackups, saveBackup } from "./tursoBackup";
+import { saveBackup } from "./tursoBackup";
 
 const NOW = new Date("2026-12-28T08:55:16.123Z");
 
@@ -55,11 +55,12 @@ const files = () => {
 
 describe("saveBackup", () => {
   it("writes a SQLite file with the same rows, and counts them", () => {
-    const saved = saveBackup(GOOD, folder, NOW);
+    const saved = saveBackup(GOOD, folder, NOW, 30);
     expect(saved).toEqual({
       file: join(folder, "shinn-20261228T085516Z.db"),
       groups: 2,
       expenses: 1,
+      removed: [],
     });
     const db = new Database(saved.file, { readonly: true });
     expect(db.prepare('SELECT name FROM "Group" ORDER BY id').all()).toEqual([
@@ -73,7 +74,7 @@ describe("saveBackup", () => {
   // Turso's server writes the dump: do not count on its first line.
   it("loads tables in any order, also without the dump's own PRAGMA", () => {
     const dump = GOOD.replace("PRAGMA foreign_keys=OFF;\n", "");
-    expect(saveBackup(dump, folder, NOW).groups).toBe(2);
+    expect(saveBackup(dump, folder, NOW, 30).groups).toBe(2);
   });
 
   it.each([
@@ -87,7 +88,7 @@ describe("saveBackup", () => {
     ["empty", ""],
     ["an error page instead of a dump", "unauthorized\n"],
   ])("refuses a dump that is not whole: %s", (_, dump) => {
-    expect(() => saveBackup(dump, folder, NOW)).toThrow(
+    expect(() => saveBackup(dump, folder, NOW, 30)).toThrow(
       /not a whole database dump/,
     );
     expect(files()).toEqual([]);
@@ -99,7 +100,7 @@ describe("saveBackup", () => {
       EXPENSE,
       `INSERT INTO Expense VALUES('e1','g9');`,
     );
-    expect(() => saveBackup(dump, folder, NOW)).toThrow(
+    expect(() => saveBackup(dump, folder, NOW, 30)).toThrow(
       /foreign_key_check found 1/,
     );
     expect(files()).toEqual([]);
@@ -112,46 +113,54 @@ describe("saveBackup", () => {
       "PRAGMA ignore_check_constraints=ON;",
       `INSERT INTO "Group" VALUES('g1','');`,
     );
-    expect(() => saveBackup(dump, folder, NOW)).toThrow(/integrity_check/);
+    expect(() => saveBackup(dump, folder, NOW, 30)).toThrow(/integrity_check/);
     expect(files()).toEqual([]);
   });
 
   it("refuses a database that is not Shinn's", () => {
     const dump = dumpOf(`CREATE TABLE "Other" ("id" TEXT);`);
-    expect(() => saveBackup(dump, folder, NOW)).toThrow(/no Group table/);
+    expect(() => saveBackup(dump, folder, NOW, 30)).toThrow(/no Group table/);
     expect(files()).toEqual([]);
   });
 
   it("lets only this user read the file, also in a folder others can open", () => {
     mkdirSync(folder, { mode: 0o755 });
-    const { file } = saveBackup(GOOD, folder, NOW);
+    const { file } = saveBackup(GOOD, folder, NOW, 30);
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
   it("never writes over a backup that is already there", () => {
-    const { file } = saveBackup(GOOD, folder, NOW);
+    const { file } = saveBackup(GOOD, folder, NOW, 30);
     const before = readFileSync(file);
     const other = dumpOf(GROUP, EXPENSE);
-    expect(() => saveBackup(other, folder, NOW)).toThrow(/EEXIST/);
+    expect(() => saveBackup(other, folder, NOW, 30)).toThrow(/EEXIST/);
     expect(readFileSync(file).equals(before)).toBe(true);
   });
 });
 
-describe("removeOldBackups", () => {
-  it("removes its own files older than the kept days, nothing else", () => {
+describe("old backups", () => {
+  const OLD = ["shinn-20260101T000000Z.db", "shinn-20261128T085515Z.db"];
+  const KEPT = [
+    "my-shinn-20260101T000000Z.db",
+    "photos.zip",
+    "shinn-20260101T000000Z.db.txt",
+    "shinn-20261128T085517Z.db", // 1 second younger than 30 days
+    "shinn-old.db",
+  ];
+  beforeEach(() => {
     mkdirSync(folder);
-    const keep = [
-      "shinn-20261128T085517Z.db", // 1 second younger than 30 days
-      "shinn-20261228T085516Z.db",
-      "shinn-20260101T000000Z.db.txt",
-      "my-shinn-20260101T000000Z.db",
-      "shinn-old.db",
-      "photos.zip",
-    ];
-    const old = ["shinn-20260101T000000Z.db", "shinn-20261128T085515Z.db"];
-    for (const name of [...keep, ...old]) writeFileSync(join(folder, name), "");
+    for (const name of [...KEPT, ...OLD]) writeFileSync(join(folder, name), "");
+  });
 
-    expect(removeOldBackups(folder, NOW, 30)).toEqual(old);
-    expect(files().sort()).toEqual([...keep].sort());
+  it("removes its own files older than the kept days, nothing else", () => {
+    expect(saveBackup(GOOD, folder, NOW, 30).removed).toEqual(OLD);
+    expect(files().sort()).toEqual(
+      [...KEPT, "shinn-20261228T085516Z.db"].sort(),
+    );
+  });
+
+  it("removes nothing when the new backup fails", () => {
+    expect(() => saveBackup("", folder, NOW, 30)).toThrow();
+    expect(files().sort()).toEqual([...KEPT, ...OLD].sort());
   });
 });
