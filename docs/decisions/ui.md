@@ -221,7 +221,7 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - From `sm` up a tall dialog scrolls in its inner column, not in the `<dialog>`, or the glass would scroll away with it.
 - Motion: a phone's sheet slides up (380ms) and down (260ms), and glides after a swipe; from `sm` up it fades. Supersedes "no slide-up animation". Closing is CSS only (`display` and `overlay` with `allow-discrete`): `close()` runs at once, so focus, toasts, Back and saves work as before. Rejected: waiting for the motion before `close()`. Where `overlay` is unknown (Safari, as far as we know) the scrim goes at once and only the sheet slides.
 - E2E runs with "Reduce motion", so boxes are not measured while they move; `e2e/modalMotion.spec.ts` turns the motion on.
-- Limits: from `sm` up the page behind is sharp, not blurred, during the 160ms fade (`opacity` on the dialog); a failed save's toast that moves into an opening dialog is placed by the dialog until it stops; not tried in Safari or on an iPhone before the merge; the calendar in a dialog and the Menu are as before.
+- Limits: from `sm` up the page behind is sharp, not blurred, during the 160ms fade (`opacity` on the dialog); a failed save's toast that moves into an opening dialog is placed by the dialog until it stops; not tried in Safari or on an iPhone before the merge; Safari may not tell "Reduce transparency", and then keeps the glass; the calendar in a dialog and the Menu are as before, but for the wider `shadow-modal` the Menu and toasts share.
 
 ## /dev/components
 

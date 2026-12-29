@@ -180,3 +180,52 @@ test("on a low desktop window all of a dialog can be scrolled to, on the glass",
   // The dialog itself did not scroll, or its glass would have moved away.
   expect(await dialog.evaluate((el) => el.scrollTop)).toBe(0);
 });
+
+test("opened again while it still slides out, the sheet comes back to rest", async ({
+  page,
+}) => {
+  const menu = await openGroup(page);
+  await menu.click();
+  await settled(page);
+  const rest = (await sheet(page).boundingBox())!.y;
+  await takeTops(page);
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]")!;
+    dialog.addEventListener("close", () => {
+      const button = document.querySelector<HTMLElement>(
+        '[aria-label="Group menu"]',
+      );
+      setTimeout(() => button?.click(), 80);
+    });
+  });
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(sheet(page)).toHaveCount(1);
+  await settled(page);
+  expect((await sheet(page).boundingBox())!.y).toBeCloseTo(rest, 0);
+  // It turned round on its way: it was never gone.
+  expect(await takeTops(page)).not.toContain(null);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("on desktop a dialog fades in and out", async ({ page }) => {
+  await openGroup(page);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { fades: seen });
+    document.addEventListener("transitionend", (event) => {
+      const el = event.target;
+      if (!(el instanceof HTMLDialogElement) || event.pseudoElement) return;
+      if (event.propertyName === "opacity")
+        seen.push(getComputedStyle(el).opacity);
+    });
+  });
+  await page.getByRole("button", { name: "Add expense" }).first().click();
+  const fades = () =>
+    page.evaluate(() => (window as unknown as { fades: string[] }).fades);
+  await expect.poll(fades).toEqual(["1"]);
+  await page.keyboard.press("Escape");
+  await expect.poll(fades).toEqual(["1", "0"]);
+});
