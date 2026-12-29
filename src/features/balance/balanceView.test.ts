@@ -304,18 +304,54 @@ describe("toBalanceView: settlements (from is credited, to is debited)", () => {
     ]);
   });
 
-  it("the order of settlements does not matter", () => {
+  it("the order of settlements does not change a member's net", () => {
     const first = settlement(BO_BO, AUNG, usd(1000n));
     const second = settlement(CHIT, DAW, usd(250n));
     const a = view({ expenses: [EXAMPLE_1], settlements: [first, second] });
     const b = view({ expenses: [EXAMPLE_1], settlements: [second, first] });
-    expect(a).toEqual(b);
+    // The lines may come in another order: they depend on what was paid first.
+    expect(memberNets(a)).toEqual(memberNets(b));
     // Aung +6667 - 1000; Bo Bo -3334 + 1000; Chit -3333 + 250; Daw -250. Sum 0.
     expect(memberNets(a)).toEqual([
       ["Aung", 5667n],
       ["Bo Bo", -2334n],
       ["Chit", -3083n],
       ["Daw", -250n],
+    ]);
+  });
+});
+
+describe("toBalanceView: a payment changes only its own line", () => {
+  // Chit owed Aung 1.00 and paid it; the rest came later. An old payment that
+  // fits no line now, then newer ones that do.
+  const old = settlement(CHIT, AUNG, usd(100n));
+  const expenses = [
+    expense(AUNG, usd(100n), [CHIT]),
+    expense(DAW, usd(800n), [AUNG]),
+    expense(CHIT, usd(500n), [AUNG]),
+    expense(DAW, usd(200n), [BO_BO]),
+    expense(CHIT, usd(700n), [BO_BO]),
+  ];
+
+  it("part of a line, over an old payment: that line is lower, the others stay (newest first)", () => {
+    // With the old payment: Aung -1300, Bo Bo -900, Chit +1200, Daw +1000.
+    expect(transferTriples(view({ expenses, settlements: [old] }))).toEqual([
+      ["Aung", "Chit", 1200n],
+      ["Bo Bo", "Daw", 900n],
+      ["Aung", "Daw", 100n],
+    ]);
+    const part = settlement(AUNG, CHIT, usd(700n));
+    const v = view({ expenses, settlements: [part, old] });
+    expect(transferTriples(v)).toEqual([
+      ["Aung", "Chit", 500n],
+      ["Bo Bo", "Daw", 900n],
+      ["Aung", "Daw", 100n],
+    ]);
+    expect(memberNets(v)).toEqual([
+      ["Aung", -600n],
+      ["Bo Bo", -900n],
+      ["Chit", 500n],
+      ["Daw", 1000n],
     ]);
   });
 });

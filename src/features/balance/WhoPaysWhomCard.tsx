@@ -5,6 +5,7 @@ import type { Expense } from "@/features/expense/service";
 import type { Member } from "@/features/member/service";
 import { newestPaymentId } from "@/features/settlement/formState";
 import type { Settlement } from "@/features/settlement/service";
+import { PartPaymentForm } from "@/features/settlement/PartPaymentForm";
 import { SettleForm } from "@/features/settlement/SettleForm";
 import { SettleHeading, SettleLines } from "@/features/settlement/SettleLines";
 import type { CurrencyCode } from "@/lib/currency";
@@ -32,7 +33,8 @@ export type WhoPaysWhomCardProps = {
  * column, "65,000 MMK" with the currency small and muted; on phones the
  * names sit over the amount) with its own "Mark as paid" button ("Mark
  * paid" on phones; SettleForm, SettleLines); 5 or more show the first 3
- * and "Show all" (FoldedList). Each
+ * and "Show all" (FoldedList). Under them, "Paid only part of it…"
+ * (PartPaymentForm). Each
  * member's net is in the Members tab (MembersSection).
  */
 export function WhoPaysWhomCard({
@@ -44,8 +46,8 @@ export function WhoPaysWhomCard({
   settlements,
 }: WhoPaysWhomCardProps) {
   const count = view.transfers.length;
-  // A recomputed balance can contain a line with the same from-to-amount key
-  // (settling a later greedy line need not zero anyone).
+  // The amount is in the key, so a line paid in part gets a new SettleForm. The
+  // same key can come back after a later expense.
   const lines = view.transfers.map((transfer) => ({
     transfer,
     key: `${transfer.from.id}-${transfer.to.id}-${transfer.amount.amount}`,
@@ -137,6 +139,17 @@ export function WhoPaysWhomCard({
             }))}
           />
         )}
+        {/* Also with no lines: its dialog closes after the last one is paid. */}
+        <PartPaymentForm
+          groupId={groupId}
+          currency={currency}
+          lines={view.transfers.map(({ from, to, amount }) => ({
+            from,
+            to,
+            amount,
+            lastPaymentId: newestPaymentId(settlements, from.id, to.id),
+          }))}
+        />
       </section>
     </SettleLines>
   );

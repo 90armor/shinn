@@ -1,0 +1,171 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  addExpenseOpener,
+  CONNECTION_FAILED,
+  failActions,
+  openDialog,
+  openTab,
+  steppedBack,
+  toast,
+  waitForHydration,
+} from "./helpers";
+
+// "Paid only part of it…": what stays to pay, the limit, and the draft.
+test.describe.configure({ mode: "parallel" });
+test.use({ viewport: { width: 375, height: 812 } });
+
+/** Aung pays `amount` for everyone, so each of the others owes Aung. */
+async function createGroup(page: Page, others: string[], amount: string) {
+  await page.goto("/groups/new");
+  const box = page.getByLabel("Who's in it?", { exact: true });
+  await waitForHydration(box);
+  await page.getByLabel("Group name").fill("E2E part payment");
+  await page.getByRole("radio", { name: "MMK" }).check();
+  for (const member of ["Aung", ...others]) {
+    await box.fill(member);
+    await box.press("Enter");
+  }
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}/);
+  const dialog = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await dialog.getByLabel("Amount (MMK)").fill(amount);
+  await dialog
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { name: "Aung", exact: true })
+    .check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+  await steppedBack(page);
+}
+
+const opener = (page: Page) =>
+  page.getByRole("button", { name: "Paid only part of it…" });
+const openPart = (page: Page) =>
+  openDialog(page, opener(page), "Record a part payment");
+const lines = (page: Page): Locator =>
+  page.getByRole("list", { name: "Who pays whom" }).getByRole("listitem");
+const left = (dialog: Locator) =>
+  dialog.getByText("Left after this").locator("..");
+
+test("pays 30,000 of 55,167: the rest stays to pay, and Undo takes it back", async ({
+  page,
+}) => {
+  await createGroup(page, ["Mya", "Su"], "165501");
+  await page
+    .getByRole("region", { name: "Who are you?" })
+    .getByRole("button", { name: "Mya", exact: true })
+    .click();
+  await expect(page.getByText("You owe")).toBeVisible();
+
+  const dialog = await openPart(page);
+  // Mya is this device's user and pays one line, so it starts chosen.
+  await expect(dialog.getByRole("radio", { name: "Mya → Aung" })).toBeChecked();
+  await expect(left(dialog)).toContainText("–");
+  await dialog.getByLabel("Amount paid (MMK)").fill("30000");
+  await expect(left(dialog)).toContainText("25,167 MMK");
+  await dialog.getByRole("button", { name: "Save payment" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(toast(page)).toContainText("Mya paid Aung 30,000 MMK");
+  await expect(lines(page).filter({ hasText: "Mya" })).toContainText(
+    "Mya pays Aung 25,167 MMK",
+  );
+  await expect(lines(page).filter({ hasText: "Su" })).toContainText(
+    "Su pays Aung 55,167 MMK",
+  );
+  const payments = await openTab(page, "Payments");
+  await expect(payments.getByRole("listitem")).toContainText("30,000 MMK");
+
+  await toast(page).getByRole("button", { name: "Undo" }).click();
+  await expect(lines(page).filter({ hasText: "Mya" })).toContainText(
+    "Mya pays Aung 55,167 MMK",
+  );
+
+  // The next one starts blank.
+  await openPart(page);
+  await expect(dialog.getByLabel("Amount paid (MMK)")).toHaveValue("");
+  await expect(dialog.getByRole("radio", { name: "Mya → Aung" })).toBeChecked();
+});
+
+test("asks who paid, refuses more than the line, and keeps what was entered", async ({
+  page,
+}) => {
+  await createGroup(page, ["Mya", "Su"], "165501");
+  const dialog = await openPart(page);
+  const amount = dialog.getByLabel("Amount paid (MMK)");
+  const save = dialog.getByRole("button", { name: "Save payment" });
+  await amount.fill("300000");
+  await save.click();
+  await expect(dialog.getByText("Error: Choose who paid")).toBeVisible();
+  await expect(amount).toHaveValue("300,000");
+
+  await dialog.getByRole("radio", { name: "Su → Aung" }).check();
+  await save.click();
+  await expect(
+    dialog.getByText("Error: Enter 55,167 MMK or less"),
+  ).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "Su → Aung" })).toBeChecked();
+  await expect(amount).toHaveValue("300,000");
+
+  // Closed and opened again: the draft stays, its error does not.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await steppedBack(page);
+  await openPart(page);
+  await expect(dialog.getByText("Error:")).toHaveCount(0);
+  await expect(amount).toHaveValue("300,000");
+  await expect(dialog.getByRole("radio", { name: "Su → Aung" })).toBeChecked();
+
+  // No connection: said in the form, and trying again saves it.
+  const reconnect = await failActions(page);
+  await amount.fill("5167");
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(CONNECTION_FAILED);
+  await expect(amount).toHaveValue("5,167");
+  await reconnect();
+  await save.click();
+  await expect(dialog).toBeHidden();
+  await expect(lines(page).filter({ hasText: "Su" })).toContainText(
+    "50,000 MMK",
+  );
+});
+
+test("a page that has not seen the payment records nothing, and says so", async ({
+  page,
+}) => {
+  await createGroup(page, ["Mya"], "2000");
+  const old = await page.context().newPage();
+  await old.goto(page.url());
+  const oldDialog = await openPart(old);
+
+  const dialog = await openPart(page);
+  await dialog.getByLabel("Amount paid (MMK)").fill("400");
+  await dialog.getByRole("button", { name: "Save payment" }).click();
+  await expect(lines(page)).toContainText("600 MMK");
+
+  await oldDialog.getByLabel("Amount paid (MMK)").fill("400");
+  await oldDialog.getByRole("button", { name: "Save payment" }).click();
+  await expect(oldDialog).toBeHidden();
+  await expect(toast(old)).toContainText("Not saved: a payment between");
+  await expect(toast(old).getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await expect(lines(old)).toContainText("600 MMK");
+  const payments = await openTab(old, "Payments");
+  await expect(payments.getByRole("listitem")).toHaveCount(1);
+});
+
+test("the last line paid in full from the dialog: the focus goes to the heading", async ({
+  page,
+}) => {
+  await createGroup(page, ["Mya"], "2000");
+  const dialog = await openPart(page);
+  // One line: nothing to choose.
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(dialog.getByText("Mya pays Aung")).toBeVisible();
+  await dialog.getByLabel("Amount paid (MMK)").fill("1000");
+  await expect(left(dialog)).toContainText("0 MMK");
+  await dialog.getByRole("button", { name: "Save payment" }).click();
+  const heading = page.getByRole("heading", { name: "Everyone is settled up" });
+  await expect(heading).toBeFocused();
+  await expect(opener(page)).toHaveCount(0);
+  await steppedBack(page);
+});

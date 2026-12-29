@@ -78,14 +78,22 @@ export function computeNetBalances(
     if (fromId === toId) {
       throw new Error(`Settlement from and to the same member: ${fromId}`);
     }
-    // Paying a debt raises the payer's net and lowers the receiver's.
-    nets.set(fromId, addMoney(netOf(fromId, amount.currency), amount));
-    nets.set(toId, subtractMoney(netOf(toId, amount.currency), amount));
+    addPayment(nets, { fromId, toId, amount });
   }
 
   return [...nets.keys()]
     .sort(byCodeUnit)
     .map((memberId) => ({ memberId, net: nets.get(memberId)! }));
+}
+
+/** Paying a debt raises the payer's net and lowers the receiver's. */
+function addPayment(
+  nets: Map<string, Money>,
+  { fromId, toId, amount }: Transfer,
+): void {
+  const zero: Money = { amount: 0n, currency: amount.currency };
+  nets.set(fromId, addMoney(nets.get(fromId) ?? zero, amount));
+  nets.set(toId, subtractMoney(nets.get(toId) ?? zero, amount));
 }
 
 /**
@@ -153,4 +161,60 @@ export function computeTransfers(balances: readonly NetBalance[]): Transfer[] {
       subtractMoney(remaining.get(creditorId)!, amount),
     );
   }
+}
+
+/**
+ * "Who pays whom" after `payments` (oldest first): paying a shown line, in
+ * part or in full, changes only that line, so what a payment leaves to pay is
+ * what the next page shows. Working everything out again after each payment
+ * could pair the members differently.
+ *
+ * So the lines are `computeTransfers` of the expenses with each payment taken
+ * off the line of its two members. An old payment may no longer fit (a later
+ * expense changed the lines): the oldest payments are then counted in the
+ * nets first, as few as make the rest fit. With all of them counted it is
+ * `computeTransfers` of the current nets.
+ *
+ * The lines always settle the current nets, in `computeTransfers`' order. Now
+ * and then there is one more than working everything out again would give.
+ * Throws where `computeNetBalances` does.
+ */
+export function transfersAfterPayments(
+  expenses: readonly BalanceExpense[],
+  payments: readonly Transfer[],
+): Transfer[] {
+  // Validates every payment, also those only taken off a line.
+  computeNetBalances(expenses, payments);
+
+  const nets = new Map(
+    computeNetBalances(expenses).map(({ memberId, net }) => [memberId, net]),
+  );
+  for (let counted = 0; ; counted++) {
+    const lines = takeOff(
+      computeTransfers([...nets].map(([memberId, net]) => ({ memberId, net }))),
+      payments.slice(counted),
+    );
+    // Nothing is left to take off once all are counted, so this ends.
+    if (lines) return lines;
+    addPayment(nets, payments[counted]);
+  }
+}
+
+/** `lines` less the payments, or null when one has no line or is more than it. */
+function takeOff(
+  lines: readonly Transfer[],
+  payments: readonly Transfer[],
+): Transfer[] | null {
+  const left = [...lines];
+  for (const { fromId, toId, amount } of payments) {
+    const index = left.findIndex(
+      (line) => line.fromId === fromId && line.toId === toId,
+    );
+    if (index === -1 || left[index].amount.amount < amount.amount) return null;
+    left[index] = {
+      ...left[index],
+      amount: subtractMoney(left[index].amount, amount),
+    };
+  }
+  return left.filter((line) => !isZero(line.amount));
 }

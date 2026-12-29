@@ -53,7 +53,8 @@ function unsupportedCurrency(groupId: string, currency: string): AppError {
  * transaction, like addExpense, so the currency read, the membership check
  * and the insert see the same data. A member's groupId never changes, and a
  * member with a settlement can't be deleted (FK Restrict), so the check
- * cannot go stale. Same member, amount <= 0 or above the cap -> VALIDATION.
+ * cannot go stale. Same member, amount <= 0, above the cap or above the part
+ * payment's line -> VALIDATION.
  * The page may be old: if the newest payment from this payer to this receiver
  * is not the one the page knew about (`lastPaymentId`), the same money may
  * already be recorded -> CONFLICT, nothing inserted.

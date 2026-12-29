@@ -9,14 +9,16 @@ import {
 import { formatAmount, formatMoney, type Money } from "@/lib/money";
 import type { Settlement } from "./service";
 
-// Settle ("Mark as paid") form: every field is hidden (the line it belongs to),
-// so every error shows in the toast (settleToastMessage).
+// Mark as paid: every field is hidden (the line it belongs to), so every error
+// shows in the toast (settleToastMessage). A part payment (PartPaymentForm)
+// sends the same fields plus `lineAmount`, "" from Mark as paid.
 export const SETTLE_FIELDS = [
   "groupId",
   "fromId",
   "toId",
   "amount",
   "lastPaymentId",
+  "lineAmount",
 ] as const;
 export type SettleField = (typeof SETTLE_FIELDS)[number];
 export type SettleFormValues = Record<SettleField, string>;

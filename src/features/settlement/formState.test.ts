@@ -27,6 +27,7 @@ const VALUES = {
   toId: "m-to",
   amount: "631192.00",
   lastPaymentId: "s-1",
+  lineAmount: "",
 };
 
 const LINE: SettleLine = {
@@ -36,7 +37,7 @@ const LINE: SettleLine = {
 };
 
 describe("settle form state", () => {
-  it("reads the five hidden fields as sent and ignores other keys", () => {
+  it("reads the fields as sent and ignores other keys", () => {
     expect(
       readSettleForm(
         formData([
@@ -45,10 +46,11 @@ describe("settle form state", () => {
           ["toId", "m-to"],
           ["amount", "631192.00"],
           ["lastPaymentId", "s-1"],
+          ["lineAmount", "700000.00"],
           ["createdAt", "2020-01-01"],
         ]),
       ),
-    ).toEqual(VALUES);
+    ).toEqual({ ...VALUES, lineAmount: "700000.00" });
   });
 
   it("maps missing fields and file uploads to empty strings", () => {
@@ -65,6 +67,8 @@ describe("settle form state", () => {
       toId: "",
       amount: "",
       lastPaymentId: "",
+      // As Mark as paid sends: no limit.
+      lineAmount: "",
     });
   });
 

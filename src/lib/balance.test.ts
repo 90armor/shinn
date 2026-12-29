@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeNetBalances,
   computeTransfers,
+  transfersAfterPayments,
   type BalanceExpense,
   type NetBalance,
   type Transfer,
@@ -862,5 +863,122 @@ describe("does not mutate its input", () => {
       settle("b", "a", usd(1000n)),
       settle("c", "a", usd(500n)),
     ]);
+  });
+});
+
+describe("transfersAfterPayments: a payment changes only its own line", () => {
+  // The five of e2e/markPaid.spec.ts, one sharer each, so no remainders.
+  // Nets: a -10, b -9, c +5, d +6, e +8. Greedy: a->e 8, b->d 6, b->c 3,
+  // a->c 2.
+  const five = [
+    expense("e", usd(8n), ["a"]),
+    expense("c", usd(2n), ["a"]),
+    expense("d", usd(6n), ["b"]),
+    expense("c", usd(3n), ["b"]),
+  ];
+  const lines = (payments: Transfer[], expenses = five) =>
+    transferTriples(transfersAfterPayments(expenses, payments));
+
+  it("no payments: as computeTransfers", () => {
+    expect(lines([])).toEqual([
+      ["a", "e", 8n],
+      ["b", "d", 6n],
+      ["b", "c", 3n],
+      ["a", "c", 2n],
+    ]);
+    expect(transfersAfterPayments([], [])).toEqual([]);
+  });
+
+  it("part of a line: that line is lower, in its place", () => {
+    // Worked out again it would be b->d 6 first, then a->c 5: other pairs.
+    expect(lines([settle("a", "e", usd(5n))])).toEqual([
+      ["a", "e", 3n],
+      ["b", "d", 6n],
+      ["b", "c", 3n],
+      ["a", "c", 2n],
+    ]);
+  });
+
+  it("all of a line: it goes and the others stay", () => {
+    expect(lines([settle("a", "c", usd(2n))])).toEqual([
+      ["a", "e", 8n],
+      ["b", "d", 6n],
+      ["b", "c", 3n],
+    ]);
+  });
+
+  it("two payments on one line add up", () => {
+    const first = settle("a", "e", usd(5n));
+    expect(lines([first, settle("a", "e", usd(2n))])[0]).toEqual([
+      "a",
+      "e",
+      1n,
+    ]);
+    expect(lines([first, settle("a", "e", usd(3n))])).toHaveLength(3);
+  });
+
+  it("a payment no line has, or more than its line: everything is worked out again", () => {
+    for (const payment of [
+      settle("e", "a", usd(1n)),
+      settle("a", "e", usd(9n)),
+      settle("x", "a", usd(1n)),
+    ]) {
+      expect(transfersAfterPayments(five, [payment])).toEqual(
+        computeTransfers(computeNetBalances(five, [payment])),
+      );
+    }
+  });
+
+  it("an old payment that no longer fits does not move the lines of later ones", () => {
+    // c paid a 1 when c owed; five's debts plus that 1 came later, so the
+    // nets with the payment counted are five's again.
+    const expenses = [...five, expense("a", usd(1n), ["c"])];
+    const old = settle("c", "a", usd(1n));
+    expect(lines([old], expenses)).toEqual(lines([]));
+    expect(lines([old, settle("a", "c", usd(2n))], expenses)).toEqual([
+      ["a", "e", 8n],
+      ["b", "d", 6n],
+      ["b", "c", 3n],
+    ]);
+  });
+
+  it("paying any shown line changes only it, and the lines always settle the nets (random groups)", () => {
+    // A fixed seed (mulberry32), so a failure repeats.
+    let seed = 20261229;
+    const random = (below: number) => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) % below;
+    };
+    for (let group = 0; group < 100; group++) {
+      const ids = ["a", "b", "c", "d", "e", "f"].slice(0, 3 + random(4));
+      const expenses: BalanceExpense[] = [];
+      const payments: Transfer[] = [];
+      for (let step = 0; step < 12; step++) {
+        const shown = transfersAfterPayments(expenses, payments);
+        if (shown.length === 0 || random(2) === 0) {
+          const payer = ids[random(ids.length)];
+          expenses.push(expense(payer, usd(BigInt(1 + random(9999))), ids));
+          continue;
+        }
+        const index = random(shown.length);
+        const line = shown[index];
+        const paid =
+          random(2) === 0
+            ? line.amount.amount
+            : 1n + BigInt(random(Number(line.amount.amount)));
+        payments.push({ ...line, amount: usd(paid) });
+        const rest = usd(line.amount.amount - paid);
+        const after = transfersAfterPayments(expenses, payments);
+        expect(after).toEqual(
+          rest.amount === 0n
+            ? shown.toSpliced(index, 1)
+            : shown.toSpliced(index, 1, { ...line, amount: rest }),
+        );
+        const settled = computeNetBalances(expenses, [...payments, ...after]);
+        expect(settled.every(({ net }) => net.amount === 0n)).toBe(true);
+      }
+    }
   });
 });

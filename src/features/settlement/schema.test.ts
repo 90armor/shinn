@@ -133,10 +133,14 @@ describe("addSettlementSchema", () => {
       });
     });
 
+    it.each([[""], ["not-an-id"], [undefined]])(
+      "rejects fromId %j: a part payment with nobody picked sends none",
+      (fromId) => {
+        expect(fieldErrors({ fromId })).toEqual({ fromId: "Choose who paid" });
+      },
+    );
+
     it.each([
-      ["fromId", ""],
-      ["fromId", "not-an-id"],
-      ["fromId", undefined],
       ["toId", ""],
       ["toId", "6ba7b810-9dad-11d1-80b4-00c04fd430c8"], // UUID v1
       ["toId", 42],
@@ -145,6 +149,41 @@ describe("addSettlementSchema", () => {
         [field]: "Invalid ID",
       });
     });
+  });
+
+  describe("lineAmount (a part payment's limit)", () => {
+    it.each([
+      ["33.34", "33.34"], // all of it
+      ["33.33", "33.34"],
+      ["0.01", "33.34"],
+      ["33.34", ""], // Mark as paid: no limit
+      // A line adds up expenses, so it can be above one payment's cap.
+      ["33.34", "20,000,000,000.00"],
+    ])("accepts %j of %j", (amount, lineAmount) => {
+      const result = parse({ amount, lineAmount });
+      expect(result.ok && result.value.amount).toEqual(
+        expect.objectContaining({ currency: "USD" }),
+      );
+    });
+
+    it("rejects more than the line, on the amount, saying how much it can be", () => {
+      expect(fieldErrors({ amount: "33.35", lineAmount: "33.34" })).toEqual({
+        amount: "Enter 33.34 USD or less",
+      });
+      const mmk = parse({ amount: "300000", lineAmount: "55167" }, "MMK");
+      expect(!mmk.ok && mmk.error.fields).toEqual({
+        amount: "Enter 55,167 MMK or less",
+      });
+    });
+
+    it.each([["abc"], ["-1"], [42], [null]])(
+      "rejects an unreadable line amount %j",
+      (lineAmount) => {
+        expect(fieldErrors({ lineAmount })).toEqual({
+          lineAmount: "Invalid amount",
+        });
+      },
+    );
   });
 
   describe("lastPaymentId", () => {

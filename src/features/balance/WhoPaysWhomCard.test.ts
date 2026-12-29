@@ -221,6 +221,15 @@ describe("WhoPaysWhomCard", () => {
     expect(html).toMatch(/<h2[^>]*>1 payment settles everything<\/h2>/);
   });
 
+  it("offers a part payment once, under the lines, and not when everyone is settled", () => {
+    const html = render(EXAMPLE_1);
+    expect(html.match(/Paid only part of it…/g)).toHaveLength(1);
+    expect(html.indexOf("Paid only part of it…")).toBeGreaterThan(
+      html.indexOf("</ul>"),
+    );
+    expect(render(ALL_SETTLED)).not.toContain("Paid only part of it…");
+  });
+
   it("everyone settled: says so, no list and no Mark as paid, Add expense stays", () => {
     const html = render(ALL_SETTLED);
     expect(html).toMatch(/<h2[^>]*>Everyone is settled up<\/h2>/);

@@ -4,7 +4,7 @@ import type { Settlement } from "@/features/settlement/service";
 import { appError } from "@/lib/appError";
 import {
   computeNetBalances,
-  computeTransfers,
+  transfersAfterPayments,
   type BalanceExpense,
   type Transfer,
 } from "@/lib/balance";
@@ -24,7 +24,7 @@ export type BalanceView = Readonly<{
   hasExpenses: boolean;
   /** Every member, in the members order; members with no expenses at 0. */
   members: readonly MemberBalance[];
-  /** Who pays whom, in the greedy order of `computeTransfers`. */
+  /** Who pays whom, in the order of `transfersAfterPayments`. */
   transfers: readonly BalanceTransfer[];
 }>;
 
@@ -33,7 +33,10 @@ export type BalanceViewInput = Readonly<{
   currency: CurrencyCode;
   members: readonly Member[];
   expenses: readonly Expense[];
-  /** Recorded payments ("from paid to"), applied on top of the expenses. */
+  /**
+   * Recorded payments ("from paid to"), applied on top of the expenses.
+   * Newest first, as listSettlements returns them.
+   */
   settlements: readonly Settlement[];
 }>;
 
@@ -98,7 +101,10 @@ export function toBalanceView({
         name: member.name,
         net: netById.get(member.id) ?? zero,
       })),
-      transfers: computeTransfers(nets).map((transfer) => ({
+      transfers: transfersAfterPayments(
+        balanceExpenses,
+        balanceSettlements.toReversed(),
+      ).map((transfer) => ({
         from: memberOf(transfer.fromId),
         to: memberOf(transfer.toId),
         amount: transfer.amount,

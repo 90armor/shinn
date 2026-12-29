@@ -187,9 +187,24 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
 
     it("returns VALIDATION for a malformed member id", async () => {
       expect(await addSettlement(testDb.db, input({ fromId: "nope" }))).toEqual(
-        validation({ fromId: "Invalid ID" }),
+        validation({ fromId: "Choose who paid" }),
       );
       expect(await count()).toBe(0);
+    });
+
+    it("records part of a line, and refuses more than the line with nothing inserted", async () => {
+      const line = { lineAmount: "55.16" };
+      expect(
+        await addSettlement(testDb.db, input({ ...line, amount: "55.17" })),
+      ).toEqual(validation({ amount: "Enter 55.16 USD or less" }));
+      expect(await count()).toBe(0);
+      expect(await testDb.db.activity.count()).toBe(0);
+
+      const part = await recorded({ ...line, amount: "30" });
+      const rows = await testDb.db.settlement.findMany();
+      expect(rows.map(({ id, amount }) => [id, amount])).toEqual([
+        [part, 3000n],
+      ]);
     });
 
     it("returns every field error at once and inserts nothing", async () => {
