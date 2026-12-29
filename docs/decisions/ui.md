@@ -211,6 +211,18 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - App icon: an "s" card over a green card, in the look of iOS's own icons (user's choice of four, over the plain white s). `icon.svg`, `favicon.ico` (16, 32, 48) and `apple-icon.png` (180px, square, opaque) are one design with its own colors, not tokens. Supersedes "the favicon tile follows" the primary token above. The wordmark in the app is unchanged.
 - No web manifest: a home screen app on iOS has its own storage, not Safari's, so one that opens "/" could show an empty list. Without it, the icon should open the page it was added from: add it from a group. Not checked on a phone.
 
+## Pop-ups like iOS's share sheet
+
+2026-12-29: the user sent iOS's share sheet beside our Add expense and asked for pop-ups as smooth as that. Mockups: Now, A (solid), B (glass); the user chose B over the recommended A. (claude/smooth-popups-17985516739342)
+
+- Corners: continuous (`corner-shape: superellipse(1.6)`), 56px for a Modal and 34px for a card or toast, measured on the share sheet. Without `corner-shape` (Safari before 27.3) plain circles of 40px and 28px. Supersedes "One corner, `rounded-card` (28px)" above: the curve still matches, the size does not, because a low card at 56px becomes a pill.
+- A phone's sheet is 8px from the edges, as iOS's. Supersedes Sheet floats 12px from the edges. Its bottom padding grows so its buttons stay above the home line.
+- Glass: `surface` at 86% over a 28px blur, and the scrim at 30%, not 40%, so the sheet is not grey. The mockup's 72% hid the divider lines and let the page's buttons show; 86% is about the least that keeps every text color at 4.5:1 over a dark button (`tokens.test.ts`). The blur is a layer (`::before`), not on the dialog: `backdrop-filter` there would make the dialog the frame of the `fixed` toast inside it. Solid with "Reduce transparency", with forced colors, and without `backdrop-filter`.
+- From `sm` up a tall dialog scrolls in its inner column, not in the `<dialog>`, or the glass would scroll away with it.
+- Motion: a phone's sheet slides up (380ms) and down (260ms), and glides after a swipe; from `sm` up it fades. Supersedes "no slide-up animation". Closing is CSS only (`display` and `overlay` with `allow-discrete`): `close()` runs at once, so focus, toasts, Back and saves work as before. Rejected: waiting for the motion before `close()`. Where `overlay` is unknown (Safari, as far as we know) the scrim goes at once and only the sheet slides.
+- E2E runs with "Reduce motion", so boxes are not measured while they move; `e2e/modalMotion.spec.ts` turns the motion on.
+- Limits: from `sm` up the page behind is sharp, not blurred, during the 160ms fade (`opacity` on the dialog); a failed save's toast that moves into an opening dialog is placed by the dialog until it stops; not tried in Safari or on an iPhone before the merge; the calendar in a dialog and the Menu are as before.
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

@@ -19,7 +19,7 @@ test.describe.configure({ mode: "parallel" });
 const PHONE = { width: 375, height: 812 };
 
 // The page shows on every side of a sheet (user, 2026-12-22).
-const SHEET_GAP = 12;
+const SHEET_GAP = 8;
 
 // 12 members, so the Members tab shows a two-digit count ("Members 12").
 const NAMES = [
@@ -75,7 +75,7 @@ async function openAddExpense(page: Page): Promise<Locator> {
   return openDialog(page, addExpenseOpener(page), "Add expense");
 }
 
-/** The dialog's box: a sheet floats 12px from the viewport's sides and bottom. */
+/** The dialog's box: a sheet floats 8px from the viewport's sides and bottom. */
 async function expectSheet(page: Page, dialog: Locator) {
   const viewport = page.viewportSize()!;
   await expect
@@ -268,7 +268,7 @@ test.describe("phone layout", () => {
         fitsAbove: d.getBoundingClientRect().top >= 48,
       };
     });
-    expect(edges).toEqual({ radius: "28px", border: "1px", fitsAbove: true });
+    expect(edges).toEqual({ radius: "56px", border: "1px", fitsAbove: true });
     await dialog.getByLabel("Amount (USD)").fill("24.00");
     await dialog.getByLabel("Description (optional)").fill("Coffee");
     await dialog

@@ -100,6 +100,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// With "Reduce motion", the config's default, the example never swaps by itself.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
 test("untouched, the example swaps to the steps once, and not again after About and back", async ({
   page,
 }) => {

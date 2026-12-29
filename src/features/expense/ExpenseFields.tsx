@@ -304,7 +304,7 @@ function SplitRows({
           scroll. aria-labelledby names the group. */}
       {list === "exactAmounts" ? (
         // -mx-1 px-1 covers the rows' focus rings as they pass under it.
-        <div className="sticky -top-1 -mx-1 bg-surface px-1 [container-type:scroll-state]">
+        <div className="sticky -top-1 -mx-1 bg-glass px-1 [container-type:scroll-state]">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-transparent py-2 [@container_scroll-state(stuck:top)]:border-border">
             <span id={legendId} className="text-sm font-medium text-ink">
               {legend}

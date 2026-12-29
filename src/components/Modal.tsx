@@ -43,12 +43,13 @@ const PHONE_QUERY = "(width < 40rem)";
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
  *
- * Below sm it is a bottom sheet, floating 12px from the sides and the bottom
- * (user, 2026-12-22) and at least 3rem from the top, the body scrolling
+ * Below sm it is a bottom sheet, floating 8px from the sides and the bottom
+ * (user, 2026-12-29) and at least 3rem from the top, the body scrolling
  * between a fixed title row and footer; with a phone's keyboard up it moves
  * above it and shrinks (`useKeyboardRoom`). Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
- * otherwise it springs back. The swipe is an extra: the ✕ (named "Close") and
+ * otherwise it springs back. It slides in and out by CSS (`.modal`), so
+ * `open` and the focus never wait for the motion. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
  * centred dialog. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
  */
@@ -78,6 +79,9 @@ export function Modal({
       // screen reader starts there, and a phone's keyboard stays down. React's
       // autoFocus prop never writes the attribute on the client, so set it here.
       dialog.querySelector("[data-modal-title]")?.setAttribute("autofocus", "");
+      // Left from a closing over the keyboard: it would slide in from there.
+      dialog.style.removeProperty("--sheet-bottom");
+      dialog.style.removeProperty("--sheet-room");
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
@@ -85,6 +89,7 @@ export function Modal({
     if (!open) {
       drag.current = null;
       dialog.style.transform = "";
+      dialog.style.transition = "";
     }
   }, [open]);
   // After the effect above: it measures the open dialog.
@@ -103,8 +108,10 @@ export function Modal({
 
   function moveSheet(dragY: number) {
     const dialog = dialogRef.current;
-    if (dialog)
-      dialog.style.transform = dragY > 0 ? `translateY(${dragY}px)` : "";
+    if (!dialog) return;
+    // The sheet stays under the finger; let go, it moves by its transition.
+    dialog.style.transition = dragY > 0 ? "none" : "";
+    dialog.style.transform = dragY > 0 ? `translateY(${dragY}px)` : "";
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
@@ -159,17 +166,20 @@ export function Modal({
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       className={cx(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-border bg-surface p-0 text-ink shadow-modal backdrop:bg-scrim/40",
-        // Bottom sheet: the inner column scrolls, so the dialog clips.
-        "max-sm:mb-(--sheet-bottom,0.75rem) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem))-var(--edge-top))] max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
+        // modal: its glass ground and motion (globals.css). The inner column
+        // scrolls, so the dialog clips.
+        "modal m-auto w-[calc(100%-2rem)] max-w-md overflow-clip rounded-modal border border-border p-0 text-ink shadow-modal backdrop:bg-scrim/30",
+        "max-sm:mb-(--sheet-bottom,0.5rem) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
-          it. Its max height is the dialog's less the two 1px borders. */}
+          it. Its max height is the dialog's less the two 1px borders: on a
+          phone its body scrolls, from sm up all of it. Under a phone's sheet
+          the buttons stay above the home line. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem))-var(--edge-top)-2px)]">
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top)-2px)] max-sm:pb-[max(var(--modal-padding),calc(var(--edge-bottom)-0.5rem))] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto">
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div

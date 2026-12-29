@@ -34,6 +34,7 @@ const swatches = [
   ["button-hover", "bg-button-hover"],
   ["chosen", "bg-chosen"],
   ["toast", "bg-toast"],
+  ["glass", "bg-glass"],
   ["border", "bg-border"],
   ["border-strong", "bg-border-strong"],
   ["ink", "bg-ink"],
