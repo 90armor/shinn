@@ -163,3 +163,7 @@ Over the who-pays-whom card (never on Get started) a card asks "Who are you?" wi
 - A tap on a name swaps what is under the finger, so every button of this card and its dialog, Mark as paid under it, and This is me in the dialog a row opens ignore a double tap's second tap (`useRepeatTap`).
 - Words in clay or green and the amount in ink, as in the Members tab (the user's earlier choice).
 - Limit: after deleting a group and Undo, and once 10 other groups have been opened since, it asks once more. (claude/project-thread-varg4g)
+
+### Who are you also sets Paid by, and Back in the Menu and after Delete group
+
+Who are you above: the answer now also presets Paid by in Add expense (expenses.md › Paid by starts on you). The answer itself is still never sent; a preset payer is posted like any chosen one. Groups nav above: Back with the drawer open closes only the drawer. Delete group above: `LeaveDeletedGroup` steps off the dialog's history entry before `router.replace("/")`. Why, for both: forms-and-pages.md › Back closes a dialog. (claude/project-thread-001mr3)

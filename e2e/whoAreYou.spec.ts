@@ -6,6 +6,7 @@ import {
   openDialog,
   openMember,
   openTab,
+  steppedBack,
   toast,
   waitForHydration,
 } from "./helpers";
@@ -142,6 +143,59 @@ test("Hide takes the question away, and This is me in Members brings it back", a
     .getByRole("button", { name: "Close" })
     .click();
   await expect(ask(page)).toBeVisible();
+});
+
+test("Paid by starts on the chosen person, and a picked payer or a draft is kept", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E paid by me", ["Aung", "Su", "May"], "30");
+  const add = page.getByRole("dialog", { name: "Add expense" });
+  const paidBy = add.getByRole("radiogroup", { name: "Paid by" });
+  const payer = (name: string) =>
+    paidBy.getByRole("radio", { name, exact: true });
+  const amount = add.getByLabel("Amount (USD)");
+  const close = add.getByRole("button", { name: "Close" });
+
+  // Not answered yet: nobody. The amount typed now stays once Su answers.
+  await openDialog(page, addExpenseOpener(page), "Add expense");
+  await expect(paidBy.getByRole("radio", { checked: true })).toHaveCount(0);
+  await amount.fill("12");
+  await close.click();
+  await nameButton(page, "Su").click();
+  await addExpenseOpener(page).click();
+  await expect(payer("Su")).toBeChecked();
+  await expect(amount).toHaveValue("12");
+
+  // Known from the start after a reload, and again after a save.
+  await close.click();
+  await steppedBack(page);
+  await page.reload();
+  await openDialog(page, addExpenseOpener(page), "Add expense");
+  await expect(payer("Su")).toBeChecked();
+  await amount.fill("6");
+  await payer("May").check();
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add).toBeHidden();
+  await expect(page.getByText("36.00 spent")).toBeVisible();
+  await addExpenseOpener(page).click();
+  await expect(payer("Su")).toBeChecked();
+
+  // A picked payer stays when the answer changes; an untouched one follows.
+  const answerAung = async () => {
+    await page.getByRole("button", { name: /^You (owe|get back)/ }).click();
+    await page.getByRole("button", { name: "Not you?" }).click();
+    await nameButton(page, "Aung").click();
+  };
+  await payer("May").check();
+  await close.click();
+  await answerAung();
+  await addExpenseOpener(page).click();
+  await expect(payer("May")).toBeChecked();
+  await amount.fill("3");
+  await add.getByRole("button", { name: "Add expense" }).click();
+  await expect(add).toBeHidden();
+  await addExpenseOpener(page).click();
+  await expect(payer("Aung")).toBeChecked();
 });
 
 test("an answer taken back in another tab closes the open detail for good", async ({

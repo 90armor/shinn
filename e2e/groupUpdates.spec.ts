@@ -396,7 +396,8 @@ test("Back to a group page asks at once, also after a page was left with its dia
     page.getByRole("button", { name: "Edit group" }),
     "Edit group",
   );
-  await page.goBack();
+  // Back alone closes the dialog; a jump over two entries leaves with it open.
+  await page.evaluate(() => window.history.go(-2));
   await expect(
     page.getByRole("heading", { level: 1, name: "New group" }),
   ).toBeVisible();

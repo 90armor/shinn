@@ -61,3 +61,14 @@ A Modal with `lazy` is an empty `<dialog>` until its first open and then keeps i
 | after  | 241 (22) | 820 (42)   | 2,406 (81)   |
 
 Rejected: `{open && …}` around the body, as in a member's detail, because each row keeps its title, buttons and icons in the HTML; `lazy` for every Modal, because the others do not grow with expenses; one dialog shared by the list, because it means rewriting the row's save, delete and error states. Limit: the page still sends every expense's data, about half of the HTML at 10 × 200, so it still grows with expenses. (claude/project-thread-sh0iff)
+
+### Back closes a dialog
+
+With a Modal or the phone Menu open, the browser's Back closes it, as the ✕ does, and stays on the page; the next Back leaves (found in the live-site review, 2026-12-29; the user OKed it for every dialog). An open dialog adds one history entry with the page's own address; closed any other way, `dialogHistory.ts` steps back off it, and one dialog handing over to another (Repeat…, ⋯ to Settings) shares it. A link inside a dialog (`DialogLink`) and the move home after Delete group step off first, so the history is what it was without the dialog. For a page left by Back, it changes A dialog closes when its page is left above: that now needs a jump over several entries (a long press on Back). Why: on a phone Back is how people close a sheet. Rejected: only Add expense, because every dialog lost the page the same way; `replace` on the links, because Back after Delete group then led to the deleted group; going back one view in a two-step dialog (Delete group?), because the ✕ closes all of it.
+
+- The listener is added in `src/instrumentation-client.ts`, before Next's: popstate listeners on `window` run in the order they were added, and Next, told of a Back on the same address, restores the page and drops a Server Action's redirect on its way (read in next 16.4.6, `app-router-instance.js`).
+- Next's refresh writes over `history.state`, so the entry is remembered in memory too, and its mark is written again when the dialog is next drawn.
+- Limit: a dead Back press stays when the page changed by itself with a dialog open (Create group finished under the Menu), and may stay after a reload when a refresh dropped the mark and the dialog was not drawn again.
+- Limit: `goto` or a reload in the instant a dialog closes can be cancelled by the step back; E2E waits with `steppedBack`. Not tried: a real iPhone's swipe back, Android Chrome (it may close a dialog on Back by itself), Messenger's and Viber's browsers.
+
+(claude/project-thread-001mr3)

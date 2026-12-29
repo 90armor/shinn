@@ -24,6 +24,25 @@ export async function openDialog(
 }
 
 /**
+ * Waits until a dialog that was closed has taken its own history entry off
+ * (src/components/dialogHistory.ts). That step back comes just after the
+ * dialog is hidden, and would cancel a goto or reload started before it.
+ * Forward is then possible, which nothing on the page shows, so it asks the
+ * Navigation API.
+ */
+export async function steppedBack(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { navigation: { canGoForward: boolean } })
+            .navigation.canGoForward,
+      ),
+    )
+    .toBe(true);
+}
+
+/**
  * A Members tab row: one button whose accessible name starts with the
  * member's name ("Bo Bo In 2 of 2 expenses owes 3,333 MMK").
  */

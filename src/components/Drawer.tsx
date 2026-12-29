@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useBackCloses } from "./backButton";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
 
@@ -18,7 +19,8 @@ export type DrawerProps = {
  * A full-height panel from the left edge on native <dialog>, like Modal:
  * focus trap, Esc and top layer come from the browser. Closes on Esc, the
  * ✕ (named "Close menu"; top right, beside the nav's logo, mockup D-Menu) or
- * a click on the backdrop.
+ * a click on the backdrop, and on the browser's Back (`useBackCloses`). A link
+ * inside is a DialogLink.
  */
 export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -38,6 +40,8 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  useBackCloses(open, onClose);
 
   // The dialog has no padding and its panel fills it, so a click whose
   // target is the dialog itself landed on the ::backdrop.
