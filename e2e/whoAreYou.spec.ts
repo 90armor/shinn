@@ -142,9 +142,21 @@ test("Home says what you owe, only in a group where you said who you are", async
   expect(me).toMatch(/^[0-9a-f-]{36}$/);
   expect(sent.filter((body) => body !== "").length).toBeGreaterThan(0);
   expect(sent.join()).not.toContain(me);
+
+  // Taken back, the row counts the group's payments again.
+  await row.getByRole("link").click();
+  await page.getByRole("button", { name: /^You owe/ }).click();
+  await page
+    .getByRole("dialog", { name: "Su (you)", exact: true })
+    .getByRole("button", { name: "Not you?" })
+    .click();
+  await expect(ask(page)).toBeVisible();
+  await steppedBack(page);
+  await goHome();
+  await expect(row).toContainText("2 to settle");
 });
 
-test("the largest amount fits its Home row at 320px", async ({ page }) => {
+test("a ten-digit amount fits its Home row at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await createGroup(page, "E2E big", ["Aung", "Su"], "9999999998");
   await nameButton(page, "Aung").click();
