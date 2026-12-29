@@ -37,6 +37,20 @@ export function startLineKey(
 }
 
 /**
+ * What a draft depends on: the line it starts on, and every line with its
+ * amount and newest payment. Another key: the draft no longer fits the page.
+ */
+export function draftKey(
+  start: string,
+  lines: readonly PartPaymentLine[],
+): string {
+  const parts = lines.map(
+    (line) => `${lineKey(line)} ${line.amount.amount} ${line.lastPaymentId}`,
+  );
+  return [start, ...parts].join();
+}
+
+/**
  * What is left of `line` once the typed amount is paid, or "–" while the text
  * is not an amount the line can take.
  */

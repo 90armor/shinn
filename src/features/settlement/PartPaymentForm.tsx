@@ -28,6 +28,7 @@ import {
   type SettleFormState,
 } from "./formState";
 import {
+  draftKey,
   leftToPay,
   lineKey,
   startLineKey,
@@ -59,8 +60,7 @@ export function PartPaymentForm({
   const [open, setOpen] = useState(false);
   const [me] = useMe(groupId);
   const start = startLineKey(me, lines);
-  // The line this draft is about, once one is picked or an amount is typed for
-  // the one it starts on; null before that.
+  // The line picked here, null until then.
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   // Another value: a new, blank form.
@@ -100,12 +100,19 @@ export function PartPaymentForm({
     setOpen(state.error !== null);
     if (state.error === null) startOver();
   }
-  // That line has gone (the page was refreshed): the amount was typed for it,
-  // and must not be saved for another one.
-  if (picked !== null && !lines.some((one) => lineKey(one) === picked)) {
-    startOver();
-  }
   const [dismissed, setDismissed] = useState<SettleFormState | null>(null);
+  // A draft is for the lines it was typed over. Once one is paid or changes
+  // (or this device's user does), it could go to another person's line, or
+  // record again what a friend has just recorded: it starts over.
+  const linesKey = draftKey(start, lines);
+  const [seenLines, setSeenLines] = useState(linesKey);
+  if (linesKey !== seenLines) {
+    setSeenLines(linesKey);
+    startOver();
+    // Its error goes too, but never one that arrives with the change.
+    if (state === seen) setDismissed(state);
+    if (lines.length === 0) setOpen(false);
+  }
   // What the user closed the dialog on is not shown again; the draft stays.
   const shown = state !== dismissed ? state : initialState(groupId);
   // With one line there are no pills to hold an error about its members.
@@ -127,7 +134,6 @@ export function PartPaymentForm({
   const readTyped = ({ target }: SyntheticEvent) => {
     if (target instanceof HTMLInputElement && target.name === "amount") {
       setTyped(target.value);
-      if (line) setPicked(lineKey(line));
     }
   };
 

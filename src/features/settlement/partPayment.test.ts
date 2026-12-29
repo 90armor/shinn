@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Money } from "@/lib/money";
 import {
+  draftKey,
   leftToPay,
   lineKey,
   startLineKey,
@@ -44,6 +45,32 @@ describe("startLineKey", () => {
   it("a line's key does not depend on its amount, but on who pays whom", () => {
     expect(lineKey({ ...myaToAung, amount: mmk(1n) })).toBe(lineKey(myaToAung));
     expect(lineKey(line(AUNG, MYA))).not.toBe(lineKey(myaToAung));
+  });
+});
+
+describe("draftKey", () => {
+  const lines = [line(MYA, AUNG), line(SU, AUNG)];
+  const key = draftKey("", lines);
+
+  it("is the same for the same lines, read again", () => {
+    expect(draftKey("", [line(MYA, AUNG), line(SU, AUNG)])).toBe(key);
+  });
+
+  it.each([
+    ["a line has gone", "", [lines[0]]],
+    [
+      "a line's amount changed",
+      "",
+      [{ ...lines[0], amount: mmk(1n) }, lines[1]],
+    ],
+    [
+      "a payment was recorded, with the same amount left (an expense came too)",
+      "",
+      [{ ...lines[0], lastPaymentId: "s-1" }, lines[1]],
+    ],
+    ["it starts on another line", lineKey(lines[0]), lines],
+  ])("differs when %s", (_, start, changed) => {
+    expect(draftKey(start, changed)).not.toBe(key);
   });
 });
 

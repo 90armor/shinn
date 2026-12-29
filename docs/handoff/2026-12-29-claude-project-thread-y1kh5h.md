@@ -17,3 +17,4 @@
 
 - `transfersAfterPayments` wants payments oldest first; `listSettlements` returns them newest first.
 - A dialog whose opener goes on success must stay mounted (PartPaymentForm renders with no lines), or it is removed while open and cannot step back off its history entry.
+- A form that keeps a draft while closed outlives the row it is about: tie the draft to what it was typed over (`draftKey`). Three review rounds each found another way for the amount to reach the wrong line.

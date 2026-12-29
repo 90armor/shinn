@@ -15,6 +15,8 @@ import {
 test.describe.configure({ mode: "parallel" });
 test.use({ viewport: { width: 375, height: 812 } });
 
+const CHECK_MS = 15_000; // KeepGroupCurrent
+
 /** Aung pays `amount` for everyone, so each of the others owes Aung. */
 async function createGroup(page: Page, others: string[], amount: string) {
   await page.goto("/groups/new");
@@ -161,25 +163,61 @@ test("the picked line is paid meanwhile: the only one left can still be paid", a
   await expect(lines(page)).toContainText("Mya pays Aung 600 MMK");
 });
 
-test("the line it started on is paid meanwhile: what was typed for it is dropped", async ({
+for (const [name, me] of [
+  ["the line it started on", "Mya"],
+  ["a line, before anyone was chosen", null],
+] as const) {
+  test(`an amount typed for ${name} is dropped when that line is paid meanwhile`, async ({
+    page,
+  }) => {
+    await createGroup(page, ["Mya", "Su"], "3000");
+    if (me) {
+      await page
+        .getByRole("region", { name: "Who are you?" })
+        .getByRole("button", { name: me, exact: true })
+        .click();
+    }
+    const dialog = await openPart(page);
+    await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(
+      me ? 1 : 0,
+    );
+    await dialog.getByLabel("Amount paid (MMK)").fill("700");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await steppedBack(page);
+    await markPaid(lines(page).filter({ hasText: "Mya" }).getByRole("button"));
+    await expect(lines(page)).toHaveCount(1);
+
+    await openPart(page);
+    await expect(dialog.getByText("Su pays Aung")).toBeVisible();
+    await expect(dialog.getByLabel("Amount paid (MMK)")).toHaveValue("");
+  });
+}
+
+test("an amount kept in the form is dropped when a friend records a payment on that line", async ({
   page,
 }) => {
-  await createGroup(page, ["Mya", "Su"], "3000");
-  await page
-    .getByRole("region", { name: "Who are you?" })
-    .getByRole("button", { name: "Mya", exact: true })
-    .click();
+  await page.clock.install();
+  // splitEqually(2000, 2) = 1,000 each; 1,000 - 400 = 600.
+  await createGroup(page, ["Mya"], "2000");
   const dialog = await openPart(page);
-  await expect(dialog.getByRole("radio", { name: "Mya → Aung" })).toBeChecked();
-  await dialog.getByLabel("Amount paid (MMK)").fill("700");
+  await dialog.getByLabel("Amount paid (MMK)").fill("400");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   await steppedBack(page);
-  await markPaid(lines(page).filter({ hasText: "Mya" }).getByRole("button"));
-  await expect(lines(page)).toHaveCount(1);
 
+  const friend = await page.context().newPage();
+  await friend.goto(page.url());
+  const theirs = await openPart(friend);
+  await theirs.getByLabel("Amount paid (MMK)").fill("400");
+  await theirs.getByRole("button", { name: "Save payment" }).click();
+  await expect(lines(friend)).toContainText("600 MMK");
+  await friend.close();
+
+  await page.clock.runFor(CHECK_MS);
+  await expect(lines(page)).toContainText("600 MMK");
+  // Kept, it would be recorded twice: this page has now seen the payment.
   await openPart(page);
-  await expect(dialog.getByText("Su pays Aung")).toBeVisible();
   await expect(dialog.getByLabel("Amount paid (MMK)")).toHaveValue("");
 });
 

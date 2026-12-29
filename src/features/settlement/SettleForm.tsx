@@ -33,7 +33,7 @@ type Props = {
 /**
  * "Mark as paid" button for one "Who pays whom" line: one press records that
  * `from` paid `to` the full suggested `amount`, and the page refreshes and
- * the line goes; the same line can come back with a later expense. The
+ * the line goes; the same line can come back after another change. The
  * outcome is always a toast (savePayment): the line has no place for an alert,
  * and usually goes. When a press counts: SettleLines.
  */
