@@ -51,3 +51,7 @@ The invariant loops in `src/lib/split.test.ts` (equal split: 6,012 cases; shares
 ### Split edits in the activity log
 
 The activity log now shows a split-only edit: who was added or removed, the mode, each changed amount or share, and that a note changed (never its text). Supersedes "logs `expense.updated` with the same description and amount" above; "The activity snapshot has no notes" still holds. Details and why: scope-and-activity.md › An edit says what it changed. (claude/project-thread-l10j9p)
+
+### Amount before the note in an exact row
+
+An exact row has the amount first, then "What? (optional)", and an empty amount shows "0" or "0.00" like the Amount field. Changes the order in Per-person note above; what is posted is the same. Why: the wide note box came first and the amount box was blank, so amounts were typed into the note (live-site review, 2026-12-29; user's OK on the mockup). Rejected: the name left, the amount right and the note on a second line, because each person then takes two rows and the daily coffee run fills in the notes. (claude/project-thread-001mr3)

@@ -69,12 +69,25 @@ type Props = {
     exactNotes: readonly string[];
     shareCounts: readonly string[];
   };
+  /**
+   * Who Paid by starts on when nobody picked. It is known only after hydration
+   * and can change (Who are you?), and a radio already on the page ignores a
+   * new default: a new value here draws the group again, and only it, so the
+   * rest of the draft stays.
+   */
+  paidByPreset?: string;
   /** The field's error, or undefined (already hidden after a dismissed Modal). */
   error: (field: AddExpenseField) => string | undefined;
 };
 
 /** The visible fields of an expense, shared by the Add and Edit forms. */
-export function ExpenseFields({ currency, members, defaults, error }: Props) {
+export function ExpenseFields({
+  currency,
+  members,
+  defaults,
+  paidByPreset,
+  error,
+}: Props) {
   // The calendar's range, in the browser's time zone, as the server checks it
   // (schema.ts). "" before hydration: no bounds then, the calendar is closed.
   const today = useLocalToday();
@@ -145,6 +158,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
         error={error("description")}
       />
       <RadioGroup
+        key={paidByPreset}
         label="Paid by"
         name="payerId"
         appearance="pills"
@@ -198,6 +212,7 @@ export function ExpenseFields({ currency, members, defaults, error }: Props) {
           legend="Exact amounts"
           hint={`Each person's amount in ${currency}, and what they had if you like. Leave blank for anyone not sharing.`}
           inputMode={wholeUnits ? "numeric" : "decimal"}
+          placeholder={example}
           className={SHOWN_WHEN.exact}
           members={members}
           defaults={defaults}
@@ -225,6 +240,8 @@ type SplitRowsProps = Pick<Props, "members" | "defaults" | "error"> & {
   legend: string;
   hint: string;
   inputMode: "numeric" | "decimal";
+  /** An empty exact amount: "0" / "0.00", as in the Amount field. */
+  placeholder?: string;
   className: string;
   preview: SplitPreview | null;
 };
@@ -262,6 +279,7 @@ function SplitRows({
   legend,
   hint,
   inputMode,
+  placeholder,
   className,
   members,
   defaults,
@@ -320,6 +338,7 @@ function SplitRows({
               key={member.id}
               member={member}
               inputMode={inputMode}
+              placeholder={placeholder}
               defaults={defaults}
               error={error}
             />
@@ -404,14 +423,22 @@ function ShareRow({ member, amount, defaults, error }: ShareRowProps) {
 type ExactRowProps = Pick<Props, "defaults" | "error"> & {
   member: { id: string; name: string };
   inputMode: "numeric" | "decimal";
+  placeholder: string | undefined;
 };
 
 /**
  * One exact row, as in the mockup: the member's name (the amount's label),
- * then the optional note and the amount side by side. The note posts in
- * exactNotes, in member order like the amounts.
+ * then the amount and the optional note side by side: the amount first, as
+ * what is typed goes there (user, 2026-12-29). The note posts in exactNotes,
+ * in member order like the amounts.
  */
-function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
+function ExactRow({
+  member,
+  inputMode,
+  placeholder,
+  defaults,
+  error,
+}: ExactRowProps) {
   const id = useId();
   const amountId = `${id}-amount`;
   const amountField = splitRowField(defaults, "exactAmounts", member.id);
@@ -429,6 +456,21 @@ function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
         </label>
         <div className="flex gap-2">
           <input
+            ref={amountTyping}
+            id={amountId}
+            name="exactAmounts"
+            inputMode={inputMode}
+            autoComplete="off"
+            placeholder={placeholder}
+            defaultValue={splitRowValue(defaults, "exactAmounts", member.id)}
+            aria-describedby={amountErrorId}
+            aria-invalid={amountError ? true : undefined}
+            className={cx(
+              fieldInputClassName(Boolean(amountError)),
+              "w-28 min-w-0 scroll-mt-24",
+            )}
+          />
+          <input
             name="exactNotes"
             aria-label={`What ${member.name} had (optional)`}
             placeholder="What? (optional)"
@@ -442,29 +484,15 @@ function ExactRow({ member, inputMode, defaults, error }: ExactRowProps) {
               "min-w-0 flex-1 scroll-mt-24",
             )}
           />
-          <input
-            ref={amountTyping}
-            id={amountId}
-            name="exactAmounts"
-            inputMode={inputMode}
-            autoComplete="off"
-            defaultValue={splitRowValue(defaults, "exactAmounts", member.id)}
-            aria-describedby={amountErrorId}
-            aria-invalid={amountError ? true : undefined}
-            className={cx(
-              fieldInputClassName(Boolean(amountError)),
-              "w-28 min-w-0 scroll-mt-24",
-            )}
-          />
         </div>
-        {noteError && (
-          <p id={noteErrorId} className="text-sm font-medium text-danger">
-            Error: {noteError}
-          </p>
-        )}
         {amountError && (
           <p id={amountErrorId} className="text-sm font-medium text-danger">
             Error: {amountError}
+          </p>
+        )}
+        {noteError && (
+          <p id={noteErrorId} className="text-sm font-medium text-danger">
+            Error: {noteError}
           </p>
         )}
       </div>
