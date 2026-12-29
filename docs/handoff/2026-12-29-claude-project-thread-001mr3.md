@@ -15,7 +15,7 @@
 
 ## Lessons
 
-- React misses `onChange` on a radio that was checked before the form's reset and is picked again: read it with `onInput`.
+- React misses `onChange` on a radio that was checked before the form's reset and is picked again: read it with `onClick`, which the arrow keys fire too.
 - A new `defaultValue` does not check a radio already on the page; the group needs a new `key`.
 - `popstate` listeners on `window` run in the order they were added, `capture` or not. To come before Next, add yours in `src/instrumentation-client.ts`.
 - After closing a dialog, E2E waits with `steppedBack` before `goto` or `reload`.

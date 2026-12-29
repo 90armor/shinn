@@ -8,8 +8,10 @@ const MARK = "shinnDialog";
 /** One for the page: every Modal and the Drawer share the browser's history. */
 const dialogHistory = createDialogHistory({
   href: () => window.location.href,
-  marked: () =>
-    Boolean((window.history.state as Record<string, unknown> | null)?.[MARK]),
+  marked: () => {
+    const state: unknown = window.history.state;
+    return typeof state === "object" && state !== null && MARK in state;
+  },
   // Next adds its own state to what we push (app-router.js, pushState).
   push: () => window.history.pushState({ [MARK]: true }, ""),
   mark: () =>

@@ -14,6 +14,8 @@ function createBrowser(entries: Entry[] = [page("/"), page("/g")]) {
   let queue: { run: () => void; at: number }[] = [];
   const browser = {
     seen: 0,
+    /** Steps back we asked for. */
+    asked: 0,
     /** The step back asked for never happens (another navigation won). */
     stuck: false,
     entries: () => entries.map(({ href, mark }) => (mark ? `${href}*` : href)),
@@ -65,6 +67,7 @@ function createBrowser(entries: Entry[] = [page("/"), page("/g")]) {
       entries[at] = { ...entries[at], mark: true };
     },
     back: () => {
+      browser.asked += 1;
       if (!browser.stuck) later(() => browser.move(-1), 0);
     },
     later,
@@ -157,6 +160,8 @@ describe("a dialog closed any other way", () => {
     list.close();
     const form = browser.open();
     browser.run();
+    // The same entry: not one off and another on.
+    expect(browser.asked).toBe(0);
     expect(browser.entries()).toEqual(["/", "/g", "/g*"]);
     browser.move(-1);
     expect(form.isOpen).toBe(false);

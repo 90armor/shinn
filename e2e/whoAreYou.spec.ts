@@ -181,19 +181,26 @@ test("Paid by starts on the chosen person, and a picked payer or a draft is kept
   await expect(payer("Su")).toBeChecked();
 
   // A picked payer stays when the answer changes; an untouched one follows.
-  const answerAung = async () => {
+  const answer = async (name: string) => {
     await page.getByRole("button", { name: /^You (owe|get back)/ }).click();
     await page.getByRole("button", { name: "Not you?" }).click();
-    await nameButton(page, "Aung").click();
+    await nameButton(page, name).click();
   };
   await payer("May").check();
   await close.click();
-  await answerAung();
+  await answer("Aung");
   await addExpenseOpener(page).click();
   await expect(payer("May")).toBeChecked();
   await amount.fill("3");
   await add.getByRole("button", { name: "Add expense" }).click();
   await expect(add).toBeHidden();
+  await addExpenseOpener(page).click();
+  await expect(payer("Aung")).toBeChecked();
+
+  // A tap on the preset itself is a pick.
+  await payer("Aung").click();
+  await close.click();
+  await answer("Su");
   await addExpenseOpener(page).click();
   await expect(payer("Aung")).toBeChecked();
 });

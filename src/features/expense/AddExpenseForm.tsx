@@ -220,9 +220,10 @@ export function AddExpenseForm({
           ref={formRef}
           id={formId}
           action={formAction}
-          // Not onChange: after the form's reset React misses a click on the
-          // radio that was checked before it.
-          onInput={({ target }) => {
+          // Not onChange: a tap on the preset itself is a pick too, and after the
+          // form's reset React misses one on the radio checked before it. The
+          // arrow keys click as well.
+          onClick={({ target }) => {
             if (target instanceof HTMLInputElement && target.name === "payerId")
               setPickedPayer(target.value);
           }}
