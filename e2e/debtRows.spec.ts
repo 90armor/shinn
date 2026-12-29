@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addExpenseOpener, openDialog, waitForHydration } from "./helpers";
+import {
+  addExpenseOpener,
+  openDialog,
+  waitForHydration,
+  steppedBack,
+} from "./helpers";
 
 // Who pays whom rows (review PR B): initials "A → B", the amount as a
 // right-aligned column, a shorter "Mark paid" button on
@@ -33,6 +38,7 @@ async function groupWithDebts(page: Page, total: string) {
     .check();
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
   const lines = page
     .getByRole("region", { name: "Who pays whom" })
     .getByRole("list", { name: "Who pays whom" })

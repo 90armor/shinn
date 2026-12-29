@@ -18,5 +18,5 @@
 - React misses `onChange` on a radio that was checked before the form's reset and is picked again: read it with `onClick`, which the arrow keys fire too.
 - A new `defaultValue` does not check a radio already on the page; the group needs a new `key`.
 - `popstate` listeners on `window` run in the order they were added, `capture` or not. To come before Next, add yours in `src/instrumentation-client.ts`.
-- After closing a dialog, E2E waits with `steppedBack` before `goto` or `reload`.
+- After closing a dialog, E2E waits with `steppedBack` before `goto`, `reload`, a scroll or a clock jump. To find a missing one, delay `history.back()` in `backButton.ts` by about 12 ms for one run.
 - A cloud container's Chromium may not match the repo's Playwright version: run E2E with a scratch config outside the repo that sets `launchOptions.executablePath`.

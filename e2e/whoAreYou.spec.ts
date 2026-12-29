@@ -44,6 +44,7 @@ async function createGroup(
     .check();
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 function ask(page: Page): Locator {
@@ -390,6 +391,7 @@ test.describe("phone", () => {
     const at = await centre(me);
     await seen.getByRole("button", { name: "Close" }).press("Enter");
     await expect(seen).toBeHidden();
+    await steppedBack(page); // it would scroll the page back
     const row = await centre(memberRowButton(members, "Ko"));
     await page.evaluate((by) => window.scrollBy(0, by), row.y - at.y);
     await stopClock(page);

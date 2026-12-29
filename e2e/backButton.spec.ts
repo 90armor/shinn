@@ -41,6 +41,14 @@ async function createGroup(page: Page, name: string) {
   return url;
 }
 
+/** Our place in the browser's history; nothing on the page shows it. */
+const historyIndex = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { navigation: { currentEntry: { index: number } } })
+        .navigation.currentEntry.index,
+  );
+
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name });
 
@@ -109,10 +117,13 @@ test("the Menu: Back closes it, and a link in it returns here in one Back", asyn
   await expect(menu).toBeHidden();
   await expect(page).toHaveURL(/\/$/);
 
+  const home = await historyIndex(page);
   await opener.click();
   await menu.getByRole("link", { name: "About and privacy" }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(menu).toBeHidden();
+  // Right after Home: the Menu's own entry is not left between them.
+  expect(await historyIndex(page)).toBe(home + 1);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(menu).toBeHidden();

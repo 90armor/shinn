@@ -26,9 +26,9 @@ export async function openDialog(
 /**
  * Waits until a dialog that was closed has taken its own history entry off
  * (src/components/dialogHistory.ts). That step back comes just after the
- * dialog is hidden, and would cancel a goto or reload started before it.
- * Forward is then possible, which nothing on the page shows, so it asks the
- * Navigation API.
+ * dialog is hidden: it would cancel a goto or reload started before it, and
+ * undo a scroll. Also before moving a mocked clock on. Forward is then
+ * possible, which nothing on the page shows, so it asks the Navigation API.
  */
 export async function steppedBack(page: Page): Promise<void> {
   await expect

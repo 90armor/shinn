@@ -8,6 +8,7 @@ import {
   pickDate,
   shortDayText,
   utcDay,
+  steppedBack,
 } from "./helpers";
 
 // Browser time zone UTC, so the browser's today is utcDay(0).
@@ -23,6 +24,7 @@ async function addMember(page: Page, name: string) {
   await dialog.getByLabel("Member name").fill(name);
   await dialog.getByRole("button", { name: "Add member" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 test("Repeat…: lists one row per description and adds the picked one again, filled in and dated today", async ({

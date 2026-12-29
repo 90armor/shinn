@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addExpenseOpener, openDialog, openTab, toast } from "./helpers";
+import {
+  addExpenseOpener,
+  openDialog,
+  openTab,
+  toast,
+  steppedBack,
+} from "./helpers";
 
 async function addMember(page: Page, name: string) {
   const members = await openTab(page, "Members");
@@ -11,6 +17,7 @@ async function addMember(page: Page, name: string) {
   await dialog.getByLabel("Member name").fill(name);
   await dialog.getByRole("button", { name: "Add member" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 test("Share summary: the newest expense with notes, then who pays whom, copied as plain text", async ({

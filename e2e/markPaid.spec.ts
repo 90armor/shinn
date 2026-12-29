@@ -64,6 +64,7 @@ async function addExpense(
   }
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 function lines(page: Page): Locator {

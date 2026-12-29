@@ -9,6 +9,7 @@ import {
   openTab,
   toast,
   waitForHydration,
+  steppedBack,
 } from "./helpers";
 
 // A deleted expense can be restored for 7 days: from the delete's toast, or
@@ -37,6 +38,7 @@ async function groupWithLunch(page: Page, name: string) {
     .check();
   await add.getByRole("button", { name: "Add expense" }).click();
   await expect(add).toBeHidden();
+  await steppedBack(page);
 }
 
 async function deleteLunch(page: Page) {
@@ -49,6 +51,7 @@ async function deleteLunch(page: Page) {
   );
   await confirm.getByRole("button", { name: "Delete expense" }).click();
   await expect(confirm).toBeHidden();
+  await steppedBack(page);
   await expect(expenseRowButton(expenses, "Lunch")).toHaveCount(0);
   return expenses;
 }

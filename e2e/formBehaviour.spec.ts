@@ -68,6 +68,7 @@ async function addMember(page: Page, name: string) {
   await dialog.getByLabel("Member name").fill(name);
   await dialog.getByRole("button", { name: "Add member" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
   await expect(
     (await members(page)).getByText(name, { exact: true }),
   ).toBeVisible();
@@ -95,6 +96,7 @@ async function addExpenseFor(
   }
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 test("member Modals: a remove closes on success; a duplicate name and an in-use member keep the dialog open", async ({

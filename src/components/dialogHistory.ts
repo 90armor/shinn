@@ -13,8 +13,11 @@ export type HistoryPort = {
   later: (run: () => void, ms: number) => void;
 };
 
-/** Long past any real step back: then it is not coming. */
-const STEP_LOST_MS = 1000;
+/**
+ * Long past any real step back, also on a slow phone: then it is not coming.
+ * One that came later still would reach Next, which redraws the page.
+ */
+const STEP_LOST_MS = 3000;
 
 /**
  * Makes the browser's Back close an open dialog instead of leaving the page.
