@@ -146,11 +146,11 @@ test("Home says what you owe, only in a group where you said who you are", async
 
 test("the largest amount fits its Home row at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await createGroup(page, "E2E big", ["Aung", "Su"], "9999999999.99");
+  await createGroup(page, "E2E big", ["Aung", "Su"], "9999999998");
   await nameButton(page, "Aung").click();
   await page.getByRole("link", { name: "Groups", exact: true }).click();
   const row = page.getByRole("main").getByRole("listitem");
-  const pill = row.getByText(/^You get back 4,999,999,999\.99 USD$/);
+  const pill = row.getByText(/^You get back 4,999,999,999\.00 USD$/);
   await expect(pill).toBeVisible();
   const [inner, outer] = [
     (await pill.boundingBox())!,

@@ -73,7 +73,7 @@ describe("ToastViewport", () => {
     // left = sidebar 15rem (17.5rem from lg) + the 0.75rem side gap; not inside a dialog, which
     // covers the whole window.
     expect(render(null)).toContain(
-      "md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73",
+      "md:not-in-[dialog]:left-[calc(--spacing(63)+var(--edge-left))] lg:not-in-[dialog]:left-[calc(--spacing(73)+var(--edge-left))]",
     );
   });
 

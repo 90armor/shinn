@@ -78,6 +78,9 @@ test("sideways, the page keeps clear of the notch", async ({ page }) => {
   await setInsets(page, { left: 62, right: 62, bottom: 21 });
   const sidebar = page.getByRole("complementary");
   await expect.poll(async () => (await sidebar.boundingBox())!.x).toBe(62);
+  // The toast centres on what is right of the sidebar (240px): 252px and on.
+  const toast = page.locator("[data-toast-region]").first();
+  expect((await toast.boundingBox())!.x).toBe(62 + 252);
   const main = (await page.getByRole("main").boundingBox())!;
   expect(main.x + main.width).toBe(956 - 62);
   expect(
