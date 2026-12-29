@@ -189,17 +189,22 @@ test("opened again while it still slides out, the sheet comes back to rest", asy
   await settled(page);
   const rest = (await sheet(page).boundingBox())!.y;
   await takeTops(page);
-  await page.evaluate(() => {
+  // Pressed again in the first frame that shows the closed sheet on its way.
+  await page.evaluate((from) => {
     const dialog = document.querySelector("dialog[open]")!;
-    dialog.addEventListener("close", () => {
-      const button = document.querySelector<HTMLElement>(
-        '[aria-label="Group menu"]',
-      );
-      setTimeout(() => button?.click(), 80);
-    });
-  });
+    const button = document.querySelector<HTMLElement>(
+      '[aria-label="Group menu"]',
+    )!;
+    const frame = () => {
+      if (dialog.getBoundingClientRect().top > from + 20) {
+        button.click();
+        document.body.dataset.pressedAgain = "";
+      } else requestAnimationFrame(frame);
+    };
+    dialog.addEventListener("close", frame, { once: true });
+  }, rest);
   await page.keyboard.press("Escape");
-  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.locator("body")).toHaveAttribute("data-pressed-again");
   await expect(sheet(page)).toHaveCount(1);
   await settled(page);
   expect((await sheet(page).boundingBox())!.y).toBeCloseTo(rest, 0);
@@ -207,6 +212,29 @@ test("opened again while it still slides out, the sheet comes back to rest", asy
   expect(await takeTops(page)).not.toContain(null);
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
+});
+
+test("closed over the keyboard, the sheet does not come in from there next time", async ({
+  page,
+}) => {
+  const menu = await openGroup(page);
+  await menu.click();
+  await settled(page);
+  const box = (await sheet(page).boundingBox())!;
+  const handle = await sheet(page).elementHandle();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await settled(page);
+  // What useKeyboardRoom leaves on it.
+  await handle!.evaluate((el) =>
+    (el as HTMLElement).style.setProperty("--sheet-bottom", "400px"),
+  );
+  await takeTops(page);
+  await menu.click();
+  await settled(page);
+  const tops = (await takeTops(page)).filter((top) => top !== null);
+  // It starts its own height, the 8px gap and 1rem lower than it rests.
+  expect(Math.max(...tops)).toBeLessThanOrEqual(box.y + box.height + 25);
 });
 
 test("on desktop a dialog fades in and out", async ({ page }) => {
