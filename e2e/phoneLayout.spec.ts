@@ -268,7 +268,7 @@ test.describe("phone layout", () => {
         fitsAbove: d.getBoundingClientRect().top >= 48,
       };
     });
-    expect(edges).toEqual({ radius: "12px", border: "1px", fitsAbove: true });
+    expect(edges).toEqual({ radius: "28px", border: "1px", fitsAbove: true });
     await dialog.getByLabel("Amount (USD)").fill("24.00");
     await dialog.getByLabel("Description (optional)").fill("Coffee");
     await dialog

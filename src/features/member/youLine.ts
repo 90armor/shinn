@@ -1,6 +1,7 @@
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import {
   memberStatus,
+  youWords,
   type MemberStatus,
 } from "@/features/balance/memberStatus";
 import type { Money } from "@/lib/money";
@@ -25,11 +26,12 @@ export function youLine(
   transfers: readonly BalanceTransfer[],
 ): YouLine {
   const { label, amount, tone } = memberStatus(net);
+  const words = youWords(label);
   switch (label) {
     case "owes": {
       const to = transfers.filter(({ from }) => from.id === memberId);
       return {
-        words: "You owe",
+        words,
         amount,
         className: "text-owe",
         tone,
@@ -39,7 +41,7 @@ export function youLine(
     case "gets back": {
       const from = transfers.filter(({ to }) => to.id === memberId);
       return {
-        words: "You get back",
+        words,
         amount,
         className: "text-owed",
         tone,
@@ -48,7 +50,7 @@ export function youLine(
     }
     case "settled up":
       return {
-        words: "You're settled up",
+        words,
         amount,
         className: "",
         tone,

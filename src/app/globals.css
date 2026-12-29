@@ -54,6 +54,9 @@
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  /* Every card, dialog and toast, so their corners match each other and sit
+     well inside a phone's round screen corners. */
+  --radius-card: 1.75rem;
 
   --shadow-card:
     0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)),
@@ -93,7 +96,21 @@
   color-scheme: dark;
 }
 
+/* Room the screen's own edges need: the notch, round corners and the iPhone's
+   home line. 0 where there is none, or where the browser's bars cover it. The
+   browser tells it only with viewportFit "cover" (layout.tsx), which also ends
+   its own margins, so body and the fixed parts below use these. */
+:root {
+  --edge-top: env(safe-area-inset-top, 0px);
+  --edge-right: env(safe-area-inset-right, 0px);
+  --edge-bottom: env(safe-area-inset-bottom, 0px);
+  --edge-left: env(safe-area-inset-left, 0px);
+  /* Under a fixed bottom bar's buttons, or a toast. */
+  --bottom-gap: max(1rem, var(--edge-bottom));
+}
+
 body {
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -104,7 +121,7 @@ body {
    (Toast.tsx) and what gets the focus is scrolled clear of it. */
 @media (width < 48rem) {
   :root:has([data-bottom-bar]) {
-    --toast-bottom: 6rem;
-    scroll-padding-bottom: 6rem;
+    --toast-bottom: calc(5rem + var(--bottom-gap));
+    scroll-padding-bottom: calc(5rem + var(--bottom-gap));
   }
 }

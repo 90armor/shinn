@@ -34,7 +34,7 @@ const STICKY = "sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]";
 
 export function Table({ caption, columns, rows, rowKeys }: TableProps) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div className="overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full border-collapse text-sm">
         <caption className="px-4 py-3 text-left font-medium text-ink">
           {caption}

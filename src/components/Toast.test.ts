@@ -66,14 +66,14 @@ describe("ToastViewport", () => {
     expect(html).toMatch(
       /^<div role="status" aria-live="polite" data-toast-region="" class="[^"]*fixed[^"]*"><\/div>$/,
     );
-    expect(html).toContain("bottom-[var(--toast-bottom,--spacing(4))]");
+    expect(html).toContain("bottom-[var(--toast-bottom,var(--bottom-gap))]");
   });
 
   it("centres on the main column from md: the sidebar (w-60, lg w-70) is left of it", () => {
     // left = sidebar 15rem (17.5rem from lg) + the 0.75rem side gap; not inside a dialog, which
     // covers the whole window.
     expect(render(null)).toContain(
-      "md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73",
+      "md:not-in-[dialog]:left-[calc(--spacing(63)+var(--edge-left))] lg:not-in-[dialog]:left-[calc(--spacing(73)+var(--edge-left))]",
     );
   });
 

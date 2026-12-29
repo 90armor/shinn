@@ -202,6 +202,15 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 
 "Who are you?" / "You owe" is its own card 16px over the who-pays-whom card. Supersedes "the answer card is the one surface" in Group page hero + tabs above. Why: a person's own amount is what they look for first, and it is an answer to them, not one of the group's lines (groups-members.md › Who are you). (claude/project-thread-varg4g)
 
+## Fits the phone, one corner, app icon
+
+2026-12-29, from the user's screenshots on an iPhone 17 Pro Max, opened from the home screen. (claude/home-you-owe-179853089022722)
+
+- Room at the screen's edges: `viewportFit: "cover"` plus `env(safe-area-inset-*)`, read once in `globals.css` (`--edge-*`, `--bottom-gap`): `body` has them as padding, and what `body` can't move (bottom bars, toasts, the Menu, the sticky sidebar, a phone dialog's height) uses them itself. A phone dialog still floats 12px from the bottom, beside the home line; its padding keeps its buttons above it. Why: the bottom bar's button ended inside the strip of the home line. Where nothing is needed the sizes are as before. Text and controls are not scaled with the screen: on a small phone they would be too small to read and press.
+- One corner, `rounded-card` (28px), for every card, dialog and toast at every width; the calendar inside a dialog has 16px, so it nests. Why: 12px looked square beside the phone's own corners, and the user wants cards and pop-ups to match. Rejected: corners that grow with the phone's inset (the mockup's first idea), because cards and dialogs would then differ between phones and from desktop.
+- App icon: an "s" card over a green card, in the look of iOS's own icons (user's choice of four, over the plain white s). `icon.svg`, `favicon.ico` (16, 32, 48) and `apple-icon.png` (180px, square, opaque) are one design with its own colors, not tokens. Supersedes "the favicon tile follows" the primary token above. The wordmark in the app is unchanged.
+- No web manifest: a home screen app on iOS has its own storage, not Safari's, so one that opens "/" could show an empty list. Without it, the icon should open the page it was added from: add it from a group. Not checked on a phone.
+
 ## /dev/components
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.

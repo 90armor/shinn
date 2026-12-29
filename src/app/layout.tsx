@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { ToastProvider } from "@/components/Toast";
@@ -26,6 +26,10 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Shinn", type: "website" },
   twitter: { card: "summary_large_image" },
 };
+
+// The page reaches the screen's edges and leaves the room they need itself
+// (globals.css › --edge-top), so a bottom bar stays clear of the home line.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 // The inline script sets data-theme on <html> from this device's stored
 // choice before first paint (preventing-flash-before-hydration.md › Themes).

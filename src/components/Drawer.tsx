@@ -57,12 +57,12 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       onClick={closeOnBackdrop}
-      className="m-0 h-dvh max-h-none w-[300px] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
+      className="m-0 h-dvh max-h-none w-[calc(300px+var(--edge-left))] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
     >
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 outline-none"
+        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
       >
         <Button
           variant="quiet"
@@ -71,7 +71,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
           onClick={onClose}
           data-drawer-close=""
           size="icon"
-          className="absolute top-4 right-4"
+          className="absolute top-[calc(1rem+var(--edge-top))] right-4"
         >
           <CloseIcon />
         </Button>

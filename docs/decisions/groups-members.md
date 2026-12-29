@@ -164,6 +164,13 @@ Over the who-pays-whom card (never on Get started) a card asks "Who are you?" wi
 - Words in clay or green and the amount in ink, as in the Members tab (the user's earlier choice).
 - Limit: after deleting a group and Undo, and once 10 other groups have been opened since, it asks once more. (claude/project-thread-varg4g)
 
+### Home says what you owe
+
+A row on Home whose group has payments left says "You owe 55,167 MMK" (clay), "You get back 123.00 USD" or "You're settled up" (green) once this device answered "Who are you?" there; with no answer, a hidden question or a member removed since, it still says "3 to settle". "Settled up" and "No expenses yet" are unchanged. Supersedes the pill's words in Home groups list above. Why: people open Home to see what they owe themselves (live-site review, 2026-12-29).
+
+- Who are you stays on the device: the server sends the words for every member (`standings` in `groupOverview.ts`) and the browser picks. Whoever asks already holds the group's link, so this tells them nothing new. Rejected: sending the member id with the request.
+- Rejected: one total over all groups (currencies differ, and only the shown rows are loaded); amounts in the sidebar (every page would ask the server). (claude/home-you-owe-179853089022722)
+
 ### Who are you also sets Paid by, and Back in the Menu and after Delete group
 
 Who are you above: the answer now also presets Paid by in Add expense (expenses.md › Paid by starts on you). The answer itself is still never sent; a preset payer is posted like any chosen one. Groups nav above: Back with the drawer open closes only the drawer. Delete group above: `LeaveDeletedGroup` steps off the dialog's history entry before `router.replace("/")`. Why, for both: forms-and-pages.md › Back closes a dialog. (claude/project-thread-001mr3)

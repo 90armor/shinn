@@ -88,6 +88,7 @@ describe("HomeGroupsView with groups", () => {
         summary: "USD · 3 members · 30.00 spent",
         status: "settle",
         toSettle: 2,
+        standings: {},
       },
     });
     expect(html).toContain(">USD · 3 members · 30.00 spent<");
@@ -103,7 +104,12 @@ describe("HomeGroupsView with groups", () => {
     "draws the %s pill in its colours, with its words",
     (status, toSettle, label, tone, dot) => {
       const html = view([TRIP], {
-        [TRIP.id]: { summary: "MMK · 2 members", status, toSettle },
+        [TRIP.id]: {
+          summary: "MMK · 2 members",
+          status,
+          toSettle,
+          standings: {},
+        },
       });
       // The pill: rounded-full with padding (the dot inside has none).
       const pill = html.match(
@@ -120,13 +126,39 @@ describe("HomeGroupsView with groups", () => {
     },
   );
 
+  it("shows your own amount in a group where you said who you are", () => {
+    const SU = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+    const overview = {
+      summary: "USD · 3 members · 30.00 spent",
+      status: "settle",
+      toSettle: 2,
+      standings: {
+        [SU]: { status: "settled", label: "You get back 20.00 USD" },
+      },
+    } as const;
+    const html = view([{ ...TRIP, me: SU }, HOUSE], {
+      [TRIP.id]: overview,
+      [HOUSE.id]: overview,
+    });
+    expect(html).toMatch(
+      /bg-owed-subtle text-owed[^"]*"[^>]*><span[^>]*><\/span>[^<]*You get back 20\.00 USD</,
+    );
+    // The other group has no answer.
+    expect(html.match(/2 to settle/g)).toHaveLength(1);
+  });
+
   it("spans the tile over the summary rows only when there is an overview", () => {
     const tile = (html: string) =>
       html.match(/<span aria-hidden="true" class="([^"]*)">TB<\/span>/)![1];
     expect(tile(view([TRIP]))).not.toContain("row-span");
     const withOverview = tile(
       view([TRIP], {
-        [TRIP.id]: { summary: "MMK · 2 members", status: "empty", toSettle: 0 },
+        [TRIP.id]: {
+          summary: "MMK · 2 members",
+          status: "empty",
+          toSettle: 0,
+          standings: {},
+        },
       }),
     ).split(" ");
     expect(withOverview).toEqual(

@@ -1298,7 +1298,7 @@ test.describe("date picker on a phone", () => {
         const s = getComputedStyle(p);
         return [s.borderRadius, s.borderWidth];
       }),
-    ).toEqual(["12px", "1px"]);
+    ).toEqual(["16px", "1px"]);
 
     // No sideways scroll, in the dialog (a fixed top-layer box scrolls by
     // itself), the sheet's scrolling body (the form's parent) or the page.

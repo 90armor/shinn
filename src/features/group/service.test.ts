@@ -783,16 +783,23 @@ describe("group service (temp SQLite with migrations applied)", () => {
             summary: "USD · 3 members · 30.00 spent",
             status: "settle",
             toSettle: 2,
+            standings: {
+              [aung.id]: { status: "settled", label: "You get back 20.00 USD" },
+              [bobo.id]: { status: "settle", label: "You owe 10.00 USD" },
+              [ellie.id]: { status: "settle", label: "You owe 10.00 USD" },
+            },
           },
           [house.id]: {
             summary: "MMK · 2 members · 10,000 spent",
             status: "settled",
             toSettle: 0,
+            standings: {},
           },
           [empty.id]: {
             summary: "MMK · 1 member",
             status: "empty",
             toSettle: 0,
+            standings: {},
           },
         },
       });
@@ -808,6 +815,7 @@ describe("group service (temp SQLite with migrations applied)", () => {
               summary: "MMK · 1 member",
               status: "empty",
               toSettle: 0,
+              standings: {},
             },
           },
         },
@@ -834,6 +842,7 @@ describe("group service (temp SQLite with migrations applied)", () => {
             summary: "MMK · 1 member",
             status: "empty",
             toSettle: 0,
+            standings: {},
           },
         },
       });

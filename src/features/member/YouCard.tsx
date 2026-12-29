@@ -32,7 +32,7 @@ export type YouCardProps = {
   transfers: readonly BalanceTransfer[];
 };
 
-const CARD = "rounded-lg bg-surface shadow-card forced-colors:border";
+const CARD = "rounded-card bg-surface shadow-card forced-colors:border";
 const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 

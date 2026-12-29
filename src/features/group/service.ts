@@ -460,5 +460,6 @@ async function getGroupOverview(
     expenseAmounts: expenses.value.map((expense) => expense.amount),
     settlements: settlements.value,
     transferCount: balance.value.transfers.length,
+    members: balance.value.members,
   });
 }
