@@ -83,22 +83,35 @@ describe("ExpenseFields split rows", () => {
     );
   });
 
-  it("gives each exact row a note field beside the amount, named for the person", () => {
+  it("gives each exact row the amount, then a note field named for the person", () => {
     const row = rowsOf(render(), "Exact amounts").get("Aung")!;
     const inputs = row.match(/<input[^>]*>/g) ?? [];
     expect(inputs.map((input) => input.match(/name="([^"]*)"/)![1])).toEqual([
-      "exactNotes",
       "exactAmounts",
+      "exactNotes",
     ]);
-    expect(inputs[0]).toContain('aria-label="What Aung had (optional)"');
-    expect(inputs[0]).toContain('placeholder="What? (optional)"');
-    expect(inputs[0]).toContain('maxLength="40"');
+    expect(inputs[1]).toContain('aria-label="What Aung had (optional)"');
+    expect(inputs[1]).toContain('placeholder="What? (optional)"');
+    expect(inputs[1]).toContain('maxLength="40"');
     // The name labels the amount, as before.
-    const amountId = inputs[1].match(/id="([^"]*)"/)![1];
+    const amountId = inputs[0]!.match(/id="([^"]*)"/)![1];
     expect(row).toContain(`for="${amountId}"`);
     // Shares rows have no note.
     expect(rowsOf(render(), "Shares").get("Aung")).not.toContain("exactNotes");
   });
+
+  it.each<[CurrencyCode, string]>([
+    ["MMK", "0"],
+    ["USD", "0.00"],
+  ])(
+    "shows an empty %s amount as %s, like the Amount field",
+    (currency, zero) => {
+      const row = rowsOf(render(currency), "Exact amounts").get("Daw")!;
+      const amount = row.match(/<input[^>]*name="exactAmounts"[^>]*>/)![0];
+      expect(amount).toContain(`placeholder="${zero}"`);
+      expect(amount).toContain('value=""');
+    },
+  );
 
   it("shows a note error under its row, tied to the note field", () => {
     const html = renderToStaticMarkup(
@@ -117,6 +130,25 @@ describe("ExpenseFields split rows", () => {
     const note = row.match(/<input[^>]*name="exactNotes"[^>]*>/)![0];
     expect(note).toContain(`aria-describedby="${errorId}"`);
     expect(note).toContain('aria-invalid="true"');
+  });
+
+  it("shows an amount error before a note error, in the fields' order", () => {
+    const html = renderToStaticMarkup(
+      createElement(ExpenseFields, {
+        currency: "MMK",
+        members: MEMBERS,
+        defaults: DEFAULTS,
+        error: (field) =>
+          field === "exactAmounts.1" || field === "exactNotes.1"
+            ? field
+            : undefined,
+      }),
+    );
+    const row = rowsOf(html, "Exact amounts").get("Aung")!;
+    expect(row.match(/Error: [\w.]+/g)).toEqual([
+      "Error: exactAmounts.1",
+      "Error: exactNotes.1",
+    ]);
   });
 
   it("keeps each section's row errors in its own section", () => {

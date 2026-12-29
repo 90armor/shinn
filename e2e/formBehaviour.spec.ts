@@ -18,6 +18,7 @@ import {
   openEditExpense,
   openExpenseDetail,
   shortDayText,
+  steppedBack,
   openTab,
   pickDate,
   toast,
@@ -67,6 +68,7 @@ async function addMember(page: Page, name: string) {
   await dialog.getByLabel("Member name").fill(name);
   await dialog.getByRole("button", { name: "Add member" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
   await expect(
     (await members(page)).getByText(name, { exact: true }),
   ).toBeVisible();
@@ -94,6 +96,7 @@ async function addExpenseFor(
   }
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 test("member Modals: a remove closes on success; a duplicate name and an in-use member keep the dialog open", async ({
@@ -1361,6 +1364,7 @@ test("Edit group: a rename closes the dialog and updates title, tab, activity an
   await openEditGroup();
   await expect(dialog.getByLabel("Group name")).toHaveValue("ပုဂံ ခရီးစဉ်");
   await dialog.getByRole("button", { name: "Close" }).click();
+  await steppedBack(page);
 
   // RememberGroup re-ran with the new name.
   await page.goto("/");
@@ -1664,7 +1668,9 @@ test("a page left with its dialog open has it closed on return, and it opens aga
   const editGroup = page.getByRole("button", { name: "Edit group" });
   const dialog = await openDialog(page, editGroup, "Edit group");
 
-  await page.goBack();
+  // Back alone closes the dialog (backButton.spec.ts); a jump over two entries
+  // (a long press on Back) still leaves the page with it open.
+  await page.evaluate(() => window.history.go(-2));
   await expect(page).toHaveURL(/\/groups\/new$/);
   // New group is on screen (the URL changes first, and the dialog has a
   // "Group name" too). By role: a label also matches the hidden page's field.

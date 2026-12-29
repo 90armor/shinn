@@ -7,6 +7,7 @@ import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToastOnSuccess } from "@/components/Toast";
 import { useShowError } from "@/components/useShowError";
+import { useMe } from "@/features/member/useMe";
 import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fieldError } from "@/lib/formState";
@@ -22,6 +23,7 @@ import {
   type AddExpenseFormState,
   type AddExpenseFormValues,
 } from "./formState";
+import { paidByPreset } from "./paidBy";
 import { repeatChoices } from "./repeatChoices";
 import { RepeatList } from "./RepeatList";
 import type { Expense } from "./service";
@@ -70,6 +72,12 @@ export function AddExpenseForm({
   // uncontrolled fields take the new defaults.
   const [repeated, setRepeated] = useState<AddExpenseFormValues | null>(null);
   const [formKey, setFormKey] = useState(0);
+  // Paid by starts on this device's user. Once a payer is picked, it stays in
+  // the draft whatever "Who are you?" says later; a finished submit or another
+  // draft forgets it.
+  const [me] = useMe(groupId);
+  const preset = paidByPreset(me, members);
+  const [pickedPayer, setPickedPayer] = useState<string | null>(null);
   const choices = repeatChoices(repeatFrom);
   const formId = useId();
   const today = useLocalToday();
@@ -98,6 +106,7 @@ export function AddExpenseForm({
     setOpen(state.error !== null);
     // An error shows what was sent; a success starts blank.
     setRepeated(null);
+    setPickedPayer(null);
   }
   // Same dismissal as AddMemberForm: the state the user closed the Modal on
   // keeps its errors hidden on reopen; a finished submit shows again. Only
@@ -109,15 +118,25 @@ export function AddExpenseForm({
 
   // React resets uncontrolled fields after an action; defaults come from
   // state, so a failed submit keeps what was sent and a success clears it.
-  // With no error (first render or after a success) everyone shares and the
-  // date is today.
+  // With no error (first render or after a success) everyone shares, the date
+  // is today and Paid by is the preset.
   // The <dialog> stays mounted while closed, so Close/Esc keeps a draft.
   function pick(expense: Expense) {
     setRepeated(repeatExpenseFormValues(groupId, expense, today));
+    setPickedPayer(null);
     setFormKey((key) => key + 1);
     setRepeatOpen(false);
     setOpen(true);
   }
+
+  const defaults = repeated ?? {
+    ...state.values,
+    payerId: state.error ? state.values.payerId : preset,
+    date: state.error ? state.values.date : today,
+    participantIds: state.error
+      ? state.values.participantIds
+      : members.map((member) => member.id),
+  };
 
   return (
     <>
@@ -156,6 +175,7 @@ export function AddExpenseForm({
             // keeps the draft the user closed.
             if (repeated !== null) {
               setRepeated(null);
+              setPickedPayer(null);
               setFormKey((key) => key + 1);
             }
             setOpen(true);
@@ -200,6 +220,13 @@ export function AddExpenseForm({
           ref={formRef}
           id={formId}
           action={formAction}
+          // Not onChange: a tap on the preset itself is a pick too, and after the
+          // form's reset React misses one on the radio checked before it. The
+          // arrow keys click as well.
+          onClick={({ target }) => {
+            if (target instanceof HTMLInputElement && target.name === "payerId")
+              setPickedPayer(target.value);
+          }}
           className="flex flex-col gap-4"
         >
           {topError && (
@@ -215,15 +242,11 @@ export function AddExpenseForm({
           <ExpenseFields
             currency={currency}
             members={members}
-            defaults={
-              repeated ?? {
-                ...state.values,
-                date: state.error ? state.values.date : today,
-                participantIds: state.error
-                  ? state.values.participantIds
-                  : members.map((member) => member.id),
-              }
-            }
+            defaults={{
+              ...defaults,
+              payerId: pickedPayer ?? defaults.payerId,
+            }}
+            paidByPreset={preset}
             error={(field) =>
               showErrors ? fieldError(state, field) : undefined
             }

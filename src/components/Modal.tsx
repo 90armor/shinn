@@ -16,6 +16,7 @@ import {
   startSheetDrag,
   type SheetDragState,
 } from "@/lib/sheetSwipe";
+import { useBackCloses } from "./backButton";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
 import { useKeyboardRoom } from "./useKeyboardRoom";
@@ -49,7 +50,7 @@ const PHONE_QUERY = "(width < 40rem)";
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
  * otherwise it springs back. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
- * centred dialog. The ✕ sits at the end of the title row (user, PR G).
+ * centred dialog. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
  */
 export function Modal({
   open,
@@ -88,6 +89,7 @@ export function Modal({
   }, [open]);
   // After the effect above: it measures the open dialog.
   useKeyboardRoom(dialogRef, open);
+  useBackCloses(open, onClose);
 
   // Next keeps a page that was left, hidden (Activity), and a dialog still
   // modal there blocks every click on the next page. So it closes when its

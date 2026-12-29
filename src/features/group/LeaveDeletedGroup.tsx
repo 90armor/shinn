@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect } from "react";
+import { leaveDialogFirst } from "@/components/backButton";
 import { useToast } from "@/components/Toast";
 import { restoreGroupAction } from "./actions";
 import {
@@ -38,7 +39,10 @@ export function LeaveDeletedGroup({
   useEffect(() => {
     updateRecentGroups(deviceStorage, (list) => forgetGroup(list, groupId));
     announceRecentGroupsChange(window);
-    router.replace("/");
+    // Edit group is still open, with a history entry of its own: off it first,
+    // or the deleted group's page would stay one Back away.
+    const goHome = () => router.replace("/");
+    if (!leaveDialogFirst(goHome)) goHome();
     showToast("Group deleted", {
       // Just "Undo": the toast's text names what it undoes.
       label: "Undo",

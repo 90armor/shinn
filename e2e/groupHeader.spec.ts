@@ -4,6 +4,7 @@ import {
   openDialog,
   toast,
   waitForHydration,
+  steppedBack,
 } from "./helpers";
 
 // The group header (review PR A): the compact Share link field, the total
@@ -35,6 +36,7 @@ async function addExpense(page: Page, amount: string) {
     .check();
   await add.getByRole("button", { name: "Add expense" }).click();
   await expect(add).toBeHidden();
+  await steppedBack(page);
 }
 
 test("desktop: the meta line adds the total spent; the header buttons show, the phone bar does not", async ({

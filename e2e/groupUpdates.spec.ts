@@ -13,6 +13,7 @@ import {
   openEditExpense,
   openTab,
   waitForHydration,
+  steppedBack,
 } from "./helpers";
 
 // What a friend changes shows on an open group page without a reload
@@ -54,6 +55,7 @@ async function addExpense(page: Page, description: string) {
     .check();
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 /** The Expenses tab with its count, visible whichever tab is open. */
@@ -132,6 +134,7 @@ test("an open dialog is left alone, and the change shows after it closes", async
 
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
   await page.clock.runFor(CHECK_MS);
   await expect(expensesTab(page, 2)).toBeVisible();
   // The draft of a closed Add expense is still there after the refresh.
@@ -396,7 +399,8 @@ test("Back to a group page asks at once, also after a page was left with its dia
     page.getByRole("button", { name: "Edit group" }),
     "Edit group",
   );
-  await page.goBack();
+  // Back alone closes the dialog; a jump over two entries leaves with it open.
+  await page.evaluate(() => window.history.go(-2));
   await expect(
     page.getByRole("heading", { level: 1, name: "New group" }),
   ).toBeVisible();

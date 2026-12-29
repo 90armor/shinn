@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { DialogLink } from "@/components/DialogLink";
 
 /**
  * The way to the About page: in the sidebar and the phone's Menu (under the
@@ -12,12 +12,12 @@ export function AboutLink({
   onNavigate?: () => void;
 }) {
   return (
-    <Link
+    <DialogLink
       href="/about"
       onClick={onNavigate}
       className="inline-flex min-h-11 items-center self-start rounded-md text-sm text-muted underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       About and privacy
-    </Link>
+    </DialogLink>
   );
 }

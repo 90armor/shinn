@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   useEffect,
@@ -11,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button, buttonClassName } from "@/components/Button";
+import { DialogLink } from "@/components/DialogLink";
 import { Drawer } from "@/components/Drawer";
 import { MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
@@ -188,7 +188,7 @@ export function hidePhoneBarCss(groupId: string | null): string | null {
 
 function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <Link
+    <DialogLink
       href="/"
       aria-label="Shinn home"
       onClick={onNavigate}
@@ -198,7 +198,7 @@ function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
       )}
     >
       <Logo height={28} aria-hidden="true" />
-    </Link>
+    </DialogLink>
   );
 }
 
@@ -237,14 +237,14 @@ export function NavContent({
     <nav aria-label="Groups" className="flex flex-1 flex-col gap-6">
       <LogoLink onNavigate={onNavigate} />
       {!(noGroups && newGroupOnPage) && (
-        <Link
+        <DialogLink
           href="/groups/new"
           onClick={onNavigate}
           className={buttonClassName({ className: "w-full" })}
         >
           <PlusIcon />
           New group
-        </Link>
+        </DialogLink>
       )}
       {groups && groups.length > 0 && (
         <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -256,7 +256,7 @@ export function NavContent({
               const current = group.id === currentId;
               return (
                 <li key={group.id}>
-                  <Link
+                  <DialogLink
                     href={`/groups/${group.id}`}
                     aria-current={current ? "page" : undefined}
                     // The name stops at 2 lines; the whole name on hover.
@@ -276,7 +276,7 @@ export function NavContent({
                       {group.name}
                     </span>
                     <UpdatedDay updatedAt={group.updatedAt} />
-                  </Link>
+                  </DialogLink>
                 </li>
               );
             })}

@@ -4,6 +4,7 @@ import {
   openDialog,
   toast,
   waitForHydration,
+  steppedBack,
 } from "./helpers";
 
 // The phone's share menu (docs/decisions/groups-members.md › Phone share
@@ -96,6 +97,7 @@ async function addCoffee(page: Page) {
     .check();
   await add.getByRole("button", { name: "Add expense" }).click();
   await expect(add).toBeHidden();
+  await steppedBack(page);
 }
 
 /**

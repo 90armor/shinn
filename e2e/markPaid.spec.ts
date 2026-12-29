@@ -12,6 +12,7 @@ import {
   markPaid,
   openDialog,
   openTab,
+  steppedBack,
   toast,
   waitForHydration,
 } from "./helpers";
@@ -63,6 +64,7 @@ async function addExpense(
   }
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 function lines(page: Page): Locator {
@@ -330,6 +332,7 @@ test("the same line marked as paid on two devices is recorded once, and the seco
   await edit.getByRole("button", { name: "Close" }).click();
 
   await stale.clock.resume();
+  await steppedBack(stale);
   await stale.reload();
   await expect(
     (await openTab(stale, "Payments")).getByRole("listitem"),

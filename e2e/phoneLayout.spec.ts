@@ -6,6 +6,7 @@ import {
   openTab,
   toast,
   waitForHydration,
+  steppedBack,
 } from "./helpers";
 
 // Phone layout (mockup row D): below `md` Repeat… and Add expense are a bar at
@@ -62,6 +63,7 @@ async function addCoffee(page: Page) {
     .check();
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
+  await steppedBack(page);
 }
 
 /** The bar's box. Found by its attribute: it has no role or name of its own. */
