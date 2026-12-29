@@ -28,6 +28,7 @@ import {
   type SettleFormState,
 } from "./formState";
 import {
+  chosenLine,
   leftToPay,
   lineKey,
   startLineKey,
@@ -59,13 +60,12 @@ export function PartPaymentForm({
   const [open, setOpen] = useState(false);
   const [me] = useMe(groupId);
   const start = startLineKey(me, lines);
-  // The line picked here, null until then. One that has gone since (the page
-  // was refreshed) leaves none chosen: the amount was typed for that line.
+  // The line picked here, null until then.
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   // A saved payment starts the next one blank.
   const [formKey, setFormKey] = useState(0);
-  const line = lines.find((one) => lineKey(one) === (picked ?? start));
+  const line = chosenLine(picked, start, lines);
 
   const showToast = useToast();
   const [state, formAction, pending] = useActionState(

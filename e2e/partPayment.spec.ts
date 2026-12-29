@@ -3,6 +3,7 @@ import {
   addExpenseOpener,
   CONNECTION_FAILED,
   failActions,
+  markPaid,
   openDialog,
   openTab,
   steppedBack,
@@ -50,6 +51,7 @@ const left = (dialog: Locator) =>
 test("pays 30,000 of 55,167: the rest stays to pay, and Undo takes it back", async ({
   page,
 }) => {
+  // splitEqually(165501, 3) = 55,167 each; 55,167 - 30,000 = 25,167.
   await createGroup(page, ["Mya", "Su"], "165501");
   await page
     .getByRole("region", { name: "Who are you?" })
@@ -90,6 +92,7 @@ test("pays 30,000 of 55,167: the rest stays to pay, and Undo takes it back", asy
 test("asks who paid, refuses more than the line, and keeps what was entered", async ({
   page,
 }) => {
+  // splitEqually(165501, 3) = 55,167 each; 55,167 - 5,167 = 50,000.
   await createGroup(page, ["Mya", "Su"], "165501");
   const dialog = await openPart(page);
   const amount = dialog.getByLabel("Amount paid (MMK)");
@@ -130,9 +133,32 @@ test("asks who paid, refuses more than the line, and keeps what was entered", as
   );
 });
 
+test("the picked line is paid meanwhile: the only one left can still be paid", async ({
+  page,
+}) => {
+  // splitEqually(3000, 3) = 1,000 each; 1,000 - 400 = 600.
+  await createGroup(page, ["Mya", "Su"], "3000");
+  const dialog = await openPart(page);
+  await dialog.getByRole("radio", { name: "Su → Aung" }).check();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await steppedBack(page);
+  await markPaid(lines(page).filter({ hasText: "Su" }).getByRole("button"));
+  await expect(lines(page)).toHaveCount(1);
+
+  await openPart(page);
+  await expect(dialog.getByText("Mya pays Aung")).toBeVisible();
+  await dialog.getByLabel("Amount paid (MMK)").fill("400");
+  await expect(left(dialog)).toContainText("600 MMK");
+  await dialog.getByRole("button", { name: "Save payment" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(lines(page)).toContainText("Mya pays Aung 600 MMK");
+});
+
 test("a page that has not seen the payment records nothing, and says so", async ({
   page,
 }) => {
+  // splitEqually(2000, 2) = 1,000 each; 1,000 - 400 = 600.
   await createGroup(page, ["Mya"], "2000");
   const old = await page.context().newPage();
   await old.goto(page.url());

@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { appError } from "@/lib/appError";
 import type { Money } from "@/lib/money";
-import { savePayment, SettleForm, undoPayment } from "./SettleForm";
+import {
+  savePayment,
+  SettleForm,
+  showSettleToast,
+  undoPayment,
+} from "./SettleForm";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const AUNG = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", name: "Aung" };
@@ -144,6 +149,38 @@ describe("savePayment", () => {
       /^Error: Bo Bo pays Aung 631,192 MMK\. Connection problem\. Try again\./,
     );
     expect(extra).toBe("failed");
+  });
+});
+
+describe("showSettleToast (also a part payment's)", () => {
+  it("names the amount it is given, with Undo; Not saved has none", () => {
+    const showToast = vi.fn();
+    const line = {
+      from: BO_BO,
+      to: AUNG,
+      amount: { amount: 30_000n, currency: "MMK" as const },
+    };
+    const values = {
+      groupId: GROUP_ID,
+      fromId: BO_BO.id,
+      toId: AUNG.id,
+      amount: "30,000",
+      lastPaymentId: "",
+      lineAmount: "55167",
+    };
+    showSettleToast(
+      { error: null, values, settlementId: "s1" },
+      line,
+      showToast,
+    );
+    showSettleToast({ error: null, values, changed: true }, line, showToast);
+    expect(showToast.mock.calls).toEqual([
+      [
+        "Bo Bo paid Aung 30,000 MMK",
+        expect.objectContaining({ label: "Undo" }),
+      ],
+      [expect.stringMatching(/^Not saved: /), "failed"],
+    ]);
   });
 });
 

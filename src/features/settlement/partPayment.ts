@@ -37,6 +37,20 @@ export function startLineKey(
 }
 
 /**
+ * The line the form is about: the picked one, or `start` until one is picked.
+ * A picked line that has gone since (the page was refreshed) leaves none, but
+ * the only line left is always it: there are no pills to pick it with.
+ */
+export function chosenLine(
+  picked: string | null,
+  start: string,
+  lines: readonly PartPaymentLine[],
+): PartPaymentLine | undefined {
+  if (lines.length === 1) return lines[0];
+  return lines.find((line) => lineKey(line) === (picked ?? start));
+}
+
+/**
  * What is left of `line` once the typed amount is paid, or "–" while the text
  * is not an amount the line can take.
  */

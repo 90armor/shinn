@@ -176,6 +176,12 @@ describe("addSettlementSchema", () => {
       });
     });
 
+    it("an amount that can't be read gets its own error, not the limit's", () => {
+      expect(fieldErrors({ amount: "", lineAmount: "33.34" })).toEqual({
+        amount: "Amount is required",
+      });
+    });
+
     it.each([["abc"], ["-1"], [42], [null]])(
       "rejects an unreadable line amount %j",
       (lineAmount) => {
