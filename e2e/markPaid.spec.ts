@@ -249,7 +249,7 @@ test("a friend's change that moves the lines pauses them for a second", async ({
   expect(actions.count).toBe(1);
 });
 
-test("the same line again after a payment: paused first, then a new payment", async ({
+test("a paid line goes and the others stay; the same line back after a new expense is a new payment", async ({
   page,
 }) => {
   const names = ["Aung", "Bo Bo", "Chit", "Daw Mya", "Ei Ei"];
@@ -277,27 +277,28 @@ test("the same line again after a payment: paused first, then a new payment", as
   const actions = countServerActions(page);
   await tap(page, await centre(mark(page, 3)));
 
-  // Settling Aung->Chit 2: Aung -8, Bo Bo -9, Chit +3, Daw Mya +6, Ei Ei +8.
-  // Greedy (again no ties): Bo Bo->Ei Ei 8 (Bo Bo -1), Aung->Daw Mya 6
-  // (Aung -2), Aung->Chit 2 (Chit +1), Bo Bo->Chit 1. "Aung pays Chit
-  // 2.00 USD" is back with the same key, so React keeps its SettleForm.
-  const after = [
-    "Bo Bo pays Ei Ei 8.00 USD",
-    "Aung pays Daw Mya 6.00 USD",
-    "Aung pays Chit 2.00 USD",
-    "Bo Bo pays Chit 1.00 USD",
-  ];
-  await expect(lines(page)).toContainText(after);
+  // Only the paid line goes (transfersAfterPayments); a second tap, on the
+  // line above, falls in the pause.
+  await expect(lines(page)).toContainText([
+    "Aung pays Ei Ei 8.00 USD",
+    "Bo Bo pays Daw Mya 6.00 USD",
+    "Bo Bo pays Chit 3.00 USD",
+  ]);
+  await expect(lines(page)).toHaveCount(3);
   await tap(page, await centre(mark(page, 2)));
   await page.clock.runFor(PAUSE_MS);
   await expect(mark(page, 2)).toBeEnabled();
-  await expect(lines(page)).toContainText(after);
   await expect(payments.getByRole("listitem")).toHaveCount(1);
   expect(actions.count).toBe(1);
 
+  // Aung owes Chit another 2.00: the same line, with the same key, is back.
   // Its hidden lastPaymentId followed the refreshed page: a real second
   // payment of the same line is not refused as a repeat.
-  await tap(page, await centre(mark(page, 2)));
+  await page.clock.resume();
+  await addExpense(page, "2", "Chit", ["Aung"]);
+  await expect(lines(page)).toHaveCount(4);
+  await stopClock(page);
+  await tap(page, await centre(mark(page, "Aung pays Chit 2.00 USD")));
   await expect(payments.getByRole("listitem")).toHaveCount(2);
 });
 

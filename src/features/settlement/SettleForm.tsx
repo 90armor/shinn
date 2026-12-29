@@ -16,6 +16,7 @@ import {
   toAmountFieldValue,
   toSettleFormState,
   toUndoPaymentFormState,
+  type SettleFormState,
   type SettleLine,
 } from "./formState";
 import { useSettleLines } from "./SettleLines";
@@ -31,10 +32,10 @@ type Props = {
 
 /**
  * "Mark as paid" button for one "Who pays whom" line: one press records that
- * `from` paid `to` the full suggested `amount`, and the page refreshes; the
- * line usually disappears, but the recomputed balance can contain the same
- * line again. The outcome is always a toast (savePayment): the line has
- * no place for an alert, and usually goes. When a press counts: SettleLines.
+ * `from` paid `to` the full suggested `amount`, and the page refreshes and
+ * the line goes; the same line can come back after another change. The
+ * outcome is always a toast (savePayment): the line has no place for an alert,
+ * and usually goes. When a press counts: SettleLines.
  */
 export function SettleForm({
   groupId,
@@ -111,7 +112,16 @@ export async function savePayment(
   const state = await keepFormOnFailure(settle, (error) =>
     toSettleFormState(error, values),
   )({ error: null, values }, formData);
-  const { settlementId } = state;
+  showSettleToast(state, line, showToast);
+}
+
+/** The outcome of a payment, in full or in part, as savePayment says it. */
+export function showSettleToast(
+  state: SettleFormState,
+  line: SettleLine,
+  showToast: ShowToast,
+) {
+  const { settlementId, values } = state;
   showToast(
     settleToastMessage(state, line),
     settlementId
