@@ -66,7 +66,7 @@ describe("ToastViewport", () => {
     expect(html).toMatch(
       /^<div role="status" aria-live="polite" data-toast-region="" class="[^"]*fixed[^"]*"><\/div>$/,
     );
-    expect(html).toContain("bottom-[var(--toast-bottom,--spacing(4))]");
+    expect(html).toContain("bottom-[var(--toast-bottom,var(--bottom-gap))]");
   });
 
   it("centres on the main column from md: the sidebar (w-60, lg w-70) is left of it", () => {

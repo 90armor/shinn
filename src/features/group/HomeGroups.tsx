@@ -21,7 +21,11 @@ import { CURRENCY_CODES } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { groupsOverviewAction } from "./actions";
-import { overviewStatusLabel, type GroupOverview } from "./groupOverview";
+import {
+  overviewPill,
+  type GroupOverview,
+  type OverviewPill,
+} from "./groupOverview";
 import { GroupsFoldButton } from "./GroupsFoldButton";
 import { HomeSwap } from "./HomeSwap";
 import {
@@ -148,7 +152,7 @@ function GroupsList({
     <section
       aria-labelledby="home-groups-heading"
       // Room below md for the fixed New group bar.
-      className="flex w-full max-w-2xl flex-col gap-4 pb-24 md:pb-0"
+      className="flex w-full max-w-2xl flex-col gap-4 pb-[calc(5rem+var(--bottom-gap))] md:pb-0"
     >
       <div className="flex items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -170,7 +174,7 @@ function GroupsList({
       </div>
       <ul
         id="home-groups-list"
-        className="overflow-hidden rounded-lg border border-border bg-surface shadow-card"
+        className="overflow-hidden rounded-card border border-border bg-surface shadow-card"
       >
         {shownGroups(groups, expanded).map((group) => (
           <li key={group.id} className="border-border not-first:border-t">
@@ -200,7 +204,7 @@ function GroupsList({
       </div>
       <div
         data-bottom-bar=""
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-4 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-(--bottom-gap) md:hidden"
       >
         <NewGroupLink className="min-h-12 w-full text-base" />
       </div>
@@ -260,7 +264,7 @@ function GroupRow({
             {overview.summary}
           </span>
           <span className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-2 sm:justify-self-end">
-            <StatusPill overview={overview} />
+            <StatusPill {...overviewPill(overview, group.me)} />
           </span>
         </>
       )}
@@ -268,26 +272,32 @@ function GroupRow({
   );
 }
 
-const PILL_TONE: Record<GroupOverview["status"], string> = {
+const PILL_TONE: Record<OverviewPill["status"], string> = {
   settle: "bg-owe-subtle text-owe",
   settled: "bg-owed-subtle text-owed",
   // On the hovered row (field) the pill turns surface, so its shape stays.
   empty: "bg-field text-muted group-hover:bg-surface",
 };
 
-/** Words in every state, so colour is never the only signal. */
-function StatusPill({ overview }: { overview: GroupOverview }) {
+/**
+ * Words in every state, so colour is never the only signal. On a phone it
+ * wraps: "You get back" with the largest amounts is wider than the row at 320px.
+ */
+function StatusPill({ status, label }: OverviewPill) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
-        PILL_TONE[overview.status],
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium sm:whitespace-nowrap",
+        PILL_TONE[status],
       )}
     >
-      {overview.status !== "empty" && (
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {status !== "empty" && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 shrink-0 rounded-full bg-current"
+        />
       )}
-      {overviewStatusLabel(overview)}
+      {label}
     </span>
   );
 }

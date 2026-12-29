@@ -62,7 +62,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 outline-none"
+        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
       >
         <Button
           variant="quiet"
@@ -71,7 +71,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
           onClick={onClose}
           data-drawer-close=""
           size="icon"
-          className="absolute top-4 right-4"
+          className="absolute top-[calc(1rem+var(--edge-top))] right-4"
         >
           <CloseIcon />
         </Button>

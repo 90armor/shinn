@@ -33,14 +33,14 @@ export function GroupPageSkeleton() {
       </div>
       <div className="flex flex-col gap-4">
         {/* YouCard's height once it is answered. */}
-        <div className="flex min-h-18 items-center gap-3 rounded-lg bg-surface px-4 shadow-card sm:px-6 forced-colors:border">
+        <div className="flex min-h-18 items-center gap-3 rounded-card bg-surface px-4 shadow-card sm:px-6 forced-colors:border">
           <Skeleton round className="size-8" />
           <div className="flex flex-col gap-2">
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3 w-20" />
           </div>
         </div>
-        <div className="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card sm:p-6 forced-colors:border">
+        <div className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card sm:p-6 forced-colors:border">
           <Skeleton className="h-6 w-40" />
           <div className="flex flex-col border-t border-border">
             {LINES.map((width) => (

@@ -3,36 +3,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOGO_S_PATH } from "@/components/Logo";
 
-// icon.svg is a static file, so it holds raw hex colors (noRawColors.test.ts
-// scans only .ts/.tsx/.css). This keeps them equal to the light token values.
-const ROOT = process.cwd();
-const icon = readFileSync(join(ROOT, "src/app/icon.svg"), "utf8");
-const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
-
-function lightToken(name: string): string | undefined {
-  return new RegExp(`--color-${name}:\\s*light-dark\\(\\s*(#[0-9a-f]{6})`, "i")
-    .exec(css)?.[1]
-    ?.toLowerCase();
-}
+// Static files, drawn once from the same design (docs/decisions/ui.md › App
+// icon): its own gradient colors, not tokens, so a palette change leaves it.
+const APP = join(process.cwd(), "src/app");
 
 describe("icon.svg", () => {
-  it("uses the primary token for the tile and on-primary for the letter", () => {
-    expect(lightToken("primary")).toBeDefined();
-    expect(lightToken("on-primary")).toBeDefined();
-    expect(icon).toContain(
-      `<rect width="64" height="64" rx="14" fill="${lightToken("primary")}"/>`,
-    );
-    expect(icon).toContain(`stroke="${lightToken("on-primary")}"`);
-  });
-
-  it("has only the token colors", () => {
-    const colors = new Set(icon.toLowerCase().match(/#[0-9a-f]{3,8}\b/g));
-    expect(colors).toEqual(
-      new Set([lightToken("primary"), lightToken("on-primary")]),
-    );
-  });
-
   it("draws the same s as the Logo", () => {
-    expect(icon).toContain(`d="${LOGO_S_PATH}"`);
+    expect(readFileSync(join(APP, "icon.svg"), "utf8")).toContain(
+      `d="${LOGO_S_PATH}"`,
+    );
+  });
+});
+
+describe("apple-icon.png", () => {
+  it("is 180px square and opaque: iOS rounds it, and shows black through holes", () => {
+    const png = readFileSync(join(APP, "apple-icon.png"));
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([180, 180]);
+    // Color type 2: RGB, no alpha channel.
+    expect(png[25]).toBe(2);
   });
 });

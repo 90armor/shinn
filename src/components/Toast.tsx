@@ -231,7 +231,7 @@ export function ToastViewport({
       role="status"
       aria-live="polite"
       data-toast-region=""
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,--spacing(4))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,var(--bottom-gap))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
     >
       {toast && (
         <div
@@ -240,7 +240,7 @@ export function ToastViewport({
           onPointerLeave={() => onPause(false)}
           onFocus={() => onPause(true)}
           onBlur={() => onPause(false)}
-          className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-toast py-1 pr-1 pl-4 text-sm text-ink shadow-modal motion-safe:animate-toast-in max-sm:w-full sm:max-w-md"
+          className="pointer-events-auto flex items-center gap-3 rounded-card border border-border bg-toast py-1 pr-1 pl-4 text-sm text-ink shadow-modal motion-safe:animate-toast-in max-sm:w-full sm:max-w-md"
         >
           <span className={failed ? "text-danger" : "text-owed"}>
             {failed ? <CrossCircleIcon /> : <CheckCircleIcon />}

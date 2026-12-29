@@ -40,3 +40,15 @@ export function memberStatus(net: Money): MemberStatus {
     tone: "neutral",
   };
 }
+
+/** The status said to that member: "You owe" for "owes". */
+export function youWords(label: MemberStatus["label"]): string {
+  switch (label) {
+    case "owes":
+      return "You owe";
+    case "gets back":
+      return "You get back";
+    case "settled up":
+      return "You're settled up";
+  }
+}

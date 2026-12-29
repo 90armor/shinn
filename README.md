@@ -15,7 +15,7 @@ Public v1 has only the following 10 features — **nothing beyond these**:
 7. Activity log (what changed, and when — no "who", because there is no login)
 8. Share summary — a plain-text summary of one expense (each person, what they had, how much) or of who pays whom, to copy into a chat or send from the phone's share menu
 9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its newest copy in list order: newest date, then last added); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
-10. See what you owe — pick your own name once in a group and it shows "You owe" / "You get back" at the top; the choice is kept on this device only and never sent to the server (not a login)
+10. See what you owe — pick your own name once in a group and it shows "You owe" / "You get back" at the top, and on the group's row on the home page; the choice is kept on this device only and never sent to the server (not a login)
 
 Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours. Restoring a deleted expense or a deleted group for 7 days (the user asked for it in the outsider review, item 5) is in scope too, and so is an About page (what is stored, who can see it, what a delete does, a contact address; same review).
 
@@ -105,7 +105,7 @@ Every save is a POST, and an open group page asks for other people's changes 4 t
 
 Turso can go back to any moment of the last 24 hours on the free plan (`turso db create <new name> --from-db shinn --timestamp <time>`, then steps 2 and 3 below with the new name). For anything older, about once a week:
 
-- Once: `brew install tursodatabase/tap/turso`, then `turso auth login`.
+- Once: `brew tap libsql/sqld && brew trust --formula libsql/sqld/sqld` (the Turso CLI needs `sqld` from there), `brew install tursodatabase/tap/turso`, then `turso auth login`.
 - `npm run db:backup` saves a checked SQLite file such as `~/Shinn-backups/shinn-20261228T085516Z.db` (the time is UTC) and prints how many groups and expenses it holds. Never copy one into this public repo. Backups older than 30 days are removed when a new one is made; the About page tells people so.
 
 To bring one back, into a new database, so nothing is overwritten (steps from Turso's docs, not tried here yet):

@@ -222,7 +222,7 @@ export function DatePicker({
           onKeyDown={onPanelKeyDown}
           className={cx(
             // A popover look, though inline: rounder, with the segment lift.
-            "flex flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-segment",
+            "flex flex-col gap-1 rounded-2xl border border-border bg-surface p-2 shadow-segment",
             // Phone: 7 days of 44px don't fit inside a Modal's padding, so the
             // calendar reaches into it (--modal-padding), up to 8px from the
             // sheet's edge: still a card, with room for the days' focus rings

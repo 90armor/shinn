@@ -112,6 +112,53 @@ test("one tap on a name shows what you owe, and this browser remembers", async (
   ).toBeVisible();
 });
 
+test("Home says what you owe, only in a group where you said who you are", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await createGroup(page, "E2E home owe", ["Aung", "Su", "May"], "30");
+  const row = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "E2E home owe" });
+  const goHome = () =>
+    page.getByRole("link", { name: "Groups", exact: true }).click();
+  await goHome();
+  await expect(row).toContainText("2 to settle");
+
+  await row.getByRole("link").click();
+  await nameButton(page, "Su").click();
+  await expect(page.getByRole("button", { name: /^You owe/ })).toBeVisible();
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(request.postData() ?? ""));
+  await goHome();
+  await expect(row).toContainText("You owe 10.00 USD");
+  await expect(row).not.toContainText("to settle");
+
+  // The answer stays here: the overview asks by group id alone.
+  const me = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("shinn.recentGroups") ?? "[]")[0].me,
+  );
+  expect(me).toMatch(/^[0-9a-f-]{36}$/);
+  expect(sent.filter((body) => body !== "").length).toBeGreaterThan(0);
+  expect(sent.join()).not.toContain(me);
+});
+
+test("the largest amount fits its Home row at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await createGroup(page, "E2E big", ["Aung", "Su"], "9999999999.99");
+  await nameButton(page, "Aung").click();
+  await page.getByRole("link", { name: "Groups", exact: true }).click();
+  const row = page.getByRole("main").getByRole("listitem");
+  const pill = row.getByText(/^You get back 4,999,999,999\.99 USD$/);
+  await expect(pill).toBeVisible();
+  const [inner, outer] = [
+    (await pill.boundingBox())!,
+    (await row.boundingBox())!,
+  ];
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width - 16);
+});
+
 test("Hide takes the question away, and This is me in Members brings it back", async ({
   page,
 }) => {

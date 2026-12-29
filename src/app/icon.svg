@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#17181a"/>
-  <path transform="translate(17.25 -28)" d="M26 49C24 45.5 20 44.5 14 44.5C7 44.5 3.5 48 3.5 52C3.5 57 8 58.5 14 60C20 61.5 24.5 63 24.5 68C24.5 72.5 20.5 75.5 14 75.5C7.5 75.5 4 74 2 70.5" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3b40"/><stop offset="1" stop-color="#141416"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8df0b4"/><stop offset=".55" stop-color="#2fb98a"/><stop offset="1" stop-color="#0c7f86"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb27d"/><stop offset=".55" stop-color="#f0694a"/><stop offset="1" stop-color="#c93a4a"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".72"/></linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="url(#tile)"/>
+  <rect x="40" y="38" width="80" height="80" rx="22" fill="url(#back)" transform="rotate(-12 80 78)" filter="url(#shadow)"/>
+  <rect x="56" y="56" width="86" height="86" rx="24" fill="url(#front)" fill-opacity=".92" filter="url(#shadow)"/>
+  <rect x="57" y="57" width="84" height="84" rx="23" fill="none" stroke="url(#edge)" stroke-width="2"/>
+  <path transform="translate(76.6 1.5) scale(1.62)" d="M26 49C24 45.5 20 44.5 14 44.5C7 44.5 3.5 48 3.5 52C3.5 57 8 58.5 14 60C20 61.5 24.5 63 24.5 68C24.5 72.5 20.5 75.5 14 75.5C7.5 75.5 4 74 2 70.5" fill="none" stroke="url(#letter)" stroke-width="8" stroke-linecap="round"/>
 </svg>
