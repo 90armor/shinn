@@ -140,6 +140,7 @@ test("the picked line is paid meanwhile: the only one left can still be paid", a
   await createGroup(page, ["Mya", "Su"], "3000");
   const dialog = await openPart(page);
   await dialog.getByRole("radio", { name: "Su → Aung" }).check();
+  await dialog.getByLabel("Amount paid (MMK)").fill("700");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   await steppedBack(page);
@@ -148,6 +149,8 @@ test("the picked line is paid meanwhile: the only one left can still be paid", a
 
   await openPart(page);
   await expect(dialog.getByText("Mya pays Aung")).toBeVisible();
+  // 700 was typed for Su's line.
+  await expect(dialog.getByLabel("Amount paid (MMK)")).toHaveValue("");
   await dialog.getByLabel("Amount paid (MMK)").fill("400");
   await expect(left(dialog)).toContainText("600 MMK");
   await dialog.getByRole("button", { name: "Save payment" }).click();
@@ -182,13 +185,29 @@ test("a page that has not seen the payment records nothing, and says so", async 
 test("the last line paid in full from the dialog: the focus goes to the heading", async ({
   page,
 }) => {
+  // splitEqually(2000, 2) = 1,000 each, so 1,000 leaves 0.
   await createGroup(page, ["Mya"], "2000");
   const dialog = await openPart(page);
   // One line: nothing to choose.
   await expect(dialog.getByRole("radio")).toHaveCount(0);
   await expect(dialog.getByText("Mya pays Aung")).toBeVisible();
   await dialog.getByLabel("Amount paid (MMK)").fill("1000");
-  await expect(left(dialog)).toContainText("0 MMK");
+  await expect(left(dialog)).toHaveText(/this0 MMK$/);
+
+  // Mya was removed elsewhere meanwhile: a made-up id gets the same answer.
+  // There are no pills to hold the error, so it is at the top.
+  const from = dialog.locator('input[name="fromId"]');
+  const mya = await from.inputValue();
+  await from.evaluate((input: HTMLInputElement) => {
+    input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
+  });
+  await dialog.getByRole("button", { name: "Save payment" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Error: Choose a member of this group",
+  );
+  await from.evaluate((input: HTMLInputElement, id) => {
+    input.value = id;
+  }, mya);
   await dialog.getByRole("button", { name: "Save payment" }).click();
   const heading = page.getByRole("heading", { name: "Everyone is settled up" });
   await expect(heading).toBeFocused();

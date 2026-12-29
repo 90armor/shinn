@@ -63,7 +63,7 @@ export function PartPaymentForm({
   // The line picked here, null until then.
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
-  // A saved payment starts the next one blank.
+  // Another value: a new, blank form.
   const [formKey, setFormKey] = useState(0);
   const line = chosenLine(picked, start, lines);
 
@@ -85,22 +85,29 @@ export function PartPaymentForm({
     initialState(groupId),
   );
   const formRef = useShowError(state);
+
+  function startOver() {
+    setPicked(null);
+    setTyped("");
+    setFormKey((key) => key + 1);
+  }
+
   // As AddExpenseForm: a finished submit closes the dialog, or opens it again
   // on an error, even if it was closed meanwhile.
   const [seen, setSeen] = useState(state);
   if (state !== seen) {
     setSeen(state);
     setOpen(state.error !== null);
-    if (state.error === null) {
-      setPicked(null);
-      setTyped("");
-      setFormKey((key) => key + 1);
-    }
+    if (state.error === null) startOver();
   }
   const [dismissed, setDismissed] = useState<SettleFormState | null>(null);
   // What the user closed the dialog on is not shown again; the draft stays.
   const shown = state !== dismissed ? state : initialState(groupId);
-  const topError = formError(shown, ["fromId", "toId", "amount"]);
+  // With one line there are no pills to hold an error about its members.
+  const topError = formError(
+    shown,
+    lines.length === 1 ? ["amount"] : ["fromId", "toId", "amount"],
+  );
 
   // Paying the last line takes the opener away, and the focus with it.
   const { heading } = useSettleLines();
@@ -124,7 +131,13 @@ export function PartPaymentForm({
         <Button
           variant="ghost"
           className="-mt-3 -mb-2 w-full"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            // The picked line has gone, and the amount was typed for it.
+            const gone =
+              picked !== null && !lines.some((one) => lineKey(one) === picked);
+            if (gone) startOver();
+            setOpen(true);
+          }}
         >
           Paid only part of it…
         </Button>
