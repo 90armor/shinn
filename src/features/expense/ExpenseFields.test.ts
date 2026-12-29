@@ -132,6 +132,25 @@ describe("ExpenseFields split rows", () => {
     expect(note).toContain('aria-invalid="true"');
   });
 
+  it("shows an amount error before a note error, in the fields' order", () => {
+    const html = renderToStaticMarkup(
+      createElement(ExpenseFields, {
+        currency: "MMK",
+        members: MEMBERS,
+        defaults: DEFAULTS,
+        error: (field) =>
+          field === "exactAmounts.1" || field === "exactNotes.1"
+            ? field
+            : undefined,
+      }),
+    );
+    const row = rowsOf(html, "Exact amounts").get("Aung")!;
+    expect(row.match(/Error: [\w.]+/g)).toEqual([
+      "Error: exactAmounts.1",
+      "Error: exactNotes.1",
+    ]);
+  });
+
   it("keeps each section's row errors in its own section", () => {
     const shares = rowsOf(render(), "Shares");
     const withError = [...shares].filter(([, row]) => row.includes("Error:"));

@@ -10,7 +10,9 @@ import { leaveDialogFirst } from "./backButton";
  * off it and then follows itself, so Back on the next page returns here in one
  * press. Outside a dialog it is a plain Link.
  */
-export function DialogLink(props: Omit<ComponentProps<typeof Link>, "ref">) {
+export function DialogLink(
+  props: Omit<ComponentProps<typeof Link>, "ref" | "onNavigate">,
+) {
   const link = useRef<HTMLAnchorElement>(null);
   return (
     <Link

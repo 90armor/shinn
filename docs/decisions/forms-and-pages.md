@@ -68,6 +68,7 @@ With a Modal or the phone Menu open, the browser's Back closes it, as the ✕ do
 
 - The listener is added in `src/instrumentation-client.ts`, before Next's: popstate listeners on `window` run in the order they were added, and Next, told of a Back on the same address, restores the page and drops a Server Action's redirect on its way (read in next 16.4.6, `app-router-instance.js`).
 - Next's refresh writes over `history.state`, so the entry is remembered in memory too, and its mark is written again when the dialog is next drawn.
+- Limit: opening a dialog drops the pages ahead in the history, so Forward no longer reaches them.
 - Limit: a dead Back press stays when the page changed by itself with a dialog open (Create group finished under the Menu), and may stay after a reload when a refresh dropped the mark and the dialog was not drawn again.
 - Limit: `goto` or a reload in the instant a dialog closes can be cancelled by the step back, and a scroll undone; E2E waits with `steppedBack`. A step back that takes over 3 s (`STEP_LOST_MS`) reaches Next, and an Add expense draft can be lost then (seen only with a mocked clock). Not tried: a real iPhone's swipe back, Android Chrome (it may close a dialog on Back by itself), Messenger's and Viber's browsers.
 
