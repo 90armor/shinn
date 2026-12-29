@@ -56,11 +56,19 @@ test("the bottom bar's button stays clear of the home line", async ({
   await expect.poll(() => under(page, newGroup(page))).toBe(HOME_LINE);
 });
 
-test("a dialog's corners match a card's", async ({ page }) => {
+test("a dialog's corners curve like a card's, only larger", async ({
+  page,
+}) => {
   await createGroup(page);
   await page.goto("/");
   const corner = (target: Locator) =>
-    target.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+    target.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [
+        style.borderTopLeftRadius,
+        style.getPropertyValue("corner-top-left-shape"),
+      ];
+    });
   const card = await corner(page.locator("#home-groups-list"));
   await page.locator("#home-groups-list a").click();
   const menu = page.getByRole("button", { name: "Group menu" });
@@ -68,8 +76,8 @@ test("a dialog's corners match a card's", async ({ page }) => {
   await menu.click();
   const sheet = page.locator("dialog[open]");
   await expect(sheet).toBeVisible();
-  expect(await corner(sheet)).toBe(card);
-  expect(card).toBe("28px");
+  expect(card).toEqual(["34px", "superellipse(1.6)"]);
+  expect(await corner(sheet)).toEqual(["56px", "superellipse(1.6)"]);
 });
 
 test("sideways, the page keeps clear of the notch", async ({ page }) => {
@@ -125,9 +133,13 @@ test("under a status bar, a full dialog and the sidebar stay on the screen", asy
   await expect.poll(top).toBeGreaterThanOrEqual(62);
   // As useKeyboardRoom sets it while the keyboard is up: all but the gaps.
   await dialog.evaluate((el) =>
-    el.style.setProperty("--sheet-room", `${window.innerHeight - 24}px`),
+    el.style.setProperty("--sheet-room", `${window.innerHeight - 16}px`),
   );
   expect(await top()).toBeGreaterThanOrEqual(62);
+  // Its button ends above the home line, though the sheet reaches beside it.
+  const save = dialog.getByRole("button", { name: "Add expense" });
+  expect(await under(page, dialog)).toBe(8);
+  expect(await under(page, save)).toBeGreaterThanOrEqual(HOME_LINE);
 
   await page.setViewportSize({ width: 1024, height: 700 });
   await page.goto("/about");

@@ -3,8 +3,8 @@
 import { useEffect, type RefObject } from "react";
 import { keyboardRoom } from "@/lib/sheetKeyboard";
 
-// The sheet's gap to the edges of what is visible, as Modal's own 0.75rem margin.
-const GAP_PX = 12;
+// The sheet's gap to the edges of what is visible, as Modal's own 0.5rem margin.
+const GAP_PX = 8;
 
 /**
  * Keeps an open phone sheet above the on-screen keyboard. The keyboard covers
@@ -58,7 +58,8 @@ export function useKeyboardRoom(
     return () => {
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
-      clear();
+      // Not cleared: the closed sheet still slides out from where it was. Modal
+      // clears both before it opens again.
     };
   }, [dialogRef, open]);
 }

@@ -114,7 +114,12 @@ describe("color tokens", () => {
   it("are all declared in the @theme block", () => {
     // A --color-* declared anywhere else (`@theme inline`, `:root`) would
     // skip the dark-value and contrast checks.
-    const declared = [...css.matchAll(/--color-([^:\s]+):/g)]
+    // `.modal` only swaps a token for its own --color-glass-* one.
+    const own = css.replace(
+      /--color-([a-z-]+): var\(--color-glass-\1\);/g,
+      (line, name) => (tokens.has(name) ? "" : line),
+    );
+    const declared = [...own.matchAll(/--color-([^:\s]+):/g)]
       .map(([, name]) => name)
       .filter((name) => name !== "*")
       .sort();
@@ -143,6 +148,60 @@ describe("color tokens", () => {
         `${fg} on ${bg} (${theme}): ${ratio.toFixed(2)} < ${min}`,
       ).toBeGreaterThanOrEqual(min);
     });
+  });
+});
+
+// A Modal's ground is surface at some percent over the blurred, dimmed page
+// (`.modal` in globals.css, the scrim in Modal.tsx). Text must read even over
+// the darkest thing there, in dark the lightest: a primary button. Under the
+// blur a 48px high one keeps at most 61% of its colour, erf(24 / (28 × √2)).
+describe("a Modal's glass ground", () => {
+  const modal = readFileSync(
+    join(process.cwd(), "src/components/Modal.tsx"),
+    "utf8",
+  );
+  const percent = (pattern: RegExp, source: string) =>
+    Number(pattern.exec(source)?.[1]) / 100;
+  const glass = percent(/var\(--color-surface\) (\d+)%, transparent/, css);
+  const scrim = percent(/backdrop:bg-scrim\/(\d+)/, modal);
+
+  const mix = (front: string, back: string, share: number) =>
+    "#" +
+    [1, 3, 5]
+      .map((i) => {
+        const [f, b] = [front, back].map((c) =>
+          parseInt(c.slice(i, i + 2), 16),
+        );
+        return Math.round(f * share + b * (1 - share))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("");
+
+  const TEXTS = ["ink", "muted", "owe", "owed", "warning", "danger"];
+
+  it.each(["light", "dark"] as const)("keeps text readable, %s", (theme) => {
+    const value = (name: string) => tokens.get(name)![theme];
+    const page = mix(value("primary"), value("paper"), 0.61);
+    const ground = mix(
+      value("surface"),
+      mix(value("scrim"), page, scrim),
+      glass,
+    );
+    const low = [
+      ...TEXTS.map((name) => [name, ground, TEXT] as const),
+      ["focus", ground, NON_TEXT] as const,
+      ["glass-border-strong", ground, NON_TEXT] as const,
+      ["glass-border-strong", value("glass-field"), NON_TEXT] as const,
+      ...["ink", "muted", "danger"].flatMap((name) => [
+        [name, value("glass-field"), TEXT] as const,
+        [name, value("glass"), TEXT] as const,
+      ]),
+      ...["button", "button-hover", "chosen"].map(
+        (fill) => ["ink", value(`glass-${fill}`), TEXT] as const,
+      ),
+    ].filter(([name, back, min]) => !(contrast(value(name), back) >= min));
+    expect(low).toEqual([]);
   });
 });
 
