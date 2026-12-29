@@ -152,7 +152,7 @@ function GroupsList({
     <section
       aria-labelledby="home-groups-heading"
       // Room below md for the fixed New group bar.
-      className="flex w-full max-w-2xl flex-col gap-4 pb-[calc(5rem+var(--bottom-gap))] md:pb-0"
+      className="flex w-full max-w-2xl flex-col gap-4 pb-24 md:pb-0"
     >
       <div className="flex items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -204,7 +204,7 @@ function GroupsList({
       </div>
       <div
         data-bottom-bar=""
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper px-4 pt-3 pb-(--bottom-gap) md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper pr-[max(1rem,var(--edge-right))] pl-[max(1rem,var(--edge-left))] pt-3 pb-(--bottom-gap) md:hidden"
       >
         <NewGroupLink className="min-h-12 w-full text-base" />
       </div>
@@ -236,8 +236,9 @@ function GroupRow({
       href={`/groups/${group.id}`}
       // The name stops at 2 lines; the whole name on hover.
       title={group.name}
-      // The ring sits inside the row: the list clips what is outside it.
-      className="group grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      // The ring sits inside the row: the list clips what is outside it, so
+      // the first and last row have its corners.
+      className="group [li:first-child>&]:rounded-t-card [li:last-child>&]:rounded-b-card grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"

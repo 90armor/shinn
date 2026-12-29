@@ -153,7 +153,7 @@ export function GroupsNavShell() {
 // both together.
 function Sidebar({ children }: { children: ReactNode }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex lg:w-70">
+    <aside className="sticky top-(--edge-top) hidden h-[calc(100dvh-var(--edge-top)-var(--edge-bottom))] w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-paper p-4 md:flex lg:w-70">
       {children}
     </aside>
   );

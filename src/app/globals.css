@@ -102,13 +102,15 @@
    its own margins, so body and the fixed parts below use these. */
 :root {
   --edge-top: env(safe-area-inset-top, 0px);
+  --edge-right: env(safe-area-inset-right, 0px);
+  --edge-bottom: env(safe-area-inset-bottom, 0px);
+  --edge-left: env(safe-area-inset-left, 0px);
   /* Under a fixed bottom bar's buttons, or a toast. */
-  --bottom-gap: max(1rem, env(safe-area-inset-bottom, 0px));
+  --bottom-gap: max(1rem, var(--edge-bottom));
 }
 
 body {
-  padding: var(--edge-top) env(safe-area-inset-right, 0px) 0
-    env(safe-area-inset-left, 0px);
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);

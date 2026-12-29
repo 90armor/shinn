@@ -86,3 +86,50 @@ test("sideways, the page keeps clear of the notch", async ({ page }) => {
     ),
   ).toBeLessThanOrEqual(0);
 });
+
+test("sideways on a small phone, bars, Menu and toast clear a notch on one side", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 693, height: 320 });
+  await createGroup(page);
+  await setInsets(page, { left: 50, bottom: 21 });
+  const x = async (target: Locator) => (await target.boundingBox())!.x;
+  const groups = page.getByRole("link", { name: "Groups", exact: true });
+  await expect.poll(() => x(groups)).toBeGreaterThanOrEqual(50);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await page.goto("/");
+  await expect.poll(() => x(newGroup(page))).toBe(50);
+  expect(await x(page.locator("[data-toast-region]").first())).toBe(50);
+  await page.getByRole("button", { name: "Menu" }).click();
+  const logo = page.getByRole("dialog").getByRole("link", { name: /home/ });
+  await expect.poll(() => x(logo)).toBeGreaterThanOrEqual(50);
+});
+
+test("under a status bar, a full dialog and the sidebar stay on the screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 440, height: 500 });
+  await createGroup(page);
+  await setInsets(page, { top: 62, bottom: HOME_LINE });
+  await page.getByRole("button", { name: "Add expense" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add expense" });
+  await expect(dialog).toBeVisible();
+  const top = async () => (await dialog.boundingBox())!.y;
+  await expect.poll(top).toBeGreaterThanOrEqual(62);
+  // As useKeyboardRoom sets it while the keyboard is up: all but the gaps.
+  await dialog.evaluate((el) =>
+    el.style.setProperty("--sheet-room", `${window.innerHeight - 24}px`),
+  );
+  expect(await top()).toBeGreaterThanOrEqual(62);
+
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/about");
+  await expect(page.getByRole("complementary")).toBeVisible();
+  const side = (await page.getByRole("complementary").boundingBox())!;
+  expect(side.y).toBe(62);
+  expect(side.y + side.height).toBe(700 - HOME_LINE);
+});

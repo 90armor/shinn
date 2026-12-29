@@ -161,7 +161,7 @@ export function Modal({
       className={cx(
         "m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-border bg-surface p-0 text-ink shadow-modal backdrop:bg-scrim/40",
         // Bottom sheet: the inner column scrolls, so the dialog clips.
-        "max-sm:mb-(--sheet-bottom,0.75rem) max-sm:max-h-(--sheet-room,calc(100dvh-3.75rem-var(--edge-top))) max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
+        "max-sm:mb-(--sheet-bottom,0.75rem) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem))-var(--edge-top))] max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none max-sm:overflow-hidden",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
@@ -169,7 +169,7 @@ export function Modal({
           (not this column), so the scrolling body clips nothing that spans
           it. Its max height is the dialog's less the two 1px borders. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem-var(--edge-top)))-2px)]">
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.75rem))-var(--edge-top)-2px)]">
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div

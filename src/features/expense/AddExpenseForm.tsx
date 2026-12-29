@@ -147,7 +147,7 @@ export function AddExpenseForm({
         className={cx(
           "flex gap-2",
           phoneBar
-            ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-paper max-md:px-4 max-md:pt-3 max-md:pb-(--bottom-gap)"
+            ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-paper max-md:pr-[max(1rem,var(--edge-right))] max-md:pl-[max(1rem,var(--edge-left))] max-md:pt-3 max-md:pb-(--bottom-gap)"
             : "w-full sm:w-auto",
         )}
       >

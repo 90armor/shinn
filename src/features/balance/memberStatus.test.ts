@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Money } from "@/lib/money";
-import { memberStatus } from "./memberStatus";
+import { memberStatus, youWords } from "./memberStatus";
 
 const usd = (amount: bigint): Money => ({ amount, currency: "USD" });
 
@@ -29,5 +29,13 @@ describe("memberStatus", () => {
     expect(status.amount).toBeNull();
     expect(status.className.split(" ")).toEqual(["text-muted"]);
     expect(status.tone).toBe("neutral");
+  });
+});
+
+describe("youWords", () => {
+  it("says each status to the member", () => {
+    expect(youWords("owes")).toBe("You owe");
+    expect(youWords("gets back")).toBe("You get back");
+    expect(youWords("settled up")).toBe("You're settled up");
   });
 });

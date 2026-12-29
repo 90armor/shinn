@@ -53,4 +53,4 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 | `focus`          | `#17181a` | `#ededed` | Focus ring                                       |
 | `scrim`          | `#17181a` | `#000000` | Overlay behind modals; never text                |
 
-Other tokens: `rounded-sm` / `rounded-md` / `rounded-lg`, `rounded-card` (every card, dialog and toast), `--edge-top` / `--bottom-gap` (room for the notch and the home line: `pb-(--bottom-gap)` on anything fixed to the bottom), `shadow-card`, `shadow-segment` (the selected segment / open tab lift), `shadow-modal` (black, stronger in dark), `font-sans` (Geist), `font-mono` (Geist Mono).
+Other tokens: `rounded-sm` / `rounded-md` / `rounded-lg`, `rounded-card` (every card, dialog and toast), `--edge-*` and `--bottom-gap` (room for the notch and the home line: `pb-(--bottom-gap)` on anything fixed to the bottom), `shadow-card`, `shadow-segment` (the selected segment / open tab lift), `shadow-modal` (black, stronger in dark), `font-sans` (Geist), `font-mono` (Geist Mono).

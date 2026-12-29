@@ -231,7 +231,7 @@ export function ToastViewport({
       role="status"
       aria-live="polite"
       data-toast-region=""
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--toast-bottom,var(--bottom-gap))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
+      className="pointer-events-none fixed right-[max(0.75rem,var(--edge-right))] left-[max(0.75rem,var(--edge-left))] bottom-[var(--toast-bottom,var(--bottom-gap))] z-50 flex justify-center md:bottom-6 md:not-in-[dialog]:left-63 lg:not-in-[dialog]:left-73"
     >
       {toast && (
         <div

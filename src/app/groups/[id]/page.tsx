@@ -186,7 +186,7 @@ async function GroupDetails({
       className={cx(
         "flex w-full max-w-2xl flex-col gap-7",
         // Room below md for the who-pays-whom card's fixed Add expense bar.
-        !gettingStarted && "pb-[calc(4rem+var(--bottom-gap))] md:pb-0",
+        !gettingStarted && "pb-20 md:pb-0",
       )}
     >
       <GroupHeader

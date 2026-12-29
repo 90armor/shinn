@@ -59,12 +59,12 @@ export function GroupHeader({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Full bleed (the viewport's width, centred on the column; no
+      {/* Full bleed (the viewport's width less its edges, centred on the column; no
           sidebar below md) and up against the top: undoes the page's top
           padding (py-6, sm:py-16). */}
       <div
         data-group-phone-bar={groupId}
-        className="relative left-1/2 -mt-6 flex w-screen -translate-x-1/2 sm:-mt-16 h-14 items-center justify-between gap-4 border-b border-border bg-paper px-2 md:hidden"
+        className="relative left-1/2 -mt-6 flex w-[calc(100vw-var(--edge-left)-var(--edge-right))] -translate-x-1/2 sm:-mt-16 h-14 items-center justify-between gap-4 border-b border-border bg-paper px-2 md:hidden"
       >
         <Link href="/" className={buttonClassName({ variant: "ghost" })}>
           <span aria-hidden="true">‹</span>Groups
