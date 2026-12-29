@@ -75,6 +75,9 @@ test("pays 30,000 of 55,167: the rest stays to pay, and Undo takes it back", asy
   await expect(lines(page).filter({ hasText: "Su" })).toContainText(
     "Su pays Aung 55,167 MMK",
   );
+  await expect(
+    page.getByRole("button", { name: /You owe 25,167 MMK/ }),
+  ).toBeVisible();
   const payments = await openTab(page, "Payments");
   await expect(payments.getByRole("listitem")).toContainText("30,000 MMK");
 
@@ -156,6 +159,28 @@ test("the picked line is paid meanwhile: the only one left can still be paid", a
   await dialog.getByRole("button", { name: "Save payment" }).click();
   await expect(dialog).toBeHidden();
   await expect(lines(page)).toContainText("Mya pays Aung 600 MMK");
+});
+
+test("the line it started on is paid meanwhile: what was typed for it is dropped", async ({
+  page,
+}) => {
+  await createGroup(page, ["Mya", "Su"], "3000");
+  await page
+    .getByRole("region", { name: "Who are you?" })
+    .getByRole("button", { name: "Mya", exact: true })
+    .click();
+  const dialog = await openPart(page);
+  await expect(dialog.getByRole("radio", { name: "Mya → Aung" })).toBeChecked();
+  await dialog.getByLabel("Amount paid (MMK)").fill("700");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await steppedBack(page);
+  await markPaid(lines(page).filter({ hasText: "Mya" }).getByRole("button"));
+  await expect(lines(page)).toHaveCount(1);
+
+  await openPart(page);
+  await expect(dialog.getByText("Su pays Aung")).toBeVisible();
+  await expect(dialog.getByLabel("Amount paid (MMK)")).toHaveValue("");
 });
 
 test("a page that has not seen the payment records nothing, and says so", async ({

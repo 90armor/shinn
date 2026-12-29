@@ -28,7 +28,6 @@ import {
   type SettleFormState,
 } from "./formState";
 import {
-  chosenLine,
   leftToPay,
   lineKey,
   startLineKey,
@@ -60,12 +59,13 @@ export function PartPaymentForm({
   const [open, setOpen] = useState(false);
   const [me] = useMe(groupId);
   const start = startLineKey(me, lines);
-  // The line picked here, null until then.
+  // The line this draft is about, once one is picked or an amount is typed for
+  // the one it starts on; null before that.
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   // Another value: a new, blank form.
   const [formKey, setFormKey] = useState(0);
-  const line = chosenLine(picked, start, lines);
+  const line = lines.find((one) => lineKey(one) === (picked ?? start));
 
   const showToast = useToast();
   const [state, formAction, pending] = useActionState(
@@ -100,6 +100,11 @@ export function PartPaymentForm({
     setOpen(state.error !== null);
     if (state.error === null) startOver();
   }
+  // That line has gone (the page was refreshed): the amount was typed for it,
+  // and must not be saved for another one.
+  if (picked !== null && !lines.some((one) => lineKey(one) === picked)) {
+    startOver();
+  }
   const [dismissed, setDismissed] = useState<SettleFormState | null>(null);
   // What the user closed the dialog on is not shown again; the draft stays.
   const shown = state !== dismissed ? state : initialState(groupId);
@@ -122,6 +127,7 @@ export function PartPaymentForm({
   const readTyped = ({ target }: SyntheticEvent) => {
     if (target instanceof HTMLInputElement && target.name === "amount") {
       setTyped(target.value);
+      if (line) setPicked(lineKey(line));
     }
   };
 
@@ -131,13 +137,7 @@ export function PartPaymentForm({
         <Button
           variant="ghost"
           className="-mt-3 -mb-2 w-full"
-          onClick={() => {
-            // The picked line has gone, and the amount was typed for it.
-            const gone =
-              picked !== null && !lines.some((one) => lineKey(one) === picked);
-            if (gone) startOver();
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
         >
           Paid only part of it…
         </Button>

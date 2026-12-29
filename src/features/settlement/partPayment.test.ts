@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Money } from "@/lib/money";
 import {
-  chosenLine,
   leftToPay,
   lineKey,
   startLineKey,
@@ -45,28 +44,6 @@ describe("startLineKey", () => {
   it("a line's key does not depend on its amount, but on who pays whom", () => {
     expect(lineKey({ ...myaToAung, amount: mmk(1n) })).toBe(lineKey(myaToAung));
     expect(lineKey(line(AUNG, MYA))).not.toBe(lineKey(myaToAung));
-  });
-});
-
-describe("chosenLine", () => {
-  const myaToAung = line(MYA, AUNG);
-  const suToAung = line(SU, AUNG);
-  const lines = [myaToAung, suToAung];
-  const su = lineKey(suToAung);
-
-  it("the picked line, or the one it starts on until one is picked", () => {
-    expect(chosenLine(su, lineKey(myaToAung), lines)).toBe(suToAung);
-    expect(chosenLine(null, su, lines)).toBe(suToAung);
-    expect(chosenLine(null, "", lines)).toBeUndefined();
-  });
-
-  it("none when the picked line has gone: the amount was typed for that one", () => {
-    const left = [myaToAung, line(AUNG, SU)];
-    expect(chosenLine(su, lineKey(myaToAung), left)).toBeUndefined();
-  });
-
-  it("the only line left, whatever was picked: there are no pills to pick it with", () => {
-    expect(chosenLine(su, lineKey(myaToAung), [myaToAung])).toBe(myaToAung);
   });
 });
 
