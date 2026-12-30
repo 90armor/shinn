@@ -7,6 +7,7 @@ import { waitForHydration } from "./helpers";
 test.describe.configure({ mode: "parallel" });
 
 const PHONE = { width: 440, height: 894 };
+// The room iOS asks for. The line itself ends about 13px over the edge.
 const HOME_LINE = 34;
 
 test.use({ viewport: PHONE });
@@ -53,7 +54,8 @@ test("the bottom bar's button stays clear of the home line", async ({
   await expect(newGroup(page)).toBeVisible();
   expect(await under(page, newGroup(page))).toBe(16);
   await setInsets(page, { bottom: HOME_LINE });
-  await expect.poll(() => under(page, newGroup(page))).toBe(HOME_LINE);
+  // A little into the room, over the line (user, 2026-12-30: compact nav).
+  await expect.poll(() => under(page, newGroup(page))).toBe(HOME_LINE - 12);
 });
 
 test("a dialog's corners curve like a card's, only larger", async ({

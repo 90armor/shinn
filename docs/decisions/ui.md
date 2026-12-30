@@ -261,6 +261,16 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - In Safari two bars show, ours over Safari's own toolbar; from the home screen only ours (the user was told).
 - Not tried in Safari or on an iPhone before the merge.
 
+## Compact bottom nav
+
+2026-12-30, asked for by the user after trying Bottom nav on phones; picked from two mockups. (claude/compact-nav-179864225728096)
+
+- The bar and the "+" are 52px high instead of 64px, and only the open tab shows its label, beside its icon. Rejected: every label under its icon in 52px, which was recommended because an icon alone is harder to know; the user chose the lighter look. The closed tabs keep their names for screen readers, and each screen has its own heading.
+- The bar and the "+" stand together in the middle (the user, over the mockup, where they were at the two sides). The open tab has one width for every label, so neither moves when another tab opens.
+- Every tab is at least 44px wide and high from 320px up. Under 360px the open tab's text, icon and padding are smaller, or the four would not fit.
+- `--bottom-gap` is 0.75rem less than the iPhone's room for the home line (22px instead of 34px), as the line is in the lower part of it. It also moves the home page's New group and toasts, so all of them stand on one height; the Menu's content keeps the full room.
+- Supersedes "icon over label" in Bottom nav on phones, and the full room of the home line for bottom bars and toasts in the 2026-12-29 entry on the screen's edges.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

@@ -89,7 +89,7 @@ export function AddExpenseButton({
       title="Add expense"
       onClick={add}
       className={cx(
-        "grid size-16 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-float hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&>svg]:size-7",
+        "grid size-13 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-float hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&>svg]:size-6",
         className,
       )}
     >

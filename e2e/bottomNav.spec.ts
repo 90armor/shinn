@@ -100,33 +100,47 @@ test("the bar fits every phone, floats over the bottom edge, and covers nothing 
 
   for (const width of [320, 360, 375, 440, 700]) {
     await page.setViewportSize({ width, height: 600 });
-    const bar = (await list(page).boundingBox())!;
     const add = (await addExpenseOpener(page).boundingBox())!;
-    expect(bar.x, `${width}`).toBe(12);
-    expect([bar.y, bar.height], `${width}`).toEqual([520, 64]);
-    expect(add, `${width}`).toEqual({
-      x: width - 12 - 64,
-      y: 520,
-      width: 64,
-      height: 64,
-    });
-    expect(add.x - bar.x - bar.width, `${width}`).toBeGreaterThanOrEqual(6);
-    // No label touches the next one, open (semibold) or not.
-    for (const open of ["Payments", "Expenses"] as const) {
+    expect([add.y, add.width, add.height], `${width}`).toEqual([532, 52, 52]);
+    // The longest labels; only the open tab shows its own.
+    for (const open of ["Payments", "Expenses", "Members"] as const) {
       await openTab(page, open);
-      const labels = await list(page)
+      const at = `${open} at ${width}`;
+      const bar = (await list(page).boundingBox())!;
+      expect([bar.y, bar.height], at).toEqual([532, 52]);
+      expect(bar.x, at).toBeGreaterThanOrEqual(12);
+      expect(add.x - bar.x - bar.width, at).toBeGreaterThanOrEqual(6);
+      expect(add.x - bar.x - bar.width, at).toBeLessThanOrEqual(10.1);
+      // The two in the middle, and the + where it was on the last tab.
+      expect(width - add.x - 52, at).toBeCloseTo(bar.x, 0);
+      expect((await addExpenseOpener(page).boundingBox())!.x, at).toBe(add.x);
+      const tabs = await list(page)
         .getByRole("tab")
-        .locator("[data-label]")
         .evaluateAll((all) =>
-          all.map((el) => {
-            const { left, right } = el.getBoundingClientRect();
-            return [left, right];
+          all.map((tab) => {
+            const label = tab.querySelector("[data-label]")!;
+            const box = tab.getBoundingClientRect();
+            const words = label.getBoundingClientRect();
+            return {
+              label: words.width > 1 ? label.getAttribute("data-label") : "",
+              left: box.left,
+              right: box.right,
+              height: box.height,
+              // Room between the label and the pill's end.
+              room: box.right - words.right,
+            };
           }),
         );
-      expect(labels).toHaveLength(4);
-      for (let i = 1; i < 4; i++) {
-        expect(labels[i][0] - labels[i - 1][1], `${width}`).toBeGreaterThan(2);
+      expect(tabs.map((tab) => tab.label).filter(Boolean), at).toEqual([open]);
+      expect(tabs.find((tab) => tab.label)!.room, at).toBeGreaterThan(6);
+      // Easy to tap, side by side, all inside the bar.
+      for (const [i, tab] of tabs.entries()) {
+        expect(tab.right - tab.left, at).toBeGreaterThanOrEqual(43.9);
+        expect(tab.height, at).toBeGreaterThanOrEqual(43.9);
+        if (i)
+          expect(tab.left, at).toBeGreaterThanOrEqual(tabs[i - 1].right - 0.1);
       }
+      expect(tabs[3].right, at).toBeLessThanOrEqual(bar.x + bar.width);
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -134,6 +148,7 @@ test("the bar fits every phone, floats over the bottom edge, and covers nothing 
   }
 
   await page.setViewportSize({ width: 375, height: 600 });
+  await openTab(page, "Expenses");
   const bar = (await list(page).boundingBox())!;
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const row = (await expenseRowButton(
