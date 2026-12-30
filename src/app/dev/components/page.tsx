@@ -6,7 +6,7 @@ import { Card } from "@/components/Card";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
-import { CloseIcon, PlusIcon } from "@/components/Icons";
+import { CloseIcon, MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -95,7 +95,7 @@ export default function ComponentsPage() {
 
       {/* A direct child of <main>, so it stays in view next to every section.
           The real control (also in the sidebar): the choice is remembered. */}
-      <div className="sticky top-0 z-10 -my-6 bg-paper py-3">
+      <div className="sticky top-0 z-5 -my-6 bg-paper py-3">
         <ThemeChoice />
       </div>
 
@@ -178,7 +178,7 @@ export default function ComponentsPage() {
           </Button>
         </div>
         {/* Icons: alone when plain (with aria-label and title), else before
-            the word. quiet: a ✕ with no fill. */}
+            the word. quiet: a ✕ with no fill. glass: floats over the page. */}
         <div className="flex flex-wrap items-center gap-3">
           <Button>
             <PlusIcon />
@@ -186,6 +186,9 @@ export default function ComponentsPage() {
           </Button>
           <Button variant="quiet" aria-label="Close" title="Close" size="icon">
             <CloseIcon />
+          </Button>
+          <Button variant="glass" size="icon-lg" aria-label="Menu" title="Menu">
+            <MenuIcon />
           </Button>
         </div>
       </Section>

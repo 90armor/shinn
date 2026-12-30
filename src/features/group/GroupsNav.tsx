@@ -14,6 +14,7 @@ import { DialogLink } from "@/components/DialogLink";
 import { Drawer } from "@/components/Drawer";
 import { MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
+import { PhoneTopBar } from "@/components/PhoneTopBar";
 import { AboutLink } from "@/features/about/AboutLink";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
@@ -98,8 +99,8 @@ export function GroupsNav() {
         menu={
           <>
             <Button
-              variant="secondary"
-              size="icon"
+              variant="glass"
+              size="icon-lg"
               aria-label="Menu"
               title="Menu"
               aria-expanded={menuOpen}
@@ -134,12 +135,7 @@ export function GroupsNavShell() {
       </Sidebar>
       <PhoneBar
         menu={
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Menu"
-            title="Menu"
-          >
+          <Button variant="glass" size="icon-lg" aria-label="Menu" title="Menu">
             <MenuIcon />
           </Button>
         }
@@ -159,21 +155,22 @@ function Sidebar({ children }: { children: ReactNode }) {
   );
 }
 
+// The logo scrolls away with the page; the Menu stays (PhoneTopBar).
 function PhoneBar({ menu }: { menu: ReactNode }) {
   return (
     <header
       data-layout-phone-bar
-      className="flex h-14 items-center justify-between gap-4 border-b border-border bg-paper px-4 md:hidden"
+      className="flex h-14 shrink-0 items-center px-4 md:hidden"
     >
-      <LogoLink />
-      {menu}
+      <LogoLink height={36} />
+      <PhoneTopBar end={menu} />
     </header>
   );
 }
 
 /**
  * CSS that hides the layout's phone bar while the open group's own bar
- * ("‹ Groups" and "⋯", GroupHeader) is in the page, or null off a group
+ * ("‹" and "⋯", GroupHeader) is in the page, or null off a group
  * path. CSS, so the swap happens as the group streams in, and a loading group
  * or a 404 keeps this bar. Matched by the group id: a group page left for
  * another page stays mounted but hidden (cacheComponents' <Activity>), its
@@ -186,7 +183,13 @@ export function hidePhoneBarCss(groupId: string | null): string | null {
     : null;
 }
 
-function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
+function LogoLink({
+  height = 28,
+  onNavigate,
+}: {
+  height?: number;
+  onNavigate?: () => void;
+}) {
   return (
     <DialogLink
       href="/"
@@ -197,7 +200,7 @@ function LogoLink({ onNavigate }: { onNavigate?: () => void }) {
         FOCUS_RING,
       )}
     >
-      <Logo height={28} aria-hidden="true" />
+      <Logo height={height} aria-hidden="true" />
     </DialogLink>
   );
 }

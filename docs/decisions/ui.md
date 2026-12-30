@@ -235,6 +235,18 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 
 - `/dev/components` is a dev-only component preview: the page calls `notFound()` when `process.env.NODE_ENV === "production"` (inlined at build), so a production build prerenders it as a 404. It is not linked from anywhere.
 
+## Floating glass buttons on phones
+
+2026-12-30: the user sent the Claude app's screen and asked for our pages to look like it. Mockups approved as two PRs: this one (the top, Home), then a bottom nav for the group page's tabs. Desktop is unchanged. (claude/floating-bars-179863260627496)
+
+- The top bars (logo and Menu; "‹ Groups" and "⋯") were lines of the page that scrolled away. Now Back, "⋯" and Menu are round glass buttons that stay (`PhoneTopBar`). Back is an icon, still named "Groups". Glass is for the controls only, not for cards or lists (Claude's advice, accepted): amounts must stay easy to read.
+- A group's name joins the buttons once its heading has scrolled away, as in iOS. It is `aria-hidden`: the `h1` already says it.
+- The page fades into paper under the buttons and the clock. The fade shows only once the page has moved, as it would lie over Home's logo at rest. The logo stands plain on the page and scrolls away with it. Rejected by the user: the logo in a glass pill, which looked bad.
+- 76% `surface`, lighter than a Modal's 86%, as only `ink` stands on it (`tokens.test.ts`).
+- Home on phones: a larger title, round group tiles, more room per row, and New group as a pill at the right, where the group page's "+" will be. Supersedes the full-width bar in Long payment list folds for Home.
+- `scroll-padding-top` keeps what gets the focus clear of the buttons.
+- Not tried in Safari or on an iPhone before the merge.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

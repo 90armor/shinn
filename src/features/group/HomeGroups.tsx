@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { buttonClassName } from "@/components/Button";
+import { buttonClassName, type ButtonStyle } from "@/components/Button";
 import {
   CoinIcon,
   InfoIcon,
@@ -151,14 +151,14 @@ function GroupsList({
   return (
     <section
       aria-labelledby="home-groups-heading"
-      // Room below md for the fixed New group bar.
+      // Room below md for the floating New group button.
       className="flex w-full max-w-2xl flex-col gap-4 pb-24 md:pb-0"
     >
       <div className="flex items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1
             id="home-groups-heading"
-            className="text-2xl font-semibold tracking-tight"
+            className="text-2xl font-semibold tracking-tight max-md:text-4xl max-md:font-bold"
           >
             Your groups
           </h1>
@@ -166,7 +166,7 @@ function GroupsList({
             {count} {count === 1 ? "group" : "groups"} on this device
           </p>
         </div>
-        {/* From md; below md the bottom bar has it. A wrapper, because cx
+        {/* From md; below md it floats at the bottom. A wrapper, because cx
             does not merge Tailwind classes (hidden vs the button's inline-flex). */}
         <div className="hidden shrink-0 md:block">
           <NewGroupLink />
@@ -204,17 +204,17 @@ function GroupsList({
       </div>
       <div
         data-bottom-bar=""
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-paper pr-[max(1rem,var(--edge-right))] pl-[max(1rem,var(--edge-left))] pt-3 pb-(--bottom-gap) md:hidden"
+        className="fixed right-[max(1rem,var(--edge-right))] bottom-(--bottom-gap) z-10 rounded-full shadow-float md:hidden"
       >
-        <NewGroupLink className="min-h-12 w-full text-base" />
+        <NewGroupLink size="lg" className="min-h-14" />
       </div>
     </section>
   );
 }
 
-function NewGroupLink({ className }: { className?: string }) {
+function NewGroupLink({ size, className }: ButtonStyle) {
   return (
-    <Link href="/groups/new" className={buttonClassName({ className })}>
+    <Link href="/groups/new" className={buttonClassName({ size, className })}>
       <PlusIcon />
       New group
     </Link>
@@ -238,12 +238,12 @@ function GroupRow({
       title={group.name}
       // The ring sits inside the row: the list clips what is outside it, so
       // the first and last row have its corners.
-      className="group [li:first-child>&]:rounded-t-card [li:last-child>&]:rounded-b-card grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="group [li:first-child>&]:rounded-t-card [li:last-child>&]:rounded-b-card grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 max-md:py-4 hover:bg-field focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
     >
       <span
         aria-hidden="true"
         className={cx(
-          "grid size-10 place-items-center self-center rounded-md bg-field text-sm font-semibold text-primary group-hover:bg-surface",
+          "grid size-10 place-items-center self-center rounded-md bg-field text-sm font-semibold text-primary group-hover:bg-surface max-md:size-11 max-md:rounded-full",
           // Beside the name, summary and pill (phones) or name and summary.
           overview && "row-span-3 sm:row-span-2",
         )}
@@ -253,7 +253,7 @@ function GroupRow({
       {/* self-baseline on the name and the day: the day sits on the name's
           first line, not in the middle of two. leading-7: the clamp cuts off
           what sticks out of a line, and Burmese needs more than 24px. */}
-      <span className="col-start-2 line-clamp-2 min-w-0 self-baseline leading-7 font-semibold break-words">
+      <span className="col-start-2 line-clamp-2 min-w-0 self-baseline leading-7 font-semibold break-words max-md:text-[1.0625rem]">
         {group.name}
       </span>
       <span className="col-start-3 row-start-1 self-baseline justify-self-end">

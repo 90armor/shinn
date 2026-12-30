@@ -81,6 +81,9 @@
     0 2px 6px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5));
   --shadow-modal: 0 20px 56px light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.6));
 
+  /* A glass button or bar that floats over the page (`.glass-float`). */
+  --shadow-float: 0 4px 18px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
+
   /* A toast rises a little as it appears (motion-safe only). */
   --animate-toast-in: toast-in 150ms ease-out;
   @keyframes toast-in {
@@ -250,6 +253,48 @@ body {
   }
 }
 
+/* A button or bar that floats over the page on phones (PhoneTopBar.tsx). Its
+   text is ink only: 76% keeps that readable over a dark button
+   (tokens.test.ts), but not muted text. */
+@layer components {
+  .glass-float {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass-float {
+      background: color-mix(in srgb, var(--color-surface) 76%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.7);
+      backdrop-filter: blur(20px) saturate(1.7);
+    }
+    /* This way round for the reason in .modal. */
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+      .glass-float {
+        background: var(--color-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+  }
+
+  /* The page fades into paper under the floating buttons and the clock. */
+  .edge-fade {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--edge-top) + 5.5rem);
+    background: linear-gradient(
+      var(--color-paper) calc(var(--edge-top) + 1.5rem),
+      transparent
+    );
+  }
+  @media (forced-colors: active) {
+    .edge-fade {
+      display: none;
+    }
+  }
+}
+
 /* What Safari reads the colour of its bars from while a Modal is open
    (useDimEdges.ts): paper under the Modal's 30% scrim. It covers the page's
    whole width and over 10px, or Safari passes it by, and draws nothing, as
@@ -275,6 +320,13 @@ body {
 .dim-edge[data-edge="bottom"] {
   top: auto;
   height: max(12px, var(--edge-bottom));
+}
+
+/* What gets the focus is scrolled clear of the floating top bar too. */
+@media (width < 48rem) {
+  :root {
+    scroll-padding-top: calc(4rem + var(--edge-top));
+  }
 }
 
 /* A page with a fixed bottom bar on phones (the home page's "+ New group", a

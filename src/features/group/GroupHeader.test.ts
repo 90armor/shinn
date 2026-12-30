@@ -45,13 +45,15 @@ describe("GroupHeader", () => {
     expect(html).toContain("MMK · 1 member · 6,000 spent");
   });
 
-  it("has a phone bar with ‹ Groups to the home list and a ⋯ Group menu", () => {
+  it("has a phone bar with a Back named Groups to the home list and a ⋯ Group menu", () => {
     const bar =
       outsideDialogs(render()).match(
         /<div data-group-phone-bar="6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"[^>]*>[\s\S]*?<\/button><\/div>/,
       )?.[0] ?? "";
     expect(bar).toContain("md:hidden");
-    expect(bar).toMatch(/<a [^>]*href="\/"[^>]*>.*Groups<\/a>/);
+    expect(bar).toMatch(/<a (?=[^>]*href="\/")[^>]*aria-label="Groups"/);
+    // The name shows there only once the heading has scrolled away.
+    expect(bar).not.toContain("Office");
     expect(bar).toMatch(
       /<button [^>]*aria-label="Group menu"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"/,
     );
