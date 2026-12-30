@@ -140,10 +140,71 @@ test.describe("phone", () => {
     const menu = page.getByRole("button", { name: "Menu" });
     await waitForHydration(menu);
     await menu.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toBeVisible();
     const before = await pageY(page);
-    await swipe(page, { x: 420, y: 200 }, -150);
-    expect(await pageY(page)).toBe(before);
+    for (const x of [420, 100]) {
+      await swipe(page, { x, y: 200 }, -150);
+      await swipe(page, { x, y: 200 }, -150);
+      expect(await pageY(page)).toBe(before);
+    }
+    // Closed, there is a page to scroll.
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await swipe(page, { x: 220, y: 200 }, -150);
+    expect(await pageY(page)).toBeGreaterThan(before + 50);
+  });
+
+  test("a zoom and a finger along the typed text are left alone", async ({
+    page,
+  }) => {
+    await openLongGroup(page);
+    const dialog = await addExpense(page);
+    const amount = dialog.getByLabel(/^Amount/);
+    const stopped = (
+      fingers: number,
+      by: { x: number; y: number },
+      ctrlKey = false,
+    ) =>
+      amount.evaluate(
+        (target, { fingers, by, ctrlKey }) => {
+          const send = (type: string, x: number, y: number) => {
+            const touches = Array.from(
+              { length: fingers },
+              (_, identifier) =>
+                new Touch({ identifier, target, clientX: x, clientY: y }),
+            );
+            const event =
+              fingers > 0
+                ? new TouchEvent(type, {
+                    touches,
+                    bubbles: true,
+                    cancelable: true,
+                  })
+                : new WheelEvent("wheel", {
+                    deltaX: x,
+                    deltaY: y,
+                    ctrlKey,
+                    bubbles: true,
+                    cancelable: true,
+                  });
+            target.dispatchEvent(event);
+            return event.defaultPrevented;
+          };
+          if (fingers > 0) send("touchstart", 0, 0);
+          return send("touchmove", by.x, by.y);
+        },
+        { fingers, by, ctrlKey },
+      );
+    // A finger down: the form is at its top, so nothing can scroll that way.
+    expect(await stopped(1, { x: 0, y: 50 })).toBe(true);
+    expect(await stopped(2, { x: 0, y: 50 })).toBe(false);
+    expect(await stopped(0, { x: 0, y: -50 })).toBe(true);
+    expect(await stopped(0, { x: 0, y: -50 }, true)).toBe(false);
+    expect(await stopped(1, { x: 50, y: 0 })).toBe(true);
+    await amount.focus();
+    expect(await stopped(1, { x: 50, y: 0 })).toBe(false);
+    expect(await stopped(1, { x: 0, y: 50 })).toBe(true);
   });
 
   test("Safari's bars get the dimmed colour from strips that take no tap", async ({

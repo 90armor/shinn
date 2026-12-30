@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { hasScrollRoom } from "@/lib/scrollRoom";
+import { canScroll, canSwipe, type Scroller } from "@/lib/scrollRoom";
+import { KEYBOARD_MIN_PX } from "@/lib/sheetKeyboard";
 
 /**
  * While `open`, a swipe or the mouse wheel in a dialog or on its backdrop
@@ -13,26 +14,40 @@ import { hasScrollRoom } from "@/lib/scrollRoom";
 export function usePageStaysStill(open: boolean): void {
   useEffect(() => {
     if (!open) return;
-    let from: Touch | null = null;
+    // Where the finger came down. Numbers, not the Touch: Safari may use the
+    // same object again for the next move.
+    let start: { x: number; y: number } | null = null;
 
-    function onTouchStart(event: TouchEvent) {
-      from = event.touches.length === 1 ? event.touches[0] : null;
+    function onTouchStart({ touches }: TouchEvent) {
+      const [touch] = touches;
+      start =
+        touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
     }
 
     function onTouchMove(event: TouchEvent) {
-      const touch = event.touches[0];
-      // Two fingers zoom; zoomed in, one finger moves what is seen.
-      if (event.touches.length > 1 || !from || !touch || isZoomed()) return;
-      const byX = from.clientX - touch.clientX;
-      const byY = from.clientY - touch.clientY;
-      from = touch;
-      stopUnlessScrolls(event, byX, byY);
+      // Two fingers zoom. Once the browser scrolls, it can't be stopped.
+      if (!start || event.touches.length > 1 || !event.cancelable) return;
+      if (pansTheView()) return;
+      const [touch] = event.touches;
+      const x = start.x - touch.clientX;
+      const y = start.y - touch.clientY;
+      // Along the text being typed, a finger moves the cursor.
+      if (
+        Math.abs(x) > Math.abs(y) &&
+        event.target instanceof HTMLInputElement &&
+        event.target === document.activeElement
+      ) {
+        return;
+      }
+      if (!canSwipe(scrollersAt(event.target), x, y)) event.preventDefault();
     }
 
     function onWheel(event: WheelEvent) {
       // With ctrl it is a zoom, a trackpad's pinch too.
-      if (event.ctrlKey || isZoomed()) return;
-      stopUnlessScrolls(event, event.deltaX, event.deltaY);
+      if (event.ctrlKey || !event.cancelable || pansTheView()) return;
+      if (!canScroll(scrollersAt(event.target), event.deltaX, event.deltaY)) {
+        event.preventDefault();
+      }
     }
 
     // Not passive, or preventDefault() would do nothing.
@@ -48,33 +63,47 @@ export function usePageStaysStill(open: boolean): void {
   }, [open]);
 }
 
-function isZoomed(): boolean {
-  return (window.visualViewport?.scale ?? 1) > 1.01;
+/**
+ * A swipe is then the only way to see the rest of the dialog: zoomed in, or
+ * from sm up (a phone held sideways) with the keyboard over it, where
+ * useKeyboardRoom does not make room.
+ */
+function pansTheView(): boolean {
+  const view = window.visualViewport;
+  if (!view) return false;
+  const covered = document.documentElement.clientHeight - view.height;
+  return (
+    view.scale > 1.01 ||
+    (covered >= KEYBOARD_MIN_PX &&
+      window.matchMedia("(width >= 40rem)").matches)
+  );
 }
 
-function stopUnlessScrolls(event: Event, byX: number, byY: number) {
-  // Once the browser scrolls it can't be stopped, and need not be.
-  if (!event.cancelable) return;
-  const sideways = Math.abs(byX) > Math.abs(byY);
-  let el = event.target instanceof Element ? event.target : null;
-  // A finger along the text being typed moves the cursor.
-  if (sideways && el instanceof HTMLInputElement) return;
-  for (; el && el !== document.body; el = el.parentElement) {
-    const style = getComputedStyle(el);
-    const overflow = sideways ? style.overflowX : style.overflowY;
-    if (overflow !== "auto" && overflow !== "scroll") continue;
-    const box = sideways
-      ? {
-          position: el.scrollLeft,
-          content: el.scrollWidth,
-          view: el.clientWidth,
-        }
-      : {
-          position: el.scrollTop,
-          content: el.scrollHeight,
-          view: el.clientHeight,
-        };
-    if (hasScrollRoom(box, sideways ? byX : byY)) return;
+/** What scrolls under a finger or the mouse, up to the dialog it is in. */
+function scrollersAt(target: EventTarget | null): Scroller[] {
+  const scrollers: Scroller[] = [];
+  let el = target instanceof Element ? target : null;
+  for (; el; el = el.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(el);
+    const scrolls = (overflow: string) =>
+      overflow === "auto" || overflow === "scroll";
+    scrollers.push({
+      x: scrolls(overflowX)
+        ? {
+            position: el.scrollLeft,
+            content: el.scrollWidth,
+            view: el.clientWidth,
+          }
+        : undefined,
+      y: scrolls(overflowY)
+        ? {
+            position: el.scrollTop,
+            content: el.scrollHeight,
+            view: el.clientHeight,
+          }
+        : undefined,
+    });
+    if (el instanceof HTMLDialogElement) break;
   }
-  event.preventDefault();
+  return scrollers;
 }
