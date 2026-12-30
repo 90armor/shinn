@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/Button";
 import { PlusIcon, RepeatIcon } from "@/components/Icons";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
@@ -40,30 +47,95 @@ type Props = {
   members: readonly { id: string; name: string }[];
   /**
    * The group's expenses, newest first (the Expenses list's order). Given and
-   * not empty: a "Repeat…" button before Add expense lists them (one per
+   * not empty: RepeatButton lists them (one per
    * description) and opens Add expense filled in from the one picked.
    */
   repeatFrom?: readonly Expense[];
-  /**
-   * Below md the buttons are a fixed bar at the bottom of the screen, like the
-   * home page's "+ New group"; the page keeps room for it. Moved by CSS, so
-   * there is one Add expense and one draft. They keep their place in the Tab
-   * order.
-   */
-  phoneBar?: boolean;
+  /** The page, with AddExpenseButton and RepeatButton anywhere in it. */
+  children?: ReactNode;
 };
 
+type Openers = {
+  /** Null: nothing to repeat. */
+  repeat: (() => void) | null;
+  add: () => void;
+  pending: boolean;
+};
+
+const OpenersContext = createContext<Openers | null>(null);
+
+function useOpeners(): Openers {
+  const openers = useContext(OpenersContext);
+  if (!openers) throw new Error("Not inside AddExpenseForm");
+  return openers;
+}
+
 /**
- * "Add expense" button + Modal with the form. Closes on success, (re)opens
- * on error. With `repeatFrom`, also "Repeat…" + a Modal listing past
- * expenses: picking one opens the same form filled in from it, dated today.
+ * Opens the group's one Add expense form. `round`: the phone's "+" beside the
+ * bottom tabs (GroupTabs).
+ */
+export function AddExpenseButton({
+  round = false,
+  className,
+}: {
+  round?: boolean;
+  className?: string;
+}) {
+  const { add } = useOpeners();
+  return round ? (
+    <button
+      type="button"
+      aria-label="Add expense"
+      title="Add expense"
+      onClick={add}
+      className={cx(
+        "grid size-16 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-float hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&>svg]:size-7",
+        className,
+      )}
+    >
+      <PlusIcon />
+    </button>
+  ) : (
+    <Button className={className} onClick={add}>
+      <PlusIcon />
+      Add expense
+    </Button>
+  );
+}
+
+/** "Repeat…": lists past expenses to add again; nothing without any. */
+export function RepeatButton({ className }: { className?: string }) {
+  const { repeat, pending } = useOpeners();
+  if (!repeat) return null;
+  return (
+    <Button
+      variant="secondary"
+      className={className}
+      // Off while an add is pending: a pick then would get that
+      // submit's close or errors on the repeated draft.
+      disabled={pending}
+      onClick={repeat}
+    >
+      <RepeatIcon />
+      Repeat…
+    </Button>
+  );
+}
+
+/**
+ * The group's one Add expense: the Modal with the form, and `children`, whose
+ * AddExpenseButton and RepeatButton open it, so every button shares one draft.
+ * It stands around the page, not in a card: a dialog inside a card or tab that
+ * is hidden would be drawn nowhere. Closes on success, (re)opens on error.
+ * With `repeatFrom`, also a Modal listing past expenses: picking one opens the
+ * same form filled in from it, dated today.
  */
 export function AddExpenseForm({
   groupId,
   currency,
   members,
   repeatFrom = [],
-  phoneBar = false,
+  children,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -79,6 +151,8 @@ export function AddExpenseForm({
   const preset = paidByPreset(me, members);
   const [pickedPayer, setPickedPayer] = useState<string | null>(null);
   const choices = repeatChoices(repeatFrom);
+  // Its Modal goes with the last expense; it must not come back open.
+  if (repeatOpen && choices.length === 0) setRepeatOpen(false);
   const formId = useId();
   const today = useLocalToday();
   const timeZone = useBrowserTimeZone();
@@ -138,53 +212,24 @@ export function AddExpenseForm({
       : members.map((member) => member.id),
   };
 
+  const openers: Openers = {
+    repeat: choices.length > 0 ? () => setRepeatOpen(true) : null,
+    add: () => {
+      // A plain Add expense starts blank after a repeat; otherwise it
+      // keeps the draft the user closed.
+      if (repeated !== null) {
+        setRepeated(null);
+        setPickedPayer(null);
+        setFormKey((key) => key + 1);
+      }
+      setOpen(true);
+    },
+    pending,
+  };
+
   return (
-    <>
-      {/* On phones Add expense takes the width that Repeat… (as wide as its
-          words) leaves; else each is as wide as its label. */}
-      <div
-        data-bottom-bar={phoneBar ? "" : undefined}
-        className={cx(
-          "flex gap-2",
-          phoneBar
-            ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-paper max-md:pr-[max(1rem,var(--edge-right))] max-md:pl-[max(1rem,var(--edge-left))] max-md:pt-3 max-md:pb-(--bottom-gap)"
-            : "w-full sm:w-auto",
-        )}
-      >
-        {choices.length > 0 && (
-          <Button
-            variant="secondary"
-            className={cx("flex-none", phoneBar && "max-md:min-h-12")}
-            // Off while an add is pending: a pick then would get that
-            // submit's close or errors on the repeated draft.
-            disabled={pending}
-            onClick={() => setRepeatOpen(true)}
-          >
-            <RepeatIcon />
-            Repeat…
-          </Button>
-        )}
-        <Button
-          className={
-            phoneBar
-              ? "flex-1 max-md:min-h-12 md:flex-none"
-              : "flex-1 sm:flex-none"
-          }
-          onClick={() => {
-            // A plain Add expense starts blank after a repeat; otherwise it
-            // keeps the draft the user closed.
-            if (repeated !== null) {
-              setRepeated(null);
-              setPickedPayer(null);
-              setFormKey((key) => key + 1);
-            }
-            setOpen(true);
-          }}
-        >
-          <PlusIcon />
-          Add expense
-        </Button>
-      </div>
+    <OpenersContext value={openers}>
+      {children}
       {choices.length > 0 && (
         <Modal
           lazy
@@ -253,6 +298,6 @@ export function AddExpenseForm({
           />
         </form>
       </Modal>
-    </>
+    </OpenersContext>
   );
 }

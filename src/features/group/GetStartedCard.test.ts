@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
 import { GetStartedCard } from "./GetStartedCard";
 
 const GROUP_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -12,11 +13,11 @@ const BO_BO = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", name: "ဘိုဘ�
 // expense are browser behaviour (e2e/createGroupMembers.spec.ts).
 function render(members: readonly { id: string; name: string }[]): string {
   return renderToStaticMarkup(
-    createElement(GetStartedCard, {
-      groupId: GROUP_ID,
-      currency: "MMK",
-      members,
-    }),
+    createElement(
+      AddExpenseForm,
+      { groupId: GROUP_ID, currency: "MMK", members },
+      createElement(GetStartedCard, { members }),
+    ),
   );
 }
 
@@ -46,9 +47,9 @@ describe("GetStartedCard", () => {
     expect(step(html, 2)).toContain("Add the first expense");
   });
 
-  it("keeps Add expense in step 2, not in a phone bottom bar", () => {
+  it("keeps Add expense in step 2, on phones too", () => {
     expect(step(render([AUNG]), 2)).toContain("Add expense");
-    expect(render([AUNG])).not.toContain("data-bottom-bar");
+    expect(step(render([AUNG]), 2)).not.toContain("max-md:hidden");
   });
 
   it("with no members: step 1 is not done, no Add expense, and says to add a member first", () => {

@@ -12,12 +12,12 @@ import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { Skeleton } from "@/components/Skeleton";
 import { Table } from "@/components/Table";
-import { Tabs } from "@/components/Tabs";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { formatMoney, type Money } from "@/lib/money";
 import { DrawerDemo } from "./DrawerDemo";
 import { ModalDemo } from "./ModalDemo";
+import { TabsDemo } from "./TabsDemo";
 import { ToastDemo } from "./ToastDemo";
 
 export const metadata: Metadata = {
@@ -123,25 +123,7 @@ export default function ComponentsPage() {
       </Section>
 
       <Section title="Tabs">
-        <Tabs
-          label="Example tabs"
-          tabs={[
-            {
-              id: "a",
-              label: "Expenses",
-              count: 3,
-              panel: <p>Expenses panel</p>,
-            },
-            {
-              id: "b",
-              label: "Members",
-              count: 4,
-              panel: <p>Members panel</p>,
-            },
-            { id: "c", label: "Payments", panel: <p>Payments panel</p> },
-            { id: "d", label: "Activity", panel: <p>Activity panel</p> },
-          ]}
-        />
+        <TabsDemo />
       </Section>
 
       <Section title="Button">

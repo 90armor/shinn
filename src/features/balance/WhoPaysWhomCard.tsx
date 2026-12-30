@@ -1,7 +1,9 @@
 import { ArrowRightIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
-import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
-import type { Expense } from "@/features/expense/service";
+import {
+  AddExpenseButton,
+  RepeatButton,
+} from "@/features/expense/AddExpenseForm";
 import type { Member } from "@/features/member/service";
 import { newestPaymentId } from "@/features/settlement/formState";
 import type { Settlement } from "@/features/settlement/service";
@@ -18,8 +20,6 @@ export type WhoPaysWhomCardProps = {
   currency: CurrencyCode;
   members: readonly Member[];
   view: BalanceView;
-  /** Newest first, for Repeat… next to Add expense. */
-  expenses: readonly Expense[];
   /** Newest first: each line's form says which payment this page has seen. */
   settlements: readonly Settlement[];
 };
@@ -27,8 +27,8 @@ export type WhoPaysWhomCardProps = {
 /**
  * The group page's hero, once the group has an expense or a payment (Get
  * started stands in before that): how many payments settle everything, the
- * group's one main "Add expense" (on phones a bar at the bottom of the
- * screen), then each payment (who pays whom, in ink)
+ * group's main "Add expense" and Repeat… (on phones beside the bottom tabs and
+ * over the Expenses list instead: GroupScreens), then each payment (who pays whom, in ink)
  * as one row (initials "A → B", the names (wrapping, never cut), the amount as a right-aligned
  * column, "65,000 MMK" with the currency small and muted; on phones the
  * names sit over the amount) with its own "Mark as paid" button ("Mark
@@ -42,7 +42,6 @@ export function WhoPaysWhomCard({
   currency,
   members,
   view,
-  expenses,
   settlements,
 }: WhoPaysWhomCardProps) {
   const count = view.transfers.length;
@@ -70,13 +69,10 @@ export function WhoPaysWhomCard({
           {/* Always true here (an expense or a payment needs members); kept so
               the card never offers a form the service would reject. */}
           {members.length > 0 && (
-            <AddExpenseForm
-              groupId={groupId}
-              currency={currency}
-              members={members}
-              repeatFrom={expenses}
-              phoneBar
-            />
+            <div className="flex gap-2 max-md:hidden">
+              <RepeatButton />
+              <AddExpenseButton />
+            </div>
           )}
         </div>
         {count > 0 && (

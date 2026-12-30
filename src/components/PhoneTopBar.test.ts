@@ -26,6 +26,12 @@ describe("PhoneTopBar", () => {
     expect(html).not.toContain("Office");
   });
 
+  it("shows a title with no heading to wait for", () => {
+    expect(render({ title: "Office" })).toMatch(
+      /data-bar-title=""[^>]*>Office</,
+    );
+  });
+
   it("keeps its end at the right without a start", () => {
     expect(render()).toMatch(/flex-1 justify-center"><\/div><i><\/i><\/div>/);
   });

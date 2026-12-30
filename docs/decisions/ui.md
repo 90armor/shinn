@@ -247,6 +247,20 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - `scroll-padding-top` keeps what gets the focus clear of the buttons.
 - Not tried in Safari or on an iPhone before the merge.
 
+## Bottom nav on phones
+
+2026-12-30, asked for by the user after seeing Floating glass buttons on phones; mockup approved. Desktop keeps its tabs on the page. (claude/bottom-nav-179863555113495)
+
+- Below `md` the group page's tabs float at the bottom as a glass bar, icon over label, with a round "+" (Add expense) beside it. Why: on a phone Members, Payments and Activity were under the cards, a scroll away, and a thumb reaches the bottom. They are the same `Tabs`, moved by CSS, so keys, forms and screen readers work as before. Supersedes the phone parts of Phone group page polish (tabs that slide sideways) and Long payment list folds (the bar with Repeat… and Add expense).
+- Each tab is a screen: "You owe" and who pays whom show on Expenses only, the others start at the top with their own heading, and the group's name moves to the top bar. The `h1` stays for screen readers. A pick scrolls to the top.
+- While getting started its card shows on Members (open first) and Expenses, and there is no "+", as the card has the Add expense.
+- Repeat… stands beside the Expenses heading. A "+" with a second small button beside it had no room.
+- A phone held sideways (from `md`) shows the cards on every tab; turned upright with a card's dialog open, Expenses opens, so the dialog stays.
+- Labels are all `ink`: `muted` is too weak on 76% glass. The open tab has a fill and is semibold. Counts are for screen readers only; Members says "3 people in this group".
+- `AddExpenseForm` now stands around the whole page and its buttons (`AddExpenseButton`, `RepeatButton`) can be anywhere, so there is one form and one draft, and its dialog is never inside a hidden card. A dialog of a hidden card that opens again after a late error opens Expenses first (`HomeCards`). The other way round, a dialog left open in a tab or card that gets hidden is closed (`closeDialogsIn`): it would block the page unseen.
+- In Safari two bars show, ours over Safari's own toolbar; from the home screen only ours (the user was told).
+- Not tried in Safari or on an iPhone before the merge.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

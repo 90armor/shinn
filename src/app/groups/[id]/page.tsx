@@ -2,11 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { Tabs } from "@/components/Tabs";
+import {
+  BillIcon,
+  ClockIcon,
+  PaymentsIcon,
+  UsersIcon,
+} from "@/components/Icons";
 import { ActivitySection } from "@/features/activity/ActivitySection";
 import { listActivity } from "@/features/activity/service";
 import { toBalanceView } from "@/features/balance/balanceView";
 import { WhoPaysWhomCard } from "@/features/balance/WhoPaysWhomCard";
+import {
+  AddExpenseForm,
+  RepeatButton,
+} from "@/features/expense/AddExpenseForm";
 import { ExpensesSection } from "@/features/expense/ExpensesSection";
 import {
   listDeletedExpenses,
@@ -17,6 +26,12 @@ import { DeletedGroupPage } from "@/features/group/DeletedGroupPage";
 import { GetStartedCard } from "@/features/group/GetStartedCard";
 import { GroupHeader } from "@/features/group/GroupHeader";
 import { GroupPageSkeleton } from "@/features/group/GroupPageSkeleton";
+import {
+  GroupScreens,
+  GroupTabs,
+  HomeCards,
+  ScreenHeading,
+} from "@/features/group/GroupScreens";
 import {
   groupSummaryLine,
   showGetStarted,
@@ -35,7 +50,6 @@ import { listMembers } from "@/features/member/service";
 import { YouCard } from "@/features/member/YouCard";
 import { PaymentsSection } from "@/features/settlement/PaymentsSection";
 import { listSettlements } from "@/features/settlement/service";
-import { cx } from "@/lib/cx";
 import { sumMoney } from "@/lib/money";
 import { getDb } from "@/server/db";
 
@@ -173,135 +187,153 @@ async function GroupDetails({
 
   // Header, then the answer: Get started (no expenses and no payments yet) or
   // the who-pays-whom card with "Who are you?" / "You owe" over it (YouCard),
-  // each holding the page's one Add expense; then the
-  // tabs. Get started opens on Members (who is in the group is its step 1);
-  // the key remounts the tabs when the first expense swaps the cards, so they
-  // open on Expenses then.
+  // then the tabs, on phones a bar at the bottom, each tab a screen of its own
+  // (GroupScreens). Get started opens on Members (who is in the group is its
+  // step 1), and the first expense opens Expenses.
   const gettingStarted = showGetStarted({
     expenses: expenses.value,
     settlements: settlements.value,
   });
   return (
-    <div
-      className={cx(
-        "flex w-full max-w-2xl flex-col gap-7",
-        // Room below md for the who-pays-whom card's fixed Add expense bar.
-        !gettingStarted && "pb-20 md:pb-0",
-      )}
+    <AddExpenseForm
+      groupId={group.id}
+      currency={group.currency}
+      members={members.value}
+      repeatFrom={expenses.value}
     >
-      <GroupHeader
-        groupId={group.id}
-        name={group.name}
-        currency={group.currency}
-        summary={groupSummaryLine(
-          group.currency,
-          members.value.length,
-          sumMoney(
-            expenses.value.map((expense) => expense.amount),
-            group.currency,
-          ),
-        )}
-        newestExpense={expenses.value[0]}
-        transfers={balance.value.transfers}
-        justCreated={justCreated}
-      />
-      <KeepGroupCurrent
-        groupId={group.id}
-        updatedAt={updatedAt.toISOString()}
-      />
-      <RememberGroup
-        id={group.id}
-        name={group.name}
-        // The log is newest first, so its first entry is the last change.
-        updatedAt={activity.value.activities[0]?.createdAt.toISOString()}
-      />
-      {gettingStarted ? (
-        <GetStartedCard
-          groupId={group.id}
-          currency={group.currency}
-          members={members.value}
-        />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <YouCard
+      <GroupScreens gettingStarted={gettingStarted}>
+        {/* Room below md for the floating tabs. */}
+        <div className="flex w-full max-w-2xl flex-col gap-7 pb-20 md:pb-0">
+          <GroupHeader
             groupId={group.id}
-            nets={balance.value.members}
-            expenses={expenses.value}
-            settlements={settlements.value}
-            transfers={balance.value.transfers}
-          />
-          <WhoPaysWhomCard
-            groupId={group.id}
+            name={group.name}
             currency={group.currency}
-            members={members.value}
-            view={balance.value}
-            expenses={expenses.value}
-            settlements={settlements.value}
+            summary={groupSummaryLine(
+              group.currency,
+              members.value.length,
+              sumMoney(
+                expenses.value.map((expense) => expense.amount),
+                group.currency,
+              ),
+            )}
+            newestExpense={expenses.value[0]}
+            transfers={balance.value.transfers}
+            justCreated={justCreated}
+          />
+          <KeepGroupCurrent
+            groupId={group.id}
+            updatedAt={updatedAt.toISOString()}
+          />
+          <RememberGroup
+            id={group.id}
+            name={group.name}
+            // The log is newest first, so its first entry is the last change.
+            updatedAt={activity.value.activities[0]?.createdAt.toISOString()}
+          />
+          <HomeCards>
+            {gettingStarted ? (
+              <GetStartedCard members={members.value} />
+            ) : (
+              <>
+                <YouCard
+                  groupId={group.id}
+                  nets={balance.value.members}
+                  expenses={expenses.value}
+                  settlements={settlements.value}
+                  transfers={balance.value.transfers}
+                />
+                <WhoPaysWhomCard
+                  groupId={group.id}
+                  currency={group.currency}
+                  members={members.value}
+                  view={balance.value}
+                  settlements={settlements.value}
+                />
+              </>
+            )}
+          </HomeCards>
+          <GroupTabs
+            // Get started has its own Add expense.
+            canAdd={!gettingStarted}
+            tabs={[
+              {
+                id: "expenses",
+                label: "Expenses",
+                count: expenses.value.length,
+                icon: <BillIcon />,
+                panel: (
+                  <>
+                    <ScreenHeading title="Expenses" action={<RepeatButton />} />
+                    <ExpensesSection
+                      groupId={group.id}
+                      currency={group.currency}
+                      members={members.value}
+                      expenses={expenses.value}
+                      deleted={{ expenses: deleted.value, now }}
+                    />
+                  </>
+                ),
+              },
+              {
+                id: "members",
+                label: "Members",
+                count: members.value.length,
+                icon: <UsersIcon />,
+                panel: (
+                  <>
+                    <ScreenHeading
+                      title="Members"
+                      note={`${members.value.length} ${members.value.length === 1 ? "person" : "people"} in this group`}
+                    />
+                    <MembersSection
+                      groupId={group.id}
+                      members={members.value}
+                      // Every net is 0 before the first expense or payment: no
+                      // "settled up" noise under each name then.
+                      nets={gettingStarted ? undefined : balance.value.members}
+                      expenses={expenses.value}
+                      settlements={settlements.value}
+                      transfers={balance.value.transfers}
+                    />
+                  </>
+                ),
+              },
+              {
+                id: "payments",
+                label: "Payments",
+                icon: <PaymentsIcon />,
+                panel: (
+                  <>
+                    <ScreenHeading title="Payments" />
+                    <PaymentsSection
+                      groupId={group.id}
+                      members={members.value}
+                      settlements={settlements.value}
+                      now={now}
+                    />
+                  </>
+                ),
+              },
+              {
+                id: "activity",
+                label: "Activity",
+                icon: <ClockIcon />,
+                panel: (
+                  <>
+                    <ScreenHeading title="Activity" />
+                    <ActivitySection
+                      groupId={group.id}
+                      latest={activity.value}
+                      currency={group.currency}
+                      now={now}
+                    />
+                  </>
+                ),
+              },
+            ]}
           />
         </div>
-      )}
-      <Tabs
-        key={gettingStarted ? "getting-started" : "group"}
-        label="Group details"
-        defaultTab={gettingStarted ? "members" : "expenses"}
-        tabs={[
-          {
-            id: "expenses",
-            label: "Expenses",
-            count: expenses.value.length,
-            panel: (
-              <ExpensesSection
-                groupId={group.id}
-                currency={group.currency}
-                members={members.value}
-                expenses={expenses.value}
-                deleted={{ expenses: deleted.value, now }}
-              />
-            ),
-          },
-          {
-            id: "members",
-            label: "Members",
-            count: members.value.length,
-            panel: (
-              <MembersSection
-                groupId={group.id}
-                members={members.value}
-                // Every net is 0 before the first expense or payment: no
-                // "settled up" noise under each name then.
-                nets={gettingStarted ? undefined : balance.value.members}
-                expenses={expenses.value}
-                settlements={settlements.value}
-                transfers={balance.value.transfers}
-              />
-            ),
-          },
-          {
-            id: "payments",
-            label: "Payments",
-            panel: (
-              <PaymentsSection
-                groupId={group.id}
-                members={members.value}
-                settlements={settlements.value}
-                now={now}
-              />
-            ),
-          },
-          {
-            id: "activity",
-            label: "Activity",
-            panel: (
-              <ActivitySection
-                groupId={group.id}
-                latest={activity.value}
-                currency={group.currency}
-                now={now}
-              />
-            ),
-          },
-        ]}
-      />
-    </div>
+      </GroupScreens>
+    </AddExpenseForm>
   );
 }

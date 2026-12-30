@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
 import type { Expense } from "@/features/expense/service";
 import type { Settlement } from "@/features/settlement/service";
 import type { Money } from "@/lib/money";
@@ -49,14 +50,17 @@ const render = (
   settlements: readonly Settlement[] = [],
 ): string =>
   renderToStaticMarkup(
-    createElement(WhoPaysWhomCard, {
-      groupId: GROUP_ID,
-      currency: "USD",
-      members,
-      view,
-      expenses,
-      settlements,
-    }),
+    createElement(
+      AddExpenseForm,
+      { groupId: GROUP_ID, currency: "USD", members, repeatFrom: expenses },
+      createElement(WhoPaysWhomCard, {
+        groupId: GROUP_ID,
+        currency: "USD",
+        members,
+        view,
+        settlements,
+      }),
+    ),
   );
 
 const TAXI: Expense = {
@@ -209,8 +213,10 @@ describe("WhoPaysWhomCard", () => {
     expect(html).toMatch(/<button[^>]*>Show all 5<\/button>/);
   });
 
-  it("puts Add expense in the phone's bottom bar", () => {
-    expect(render(EXAMPLE_1).match(/data-bottom-bar=""/g)).toHaveLength(1);
+  it("leaves Repeat… and Add expense to the page's other places on phones", () => {
+    expect(render(EXAMPLE_1, MEMBERS, [TAXI])).toMatch(
+      /<div class="[^"]*max-md:hidden[^"]*"><button[^>]*>.*?Repeat….*?Add expense<\/button><\/div>/,
+    );
   });
 
   it("one payment: singular heading", () => {

@@ -57,7 +57,7 @@ export function GroupPageSkeleton() {
               </div>
             ))}
           </div>
-          {/* Below md the real ones are the bottom bar. */}
+          {/* Below md the real ones are not in the card. */}
           <div className="flex justify-end gap-2 max-md:hidden">
             <Skeleton round className="h-11 w-28" />
             <Skeleton round className="h-11 w-36" />
@@ -65,7 +65,7 @@ export function GroupPageSkeleton() {
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-11 w-full sm:w-96" />
+        <Skeleton className="h-7 w-28 md:h-11 md:w-96" />
         <div className="flex flex-col gap-4">
           {ROWS.map(([title, line]) => (
             <div

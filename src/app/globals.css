@@ -253,31 +253,27 @@ body {
   }
 }
 
-/* A button or bar that floats over the page on phones (PhoneTopBar.tsx). Its
-   text is ink only: 76% keeps that readable over a dark button
+/* A button or bar that floats over the page on phones (PhoneTopBar.tsx, Tabs.tsx).
+   Its text is ink only: 76% keeps that readable over a dark button
    (tokens.test.ts), but not muted text. */
-@layer components {
-  .glass-float {
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-float);
-  }
+@utility glass-float {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .glass-float {
-      background: color-mix(in srgb, var(--color-surface) 76%, transparent);
-      -webkit-backdrop-filter: blur(20px) saturate(1.7);
-      backdrop-filter: blur(20px) saturate(1.7);
-    }
+    background: color-mix(in srgb, var(--color-surface) 76%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.7);
+    backdrop-filter: blur(20px) saturate(1.7);
     /* This way round for the reason in .modal. */
     @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-      .glass-float {
-        background: var(--color-surface);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
+      background: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
+}
 
+@layer components {
   /* The page fades into paper under the floating buttons and the clock. */
   .edge-fade {
     position: absolute;
@@ -285,6 +281,15 @@ body {
     height: calc(var(--edge-top) + 5.5rem);
     background: linear-gradient(
       var(--color-paper) calc(var(--edge-top) + 1.5rem),
+      transparent
+    );
+  }
+  .edge-fade[data-edge="bottom"] {
+    inset: auto 0 0;
+    height: calc(var(--bottom-gap) + 5rem);
+    background: linear-gradient(
+      to top,
+      var(--color-paper) var(--bottom-gap),
       transparent
     );
   }
@@ -329,8 +334,8 @@ body {
   }
 }
 
-/* A page with a fixed bottom bar on phones (the home page's "+ New group", a
-   group page's Add expense) marks it data-bottom-bar, so toasts sit above it
+/* A page with something fixed at the bottom on phones (the home page's "+ New
+   group", a group page's tabs) marks it data-bottom-bar, so toasts sit above it
    (Toast.tsx) and what gets the focus is scrolled clear of it. */
 @media (width < 48rem) {
   :root:has([data-bottom-bar]) {

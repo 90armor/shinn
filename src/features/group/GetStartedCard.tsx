@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
-import { AddExpenseForm } from "@/features/expense/AddExpenseForm";
+import { AddExpenseButton } from "@/features/expense/AddExpenseForm";
 import type { Member } from "@/features/member/service";
-import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 
 export type GetStartedCardProps = {
-  groupId: string;
-  currency: CurrencyCode;
   members: readonly Member[];
 };
 
@@ -64,11 +61,7 @@ function Step({
  * then), 2. the first expense, with the group's one Add expense. After the
  * first expense the page's refresh() renders the who-pays-whom card instead.
  */
-export function GetStartedCard({
-  groupId,
-  currency,
-  members,
-}: GetStartedCardProps) {
+export function GetStartedCard({ members }: GetStartedCardProps) {
   const hasMembers = members.length > 0;
   return (
     <section
@@ -97,13 +90,7 @@ export function GetStartedCard({
           }
           action={
             // No members: the service would reject any expense (the payer must be a member).
-            hasMembers && (
-              <AddExpenseForm
-                groupId={groupId}
-                currency={currency}
-                members={members}
-              />
-            )
+            hasMembers && <AddExpenseButton className="w-full sm:w-auto" />
           }
         />
       </ol>
