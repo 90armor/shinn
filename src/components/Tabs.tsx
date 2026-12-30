@@ -17,7 +17,7 @@ export type TabItem = {
   label: string;
   /** Shown after the label (e.g. "Expenses 3"); left out when undefined. */
   count?: number;
-  /** Over the label in the phone's bar. */
+  /** In the phone's bar: alone while closed, before the label while open. */
   icon: ReactNode;
   panel: ReactNode;
 };
@@ -35,8 +35,9 @@ export type TabsProps = {
 
 /**
  * WAI-ARIA tabs (automatic activation), then one panel per tab: an underline
- * tab row from md up; below md a glass bar of icons and labels that floats at
- * the bottom of the screen, with `action` beside it. ←/→ move to and open the previous/next tab (wrapping), Home/End the
+ * tab row from md up; below md a glass bar of icons that floats at the bottom
+ * of the screen, the open tab with its label, and `action` beside it.
+ * ←/→ move to and open the previous/next tab (wrapping), Home/End the
  * first/last; only the open tab is in the Tab order (roving tabindex).
  *
  * Every panel stays rendered and the closed ones are `hidden`, so a Modal form
@@ -147,7 +148,7 @@ export function Tabs({ label, tabs, open, onOpenChange, action }: TabsProps) {
           its tabs. Below md: the floating bar; the page fades out under it. */}
       <div
         data-bottom-bar=""
-        className="max-md:pointer-events-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:flex max-md:gap-2.5 max-[22.4375rem]:gap-1.5 max-md:pr-[max(0.75rem,var(--edge-right))] max-md:pb-(--bottom-gap) max-md:pl-[max(0.75rem,var(--edge-left))] max-md:*:pointer-events-auto md:border-b md:border-border"
+        className="max-md:pointer-events-none max-md:fixed max-md:justify-center max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:flex max-md:gap-2.5 max-[22.4375rem]:gap-1.5 max-md:pr-[max(0.75rem,var(--edge-right))] max-md:pb-(--bottom-gap) max-md:pl-[max(0.75rem,var(--edge-left))] max-md:*:pointer-events-auto md:border-b md:border-border"
       >
         <div
           aria-hidden="true"
@@ -157,7 +158,7 @@ export function Tabs({ label, tabs, open, onOpenChange, action }: TabsProps) {
         <div
           role="tablist"
           aria-label={label}
-          className="relative flex max-md:h-16 max-md:min-w-0 max-md:flex-1 max-md:rounded-full max-md:p-1 max-[22.4375rem]:p-0.5 max-md:glass-float md:w-max md:gap-5"
+          className="relative flex max-md:h-13 max-md:min-w-0 max-md:rounded-full max-md:p-0.75 max-[22.4375rem]:p-0.5 max-md:glass-float md:w-max md:gap-5"
         >
           {tabs.map((tab, index) => {
             const isOpen = tab.id === openId;
@@ -178,20 +179,25 @@ export function Tabs({ label, tabs, open, onOpenChange, action }: TabsProps) {
                 className={cx(
                   "group flex items-center whitespace-nowrap forced-colors:aria-selected:underline",
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-                  // Ink also while closed: muted is too weak on glass.
-                  "max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-full max-md:text-xs max-md:text-ink max-[22.4375rem]:text-[0.625rem]",
-                  "max-md:aria-selected:bg-button max-md:aria-selected:font-semibold",
+                  // Ink also while closed: muted is too weak on glass. The
+                  // open one is as wide whatever its label, so the bar and the
+                  // action beside it never move; the others share the rest.
+                  "max-md:min-w-0 max-md:shrink max-md:w-13 max-md:justify-center max-md:gap-1.5 max-md:rounded-full max-md:text-sm max-md:text-ink max-[22.4375rem]:gap-1 max-[22.4375rem]:text-xs",
+                  "max-md:aria-selected:shrink-0 max-md:aria-selected:w-32 max-md:aria-selected:bg-button max-md:aria-selected:font-semibold max-[22.4375rem]:aria-selected:w-25",
                   "md:h-11 md:shrink-0 md:gap-1.5 md:text-[15px] md:text-muted md:not-aria-selected:hover:text-ink",
                   // Open: ink, semibold and a 2px primary bar on the row's line.
                   "md:aria-selected:font-semibold md:aria-selected:text-ink md:aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
                 )}
               >
-                <span className="md:hidden">{tab.icon}</span>
+                <span className="md:hidden [&>svg]:size-5.5 max-[22.4375rem]:[&>svg]:size-5">
+                  {tab.icon}
+                </span>
                 {/* An invisible semibold copy holds the open width, so the
-                    row never shifts when another tab opens. */}
+                    row never shifts when another tab opens. On phones a closed
+                    tab's label is for screen readers only. */}
                 <span
                   data-label={tab.label}
-                  className="inline-flex flex-col after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
+                  className="inline-flex flex-col max-md:group-not-aria-selected:sr-only after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
                 >
                   {tab.label}
                 </span>

@@ -70,7 +70,7 @@ describe("Tabs", () => {
       expect.arrayContaining(["max-md:fixed", "md:border-b"]),
     );
     expect(html).toMatch(/<div class="[^"]*md:hidden">plus<\/div>/);
-    expect(html).toMatch(/<span class="md:hidden">i1<\/span>/);
+    expect(html).toMatch(/<span class="md:hidden [^"]*">i1<\/span>/);
   });
 
   it("shows the count after the label, and no count when none is given", () => {
@@ -79,7 +79,7 @@ describe("Tabs", () => {
       ...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g),
     ].map((m) =>
       m[1]
-        .replace(/<span class="md:hidden">.*?<\/span>/, "")
+        .replace(/<span class="md:hidden [^"]*">.*?<\/span>/, "")
         .replace(/<[^>]*>/g, " ")
         .replace(/\s+/g, " ")
         .trim(),
