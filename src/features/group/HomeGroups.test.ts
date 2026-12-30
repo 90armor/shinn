@@ -175,7 +175,7 @@ describe("HomeGroupsView with groups", () => {
     expect(bar).toHaveLength(2);
     const barClass = bar![1].match(/class="([^"]*)"/)![1].split(" ");
     expect(barClass).toEqual(
-      expect.arrayContaining(["fixed", "bottom-0", "md:hidden"]),
+      expect.arrayContaining(["fixed", "bottom-(--bottom-gap)", "md:hidden"]),
     );
     expect(html).toContain(
       "This list is only in this browser and can be cleared. Keep each group&#x27;s link in your chat.",

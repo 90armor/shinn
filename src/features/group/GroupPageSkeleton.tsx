@@ -22,7 +22,7 @@ export function GroupPageSkeleton() {
       </p>
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
-          <Skeleton className="h-8 w-48 max-w-[60%]" />
+          <Skeleton className="h-8 w-48 max-w-[60%] max-md:h-10" />
           <div className="flex gap-2 max-md:hidden">
             <Skeleton round className="h-11 w-28" />
             <Skeleton round className="h-11 w-11" />

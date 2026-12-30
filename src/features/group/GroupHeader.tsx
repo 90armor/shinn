@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
-import { MoreIcon, PencilIcon, ShareIcon } from "@/components/Icons";
+import {
+  ChevronLeftIcon,
+  MoreIcon,
+  PencilIcon,
+  ShareIcon,
+} from "@/components/Icons";
 import { Modal } from "@/components/Modal";
+import { PhoneTopBar } from "@/components/PhoneTopBar";
 import { AboutLink } from "@/features/about/AboutLink";
 import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
@@ -30,8 +36,9 @@ export type GroupHeaderProps = {
  * The group page header. From md up: the name with one row of buttons,
  * "⤴ Summary" (Share summary), a Copy link icon and an Edit icon (Su,
  * 2026-12-17: icons alone where they are plain, icon + text where not), then
- * the meta line. Below md (mockup D-Group): a bar with "‹ Groups" (the home
- * groups list) and "⋯", which opens a sheet with the Share link field (its
+ * the meta line. Below md: floating glass buttons (PhoneTopBar), "‹" (named
+ * "Groups", the home groups list) and "⋯", with the name between them once the
+ * heading has scrolled away. "⋯" opens a sheet with the Share link field (its
  * icons: Copy link, and the phone's share menu), Share summary, Settings and
  * the About link (no Menu on this page to hold it); the header buttons are
  * hidden then. The Share link field and its notice show on the page at every
@@ -53,37 +60,49 @@ export function GroupHeader({
   transfers,
   justCreated,
 }: GroupHeaderProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareRequest, setShareRequest] = useState(0);
   const [settingsRequest, setSettingsRequest] = useState(0);
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Full bleed (the viewport's width less its edges, centred on the column; no
-          sidebar below md) and up against the top: undoes the page's top
-          padding (py-6, sm:py-16). */}
-      <div
+    // Below md the top padding is the floating bar's room (56px, then 16px) less
+    // the page's own (py-6, sm:py-16).
+    <div className="flex flex-col gap-4 max-md:pt-12 sm:max-md:pt-2">
+      <PhoneTopBar
         data-group-phone-bar={groupId}
-        className="relative left-1/2 -mt-6 flex w-[calc(100vw-var(--edge-left)-var(--edge-right))] -translate-x-1/2 sm:-mt-16 h-14 items-center justify-between gap-4 border-b border-border bg-paper px-2 md:hidden"
-      >
-        <Link href="/" className={buttonClassName({ variant: "ghost" })}>
-          <span aria-hidden="true">‹</span>Groups
-        </Link>
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label="Group menu"
-          title="Group menu"
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(true)}
-        >
-          <MoreIcon />
-        </Button>
-      </div>
+        title={name}
+        heading={heading}
+        start={
+          <Link
+            href="/"
+            aria-label="Groups"
+            title="Groups"
+            className={buttonClassName({ variant: "glass", size: "icon-lg" })}
+          >
+            <ChevronLeftIcon />
+          </Link>
+        }
+        end={
+          <Button
+            variant="glass"
+            size="icon-lg"
+            aria-label="Group menu"
+            title="Group menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <MoreIcon />
+          </Button>
+        }
+      />
       {/* Wraps: a long name keeps its width and the buttons go under it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 flex-1 basis-48 text-2xl font-semibold break-words">
+        <h1
+          ref={heading}
+          className="min-w-0 flex-1 basis-48 text-2xl font-semibold break-words max-md:text-3xl max-md:leading-10 max-md:font-bold"
+        >
           {name}
         </h1>
         <div className="flex shrink-0 gap-2">

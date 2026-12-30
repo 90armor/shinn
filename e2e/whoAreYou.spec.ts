@@ -421,8 +421,8 @@ test.describe("phone", () => {
     await stopClock(page);
 
     // The dialog's button comes right under the card: a fingertip away.
-    const first = { x: card.x + card.width / 2, y: card.y + card.height - 4 };
-    const second = { x: first.x, y: first.y + 20 };
+    const first = { x: card.x + card.width / 2, y: card.y + card.height - 12 };
+    const second = { x: first.x, y: first.y + 28 };
     await page.mouse.click(first.x, first.y);
     await expect(page.getByRole("dialog", { name: "Su (you)" })).toBeVisible();
     expect(await buttonAt(page, second)).toBe("Not you?");

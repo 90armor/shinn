@@ -2,8 +2,14 @@ import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
 type Variant =
-  "primary" | "secondary" | "ghost" | "danger" | "danger-soft" | "quiet";
-type Size = "md" | "lg" | "icon";
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "danger"
+  | "danger-soft"
+  | "quiet"
+  | "glass";
+type Size = "md" | "lg" | "icon" | "icon-lg";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
@@ -23,6 +29,8 @@ const variantClasses: Record<Variant, string> = {
     "bg-danger-subtle text-danger not-disabled:hover:inset-ring not-disabled:hover:inset-ring-danger forced-colors:border",
   // An icon alone with no fill (the ✕, ⋯, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
+  // Floats over the page (PhoneTopBar).
+  glass: "glass-float text-ink not-disabled:hover:bg-field",
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -30,6 +38,7 @@ const sizeClasses: Record<Size, string> = {
   lg: "min-h-12 rounded-full px-6 text-base",
   // An icon alone (the ✕, the calendar's month arrows): a 44px circle.
   icon: "size-11 rounded-full",
+  "icon-lg": "size-12 rounded-full",
 };
 
 export type ButtonStyle = {

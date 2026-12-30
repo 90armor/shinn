@@ -24,7 +24,14 @@ describe("buttonClassName", () => {
   // `enabled:` is `:enabled`, which an <a> never matches, so links styled with
   // buttonClassName() got no hover. `not-disabled:` is `:not(:disabled)`:
   // it matches links and enabled buttons, but still skips a disabled <button>.
-  it.each(["primary", "secondary", "ghost", "danger", "danger-soft"] as const)(
+  it.each([
+    "primary",
+    "secondary",
+    "ghost",
+    "danger",
+    "danger-soft",
+    "glass",
+  ] as const)(
     "gives the %s variant a hover that also matches links",
     (variant) => {
       const hover = classes(buttonClassName({ variant })).filter((c) =>
@@ -65,6 +72,15 @@ describe("buttonClassName", () => {
     expect(icon).toEqual(expect.arrayContaining(["size-11", "rounded-full"]));
     expect(classes(buttonClassName())).toContain("rounded-full");
     expect(classes(buttonClassName({ size: "lg" }))).toContain("rounded-full");
+  });
+
+  it("draws glass, floating over the page, as a 48px circle for an icon", () => {
+    const value = classes(
+      buttonClassName({ variant: "glass", size: "icon-lg" }),
+    );
+    expect(value).toEqual(
+      expect.arrayContaining(["glass-float", "text-ink", "size-12"]),
+    );
   });
 
   it("appends an extra className last", () => {

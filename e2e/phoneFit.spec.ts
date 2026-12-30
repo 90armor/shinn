@@ -113,8 +113,17 @@ test("sideways on a small phone, bars, Menu and toast clear a notch on one side"
     ),
   ).toBeLessThanOrEqual(0);
   await page.goto("/");
-  await expect.poll(() => x(newGroup(page))).toBe(50);
-  expect(await x(page.locator("[data-toast-region]").first())).toBe(50);
+  await setInsets(page, { right: 50, bottom: 21 });
+  await expect
+    .poll(async () => {
+      const box = (await newGroup(page).boundingBox())!;
+      return Math.round(693 - box.x - box.width);
+    })
+    .toBe(50);
+  await setInsets(page, { left: 50, bottom: 21 });
+  await expect
+    .poll(() => x(page.locator("[data-toast-region]").first()))
+    .toBe(50);
   await page.getByRole("button", { name: "Menu" }).click();
   const logo = page.getByRole("dialog").getByRole("link", { name: /home/ });
   await expect.poll(() => x(logo)).toBeGreaterThanOrEqual(50);

@@ -151,6 +151,18 @@ describe("color tokens", () => {
   });
 });
 
+/** `front` at `share` opacity over `back`. */
+const mix = (front: string, back: string, share: number) =>
+  "#" +
+  [1, 3, 5]
+    .map((i) => {
+      const [f, b] = [front, back].map((c) => parseInt(c.slice(i, i + 2), 16));
+      return Math.round(f * share + b * (1 - share))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("");
+
 // A Modal's ground is surface at some percent over the blurred, dimmed page
 // (`.modal` in globals.css, the scrim in Modal.tsx). Text must read even over
 // the darkest thing there, in dark the lightest: a primary button. Under the
@@ -168,19 +180,6 @@ describe("a Modal's glass ground", () => {
   it("gives Safari's bars the same dimmed page (.dim-edge)", () => {
     expect(percent(/var\(--color-scrim\) (\d+)%/, css)).toBe(scrim);
   });
-
-  const mix = (front: string, back: string, share: number) =>
-    "#" +
-    [1, 3, 5]
-      .map((i) => {
-        const [f, b] = [front, back].map((c) =>
-          parseInt(c.slice(i, i + 2), 16),
-        );
-        return Math.round(f * share + b * (1 - share))
-          .toString(16)
-          .padStart(2, "0");
-      })
-      .join("");
 
   const TEXTS = ["ink", "muted", "owe", "owed", "warning", "danger"];
 
@@ -207,6 +206,26 @@ describe("a Modal's glass ground", () => {
     ].filter(([name, back, min]) => !(contrast(value(name), back) >= min));
     expect(low).toEqual([]);
   });
+});
+
+// `.glass-float` floats over the page with no scrim. Its text is ink; at
+// worst a primary button fills all that is under it.
+describe("the floating glass buttons", () => {
+  const share =
+    Number(
+      /\.glass-float \{\s*background: color-mix\(in srgb, var\(--color-surface\) (\d+)%/.exec(
+        css,
+      )?.[1],
+    ) / 100;
+
+  it.each(["light", "dark"] as const)(
+    "keep their text readable, %s",
+    (theme) => {
+      const value = (name: string) => tokens.get(name)![theme];
+      const ground = mix(value("surface"), value("primary"), share);
+      expect(contrast(value("ink"), ground)).toBeGreaterThanOrEqual(TEXT);
+    },
+  );
 });
 
 describe("themes", () => {
