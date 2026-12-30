@@ -109,6 +109,26 @@ test.describe("phone", () => {
     expect(await pageY(page)).toBeGreaterThan(before + 50);
   });
 
+  test("a swipe on a body with nothing to scroll leaves the page still", async ({
+    page,
+  }) => {
+    await openLongGroup(page);
+    const dialog = await openDialog(
+      page,
+      page.getByRole("button", { name: "Group menu" }),
+      "E2E still page",
+    );
+    const body = bodyOf(dialog);
+    expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(
+      0,
+    );
+    const before = await pageY(page);
+    for (const by of [-150, 150]) {
+      await swipe(page, await centre(body), by);
+      expect(await pageY(page)).toBe(before);
+    }
+  });
+
   test("a long form scrolls by touch, and at its end the page stays still", async ({
     page,
   }) => {
