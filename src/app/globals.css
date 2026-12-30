@@ -250,6 +250,33 @@ body {
   }
 }
 
+/* What Safari reads the colour of its bars from while a Modal is open
+   (useDimEdges.ts): paper under the Modal's 30% scrim. It covers the page's
+   whole width and over 10px, or Safari passes it by, and draws nothing, as
+   its background is clipped to text it does not have. */
+.dim-edge {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: max(12px, var(--edge-top));
+  margin: 0;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+  background-color: color-mix(
+    in srgb,
+    var(--color-scrim) 30%,
+    var(--color-paper)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.dim-edge[data-edge="bottom"] {
+  top: auto;
+  height: max(12px, var(--edge-bottom));
+}
+
 /* A page with a fixed bottom bar on phones (the home page's "+ New group", a
    group page's Add expense) marks it data-bottom-bar, so toasts sit above it
    (Toast.tsx) and what gets the focus is scrolled clear of it. */
