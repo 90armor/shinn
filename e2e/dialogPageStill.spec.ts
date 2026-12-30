@@ -207,6 +207,42 @@ test.describe("phone", () => {
     expect(await stopped(1, { x: 0, y: 50 })).toBe(true);
   });
 
+  test("zoomed in, or sideways with the keyboard up, a swipe still moves the view", async ({
+    page,
+  }) => {
+    await openLongGroup(page);
+    const dialog = await addExpense(page);
+    // The page's size and zoom as Safari tells them; Chromium has no keyboard.
+    const stopped = (view: { scale: number; covered: number }) =>
+      dialog.evaluate((target, { scale, covered }) => {
+        Object.defineProperty(window, "visualViewport", {
+          configurable: true,
+          value: {
+            scale,
+            height: document.documentElement.clientHeight - covered,
+          },
+        });
+        const send = (type: string, clientY: number) => {
+          const event = new TouchEvent(type, {
+            touches: [new Touch({ identifier: 0, target, clientY })],
+            bubbles: true,
+            cancelable: true,
+          });
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        send("touchstart", 0);
+        return send("touchmove", 50);
+      }, view);
+    expect(await stopped({ scale: 1, covered: 0 })).toBe(true);
+    expect(await stopped({ scale: 2, covered: 0 })).toBe(false);
+    // Upright, useKeyboardRoom makes room instead.
+    expect(await stopped({ scale: 1, covered: 200 })).toBe(true);
+    await page.setViewportSize({ width: 800, height: 440 });
+    expect(await stopped({ scale: 1, covered: 200 })).toBe(false);
+    expect(await stopped({ scale: 1, covered: 60 })).toBe(true);
+  });
+
   test("Safari's bars get the dimmed colour from strips that take no tap", async ({
     page,
   }) => {

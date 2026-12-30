@@ -19,16 +19,17 @@ export function usePageStaysStill(open: boolean): void {
     let start: { x: number; y: number } | null = null;
 
     function onTouchStart({ touches }: TouchEvent) {
-      const [touch] = touches;
+      // With a second finger it is a zoom.
       start =
-        touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+        touches.length === 1
+          ? { x: touches[0].clientX, y: touches[0].clientY }
+          : null;
     }
 
     function onTouchMove(event: TouchEvent) {
-      // Two fingers zoom. Once the browser scrolls, it can't be stopped.
-      if (!start || event.touches.length > 1 || !event.cancelable) return;
-      if (pansTheView()) return;
-      const [touch] = event.touches;
+      // Once the browser scrolls, it can't be stopped.
+      if (!start || !event.cancelable || pansTheView()) return;
+      const touch = event.touches[0];
       const x = start.x - touch.clientX;
       const y = start.y - touch.clientY;
       // Along the text being typed, a finger moves the cursor.
@@ -65,7 +66,7 @@ export function usePageStaysStill(open: boolean): void {
 
 /**
  * A swipe is then the only way to see the rest of the dialog: zoomed in, or
- * from sm up (a phone held sideways) with the keyboard over it, where
+ * from sm up (a phone held sideways, a tablet) with the keyboard over it, where
  * useKeyboardRoom does not make room.
  */
 function pansTheView(): boolean {
