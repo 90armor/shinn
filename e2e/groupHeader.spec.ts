@@ -92,14 +92,18 @@ test.describe("phone", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const path = await createGroup(page, "E2E phone header");
 
-    // Right after creating: the notice and the field show on the page.
+    // Right after creating: the notice shows, and points to the share icon;
+    // the link's field is in ⋯ only.
     const pageShare = page
       .getByRole("main")
       .getByRole("region", { name: "Share this group" });
     await expect(
-      page.getByText("Group created — save this link to come back."),
+      pageShare.getByText("Group created. Save its link to come back:"),
     ).toBeVisible();
-    await expect(pageShare).toBeVisible();
+    await expect(
+      page.getByText("Group created — save this link to come back."),
+    ).toBeHidden();
+    await expect(pageShare.getByLabel("Share link")).toBeHidden();
 
     await addExpense(page, "6,000");
     await page.goto(path);
@@ -109,7 +113,7 @@ test.describe("phone", () => {
       page.getByRole("button", { name: "Menu", exact: true }),
     ).toBeHidden();
     await expect(page.getByRole("link", { name: "Shinn home" })).toBeHidden();
-    // The header buttons and the page's Share link field are hidden.
+    // The header buttons and the page's notice are hidden.
     await expect(
       page.getByRole("button", { name: "Share summary" }),
     ).toBeHidden();

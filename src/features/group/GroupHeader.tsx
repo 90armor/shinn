@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button, buttonClassName } from "@/components/Button";
 import {
+  CheckIcon,
   ChevronLeftIcon,
+  LinkIcon,
   MoreIcon,
   PencilIcon,
   ShareIcon,
@@ -19,7 +21,7 @@ import type { CurrencyCode } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { EditGroupForm } from "./EditGroupForm";
 import { useGroupScreen } from "./GroupScreens";
-import { CopyLinkButton, ShareGroup } from "./ShareGroup";
+import { CopyByHand, ShareGroup, useCopyLink } from "./ShareGroup";
 
 export type GroupHeaderProps = {
   groupId: string;
@@ -39,12 +41,12 @@ export type GroupHeaderProps = {
  * "⤴ Summary" (Share summary), a Copy link icon and an Edit icon (Su,
  * 2026-12-17: icons alone where they are plain, icon + text where not), then
  * the meta line. Below md: floating glass buttons (PhoneTopBar), "‹" (named
- * "Groups", the home groups list) and "⋯", with the name between them once the
- * heading has scrolled away. "⋯" opens a sheet with the Share link field (its
+ * "Groups", the home groups list) and one pill with the share icon (the link)
+ * and "⋯", with the name between them once the heading has scrolled away. "⋯" opens a sheet with the Share link field (its
  * icons: Copy link, and the phone's share menu), Share summary, Settings and
  * the About link (no Menu on this page to hold it); the header buttons are
- * hidden then. The Share link field and its notice show on the page at every
- * width only right after creating the group (mockup C-States).
+ * hidden then. The Share link field and its notice show on the page only right
+ * after creating the group (mockup C-States), below md the notice alone.
  * The bar carries data-group-phone-bar (the group id), which hides the
  * layout's phone bar (Logo + Menu) on this page (GroupsNav's
  * hidePhoneBarCss), so there is one bar.
@@ -66,6 +68,7 @@ export function GroupHeader({
   // On phones the other screens have their own heading: this one is then only
   // for screen readers, and the bar shows the name.
   const { home } = useGroupScreen();
+  const groupLink = useCopyLink(groupId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareRequest, setShareRequest] = useState(0);
   const [settingsRequest, setSettingsRequest] = useState(0);
@@ -94,17 +97,28 @@ export function GroupHeader({
           </Link>
         }
         end={
-          <Button
-            variant="glass"
-            size="icon-lg"
-            aria-label="Group menu"
-            title="Group menu"
-            aria-haspopup="dialog"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <MoreIcon />
-          </Button>
+          <div className="flex rounded-full p-px glass-float">
+            <Button
+              variant="in-glass"
+              size="icon"
+              aria-label="Share this link"
+              title="Share this link"
+              onClick={groupLink.share}
+            >
+              {groupLink.copied ? <CheckIcon /> : <ShareIcon />}
+            </Button>
+            <Button
+              variant="in-glass"
+              size="icon"
+              aria-label="Group menu"
+              title="Group menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <MoreIcon />
+            </Button>
+          </div>
         }
       />
       {/* Wraps: a long name keeps its width and the buttons go under it. */}
@@ -129,7 +143,16 @@ export function GroupHeader({
               openRequest={shareRequest}
             />
           )}
-          <CopyLinkButton groupId={groupId} className="max-md:hidden" />
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Copy link"
+            title="Copy link"
+            className="shrink-0 max-md:hidden"
+            onClick={groupLink.copy}
+          >
+            {groupLink.copied ? <CheckIcon /> : <LinkIcon />}
+          </Button>
           <EditGroupForm
             groupId={groupId}
             name={name}
@@ -146,8 +169,13 @@ export function GroupHeader({
         groupId={groupId}
         justCreated={justCreated}
         noticeOnly
-        withShare
         className={home ? undefined : "max-md:hidden"}
+      />
+      {/* Here, not in the bar: that is hidden from md up, dialog included. */}
+      <CopyByHand
+        groupId={groupId}
+        open={groupLink.manual}
+        onClose={groupLink.closeManual}
       />
       <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         <div className="flex flex-col gap-4">

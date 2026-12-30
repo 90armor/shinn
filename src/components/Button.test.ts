@@ -31,6 +31,7 @@ describe("buttonClassName", () => {
     "danger",
     "danger-soft",
     "glass",
+    "in-glass",
   ] as const)(
     "gives the %s variant a hover that also matches links",
     (variant) => {

@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/Button";
-import { CheckIcon, CopyIcon, LinkIcon, ShareIcon } from "@/components/Icons";
+import { CopyIcon, ShareIcon } from "@/components/Icons";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { cx } from "@/lib/cx";
@@ -20,8 +20,9 @@ export type ShareGroupProps = {
   justCreated: boolean;
   className?: string;
   /**
-   * Show the field only with the "Group created" notice: the page, where the
-   * header's Copy link button covers every other visit.
+   * Only with the "Group created" notice: the page, where the header's Copy
+   * link button covers every other visit. Below md the notice is alone and
+   * points to the top bar's share icon.
    */
   noticeOnly?: boolean;
   /**
@@ -130,54 +131,70 @@ export function ShareGroup({
       className={cx("flex flex-col gap-1.5", className)}
     >
       {showNotice && (
-        <p className="mb-1.5 rounded-md bg-field p-3 text-sm">
-          <span className="font-medium">
+        <p className="rounded-md bg-field p-3 text-sm md:mb-1.5">
+          <span className={cx("font-medium", noticeOnly && "max-md:hidden")}>
             Group created — save this link to come back.
-          </span>{" "}
+          </span>
+          {noticeOnly && (
+            <span className="md:hidden">
+              <span className="font-medium">
+                Group created. Save its link to come back:
+              </span>{" "}
+              tap{" "}
+              <span className="inline-block align-[-3px] [&>svg]:size-4">
+                <ShareIcon />
+              </span>
+              <span className="sr-only">Share this link</span> at the top.
+            </span>
+          )}{" "}
           Anyone with it can view and edit this group; there is no login.
         </p>
       )}
-      <label htmlFor={inputId} className="text-xs font-semibold text-muted">
-        Share link
-      </label>
-      {/* One soft field (mockup "Share link"): the link, cut with … when
+      <div
+        className={cx("flex flex-col gap-1.5", noticeOnly && "max-md:hidden")}
+      >
+        <label htmlFor={inputId} className="text-xs font-semibold text-muted">
+          Share link
+        </label>
+        {/* One soft field (mockup "Share link"): the link, cut with … when
           long, and its icons inside it. */}
-      <div className="flex min-h-11 items-center gap-1 rounded-md bg-field pl-3 has-[input:focus-visible]:bg-surface forced-colors:border">
-        <input
-          id={inputId}
-          value={link}
-          readOnly
-          className="min-w-0 flex-1 self-stretch truncate rounded-sm bg-transparent text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        {/* No fill of its own: only the icon shows, darker on hover. */}
-        <Button
-          variant="quiet"
-          size="icon"
-          aria-label="Copy link"
-          title="Copy link"
-          className="shrink-0"
-          onClick={copyLink}
-        >
-          <CopyIcon />
-        </Button>
-        {/* Not named "Share link": that is the field's own label. */}
-        {canShare && (
+        <div className="flex min-h-11 items-center gap-1 rounded-md bg-field pl-3 has-[input:focus-visible]:bg-surface forced-colors:border">
+          <input
+            id={inputId}
+            value={link}
+            readOnly
+            className="min-w-0 flex-1 self-stretch truncate rounded-sm bg-transparent text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          {/* No fill of its own: only the icon shows, darker on hover. */}
           <Button
             variant="quiet"
             size="icon"
-            aria-label="Share this link"
-            title="Share this link"
-            className="-ml-1 shrink-0"
-            onClick={shareLink}
+            aria-label="Copy link"
+            title="Copy link"
+            className="shrink-0"
+            onClick={copyLink}
           >
-            <ShareIcon />
+            <CopyIcon />
           </Button>
-        )}
+          {/* Not named "Share link": that is the field's own label. */}
+          {canShare && (
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label="Share this link"
+              title="Share this link"
+              className="-ml-1 shrink-0"
+              onClick={shareLink}
+            >
+              <ShareIcon />
+            </Button>
+          )}
+        </div>
+        <p role="status" aria-live="polite" className="text-sm font-medium">
+          {STATUS_TEXT[status]}
+        </p>
       </div>
-      <p role="status" aria-live="polite" className="text-sm font-medium">
-        {STATUS_TEXT[status]}
-      </p>
     </section>
   );
 }
@@ -186,19 +203,13 @@ export function ShareGroup({
 const COPIED_MS = 2000;
 
 /**
- * The header's "Copy link" icon button (desktop; on phones the "⋯" menu has
- * the field). Copies the group link: the icon turns into a tick for a moment
- * and a "Link copied" toast shows. If the browser refuses (no
- * permission, no clipboard on plain http), a "Share link" dialog shows the
- * field to copy by hand.
+ * Copying and sharing the group link from the header's icon buttons. A copy
+ * shows a "Link copied" toast and `copied` for a moment; if the browser
+ * refuses (no permission, no clipboard on plain http), `manual` opens
+ * CopyByHand. `share` opens the phone's share menu, and copies where there is
+ * none or it fails.
  */
-export function CopyLinkButton({
-  groupId,
-  className,
-}: {
-  groupId: string;
-  className?: string;
-}) {
+export function useCopyLink(groupId: string) {
   const link = useGroupLink(groupId);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
@@ -212,7 +223,7 @@ export function CopyLinkButton({
     return () => clearTimeout(timer);
   }, [copied, copies]);
 
-  async function copyLink() {
+  async function copy() {
     // Cleared first, so a second copy restarts the tick.
     setCopied(false);
     if (await copyText(navigator.clipboard, link)) {
@@ -224,27 +235,32 @@ export function CopyLinkButton({
     setManual(true);
   }
 
+  async function share() {
+    if ((await sharePhone(navigator, { url: link })) === "failed") await copy();
+  }
+
+  return { copied, copy, share, manual, closeManual: () => setManual(false) };
+}
+
+/** The "Share link" dialog for a refused copy (useCopyLink's `manual`). */
+export function CopyByHand({
+  groupId,
+  open,
+  onClose,
+}: {
+  groupId: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   return (
-    <>
-      <Button
-        variant="secondary"
-        size="icon"
-        aria-label="Copy link"
-        title="Copy link"
-        className={cx("shrink-0", className)}
-        onClick={copyLink}
-      >
-        {copied ? <CheckIcon /> : <LinkIcon />}
-      </Button>
-      <Modal open={manual} onClose={() => setManual(false)} title="Share link">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted">
-            Your browser did not allow copying. Select the link and copy it.
-          </p>
-          {manual && <ShareGroup groupId={groupId} justCreated={false} />}
-        </div>
-      </Modal>
-    </>
+    <Modal open={open} onClose={onClose} title="Share link">
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-muted">
+          Your browser did not allow copying. Select the link and copy it.
+        </p>
+        {open && <ShareGroup groupId={groupId} justCreated={false} />}
+      </div>
+    </Modal>
   );
 }
 
