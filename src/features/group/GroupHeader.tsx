@@ -16,7 +16,9 @@ import type { BalanceTransfer } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
 import { ShareSummary } from "@/features/share/ShareSummary";
 import type { CurrencyCode } from "@/lib/currency";
+import { cx } from "@/lib/cx";
 import { EditGroupForm } from "./EditGroupForm";
+import { useGroupScreen } from "./GroupScreens";
 import { CopyLinkButton, ShareGroup } from "./ShareGroup";
 
 export type GroupHeaderProps = {
@@ -61,6 +63,9 @@ export function GroupHeader({
   justCreated,
 }: GroupHeaderProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  // On phones the other screens have their own heading: this one is then only
+  // for screen readers, and the bar shows the name.
+  const { home } = useGroupScreen();
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareRequest, setShareRequest] = useState(0);
   const [settingsRequest, setSettingsRequest] = useState(0);
@@ -68,11 +73,16 @@ export function GroupHeader({
   return (
     // Below md the top padding is the floating bar's room (56px, then 16px) less
     // the page's own (py-6, sm:py-16).
-    <div className="flex flex-col gap-4 max-md:pt-12 sm:max-md:pt-2">
+    <div
+      className={cx(
+        "flex flex-col gap-4 max-md:pt-12 sm:max-md:pt-2",
+        !home && "max-md:-mb-7",
+      )}
+    >
       <PhoneTopBar
         data-group-phone-bar={groupId}
         title={name}
-        heading={heading}
+        heading={home ? heading : undefined}
         start={
           <Link
             href="/"
@@ -101,7 +111,10 @@ export function GroupHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1
           ref={heading}
-          className="min-w-0 flex-1 basis-48 text-2xl font-semibold break-words max-md:text-3xl max-md:leading-10 max-md:font-bold"
+          className={cx(
+            "min-w-0 flex-1 basis-48 text-2xl font-semibold break-words max-md:text-3xl max-md:leading-10 max-md:font-bold",
+            !home && "max-md:sr-only",
+          )}
         >
           {name}
         </h1>
@@ -126,12 +139,15 @@ export function GroupHeader({
           />
         </div>
       </div>
-      <p className="text-sm text-muted">{summary}</p>
+      <p className={cx("text-sm text-muted", !home && "max-md:hidden")}>
+        {summary}
+      </p>
       <ShareGroup
         groupId={groupId}
         justCreated={justCreated}
         noticeOnly
         withShare
+        className={home ? undefined : "max-md:hidden"}
       />
       <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
         <div className="flex flex-col gap-4">

@@ -3,19 +3,22 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
-  useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
+import { closeDialogsIn } from "./closeDialogsIn";
 
 export type TabItem = {
-  /** Stable key, also what `defaultTab` names. */
+  /** Stable key, also what `open` names. */
   id: string;
   label: string;
   /** Shown after the label (e.g. "Expenses 3"); left out when undefined. */
   count?: number;
+  /** Over the label in the phone's bar. */
+  icon: ReactNode;
   panel: ReactNode;
 };
 
@@ -23,26 +26,29 @@ export type TabsProps = {
   /** Names the tab list for screen readers. */
   label: string;
   tabs: readonly TabItem[];
-  /** The tab open on the first render; the first tab when missing or unknown. */
-  defaultTab?: string;
+  /** The open tab; the first tab when unknown. */
+  open: string;
+  onOpenChange: (id: string) => void;
+  /** Stands beside the phone's bar (a round button); not drawn from md up. */
+  action?: ReactNode;
 };
 
 /**
- * WAI-ARIA tabs (automatic activation): an underline tab row, then one panel
- * per tab. ←/→ move to and open the previous/next tab (wrapping), Home/End the
+ * WAI-ARIA tabs (automatic activation), then one panel per tab: an underline
+ * tab row from md up; below md a glass bar of icons and labels that floats at
+ * the bottom of the screen, with `action` beside it. ←/→ move to and open the previous/next tab (wrapping), Home/End the
  * first/last; only the open tab is in the Tab order (roving tabindex).
  *
  * Every panel stays rendered and the closed ones are `hidden`, so a Modal form
  * inside a panel keeps its state across a tab switch, and the open tab stays
- * open across a Server Action's refresh() (client state is kept).
+ * open across a Server Action's refresh() (client state is kept by the parent).
  *
  * A Modal that opens inside a closed panel (a form that reopens on an error
  * that came back after the user switched tabs) would be drawn nowhere while
  * showModal() makes the rest of the page inert, so its tab is opened then.
  */
-export function Tabs({ label, tabs, defaultTab }: TabsProps) {
+export function Tabs({ label, tabs, open, onOpenChange, action }: TabsProps) {
   const id = useId();
-  const [picked, setPicked] = useState(defaultTab);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const panels = useRef<(HTMLDivElement | null)[]>([]);
   const tabIds = tabs.map((tab) => tab.id).join("\n");
@@ -55,7 +61,9 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
         const index = panels.current.findIndex((panel) =>
           panel?.contains(target),
         );
-        if (index !== -1) setPicked(ids[index]);
+        // Only a hidden one: a call for the tab that is open already can be
+        // applied late, over a change that came after it (the first expense's).
+        if (panels.current[index]?.hidden) onOpenChange(ids[index]);
       }
     });
     for (const panel of panels.current) {
@@ -68,7 +76,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
       }
     }
     return () => observer.disconnect();
-  }, [tabIds]);
+  }, [tabIds, onOpenChange]);
 
   // Safari does not focus a tapped button but the panel around it, and gives
   // the panel the focus back when the button's dialog closes, with a ring
@@ -92,10 +100,24 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
     };
   }, []);
 
-  const openId = tabs.some((tab) => tab.id === picked) ? picked : tabs[0]?.id;
+  const openId = tabs.some((tab) => tab.id === open) ? open : tabs[0]?.id;
+
+  // The open tab can change under an open dialog: a save that lands, or a late
+  // error in another tab.
+  useLayoutEffect(() => {
+    for (const panel of panels.current) {
+      if (panel?.hidden) closeDialogsIn(panel);
+    }
+  }, [openId]);
 
   const tabId = (index: number) => `${id}-tab-${index}`;
   const panelId = (index: number) => `${id}-panel-${index}`;
+
+  function pick(id: string) {
+    onOpenChange(id);
+    // On phones a tab is a screen, so it starts at the top.
+    if (!window.matchMedia("(min-width: 48rem)").matches) window.scrollTo(0, 0);
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = tabs.length - 1;
@@ -115,25 +137,30 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
               : null;
     if (next === null) return;
     event.preventDefault();
-    setPicked(tabs[next].id);
+    pick(tabs[next].id);
     buttons.current[next]?.focus();
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Underline tabs: words on the page, one thin line under the row.
-          Below sm the tabs spread across the width (14px text); when they
-          don't fit (under about 360px) the row slides sideways, reaching the
-          screen edges (the page's px-4), so a tab cut at the edge shows
-          there is more. From sm up the row is as wide as its tabs. */}
-      <div className="-mx-4 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      {/* From md: words on the page, one thin line under the row, as wide as
+          its tabs. Below md: the floating bar; the page fades out under it. */}
+      <div
+        data-bottom-bar=""
+        className="max-md:pointer-events-none max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:flex max-md:gap-2.5 max-[22.4375rem]:gap-1.5 max-md:pr-[max(0.75rem,var(--edge-right))] max-md:pb-(--bottom-gap) max-md:pl-[max(0.75rem,var(--edge-left))] max-md:*:pointer-events-auto md:border-b md:border-border"
+      >
+        <div
+          aria-hidden="true"
+          data-edge="bottom"
+          className="edge-fade pointer-events-none! md:hidden"
+        />
         <div
           role="tablist"
           aria-label={label}
-          className="flex w-full min-w-max justify-between gap-1 sm:w-max sm:justify-start sm:gap-5"
+          className="relative flex max-md:h-16 max-md:min-w-0 max-md:flex-1 max-md:rounded-full max-md:p-1 max-[22.4375rem]:p-0.5 max-md:glass-float md:w-max md:gap-5"
         >
           {tabs.map((tab, index) => {
-            const open = tab.id === openId;
+            const isOpen = tab.id === openId;
             return (
               <button
                 key={tab.id}
@@ -143,22 +170,23 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 type="button"
                 role="tab"
                 id={tabId(index)}
-                aria-selected={open}
+                aria-selected={isOpen}
                 aria-controls={panelId(index)}
-                tabIndex={open ? 0 : -1}
-                onClick={() => setPicked(tab.id)}
+                tabIndex={isOpen ? 0 : -1}
+                onClick={() => pick(tab.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
                 className={cx(
-                  "group inline-flex h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap text-muted sm:gap-1.5 sm:text-[15px]",
-                  // Inside the scrolling row, so the ring sits inside the tab.
+                  "group flex items-center whitespace-nowrap forced-colors:aria-selected:underline",
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-                  "not-aria-selected:hover:text-ink",
+                  // Ink also while closed: muted is too weak on glass.
+                  "max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-full max-md:text-xs max-md:text-ink max-[22.4375rem]:text-[0.625rem]",
+                  "max-md:aria-selected:bg-button max-md:aria-selected:font-semibold",
+                  "md:h-11 md:shrink-0 md:gap-1.5 md:text-[15px] md:text-muted md:not-aria-selected:hover:text-ink",
                   // Open: ink, semibold and a 2px primary bar on the row's line.
-                  "aria-selected:font-semibold aria-selected:text-ink aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
-                  // Forced colors drop shadows; an underline stays.
-                  "forced-colors:aria-selected:underline",
+                  "md:aria-selected:font-semibold md:aria-selected:text-ink md:aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
                 )}
               >
+                <span className="md:hidden">{tab.icon}</span>
                 {/* An invisible semibold copy holds the open width, so the
                     row never shifts when another tab opens. */}
                 <span
@@ -169,7 +197,8 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
                 </span>
                 {tab.count !== undefined && (
                   // A quiet round badge: the open tab's number ink and bold.
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-field px-1 text-xs sm:px-1.5 font-medium tabular-nums text-muted group-aria-selected:font-semibold group-aria-selected:text-ink">
+                  // The phone's bar has no room for it; a screen reader has.
+                  <span className="max-md:sr-only md:inline-flex md:h-5 md:min-w-5 md:items-center md:justify-center md:rounded-full md:bg-field md:px-1.5 md:text-xs md:font-medium md:text-muted md:tabular-nums md:group-aria-selected:font-semibold md:group-aria-selected:text-ink">
                     {tab.count}
                   </span>
                 )}
@@ -177,6 +206,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
             );
           })}
         </div>
+        {action && <div className="relative flex md:hidden">{action}</div>}
       </div>
       {tabs.map((tab, index) => (
         <div

@@ -14,7 +14,7 @@ type PhoneTopBarProps = HTMLAttributes<HTMLDivElement> & {
   start?: ReactNode;
   /** At the right (Menu, ⋯). */
   end: ReactNode;
-  /** The page's title: shown in the middle once `heading` is out of sight. */
+  /** Shown in the middle; with `heading`, once that is out of sight. */
   title?: string;
   heading?: RefObject<HTMLElement | null>;
 };
@@ -77,7 +77,7 @@ export function PhoneTopBar({
       <div className="relative flex h-14 items-center gap-3 *:pointer-events-auto">
         {start}
         <div className="pointer-events-none! flex min-w-0 flex-1 justify-center">
-          {title && titleGone && (
+          {title && (!heading || titleGone) && (
             // The page's h1 says it to a screen reader. It takes its own taps:
             // what it covers must not be pressed through it.
             <span

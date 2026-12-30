@@ -84,6 +84,8 @@ test("pays 30,000 of 55,167: the rest stays to pay, and Undo takes it back", asy
   await expect(payments.getByRole("listitem")).toContainText("30,000 MMK");
 
   await toast(page).getByRole("button", { name: "Undo" }).click();
+  // On phones the payment lines are on the Expenses screen.
+  await openTab(page, "Expenses");
   await expect(lines(page).filter({ hasText: "Mya" })).toContainText(
     "Mya pays Aung 55,167 MMK",
   );

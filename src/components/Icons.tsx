@@ -259,3 +259,32 @@ export function UndoIcon() {
     </Icon>
   );
 }
+
+/** A till receipt: the Expenses tab. */
+export function BillIcon() {
+  return (
+    <Icon>
+      <path d="M5 2.5h10v15l-2.5-1.7-2.5 1.7-2.5-1.7L5 17.5z" />
+      <path d="M7.8 6.8h4.4M7.8 10.2h4.4" />
+    </Icon>
+  );
+}
+
+/** Two arrows, there and back: payments. */
+export function PaymentsIcon() {
+  return (
+    <Icon>
+      <path d="M4 7h11.5M12.5 4l3 3-3 3M16 13H4.5M7.5 10l-3 3 3 3" />
+    </Icon>
+  );
+}
+
+/** A clock: what happened when. */
+export function ClockIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="7" />
+      <path d="M10 6v4l2.5 1.5" />
+    </Icon>
+  );
+}

@@ -213,7 +213,7 @@ describe("a Modal's glass ground", () => {
 describe("the floating glass buttons", () => {
   const share =
     Number(
-      /\.glass-float \{\s*background: color-mix\(in srgb, var\(--color-surface\) (\d+)%/.exec(
+      /@utility glass-float[\s\S]*?background: color-mix\(in srgb, var\(--color-surface\) (\d+)%/.exec(
         css,
       )?.[1],
     ) / 100;

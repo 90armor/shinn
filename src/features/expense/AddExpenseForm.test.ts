@@ -1,9 +1,13 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ModalProps } from "@/components/Modal";
 import type { CurrencyCode } from "@/lib/currency";
-import { AddExpenseForm } from "./AddExpenseForm";
+import {
+  AddExpenseButton,
+  AddExpenseForm,
+  RepeatButton,
+} from "./AddExpenseForm";
 import type { Expense } from "./service";
 
 // These tests read what a dialog holds, but node can't press the button that
@@ -29,16 +33,22 @@ const MEMBERS = [
 function render(
   currency: CurrencyCode = "MMK",
   repeatFrom?: readonly Expense[],
-  phoneBar?: boolean,
+  buttons: ReactNode[] = [
+    createElement(RepeatButton, { key: "repeat" }),
+    createElement(AddExpenseButton, { key: "add" }),
+  ],
 ): string {
   return renderToStaticMarkup(
-    createElement(AddExpenseForm, {
-      groupId: GROUP_ID,
-      currency,
-      members: MEMBERS,
-      repeatFrom,
-      phoneBar,
-    }),
+    createElement(
+      AddExpenseForm,
+      {
+        groupId: GROUP_ID,
+        currency,
+        members: MEMBERS,
+        repeatFrom,
+      },
+      ...buttons,
+    ),
   );
 }
 
@@ -244,15 +254,21 @@ describe("AddExpenseForm", () => {
     },
   );
 
-  // Where it sits and how wide its buttons are: e2e/phoneLayout.spec.ts.
-  it("phoneBar puts Repeat… and Add expense in one bottom bar, off by default", () => {
-    const past = [expense("e-1", "Coffee")];
-    expect(render("MMK", past)).not.toContain("data-bottom-bar");
-    const bar = tag(
-      render("MMK", past, true),
-      /<div data-bottom-bar=""[\s\S]*?<\/div>/,
+  it("`round` is an icon named Add expense, for the phone's bottom bar", () => {
+    const [button] = render("MMK", undefined, [
+      createElement(AddExpenseButton, { key: "add", round: true }),
+    ]).split("<dialog");
+    expect(button).toMatch(
+      /^<button type="button" aria-label="Add expense" title="Add expense"[^>]*rounded-full[^>]*><svg[^>]*>.*<\/svg><\/button>$/,
     );
-    expect(bar).toMatch(/Repeat…[\s\S]*>Add expense</);
+  });
+
+  it("holds one form however many buttons open it", () => {
+    const html = render("MMK", undefined, [
+      createElement(AddExpenseButton, { key: "a" }),
+      createElement(AddExpenseButton, { key: "b", round: true }),
+    ]);
+    expect(html.match(/<form/g)).toHaveLength(1);
   });
 
   describe("Repeat…", () => {

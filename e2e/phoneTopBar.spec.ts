@@ -28,6 +28,8 @@ const scrollTo = (page: Page, y: number) =>
 const back = (page: Page) =>
   page.getByRole("link", { name: "Groups", exact: true });
 const more = (page: Page) => page.getByRole("button", { name: "Group menu" });
+const topFade = (page: Page) =>
+  page.locator('.edge-fade:not([data-edge="bottom"]):visible');
 const barTitle = (page: Page) => page.locator("[data-bar-title]:visible");
 
 test("Back and ⋯ stay while the group scrolls; its name joins them and leaves again", async ({
@@ -46,7 +48,7 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
 
   // The heading ends under the bar only after about 60px.
   await scrollTo(page, 20);
-  await expect(page.locator(".edge-fade:visible")).toHaveCSS("opacity", "1");
+  await expect(topFade(page)).toHaveCSS("opacity", "1");
   await expect(barTitle(page)).toHaveCount(0);
 
   await scrollTo(page, 200);
@@ -72,7 +74,7 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
 
   await scrollTo(page, 0);
   await expect(barTitle(page)).toHaveCount(0);
-  await expect(page.locator(".edge-fade:visible")).toHaveCSS("opacity", "0");
+  await expect(topFade(page)).toHaveCSS("opacity", "0");
 });
 
 test("a long name is cut between the buttons at 320px", async ({ page }) => {
@@ -114,7 +116,7 @@ test("Home: the logo scrolls away, Menu stays and opens", async ({ page }) => {
   await waitForHydration(menu);
   const logo = page.getByRole("link", { name: "Shinn home" });
   // Nothing lies over the logo at rest.
-  await expect(page.locator(".edge-fade:visible")).toHaveCSS("opacity", "0");
+  await expect(topFade(page)).toHaveCSS("opacity", "0");
   await logo.click({ trial: true });
   await expect(page.locator("#home-groups-list")).toBeVisible();
   await scrollTo(page, 100);

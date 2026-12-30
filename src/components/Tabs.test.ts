@@ -4,16 +4,34 @@ import { describe, expect, it } from "vitest";
 import { Tabs, type TabsProps } from "./Tabs";
 
 const TABS: TabsProps["tabs"] = [
-  { id: "expenses", label: "Expenses", count: 3, panel: "Expense list" },
-  { id: "members", label: "Members", count: 4, panel: "Member list" },
-  { id: "payments", label: "Payments", panel: "Payment list" },
+  {
+    id: "expenses",
+    label: "Expenses",
+    count: 3,
+    icon: "i1",
+    panel: "Expense list",
+  },
+  {
+    id: "members",
+    label: "Members",
+    count: 4,
+    icon: "i2",
+    panel: "Member list",
+  },
+  { id: "payments", label: "Payments", icon: "i3", panel: "Payment list" },
 ];
 
 // Server-render to an HTML string: runs in the node test environment, no jsdom.
 // Keyboard and click handling run in the browser only: covered in E2E.
 function render(props: Partial<TabsProps> = {}): string {
   return renderToStaticMarkup(
-    createElement(Tabs, { label: "Group details", tabs: TABS, ...props }),
+    createElement(Tabs, {
+      label: "Group details",
+      tabs: TABS,
+      open: "expenses",
+      onOpenChange: () => {},
+      ...props,
+    }),
   );
 }
 
@@ -40,19 +58,19 @@ describe("Tabs", () => {
     }
   });
 
-  // Guards the markup only; e2e/phoneLayout.spec.ts proves the layout at
-  // 320px, 360px and 375px (one row, sideways scroll only under 360px).
-  it("lays the tabs out in one row that slides sideways, with a line under it", () => {
-    const html = render();
+  // Guards the markup only; e2e/bottomNav.spec.ts proves the layout.
+  it("floats at the bottom below md, and is a row with a line under it from md", () => {
+    const html = render({ action: "plus" });
     const list = elementsWithRole(html, "tablist")[0];
     expect(attr(list, "class")?.split(" ")).toEqual(
-      expect.arrayContaining(["flex", "min-w-max", "sm:w-max"]),
+      expect.arrayContaining(["max-md:glass-float", "md:w-max"]),
     );
-    // The scroller wraps the tablist: it has the line and the sideways scroll.
-    const scroller = html.match(/<div class="([^"]*)"><div[^>]*role="tablist"/);
-    expect(scroller?.[1].split(" ")).toEqual(
-      expect.arrayContaining(["overflow-x-auto", "border-b", "border-border"]),
+    const bar = html.match(/<div data-bottom-bar="" class="([^"]*)"/);
+    expect(bar?.[1].split(" ")).toEqual(
+      expect.arrayContaining(["max-md:fixed", "md:border-b"]),
     );
+    expect(html).toMatch(/<div class="[^"]*md:hidden">plus<\/div>/);
+    expect(html).toMatch(/<span class="md:hidden">i1<\/span>/);
   });
 
   it("shows the count after the label, and no count when none is given", () => {
@@ -61,6 +79,7 @@ describe("Tabs", () => {
       ...html.matchAll(/<button[^>]*role="tab"[^>]*>([\s\S]*?)<\/button>/g),
     ].map((m) =>
       m[1]
+        .replace(/<span class="md:hidden">.*?<\/span>/, "")
         .replace(/<[^>]*>/g, " ")
         .replace(/\s+/g, " ")
         .trim(),
@@ -68,7 +87,7 @@ describe("Tabs", () => {
     expect(texts).toEqual(["Expenses 3", "Members 4", "Payments"]);
   });
 
-  it("opens the first tab by default: selected, focusable, its panel shown", () => {
+  it("marks the open tab: selected, focusable, its panel shown", () => {
     const html = render();
     const tabs = elementsWithRole(html, "tab");
     expect(tabs.map((t) => attr(t, "aria-selected"))).toEqual([
@@ -87,8 +106,8 @@ describe("Tabs", () => {
     ]);
   });
 
-  it("opens defaultTab instead when given", () => {
-    const html = render({ defaultTab: "members" });
+  it("shows the panel of the tab in `open`", () => {
+    const html = render({ open: "members" });
     const tabs = elementsWithRole(html, "tab");
     expect(tabs.map((t) => attr(t, "aria-selected"))).toEqual([
       "false",
@@ -109,9 +128,9 @@ describe("Tabs", () => {
     const value = (attr(tab, "class") ?? "").split(" ");
     expect(value).toEqual(
       expect.arrayContaining([
-        "aria-selected:text-ink",
-        "aria-selected:font-semibold",
-        "aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
+        "md:aria-selected:text-ink",
+        "md:aria-selected:font-semibold",
+        "md:aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",
       ]),
     );
     expect(value.filter((c) => c.includes("bg-segment"))).toEqual([]);
@@ -125,19 +144,21 @@ describe("Tabs", () => {
     for (const [, classes] of badges) {
       expect(classes.split(" ")).toEqual(
         expect.arrayContaining([
-          "rounded-full",
-          "bg-field",
-          "text-muted",
-          "group-aria-selected:text-ink",
-          "group-aria-selected:font-semibold",
+          // The phone's bar only says it.
+          "max-md:sr-only",
+          "md:rounded-full",
+          "md:bg-field",
+          "md:text-muted",
+          "md:group-aria-selected:text-ink",
+          "md:group-aria-selected:font-semibold",
         ]),
       );
       expect(classes).not.toContain("primary");
     }
   });
 
-  it("falls back to the first tab for an unknown defaultTab", () => {
-    const tabs = elementsWithRole(render({ defaultTab: "nope" }), "tab");
+  it("falls back to the first tab for an unknown `open`", () => {
+    const tabs = elementsWithRole(render({ open: "nope" }), "tab");
     expect(attr(tabs[0], "aria-selected")).toBe("true");
   });
 
