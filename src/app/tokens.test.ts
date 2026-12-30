@@ -165,6 +165,10 @@ describe("a Modal's glass ground", () => {
   const glass = percent(/var\(--color-surface\) (\d+)%, transparent/, css);
   const scrim = percent(/backdrop:bg-scrim\/(\d+)/, modal);
 
+  it("gives Safari's bars the same dimmed page (.dim-edge)", () => {
+    expect(percent(/var\(--color-scrim\) (\d+)%/, css)).toBe(scrim);
+  });
+
   const mix = (front: string, back: string, share: number) =>
     "#" +
     [1, 3, 5]

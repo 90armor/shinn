@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useBackCloses } from "./backButton";
+import { usePageStaysStill } from "./usePageStaysStill";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
 
@@ -42,6 +43,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
   }, [open]);
 
   useBackCloses(open, onClose);
+  usePageStaysStill(open);
 
   // The dialog has no padding and its panel fills it, so a click whose
   // target is the dialog itself landed on the ::backdrop.
@@ -62,7 +64,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="relative flex h-full flex-col gap-4 overflow-y-auto p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
+        className="relative flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
       >
         <Button
           variant="quiet"

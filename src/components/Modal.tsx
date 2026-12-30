@@ -19,7 +19,9 @@ import {
 import { useBackCloses } from "./backButton";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
+import { useDimEdges } from "./useDimEdges";
 import { useKeyboardRoom } from "./useKeyboardRoom";
+import { usePageStaysStill } from "./usePageStaysStill";
 
 export type ModalProps = {
   open: boolean;
@@ -92,8 +94,10 @@ export function Modal({
       dialog.style.transition = "";
     }
   }, [open]);
-  // After the effect above: it measures the open dialog.
+  // After the effect above: they need the open dialog.
   useKeyboardRoom(dialogRef, open);
+  useDimEdges(open);
+  usePageStaysStill(open);
   useBackCloses(open, onClose);
 
   // Next keeps a page that was left, hidden (Activity), and a dialog still
@@ -179,7 +183,7 @@ export function Modal({
           phone its body scrolls, from sm up all of it. Under a phone's sheet
           the buttons stay above the home line. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top)-2px)] max-sm:pb-[max(var(--modal-padding),calc(var(--edge-bottom)-0.5rem))] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto">
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top)-2px)] max-sm:pb-[max(var(--modal-padding),calc(var(--edge-bottom)-0.5rem))] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain">
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div
@@ -223,7 +227,7 @@ export function Modal({
             the scrolling body would clip. */}
           <div
             data-modal-body=""
-            className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:py-1"
+            className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:py-1"
           >
             {children}
           </div>
