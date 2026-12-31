@@ -185,6 +185,11 @@ body {
     z-index: 40;
   }
 
+  /* Less dim as a finger takes the sheet down (useSheetDrag.ts). */
+  .modal[open]::backdrop {
+    opacity: var(--dim, 1);
+  }
+
   /* The glass is a layer of its own: a backdrop-filter on the dialog would
      make it the frame of the fixed toast inside it. */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -230,7 +235,8 @@ body {
         transform 260ms var(--modal-ease),
         opacity 160ms ease-out,
         overlay 260ms allow-discrete,
-        display 260ms allow-discrete;
+        display 260ms allow-discrete,
+        --pull 380ms var(--modal-ease);
     }
     .modal::backdrop {
       opacity: 0;
@@ -242,10 +248,10 @@ body {
     .modal[open] {
       transform: none;
       pointer-events: auto;
-      transition-duration: 380ms, 160ms, 380ms, 380ms;
+      transition-duration: 380ms, 160ms, 380ms, 380ms, 380ms;
     }
-    .modal[open]::backdrop {
-      opacity: 1;
+    .modal[data-dragging]::backdrop {
+      transition: none;
     }
     @media (width >= 40rem) {
       .modal {
@@ -286,6 +292,50 @@ body {
         }
       }
     }
+  }
+}
+
+/* A long phone sheet between half height (0) and full (1): useSheetDrag.ts. One
+   registered number, so everything that changes with it moves together. */
+@property --pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Not in a layer: over Modal's own classes. */
+@media (width < 40rem) {
+  .modal[data-level] {
+    --pull: 0;
+    --half: 56dvh;
+    --full: calc(100dvh - var(--edge-top) - 0.625rem);
+    width: calc(100% - 1rem * (1 - var(--pull)));
+    height: calc(var(--half) + (var(--full) - var(--half)) * var(--pull));
+    max-height: none;
+    margin-bottom: calc(var(--sheet-gap) * (1 - var(--pull)));
+    border-bottom-right-radius: calc(var(--radius-modal) * (1 - var(--pull)));
+    border-bottom-left-radius: calc(var(--radius-modal) * (1 - var(--pull)));
+  }
+  .modal[data-level="full"] {
+    --pull: 1;
+  }
+  /* It covers the page: nothing worth showing through. */
+  .modal[data-level="full"]::before {
+    background: var(--color-glass);
+  }
+  .modal[data-level] > [data-modal-column] {
+    height: 100%;
+    max-height: none;
+    padding-bottom: calc(
+      var(--modal-padding) + var(--edge-bottom) * var(--pull)
+    );
+  }
+  .modal[data-level] [data-modal-body] {
+    flex: 1;
+  }
+  /* A finger anywhere moves it; the wheel and the keyboard still scroll. */
+  .modal[data-level="half"] :is([data-modal-column], [data-modal-body]) {
+    touch-action: none;
   }
 }
 

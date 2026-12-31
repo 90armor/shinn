@@ -164,6 +164,7 @@ export function MemberItem({
               : "Remove member?"
         }
         confirm={view === "remove"}
+        pullUp={view === "detail"}
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
           // The first button (red Remove… / grey Cancel) keeps one key, so the same

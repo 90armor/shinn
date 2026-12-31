@@ -45,7 +45,7 @@ export type SheetDragState = {
 export type SheetRelease = {
   pointerId: number;
   time: number;
-  /** The sheet's height, in px (0 when unknown). */
+  /** The sheet's height (at "half", if it has levels), in px (0 when unknown). */
   height: number;
   /** pointercancel or lost pointer capture: the browser took the gesture. */
   cancelled: boolean;
@@ -89,23 +89,69 @@ export function moveSheetDrag(
 }
 
 /**
+ * Where a sheet rests: "half" and "full" for one that can be pulled up, null
+ * for one as high as its content.
+ */
+export type SheetLevel = "half" | "full" | null;
+
+/**
+ * How a sheet at `level` looks with the finger `dragY` px down from where it
+ * took hold: `pull` from half (0) to full height (1), then `down`, the px it
+ * is moved down whole. `range` is the px its top moves from half to full.
+ */
+export function sheetUnderFinger(
+  level: SheetLevel,
+  dragY: number,
+  range: number,
+): { pull: number; down: number } {
+  if (level === null) return { pull: 0, down: Math.max(0, dragY) };
+  const fromHalf = level === "full" ? dragY - range : dragY;
+  const pull = range > 0 ? -fromHalf / range : 0;
+  return {
+    pull: Math.min(1, Math.max(0, pull)),
+    down: Math.max(0, fromHalf),
+  };
+}
+
+/**
  * What a release does: "ignore" for another pointer (the drag goes on),
- * "stay" when the browser cancelled the gesture or `shouldCloseSheet` says
- * no, "close" otherwise. A release more than STALE_MOVE_MS after the last
- * move counts as a stop, so its speed is 0.
+ * "stay" when the browser cancelled the gesture or the drag was too short,
+ * "close" as `shouldCloseSheet` says, "half" or "full" for a sheet that goes to
+ * its other level: a quarter of the way or a quick flick, as for closing. From
+ * "full" it closes only when dragged past "half". A release more than
+ * STALE_MOVE_MS after the last move counts as a stop, so its speed is 0.
  */
 export function releaseSheetDrag(
   state: SheetDragState,
   release: SheetRelease,
-): "close" | "stay" | "ignore" {
+  level: SheetLevel = null,
+  range = 0,
+): "close" | "stay" | "ignore" | "half" | "full" {
   if (release.pointerId !== state.pointerId) return "ignore";
   if (release.cancelled) return "stay";
+  const { dragY } = state;
+  const { height } = release;
   const stale = release.time - state.lastTime > STALE_MOVE_MS;
-  return shouldCloseSheet({
-    dragY: state.dragY,
-    height: release.height,
-    velocity: stale ? 0 : state.velocity,
-  })
-    ? "close"
-    : "stay";
+  const velocity = stale ? 0 : state.velocity;
+  if (level === "half" && dragY < 0) {
+    // The same rule, upwards.
+    const up = { dragY: -dragY, height: range, velocity: -velocity };
+    return shouldCloseSheet(up) ? "full" : "stay";
+  }
+  if (level === "full") {
+    if (shouldCloseSheet({ dragY: dragY - range, height, velocity }))
+      return "close";
+    return dragY > range || shouldCloseSheet({ dragY, height: range, velocity })
+      ? "half"
+      : "stay";
+  }
+  return shouldCloseSheet({ dragY, height, velocity }) ? "close" : "stay";
+}
+
+/**
+ * Whether a sheet as high as `content` px opens at half: only when it would
+ * fill most of the window. A shorter one, pulled up, would be mostly empty.
+ */
+export function opensAtHalf(content: number, windowHeight: number): boolean {
+  return content > windowHeight * 0.75;
 }

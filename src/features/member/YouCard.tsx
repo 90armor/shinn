@@ -198,6 +198,7 @@ export function YouCardView({
         open={open}
         onClose={() => setOpen(false)}
         title={`${me.name} (you)`}
+        pullUp
         actions={
           <Button
             variant="secondary"

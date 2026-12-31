@@ -236,6 +236,7 @@ export function AddExpenseForm({
           open={repeatOpen}
           onClose={() => setRepeatOpen(false)}
           title="Repeat an expense"
+          pullUp
         >
           <div className="flex flex-col gap-3">
             <p className="text-sm text-muted">
