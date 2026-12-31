@@ -198,3 +198,26 @@ test("from sm up the Modal is a centred dialog that a drag doesn't close", async
   await expect(dialog).toBeVisible();
   expect(await dialog.boundingBox()).toEqual(before);
 });
+
+test("the ✕ is as far from the top as from the side, so it follows the round corner; the title does not move for it", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await createGroupWithMembers(page, "E2E corner");
+  const dialog = await openAddExpense(page);
+  const gaps = async () => {
+    const sheet = (await dialog.boundingBox())!;
+    const close = (await dialog
+      .getByRole("button", { name: "Close" })
+      .boundingBox())!;
+    const title = (await dialog.getByRole("heading").boundingBox())!;
+    return {
+      top: Math.round(close.y - sheet.y),
+      right: Math.round(sheet.x + sheet.width - close.x - close.width),
+      title: Math.round(title.y - sheet.y),
+    };
+  };
+  expect(await gaps()).toEqual({ top: 14, right: 14, title: 14 });
+  await page.setViewportSize({ width: 1024, height: 800 });
+  expect(await gaps()).toEqual({ top: 14, right: 14, title: 14 });
+});

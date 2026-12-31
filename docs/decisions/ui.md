@@ -324,6 +324,13 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - The page's dimming gets less as any phone sheet goes down under the finger (`--dim`). The strips Safari reads for the status bar do not follow.
 - Not tried on an iPhone before the merge: the pull down from the body's top at full depends on Safari letting go of the scroll; the handle and title row do not.
 
+## Longer, thinner handle, ✕ even in the corner
+
+2026-12-31, the user, from the iPhone. (claude/sheet-handle-179869810231897)
+
+- The handle is 56 by 4px, not 40 by 6: the Claude app's measures about 58 by 4 on the user's recording. The title stays where it was (the user, over a mockup where it went up 4px).
+- The ✕ is 14px from the top and 14px from the side, so its circle runs even with the dialog's round corner (it was 14 and 20). The same from `sm` up, where the title row is 2px lower for it. Supersedes the 20px from the side in Glass like the Claude app. The Menu's ✕ was even already (16 and 16).
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

@@ -41,9 +41,9 @@ describe("Modal", () => {
     expect(html.indexOf(close)).toBeLessThan(html.indexOf("Body"));
   });
 
-  // A round 44px button (its hover fill a circle, not a square), the cross
-  // still on the content's right edge.
-  it("draws the ✕ as a 44px circle lined up with the content edge", () => {
+  // A round 44px button (its hover fill a circle, not a square). Its gap to
+  // the dialog's top and right edge is E2E (phoneLayout.spec.ts).
+  it("draws the ✕ as a 44px circle, nearer the edge than the content", () => {
     const classes =
       closeButton(render())
         .match(/class="([^"]*)"/)?.[1]
@@ -52,7 +52,7 @@ describe("Modal", () => {
       expect.arrayContaining([
         "size-11",
         "rounded-full",
-        "-mr-1",
+        "-mr-2.5",
         "glass-float",
       ]),
     );
