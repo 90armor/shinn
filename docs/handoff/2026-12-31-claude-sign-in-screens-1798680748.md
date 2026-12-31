@@ -1,4 +1,4 @@
-# claude/project-thread-y6t2fe (second PR): sign-in screens and syncing
+# claude/sign-in-screens-1798680748: sign-in screens and syncing
 
 2026-12-31. Built to the mockup approved with the plan; finishes what `2026-12-31-claude-project-thread-y6t2fe.md` lists under Next.
 

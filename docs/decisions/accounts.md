@@ -44,14 +44,14 @@ Pages read and change only the device's list, signed in or not; `accountSync.ts`
 - Nothing is taken off a device's list except by signing out, so a sync that goes wrong never loses a link. A group deleted elsewhere stays there until it is opened, as without an account.
 - "Who are you?": an answer changed on this page wins and is saved (`setAccountGroupMe`); else the account's wins. Limit: a change whose save failed is tried again only until the page is reloaded or the person signs out.
 - A device keeps 500 groups, signed in or not (was 100). Why: with fewer than the account, the lists could never be the same, and going back to 100 on deleting the account would drop links. Measured with 500 groups of 50 log entries: the dates request 44 ms, adding and listing them 44 ms each (Prisma 7.10.1, local SQLite, cloud container, 2026-12-31). Limit: "Show all" with 500 asks for overviews in 50 requests, half of what the host's rate limit allows in a minute.
-- Who is signed in is kept in `localStorage` (`shinn.account`) as last heard, only so a page shows it at once; the session cookie decides. (claude/project-thread-y6t2fe)
+- Who is signed in is kept in `localStorage` (`shinn.account`) as last heard, only so a page shows it at once; the session cookie decides. (claude/sign-in-screens-1798680748)
 
 ### Leaving an account
 
-Signing out empties this device's list and goes Home (approved mockup): it may be a shared device. Deleting the account asks once more in the same dialog and leaves the list on this device, because the account's copy is gone for good and the links may be nowhere else. Before signing out, groups the account does not have yet are saved to it; if that fails the person stays signed in and is told so. A session that ended by itself also leaves it, and pressing Sign out then says so. The About page is the privacy policy named on Google's Branding page. (claude/project-thread-y6t2fe)
+Signing out empties this device's list and goes Home (approved mockup): it may be a shared device. Deleting the account asks once more in the same dialog and leaves the list on this device, because the account's copy is gone for good and the links may be nowhere else. Before signing out, groups the account does not have yet are saved to it; if that fails the person stays signed in and is told so. A session that ended by itself also leaves it, and pressing Sign out then says so. The About page is the privacy policy named on Google's Branding page. (claude/sign-in-screens-1798680748)
 
 ## Testing
 
 ### A second E2E server with signing in on
 
-Playwright starts the same build twice: port 3100 with no keys, as every other spec expects, and 3101 with made-up keys and `e2e/fakeGoogle.mjs` in place of Google's token endpoint. Each has its own database file, because two processes writing to one SQLite file refuse each other's transactions (37 of 300 in a try, 2026-12-31). Why: Google's page can't run in a test, and the off state must stay tested. (claude/project-thread-y6t2fe)
+Playwright starts the same build twice: port 3100 with no keys, as every other spec expects, and 3101 with made-up keys and `e2e/fakeGoogle.mjs` in place of Google's token endpoint. Each has its own database file, because two processes writing to one SQLite file refuse each other's transactions (37 of 300 in a try, 2026-12-31). Why: Google's page can't run in a test, and the off state must stay tested. (claude/sign-in-screens-1798680748)
