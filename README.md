@@ -130,7 +130,7 @@ To bring one back, into a new database, so nothing is overwritten (steps from Tu
 Playwright, Chromium only. Tests live in `e2e/`; config in `playwright.config.ts`.
 
 - Once: `npx playwright install chromium` (browsers go to `~/Library/Caches/ms-playwright` on macOS)
-- `npm run test:e2e` — runs `db:deploy` on `./data/e2e.db`, `next build`, then `next start` on `127.0.0.1:3100`, and runs the tests. It never touches `dev.db`/`docker.db`, and fails if port 3100 is already in use.
+- `npm run test:e2e` — runs `db:deploy` on `./data/e2e.db`, `next build`, then `next start` on `127.0.0.1:3100` and again on 3101 with signing in on (Google faked), and runs the tests. It never touches `dev.db`/`docker.db`, and fails if either port is already in use.
 - `npm run test:e2e -- --repeat-each=5` — stability check
 - `npx playwright show-report` — HTML report (traces of failed tests)
 - `./data/e2e.db` is never reset (each test creates its own group); delete it any time to start fresh.

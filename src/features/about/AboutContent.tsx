@@ -40,7 +40,7 @@ export function AboutContent() {
         <p>
           If you sign in, also your name, your email and the ID of your Google
           account, your list of groups and who you are in each if you said so.
-          Google tells Shinn nothing else about you.
+          Shinn keeps nothing else that Google tells it.
         </p>
         <p>
           Shinn runs on Vercel and keeps its data in a Turso database. They can

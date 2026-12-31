@@ -226,8 +226,10 @@ describe("while signed in", () => {
   });
 
   it("tries an answer again that was not saved, and keeps it here meanwhile", async () => {
-    saveMe.mockResolvedValueOnce(false);
+    saveMe.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     await change((list) => setMe(list, BAGAN.id, OTHER));
+    expect(device()[0].me).toBe(OTHER);
+    await sync.check();
     expect(device()[0].me).toBe(OTHER);
     expect(await sync.check()).toBe("signed-in");
     expect(account[0].me).toBe(OTHER);
@@ -270,6 +272,108 @@ describe("while signed in", () => {
       ["House", undefined],
       ["Bagan", OTHER],
     ]);
+  });
+});
+
+describe("a group that went off the device's list", () => {
+  beforeEach(async () => {
+    account = [
+      { ...BAGAN, me: ME },
+      { ...OFFICE, me: ME },
+    ];
+    await sync.check();
+  });
+
+  it("does not come back with the next change, nor does an old name", async () => {
+    await change((list) => forgetGroup(list, BAGAN.id));
+    await change((list) =>
+      rememberGroup(list, { id: OFFICE.id, name: "New name" }),
+    );
+    await change((list) => setMe(list, OFFICE.id, OTHER));
+    expect(device()).toEqual([{ id: OFFICE.id, name: "New name", me: OTHER }]);
+  });
+
+  it("keeps the account's answer when it is opened again (Undo)", async () => {
+    await change((list) => forgetGroup(list, BAGAN.id));
+    await change((list) => rememberGroup(list, BAGAN));
+    expect(saveMe).not.toHaveBeenCalled();
+    await sync.check();
+    expect(device().find((g) => g.id === BAGAN.id)?.me).toBe(ME);
+  });
+});
+
+it("keeps an answer given before the first check has ended", async () => {
+  account = [
+    { ...BAGAN, me: ME },
+    { ...OFFICE, me: ME },
+  ];
+  putOnDevice([{ ...BAGAN, me: ME }]);
+  load.mockImplementationOnce(async () => {
+    updateRecentGroups(getStorage, (list) =>
+      setMe(
+        rememberGroup(setMe(list, BAGAN.id, OTHER), OFFICE),
+        OFFICE.id,
+        OTHER,
+      ),
+    );
+    return answer();
+  });
+  await sync.check();
+  expect(device().map((g) => g.me)).toEqual([OTHER, OTHER]);
+  expect(account.map((g) => g.me)).toEqual([OTHER, OTHER]);
+});
+
+describe("another tab, where the person signed out", () => {
+  let otherTab: ReturnType<typeof createAccountSync>;
+  beforeEach(async () => {
+    account = [BAGAN, OFFICE];
+    otherTab = createAccountSync({
+      getStorage,
+      target: () => target,
+      load,
+      addGroups,
+      saveMe,
+    });
+    await sync.check();
+    await otherTab.check();
+  });
+
+  it("does not bring the list back here, nor send what is opened", async () => {
+    otherTab.leave({ clearList: true });
+    await change((list) => rememberGroup(list, HOUSE));
+    expect(device()).toEqual([HOUSE]);
+    expect(addGroups).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing to the next person who signed in there", async () => {
+    otherTab.leave({ clearList: true });
+    load.mockResolvedValueOnce({
+      enabled: true,
+      account: { name: "Aung", email: "aung@example.com" },
+    });
+    await otherTab.check();
+    await change((list) => rememberGroup(list, HOUSE));
+    expect(addGroups).not.toHaveBeenCalled();
+  });
+
+  it("drops an answer that was on its way here", async () => {
+    load.mockImplementationOnce(async () => {
+      const late = answer();
+      otherTab.leave({ clearList: true });
+      return late;
+    });
+    expect(await sync.check()).toBe("signed-out");
+    expect(device()).toEqual([]);
+    expect(parseAccountStatus(stored.get(ACCOUNT_KEY))?.account).toBeNull();
+  });
+
+  it("drops a list that was on its way here", async () => {
+    addGroups.mockImplementationOnce(async () => {
+      otherTab.leave({ clearList: true });
+      return [...account, { id: uuid(4), name: "From elsewhere" }];
+    });
+    await change((list) => rememberGroup(list, HOUSE));
+    expect(device()).toEqual([]);
   });
 });
 

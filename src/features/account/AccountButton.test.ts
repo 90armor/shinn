@@ -65,7 +65,9 @@ describe("AccountDetails", () => {
 });
 
 describe("SignInOffer", () => {
-  const html = renderToStaticMarkup(createElement(SignInOffer));
+  const html = renderToStaticMarkup(
+    createElement(SignInOffer, { inApp: false }),
+  );
 
   // next/link would prefetch it, and the CSP stops a form (accounts.md).
   it("goes to Google by a plain link", () => {
@@ -78,6 +80,15 @@ describe("SignInOffer", () => {
   it("says what happens to the groups, friends and what Google tells", () => {
     expect(html).toContain("The groups on this device are added");
     expect(html).toContain("Friends don&#x27;t need an account.");
-    expect(html).toContain("only your name and email");
+    expect(html).toContain("keeps only your name and email");
+  });
+
+  it("points to Safari or Chrome inside a chat app, and keeps the button", () => {
+    const inApp = renderToStaticMarkup(
+      createElement(SignInOffer, { inApp: true }),
+    );
+    expect(inApp).toContain("Open Shinn in Safari or Chrome first.");
+    expect(inApp).toContain("Continue with Google");
+    expect(html).not.toContain("Safari");
   });
 });

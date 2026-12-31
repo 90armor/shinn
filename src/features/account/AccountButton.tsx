@@ -10,7 +10,8 @@ import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
-import type { Result } from "@/lib/result";
+import { appError } from "@/lib/appError";
+import { fail, type Result } from "@/lib/result";
 import type { AccountStatus } from "./accountStatus";
 import { deleteAccountAction, signOutAction } from "./actions";
 import { accountSync } from "./useAccount";
@@ -37,6 +38,21 @@ const leaving =
 
 const NOT_LEFT: LeaveState = { error: null, left: null };
 
+/**
+ * Signing out empties this device's list, so what the account does not have
+ * yet goes there first; if that fails the person stays signed in, or a group's
+ * only link would be gone.
+ */
+const saveThenSignOut = async (): Promise<Result<null>> =>
+  (await accountSync.check()) === "failed"
+    ? fail(
+        appError(
+          "UNEXPECTED",
+          "Could not save this device's groups to your account, so you are still signed in. Check your connection and try again.",
+        ),
+      )
+    : signOutAction();
+
 /** Who is signed in, under the groups list; opens the account's dialog. */
 export function AccountButton({
   account,
@@ -62,7 +78,7 @@ export function AccountButton({
           {initials(account.name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate leading-7 font-medium">
+          <span className="block leading-7 font-medium break-words">
             {account.name}
           </span>
           <span className="block text-sm text-muted">
@@ -96,7 +112,7 @@ function AccountDialog({
   const formId = useId();
   const [view, setView] = useState<AccountView>("account");
   const [signOut, signOutNow, signingOut] = useActionState(
-    leaving(signOutAction, "signed-out"),
+    leaving(saveThenSignOut, "signed-out"),
     NOT_LEFT,
   );
   const [deletion, deleteNow, deleting] = useActionState(

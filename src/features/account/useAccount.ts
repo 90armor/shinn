@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import {
+  announceRecentGroupsChange,
   deviceStorage,
   subscribeRecentGroups,
 } from "@/features/group/recentGroups";
@@ -46,11 +47,18 @@ export function useAccount(): AccountStatus | undefined {
 export const signInResult = (search: string) =>
   new URLSearchParams(search).get("signin");
 
+/** The page's first check has ended, one way or the other. */
+let checked = false;
+export function firstCheckEnded(): void {
+  checked = true;
+  announceRecentGroupsChange(window);
+}
+
 /** Just back from Google, and the account's groups are not here yet. */
 export function useArrivingAccount(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => signInResult(window.location.search) === "done",
+    () => !checked && signInResult(window.location.search) === "done",
     () => false,
   );
 }

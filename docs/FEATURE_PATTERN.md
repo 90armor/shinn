@@ -61,7 +61,7 @@ Every feature copies `src/features/group/` (Create group). Keep the same files, 
 - No fixed sleeps (`waitForTimeout`): use auto-waiting actions and web-first `expect` (`waitForTimeout` is an `eslint.config.mjs` error; lint misses other sleeps: docs/decisions/tooling.md › JSX and E2E lint rules).
 - Each test creates its own group, so tests never depend on each other or on old rows.
 - Expected amounts are derived from the lib rules (`splitEqually`, `computeTransfers`), written next to the assertion.
-- The E2E server uses its own port (3100) and `./data/e2e.db`; never dev.db or docker.db.
+- The E2E server uses its own ports (3100, and 3101 with signing in on) and `./data/e2e.db`; never dev.db or docker.db.
 
 ## Types
 

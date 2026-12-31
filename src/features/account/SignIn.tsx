@@ -32,6 +32,7 @@ export type SignInProps = {
 /** The offer to sign in, and the dialog that says what it does. */
 export function SignIn({ kind }: SignInProps) {
   const [open, setOpen] = useState(false);
+  const inApp = useInAppBrowser();
   const button = (
     <Button
       variant="secondary"
@@ -83,15 +84,14 @@ export function SignIn({ kind }: SignInProps) {
         onClose={() => setOpen(false)}
         title="Keep your groups"
       >
-        <SignInOffer />
+        <SignInOffer inApp={inApp} />
       </Modal>
     </>
   );
 }
 
 /** What is in the dialog: what signing in does, and the way to Google. */
-export function SignInOffer() {
-  const inApp = useInAppBrowser();
+export function SignInOffer({ inApp }: { inApp: boolean }) {
   return (
     <div className="flex flex-col gap-5">
       <p>
@@ -101,7 +101,7 @@ export function SignInOffer() {
       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
         <li>The groups on this device are added to your account.</li>
         <li>Friends don&apos;t need an account. Links work as before.</li>
-        <li>Shinn gets only your name and email from Google.</li>
+        <li>Shinn keeps only your name and email from Google.</li>
       </ul>
       {inApp && (
         <p className="rounded-md bg-field p-3 text-sm">

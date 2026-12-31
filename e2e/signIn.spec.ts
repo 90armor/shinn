@@ -168,7 +168,7 @@ test("who the person is in a group is kept in the account, and a changed answer 
   await other.close();
 });
 
-test("deleting the account asks first, keeps the list here and says when it fails", async ({
+test("signing out and deleting say when they fail; deleting asks first and keeps the list here", async ({
   page,
 }) => {
   const su = person();
@@ -179,15 +179,26 @@ test("deleting the account asks first, keeps the list here and says when it fail
     page.getByRole("button", { name: /^Su Myat/ }),
     "Your account",
   );
-  await dialog.getByRole("button", { name: "Delete account…" }).click();
-  const confirm = page.getByRole("dialog", { name: "Delete account?" });
+  // No connection: the dialog stays open with the reason, and nothing is lost.
+  await page.route("**/api/account", (route) =>
+    route.abort("internetdisconnected"),
+  );
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    /^Error: Could not save this device's groups to your account/,
+  );
+  await page.unroute("**/api/account");
 
-  // No connection: the dialog stays open with the reason.
   await page.route("/", (route) =>
     route.request().headers()["next-action"]
       ? route.abort("internetdisconnected")
       : route.continue(),
   );
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(/^Error: Connection/);
+  await dialog.getByRole("button", { name: "Delete account…" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete account?" });
+  await expect(confirm.getByRole("alert")).toHaveCount(0);
   await confirm.getByRole("button", { name: "Delete account" }).click();
   await expect(confirm.getByRole("alert")).toHaveText(/^Error: Connection/);
   await page.unroute("/");

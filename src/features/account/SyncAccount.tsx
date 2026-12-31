@@ -2,11 +2,8 @@
 
 import { useEffect } from "react";
 import { useToast } from "@/components/Toast";
-import {
-  announceRecentGroupsChange,
-  subscribeRecentGroups,
-} from "@/features/group/recentGroups";
-import { accountSync, signInResult } from "./useAccount";
+import { subscribeRecentGroups } from "@/features/group/recentGroups";
+import { accountSync, firstCheckEnded, signInResult } from "./useAccount";
 
 /**
  * In the root layout (renders nothing): keeps this device's groups list and
@@ -20,9 +17,12 @@ export function SyncAccount() {
   useEffect(() => {
     const signIn = signInResult(window.location.search);
     void accountSync.check().then((outcome) => {
+      firstCheckEnded();
       if (signIn === null) return;
-      window.history.replaceState(null, "", window.location.pathname);
-      announceRecentGroupsChange(window); // useArrivingAccount reads the address.
+      // Unless the person went on to another page meanwhile.
+      if (signInResult(window.location.search) !== null) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
       if (signIn !== "done" || outcome === "signed-out") {
         showToast("Could not sign in. Please try again.", "failed");
       } else if (outcome === "failed") {
