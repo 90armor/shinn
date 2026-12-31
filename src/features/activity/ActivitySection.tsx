@@ -47,8 +47,8 @@ function Changes({ lines }: { lines: readonly ChangeLine[] }) {
 
 /**
  * The activity log: what changed and when, newest first under day headings
- * (DayGroups, as the Expenses list; no "who": there is
- * no login). Times are relative, so they don't depend on the server's time
+ * (DayGroups, as the Expenses list; no "who": a
+ * change is not tied to an account). Times are relative, so they don't depend on the server's time
  * zone; the exact UTC instant is on <time> for machines and on hover.
  * Show older adds the next page below, and a page refresh keeps it
  * (mergeActivity).

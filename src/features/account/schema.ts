@@ -2,8 +2,11 @@ import { z } from "zod";
 import { RECENT_GROUPS_MAX } from "@/features/group/recentGroups";
 import { idSchema } from "@/lib/validation";
 
-/** How many groups an account remembers; past it, those opened longest ago go. */
-export const ACCOUNT_GROUPS_MAX = 500;
+/**
+ * How many groups an account remembers; past it, those opened longest ago go.
+ * The same as a device, so either can hold the other's whole list.
+ */
+export const ACCOUNT_GROUPS_MAX = RECENT_GROUPS_MAX;
 
 /**
  * What a session cookie can hold: 32 random bytes as base64url. Read with
@@ -32,3 +35,9 @@ export const googleProfileSchema = z.object({
 export const accountGroupsSchema = z
   .array(z.object({ id: idSchema, me: idSchema.nullable().optional() }))
   .max(RECENT_GROUPS_MAX);
+
+/** A changed answer to "Who are you?" for one group; no `me` takes it back. */
+export const accountMeSchema = z.object({
+  groupId: idSchema,
+  me: idSchema.nullable().optional(),
+});

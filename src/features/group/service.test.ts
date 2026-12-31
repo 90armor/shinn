@@ -11,6 +11,7 @@ import { listActivity } from "@/features/activity/service";
 import { addExpense } from "@/features/expense/service";
 import { listMembers } from "@/features/member/service";
 import { addSettlement } from "@/features/settlement/service";
+import { RECENT_GROUPS_MAX } from "./recentGroups";
 import {
   createGroup,
   deleteGroup,
@@ -711,15 +712,18 @@ describe("group service (temp SQLite with migrations applied)", () => {
     it.each([
       ["not an array", MISSING_ID],
       ["a malformed id", ["not-a-uuid"]],
-      ["more than 100 ids", Array.from({ length: 101 }, () => MISSING_ID)],
+      [
+        "more than a device keeps",
+        Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => MISSING_ID),
+      ],
     ])("rejects %s with VALIDATION", async (_, input) => {
       const result = await getGroupsUpdatedAt(testDb.db, input);
       expect(result.ok || result.error.code).toBe("VALIDATION");
     });
 
     // A full list on one device (RECENT_GROUPS_MAX).
-    it("takes 100 ids", async () => {
-      const ids = Array.from({ length: 100 }, () => MISSING_ID);
+    it(`takes ${RECENT_GROUPS_MAX} ids`, async () => {
+      const ids = Array.from({ length: RECENT_GROUPS_MAX }, () => MISSING_ID);
       expect((await getGroupsUpdatedAt(testDb.db, ids)).ok).toBe(true);
     });
   });

@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addAccountGroups } from "@/features/account/service";
 import { siteOrigin } from "@/server/googleSignIn";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { GET as account } from "../../account/route";
@@ -184,7 +185,7 @@ describe("callback", () => {
       attempt.cookies,
     );
 
-    expect(response.headers.get("location")).toBe(`${SITE}/`);
+    expect(response.headers.get("location")).toBe(`${SITE}/?signin=done`);
     expect(response.cookies.get("shinn.signin")).toMatchObject({
       value: "",
       maxAge: 0,
@@ -216,6 +217,7 @@ describe("callback", () => {
     expect(await answer.json()).toEqual({
       enabled: true,
       account: { name: "Su Myat", email: "su@example.com" },
+      groups: [],
     });
     expect(answer.headers.get("cache-control")).toBe("no-store");
     expect(answer.cookies.get("shinn.session")).toBeUndefined();
@@ -351,6 +353,49 @@ describe("the account route", () => {
       value,
       expires: new Date(NOW + 92 * DAY),
     });
+  });
+
+  it("gives the signed-in person's own groups, with the time as text", async () => {
+    const cookieOf = async (sub: string) => {
+      const attempt = await begin();
+      googleSays(attempt.nonce, { sub });
+      return (
+        await back({ state: attempt.state, code: "c" }, attempt.cookies)
+      ).cookies.get("shinn.session")!.value;
+    };
+    const [su, aung] = [await cookieOf("g-su"), await cookieOf("g-aung")];
+    const { db } = testDb;
+    const { id } = await db.group.create({
+      data: { name: "Bagan", currency: "MMK" },
+    });
+    await addAccountGroups(db, su, [{ id, me: null }]);
+
+    const groupsOf = async (value: string) => {
+      const answer = await account(
+        request("/api/account", { "shinn.session": value }),
+      );
+      return (await answer.json()).groups;
+    };
+    expect(await groupsOf(su)).toEqual([
+      { id, name: "Bagan", updatedAt: new Date(NOW).toISOString(), me: null },
+    ]);
+    expect(await groupsOf(aung)).toEqual([]);
+  });
+
+  it("does not call a list that failed to load an empty one", async () => {
+    const attempt = await begin();
+    googleSays(attempt.nonce);
+    const { value } = (
+      await back({ state: attempt.state, code: "c" }, attempt.cookies)
+    ).cookies.get("shinn.session")!;
+    shared.db = {
+      session: testDb.db.session,
+      $transaction: () => Promise.reject(new Error("away")),
+    };
+    const answer = await account(
+      request("/api/account", { "shinn.session": value }),
+    );
+    expect(answer.status).toBe(503);
   });
 
   it("does not call a failed look-up signed out", async () => {

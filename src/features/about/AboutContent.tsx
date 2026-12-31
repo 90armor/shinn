@@ -15,14 +15,18 @@ export function AboutContent() {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">About Shinn</h1>
         <p className="text-muted">
-          Shinn splits group costs and shows who pays whom. There is no account
-          and no login.
+          Shinn splits group costs and shows who pays whom. You need no account.
+          Signing in with Google is a choice, and only keeps your list of groups
+          on every device.
         </p>
       </header>
       <Section title="Who can see a group">
         <p>
           Anyone with a group&apos;s link can see it and change it. They can
           also delete it. Share the link only with people in the group.
+        </p>
+        <p>
+          Signing in does not lock a group, and nobody in it sees your account.
         </p>
         <p>Whoever runs the server can also read what is stored on it.</p>
       </Section>
@@ -34,12 +38,19 @@ export function AboutContent() {
           these too.
         </p>
         <p>
+          If you sign in, also your name, your email and the ID of your Google
+          account, your list of groups and who you are in each if you said so.
+          Shinn keeps nothing else that Google tells it.
+        </p>
+        <p>
           Shinn runs on Vercel and keeps its data in a Turso database. They can
           hold copies of what is stored, such as logs and short-term backups.
         </p>
         <p>
           On this device: the list of groups you opened here, who you are in
-          each if you said so, and your theme choice.
+          each if you said so, and your theme choice. If you sign in, also your
+          name and email, and a cookie that keeps you signed in. Signing out
+          removes these and the list.
         </p>
         <p>Shinn has no ads and no tracking.</p>
       </Section>
@@ -56,7 +67,12 @@ export function AboutContent() {
           its whole group is removed together with the group.
         </p>
         <p>
-          Backups can still hold it after that. A backup older than{" "}
+          Deleting your account removes your name, email and saved list at once,
+          and nobody can restore them. The groups stay for everyone with their
+          link.
+        </p>
+        <p>
+          Backups can still hold what was deleted. A backup older than{" "}
           {BACKUP_KEEP_DAYS} days is removed when a new one is made.
         </p>
         <p>

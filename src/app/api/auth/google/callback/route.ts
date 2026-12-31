@@ -13,8 +13,9 @@ import {
 
 /**
  * Where Google sends the browser back: checks that this browser started the
- * sign-in, asks Google who it is, and starts a session. Always ends on Home;
- * `?signin=failed` when it did not work, nothing when the person cancelled.
+ * sign-in, asks Google who it is, and starts a session. Always ends on Home,
+ * with `?signin=done` or `?signin=failed` (SyncAccount.tsx reads it), or with
+ * nothing when the person cancelled.
  */
 export async function GET(request: NextRequest) {
   // Before the keys are read: with none at build time, "off" would be
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
   // The session this one replaces in the cookie would otherwise live on. If
   // this fails it is logged, and that session ends 90 days after its last use.
   await signOut(getDb(), request.cookies.get(SESSION_COOKIE)?.value);
-  const response = home();
+  const response = home("?signin=done");
   const { token, expiresAt } = session.value;
   setSessionCookie(response, request, token, expiresAt);
   return response;

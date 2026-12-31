@@ -16,6 +16,10 @@ import { MenuIcon, PlusIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { PhoneTopBar } from "@/components/PhoneTopBar";
 import { AboutLink } from "@/features/about/AboutLink";
+import { AccountButton } from "@/features/account/AccountButton";
+import type { AccountStatus } from "@/features/account/accountStatus";
+import { SignIn } from "@/features/account/SignIn";
+import { useAccount } from "@/features/account/useAccount";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
 import { GroupsFoldButton } from "./GroupsFoldButton";
@@ -59,6 +63,7 @@ export function GroupsNav() {
     () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
     [raw],
   );
+  const account = useAccount();
   const pathname = usePathname();
   const currentId = groupIdFromPath(pathname);
   const drawerId = useId();
@@ -89,6 +94,7 @@ export function GroupsNav() {
     <>
       <Sidebar>
         <NavContent
+          account={account}
           groups={groups}
           currentId={currentId}
           newGroupOnPage={pathname === "/"}
@@ -111,6 +117,7 @@ export function GroupsNav() {
             </Button>
             <Drawer id={drawerId} open={menuOpen} onClose={close} label="Menu">
               <NavContent
+                account={account}
                 groups={groups}
                 currentId={currentId}
                 onNavigate={close}
@@ -206,6 +213,8 @@ function LogoLink({
 }
 
 export type NavContentProps = {
+  /** Missing: not known yet, shown as where signing in is off. */
+  account?: AccountStatus;
   /** null: this device's list is not read yet (server render, hydration). */
   groups: readonly RecentGroup[] | null;
   currentId: string | null;
@@ -219,13 +228,15 @@ export type NavContentProps = {
 };
 
 /**
- * Logo, New group, this device's groups, the theme choice, a note about the
- * list and the About link, in the sidebar and the Drawer. With no groups the
+ * Logo, New group, this device's groups, who is signed in or the offer to
+ * sign in, the theme choice and the About link, in the sidebar and the Drawer.
+ * Where signing in is off, a note about the list stands above the About link. With no groups the
  * note goes, and on Home the sidebar's New group too (newGroupOnPage); while
  * the list is not read yet both stay, or they would jump in for everyone who
  * has groups.
  */
 export function NavContent({
+  account,
   groups,
   currentId,
   newGroupOnPage = false,
@@ -295,9 +306,18 @@ export function NavContent({
         </section>
       )}
       <div className="mt-auto flex flex-col gap-4">
+        {account?.account ? (
+          <AccountButton account={account.account} onNavigate={onNavigate} />
+        ) : (
+          // Home's first visit has its own line.
+          account?.enabled &&
+          !(noGroups && newGroupOnPage) && (
+            <SignIn kind={noGroups ? "first" : "nav"} />
+          )
+        )}
         <ThemeChoice />
         <div className="flex flex-col gap-1">
-          {!noGroups && (
+          {!noGroups && !account?.enabled && (
             <p className="text-sm text-muted">
               This list is only in this browser and can be cleared. Keep each
               group&apos;s link in your chat.

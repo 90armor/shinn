@@ -17,6 +17,9 @@ import {
   PlusIcon,
 } from "@/components/Icons";
 import { AboutLink } from "@/features/about/AboutLink";
+import { SignIn } from "@/features/account/SignIn";
+import type { AccountStatus } from "@/features/account/accountStatus";
+import { useAccount, useArrivingAccount } from "@/features/account/useAccount";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
@@ -64,11 +67,15 @@ export function HomeGroups() {
     () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
     [raw],
   );
+  const account = useAccount();
+  const arriving = useArrivingAccount();
   const [expanded, setExpanded] = useState(false);
   const overview = useGroupsOverview(groups && shownGroups(groups, expanded));
   return (
     <HomeGroupsView
       groups={groups}
+      account={account}
+      arriving={arriving}
       overview={overview}
       expanded={expanded}
       onExpandedChange={setExpanded}
@@ -120,19 +127,34 @@ function useGroupsOverview(groups: readonly RecentGroup[] | null): Overview {
   return overview;
 }
 
-/** null: storage not read yet (nothing); []: first visit; else the list. */
+/**
+ * null: storage not read yet (nothing); []: first visit, or just signed in on
+ * a new device and the account's groups are on their way; else the list.
+ */
 export function HomeGroupsView({
   groups,
+  arriving = false,
   ...list
 }: {
   groups: readonly RecentGroup[] | null;
+  arriving?: boolean;
 } & Omit<GroupsListProps, "groups">) {
   if (groups === null) return null;
-  if (groups.length === 0) return <FirstVisit />;
+  if (groups.length === 0) {
+    return arriving ? (
+      <p role="status" className="my-auto text-muted">
+        Getting your groups…
+      </p>
+    ) : (
+      <FirstVisit account={list.account} />
+    );
+  }
   return <GroupsList groups={groups} {...list} />;
 }
 
 type GroupsListProps = {
+  /** Missing: not known yet, shown as where signing in is off. */
+  account?: AccountStatus;
   groups: readonly RecentGroup[];
   overview: Overview;
   /** All groups show, not only the first ones (shownGroups). */
@@ -141,6 +163,7 @@ type GroupsListProps = {
 };
 
 function GroupsList({
+  account,
   groups,
   overview,
   expanded,
@@ -163,7 +186,8 @@ function GroupsList({
             Your groups
           </h1>
           <p className="text-sm text-muted">
-            {count} {count === 1 ? "group" : "groups"} on this device
+            {count} {count === 1 ? "group" : "groups"}{" "}
+            {account?.account ? "in your account" : "on this device"}
           </p>
         </div>
         {/* From md; below md it floats at the bottom. A wrapper, because cx
@@ -191,14 +215,17 @@ function GroupsList({
           fullWidth
         />
       )}
-      {/* The sidebar shows this note and the About link from md. */}
-      <p className="flex gap-2 text-sm text-muted md:hidden">
-        <InfoIcon />
-        <span>
-          This list is only in this browser and can be cleared. Keep each
-          group&apos;s link in your chat.
-        </span>
-      </p>
+      {/* The sidebar has the offer or the note, and the About link, from md. */}
+      {!account?.enabled && (
+        <p className="flex gap-2 text-sm text-muted md:hidden">
+          <InfoIcon />
+          <span>
+            This list is only in this browser and can be cleared. Keep each
+            group&apos;s link in your chat.
+          </span>
+        </p>
+      )}
+      {account?.enabled && !account.account && <SignIn kind="home" />}
       <div className="flex md:hidden">
         <AboutLink />
       </div>
@@ -309,7 +336,7 @@ function StatusPill({ status, label }: OverviewPill) {
  * then About. From md two columns: the words, button and About on the left,
  * the swap on the right.
  */
-function FirstVisit() {
+function FirstVisit({ account }: { account?: AccountStatus }) {
   return (
     <div className="my-auto grid w-full max-w-4xl gap-x-12 gap-y-6 md:grid-cols-2 md:gap-y-4">
       <div className="flex flex-col gap-3 md:self-end">
@@ -332,10 +359,11 @@ function FirstVisit() {
         >
           Create a group
         </Link>
+        {account?.enabled && !account.account && <SignIn kind="first" />}
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5">
             <LockIcon />
-            No login
+            No login needed
           </span>
           <span className="inline-flex items-center gap-1.5">
             <LinkIcon />

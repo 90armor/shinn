@@ -38,8 +38,8 @@ const FOCUS_RING =
 
 /**
  * Above the who-pays-whom card: "Who are you?" with the members' names, then,
- * once one is tapped, "You owe 17,250 MMK" for them. The answer stays on this
- * device (useMe); there is no login.
+ * once one is tapped, "You owe 17,250 MMK" for them. The answer is kept in
+ * this device's list (useMe) and, signed in, in the account (accountSync.ts).
  */
 export function YouCard({ groupId, ...props }: YouCardProps) {
   const [me, save] = useMe(groupId);

@@ -5,8 +5,9 @@ import { idSchema } from "@/lib/validation";
 
 /**
  * This device's groups (the sidebar and home page lists): device-only state, kept in the browser's
- * localStorage, never in the DB (docs/FEATURE_PATTERN.md; docs/decisions.md ›
- * Recent groups). Everything here is pure; the storage is passed in.
+ * localStorage (docs/FEATURE_PATTERN.md; docs/decisions.md › Recent groups). For
+ * someone signed in it is the working copy of their account's list
+ * (account/accountSync.ts). Everything here is pure; the storage is passed in.
  */
 export type RecentGroup = Readonly<{
   id: string;
@@ -19,14 +20,15 @@ export type RecentGroup = Readonly<{
   /**
    * Who this device's user is in the group (docs/decisions/groups-members.md ›
    * Who are you): a member id, or null when they hid the question. Missing:
-   * not answered. Never sent to the server.
+   * not answered. Sent to the server only for someone signed in, to keep it in
+   * their account.
    */
   me?: string | null;
 }>;
 
 export const RECENT_GROUPS_KEY = "shinn.recentGroups";
-/** How many groups this device remembers; the oldest opened goes first. */
-export const RECENT_GROUPS_MAX = 100;
+/** How many groups this device remembers, as many as an account; the oldest opened goes first. */
+export const RECENT_GROUPS_MAX = 500;
 /** How many a groups list shows before "Show all N". */
 export const GROUPS_SHOWN = 10;
 /** The most groups one overview request asks for: each loads its whole group. */
