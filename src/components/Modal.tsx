@@ -6,22 +6,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type PointerEvent,
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
-import {
-  moveSheetDrag,
-  releaseSheetDrag,
-  startSheetDrag,
-  type SheetDragState,
-} from "@/lib/sheetSwipe";
 import { useBackCloses } from "./backButton";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
 import { useDimEdges } from "./useDimEdges";
 import { useKeyboardRoom } from "./useKeyboardRoom";
 import { usePageStaysStill } from "./usePageStaysStill";
+import { useSheetDrag } from "./useSheetDrag";
 
 export type ModalProps = {
   open: boolean;
@@ -39,16 +33,18 @@ export type ModalProps = {
    */
   confirm?: boolean;
   /**
+   * For something long to read (a member's details), never a form: on a phone,
+   * when the content would fill most of the window, the sheet opens at half
+   * height and is pulled up to full. Shorter content keeps its own height.
+   */
+  pullUp?: boolean;
+  /**
    * For a dialog there are many of (one per list row): its content is
    * rendered from the first open on, not with the page. Closed again, it
    * stays, as in every Modal.
    */
   lazy?: boolean;
 };
-
-// Below Tailwind's sm breakpoint the Modal is a bottom sheet (mockup D-Sheet).
-// The same 40rem as the `max-sm:` classes, so layout and swipe switch together.
-const PHONE_QUERY = "(width < 40rem)";
 
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
@@ -58,7 +54,8 @@ const PHONE_QUERY = "(width < 40rem)";
  * between a fixed title row and footer; with a phone's keyboard up it moves
  * above it and shrinks (`useKeyboardRoom`). Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
- * otherwise it springs back. It slides in and out by CSS (`.modal`), so
+ * otherwise it springs back. With `pullUp` a long one also has a half and a full
+ * height (`useSheetDrag`). It slides in and out by CSS (`.modal`), so
  * `open` and the focus never wait for the motion. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
  * centred dialog. `confirm` is a small centred card at every width. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
@@ -70,10 +67,10 @@ export function Modal({
   children,
   actions,
   confirm = false,
+  pullUp = false,
   lazy = false,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const drag = useRef<SheetDragState | null>(null);
   const titleId = useId();
   // Set while rendering, not in an effect: the title must be in the dialog
   // before the effect below calls showModal(), or it would not get the focus.
@@ -93,17 +90,19 @@ export function Modal({
       // Left from a closing over the keyboard: it would slide in from there.
       dialog.style.removeProperty("--sheet-bottom");
       dialog.style.removeProperty("--sheet-room");
+      // Left from a closing at full height: it would shrink while it slides in.
+      delete dialog.dataset.level;
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
-    // Closed mid-drag (Esc, or the page closed it): never reopen half moved.
-    if (!open) {
-      drag.current = null;
-      dialog.style.transform = "";
-      dialog.style.transition = "";
-    }
   }, [open]);
   // After the effect above: they need the open dialog.
+  const dragHandlers = useSheetDrag(dialogRef, {
+    open,
+    pullUp,
+    disabled: confirm,
+    onClose,
+  });
   useKeyboardRoom(dialogRef, open);
   useDimEdges(open);
   usePageStaysStill(open);
@@ -118,60 +117,6 @@ export function Modal({
     const dialog = dialogRef.current;
     return () => dialog?.close();
   }, []);
-
-  function moveSheet(dragY: number) {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    // The sheet stays under the finger; let go, it moves by its transition.
-    dialog.style.transition = dragY > 0 ? "none" : "";
-    dialog.style.transform = dragY > 0 ? `translateY(${dragY}px)` : "";
-  }
-
-  function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (
-      confirm ||
-      !event.isPrimary ||
-      event.button !== 0 ||
-      !window.matchMedia(PHONE_QUERY).matches ||
-      // The ✕: a captured pointer would send its click to this row.
-      (event.target instanceof Element && event.target.closest("button"))
-    ) {
-      return;
-    }
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = startSheetDrag(
-      event.pointerId,
-      event.clientY,
-      event.timeStamp,
-    );
-  }
-
-  function moveDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    drag.current = moveSheetDrag(
-      drag.current,
-      event.pointerId,
-      event.clientY,
-      event.timeStamp,
-    );
-    moveSheet(drag.current.dragY);
-  }
-
-  // pointerup, pointercancel and lostpointercapture (the browser took the
-  // gesture, or the dialog closed under the finger) all end here.
-  function endDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    const outcome = releaseSheetDrag(drag.current, {
-      pointerId: event.pointerId,
-      time: event.timeStamp,
-      height: dialogRef.current?.offsetHeight ?? 0,
-      cancelled: event.type !== "pointerup",
-    });
-    if (outcome === "ignore") return;
-    drag.current = null;
-    moveSheet(0);
-    if (outcome === "close") onClose();
-  }
 
   return (
     <dialog
@@ -197,6 +142,8 @@ export function Modal({
           phone its body scrolls, from sm up all of it. */}
       {filled && (
         <div
+          {...dragHandlers}
+          data-modal-column=""
           className={cx(
             "flex flex-col gap-4 pb-(--modal-padding)",
             confirm
@@ -207,11 +154,7 @@ export function Modal({
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div
-            onPointerDown={startDrag}
-            onPointerMove={moveDrag}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onLostPointerCapture={endDrag}
+            data-modal-header=""
             className={cx(
               "flex flex-col px-(--modal-padding) pt-3",
               !confirm && "max-sm:touch-none max-sm:pt-2",

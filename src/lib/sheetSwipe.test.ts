@@ -3,7 +3,9 @@ import {
   FLICK_MIN_DRAG,
   FLICK_VELOCITY,
   moveSheetDrag,
+  opensAtHalf,
   releaseSheetDrag,
+  sheetUnderFinger,
   shouldCloseSheet,
   startSheetDrag,
   STALE_MOVE_MS,
@@ -103,5 +105,80 @@ describe("sheet drag tracking", () => {
     const drag = moveSheetDrag(startSheetDrag(1, 0, 0), 1, 60, 30);
     expect(release(drag, { time: 30 })).toBe("close");
     expect(release(drag, { time: 30 + STALE_MOVE_MS + 1 })).toBe("stay");
+  });
+});
+
+describe("sheetUnderFinger", () => {
+  it("only moves down a sheet without levels", () => {
+    expect(sheetUnderFinger(null, 80, 0)).toEqual({ pull: 0, down: 80 });
+    expect(sheetUnderFinger(null, -80, 0).down).toBe(0);
+  });
+
+  it("from half: up it grows to full and no further, down it moves whole", () => {
+    expect(sheetUnderFinger("half", -100, 400)).toEqual({
+      pull: 0.25,
+      down: 0,
+    });
+    expect(sheetUnderFinger("half", -500, 400)).toEqual({ pull: 1, down: 0 });
+    expect(sheetUnderFinger("half", 60, 400)).toEqual({ pull: 0, down: 60 });
+  });
+
+  it("from full: down it shrinks to half first, then moves whole", () => {
+    expect(sheetUnderFinger("full", 100, 400)).toEqual({ pull: 0.75, down: 0 });
+    expect(sheetUnderFinger("full", 460, 400)).toEqual({ pull: 0, down: 60 });
+    expect(sheetUnderFinger("full", -50, 400)).toEqual({ pull: 1, down: 0 });
+  });
+});
+
+describe("releaseSheetDrag with levels", () => {
+  const height = 440;
+  const range = 400;
+  /** Lets go `dragY` px down at `velocity`; 0 is a stop. */
+  const letGo = (
+    level: "half" | "full",
+    dragY: number,
+    velocity = 0,
+    cancelled = false,
+  ) =>
+    releaseSheetDrag(
+      { ...startSheetDrag(1, 0, 0), dragY, velocity },
+      { pointerId: 1, time: 0, height, cancelled },
+      level,
+      range,
+    );
+
+  it("goes from half to full a quarter of the way up, or on a flick", () => {
+    expect(letGo("half", -100)).toBe("full");
+    expect(letGo("half", -99)).toBe("stay");
+    expect(letGo("half", -FLICK_MIN_DRAG, -FLICK_VELOCITY)).toBe("full");
+    // Changed their mind: the finger was going down again.
+    expect(letGo("half", -200, 0.2)).toBe("stay");
+  });
+
+  it("closes from half as a sheet without levels does", () => {
+    expect(letGo("half", height / 4)).toBe("close");
+    expect(letGo("half", height / 4 - 1)).toBe("stay");
+    expect(letGo("half", FLICK_MIN_DRAG, FLICK_VELOCITY)).toBe("close");
+  });
+
+  it("goes from full to half, and closes only from past half", () => {
+    expect(letGo("full", 99)).toBe("stay");
+    expect(letGo("full", 100)).toBe("half");
+    expect(letGo("full", FLICK_MIN_DRAG, FLICK_VELOCITY)).toBe("half");
+    expect(letGo("full", range, FLICK_VELOCITY)).toBe("half");
+    expect(letGo("full", range + 50, -0.2)).toBe("half");
+    expect(letGo("full", range + height / 4)).toBe("close");
+  });
+
+  it("stays when the browser took the gesture", () => {
+    expect(letGo("half", -300, 0, true)).toBe("stay");
+    expect(letGo("full", 700, 0, true)).toBe("stay");
+  });
+});
+
+describe("opensAtHalf", () => {
+  it("only for content that would fill more than three quarters", () => {
+    expect(opensAtHalf(600, 800)).toBe(false);
+    expect(opensAtHalf(601, 800)).toBe(true);
   });
 });

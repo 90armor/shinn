@@ -226,6 +226,7 @@ export function ExpenseItem({
               : "Delete expense?"
         }
         confirm={view === "delete"}
+        pullUp={view === "detail"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
           // Keys: the first button (red Delete… / grey Cancel) shares one key, so the

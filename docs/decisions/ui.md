@@ -314,6 +314,16 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - The red Undo can come under the row's Undo on a phone, so it ignores the second tap of a double tap (`useRepeatTap`). Delete… and Remove… are at the left, where only Cancel can come.
 - Role `dialog`, not `alertdialog`: the role would have to change while the dialog is open.
 
+## Long sheets open at half
+
+2026-12-31, phones: the user sent a recording of the Claude app's sheet (half, pulled up to full, down to half, down again to close) and asked for the same. Mockup approved, but the ✕ stays at the right (the user). (claude/pull-up-sheet-179869518030781)
+
+- Only for what is long and to read: a member's details, your own (You owe), an expense's details, the Repeat list. Forms never: half would hide Save, and the keyboard needs the room. A sheet that would fill three quarters of the window or less keeps its content's height: pulled up it would be mostly empty (`opensAtHalf`, measured on opening).
+- At half a finger anywhere on it moves it (`touch-action: none`); the wheel and the keyboard scroll it, so nothing is out of reach without a drag. At full the body scrolls, and a pull down from its top brings the sheet back. A quarter of the way or a flick decides, as for closing. From full it closes only when dragged past half.
+- Size, gap and corners come from one registered number, `--pull`, which follows the finger and then glides. Where `@property` is unknown it jumps. Each opening, and Cancel from a confirmation, starts at half.
+- The page's dimming gets less as any phone sheet goes down under the finger (`--dim`). The strips Safari reads for the status bar do not follow.
+- Not tried on an iPhone before the merge: the pull down from the body's top at full depends on Safari letting go of the scroll; the handle and title row do not.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.
