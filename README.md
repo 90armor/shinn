@@ -98,7 +98,7 @@ Optional: with no keys set, signing in is off and the rest of the app works. To 
 
 1. console.cloud.google.com: make a project, then under **Google Auth Platform** fill in **Branding** (app name, your email), and set **Audience** to External and publish it (In production). Only the name, email and profile scopes are used.
 2. **Clients** › **Create client** › Web application. Authorized redirect URI: `https://shinn-nu.vercel.app/api/auth/google/callback`. Copy the client ID and secret.
-3. Vercel › Environment Variables, for **Production** only: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. `https://<site>/api/account` then says `"enabled":true`.
+3. Vercel › Environment Variables, for **Production** only: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. Not before the sign-in screens are in: until then the About page says there is no account. `https://<site>/api/account` then says `"enabled":true`.
 
 Never put the secret in the repo or a chat. Google's page shows the site's address instead of the name Shinn until the app's brand is verified there.
 

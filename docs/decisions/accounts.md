@@ -19,7 +19,7 @@ The one way in is Google (user's choice, 2026-12-31). Why: no password to keep o
 - An account is found by Google's `sub`, never by the email: an email can change and pass to someone else.
 - The ID token's signature is not checked, because it comes straight from Google over TLS (Google's OpenID Connect guide accepts this). A token that came through the browser must never be passed to it.
 - The start is a plain link (GET), because the CSP's `form-action 'self'` can stop a form that is redirected to Google.
-- Without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` the sign-in routes are 404 and `/api/account` says `enabled: false`.
+- Without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` the sign-in routes are 404 and `/api/account` says `enabled: false`. (claude/project-thread-y6t2fe)
 
 ## Sessions
 
