@@ -10,6 +10,8 @@ const SIGN_IN_PORT = 3101;
 // Own scratch DB, never ./data/dev.db or ./data/docker.db. Migrated with
 // db:deploy and never reset: every test creates its own group.
 const DATABASE_URL = `file:${path.join(__dirname, "data", "e2e.db")}`;
+// A file of its own: two servers writing to one SQLite file refuse each other.
+const SIGN_IN_DATABASE_URL = `file:${path.join(__dirname, "data", "e2e-signin.db")}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -42,10 +44,10 @@ export default defineConfig({
       timeout: 240_000,
     },
     {
-      command: `npm run start -- --hostname 127.0.0.1 --port ${SIGN_IN_PORT}`,
+      command: `npm run db:deploy && npm run start -- --hostname 127.0.0.1 --port ${SIGN_IN_PORT}`,
       url: `http://127.0.0.1:${SIGN_IN_PORT}/api/health`,
       env: {
-        DATABASE_URL,
+        DATABASE_URL: SIGN_IN_DATABASE_URL,
         GOOGLE_CLIENT_ID: "e2e-client",
         GOOGLE_CLIENT_SECRET: "e2e-secret",
         // Google's token answer, made up: nothing here reaches Google.

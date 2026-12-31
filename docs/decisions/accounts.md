@@ -54,4 +54,4 @@ Signing out empties this device's list and goes Home (approved mockup): it may b
 
 ### A second E2E server with signing in on
 
-Playwright starts the same build twice: port 3100 with no keys, as every other spec expects, and 3101 with made-up keys and `e2e/fakeGoogle.mjs` in place of Google's token endpoint. Why: Google's page can't run in a test, and the off state must stay tested. (claude/project-thread-y6t2fe)
+Playwright starts the same build twice: port 3100 with no keys, as every other spec expects, and 3101 with made-up keys and `e2e/fakeGoogle.mjs` in place of Google's token endpoint. Each has its own database file, because two processes writing to one SQLite file refuse each other's transactions (37 of 300 in a try, 2026-12-31). Why: Google's page can't run in a test, and the off state must stay tested. (claude/project-thread-y6t2fe)

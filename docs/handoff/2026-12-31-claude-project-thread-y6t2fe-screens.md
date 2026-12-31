@@ -13,4 +13,5 @@
 
 ## Lessons
 
+- `e2e/bottomNav.spec.ts` "each tab is a screen" fails now and then with two workers, also on main before this PR (4 of 6 runs): the bar's title is still there after the scroll to the top. Not looked into.
 - An action of `useActionState` whose success removes the component that made it (signed out: the account's row goes) needs its follow-up in a child's effect, as `LeaveDeletedGroup` and `LeaveAccount` do.
