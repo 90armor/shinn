@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { waitForHydration } from "./helpers";
+import { steppedBack, waitForHydration } from "./helpers";
 
 // Theme choice (docs/decisions/ui.md › Theme choice): System follows the OS by
 // CSS alone, a stored Light/Dark is applied by the inline <head> script before
@@ -139,11 +139,13 @@ test.describe("the status bar is given the new colour", () => {
               style.position,
               style.backgroundColor,
               whole && box.height >= 16 ? "whole edge" : "partly",
-              node.matches(":popover-open") ? "over a dialog" : "on the page",
+              node.matches("dialog[open] > :popover-open")
+                ? "in a dialog"
+                : "on the page",
             ].join(" "),
           );
         }
-      }).observe(document.body, { childList: true });
+      }).observe(document.body, { childList: true, subtree: true });
     });
   }
   const strips = (page: Page) =>
@@ -185,7 +187,7 @@ test.describe("the status bar is given the new colour", () => {
     await expect(left(page)).toHaveCount(0);
   });
 
-  test("when the Theme choice changes, also over the open Menu", async ({
+  test("when the Theme choice changes, also in the open Menu and once it closes", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -196,11 +198,26 @@ test.describe("the status bar is given the new colour", () => {
     const drawer = page.getByRole("dialog", { name: "Menu" });
     await watchStrips(page);
     await drawer.getByRole("radio", { name: "Light" }).click();
-    await expect
-      .poll(() => strips(page))
-      .toEqual([`fixed ${LIGHT_PAPER} whole edge over a dialog`]);
+    const inMenu = `fixed ${LIGHT_PAPER} whole edge in a dialog`;
+    await expect.poll(() => strips(page)).toEqual([inMenu]);
     await expect(left(page)).toHaveCount(0);
     await expect(drawer).toBeVisible();
+
+    // On the user's iPhone the bar kept the old colour after that one
+    // (2026-12-31): one more on the page itself, once the Menu is gone.
+    await drawer.getByRole("button", { name: "Close menu" }).click();
+    await expect(drawer).toBeHidden();
+    const after = `fixed ${LIGHT_PAPER} whole edge on the page`;
+    await expect.poll(() => strips(page)).toEqual([inMenu, after]);
+    await expect(left(page)).toHaveCount(0);
+
+    // Opened and closed with no change of theme: no strip.
+    await steppedBack(page);
+    await menu.click();
+    await drawer.getByRole("button", { name: "Close menu" }).click();
+    await expect(drawer).toBeHidden();
+    await steppedBack(page);
+    expect(await strips(page)).toEqual([inMenu, after]);
   });
 });
 
