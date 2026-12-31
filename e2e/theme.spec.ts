@@ -142,6 +142,9 @@ test.describe("the status bar is given the new colour", () => {
               node.matches("dialog[open] > :popover-open")
                 ? "in a dialog"
                 : "on the page",
+              ...(getComputedStyle(node, "::backdrop").display === "none"
+                ? []
+                : ["with a backdrop"]),
             ].join(" "),
           );
         }

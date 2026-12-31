@@ -40,6 +40,13 @@ export async function steppedBack(page: Page): Promise<void> {
       ),
     )
     .toBe(true);
+  // The browser puts the page's scroll position back just after that: a test
+  // that scrolled in between was scrolled back.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise(requestAnimationFrame);
+    }
+  });
 }
 
 /**

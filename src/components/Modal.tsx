@@ -104,7 +104,7 @@ export function Modal({
     onClose,
   });
   useKeyboardRoom(dialogRef, open);
-  useDimEdges(open);
+  useDimEdges(dialogRef, open);
   usePageStaysStill(open);
   useBackCloses(open, onClose);
 
@@ -156,14 +156,16 @@ export function Modal({
           <div
             data-modal-header=""
             className={cx(
-              "flex flex-col px-(--modal-padding) pt-3",
-              !confirm && "max-sm:touch-none max-sm:pt-2",
+              "flex flex-col px-(--modal-padding)",
+              // The title row starts 14px down at every width: on a phone the
+              // handle and its gaps (6 + 4 + 4) take that room.
+              confirm ? "pt-3" : "pt-3.5 max-sm:touch-none max-sm:pt-1.5",
             )}
           >
             {!confirm && (
               <span
                 aria-hidden="true"
-                className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
+                className="mb-1 h-1 w-14 self-center rounded-full bg-border-strong sm:hidden"
               />
             )}
             <div className="flex items-start justify-between gap-2">
@@ -178,8 +180,8 @@ export function Modal({
               >
                 {title}
               </h2>
-              {/* Glass, like the buttons at the top of a phone's page. -mr-1: it
-                follows the sheet's round corner. */}
+              {/* Glass, like the buttons at the top of a phone's page. -mr-2.5:
+                14px from the side, as from the top, so it follows the round corner. */}
               {!confirm && (
                 <Button
                   variant="glass"
@@ -188,7 +190,7 @@ export function Modal({
                   onClick={onClose}
                   data-modal-close=""
                   size="icon"
-                  className="-mr-1 shrink-0"
+                  className="-mr-2.5 shrink-0"
                 >
                   <CloseIcon />
                 </Button>

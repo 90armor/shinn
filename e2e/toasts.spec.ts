@@ -210,11 +210,9 @@ for (const [name, viewport] of [
       .boundingBox())!;
     const right = dialog.x + dialog.width - (close.x + close.width);
     const top = close.y - dialog.y;
-    // Its glass circle keeps clear of the round corner (mockup, 2026-12-31):
-    // further from the side than from the top, which the title's row sets.
-    expect(Math.round(right)).toBe(20);
-    expect(top).toBeGreaterThanOrEqual(12);
-    expect(top).toBeLessThanOrEqual(16);
+    // Its circle runs even with the round corner (the user, 2026-12-31).
+    expect(Math.round(right)).toBe(14);
+    expect(Math.round(top)).toBe(14);
     expect(
       Math.abs(close.y + close.height / 2 - (title.y + title.height / 2)),
     ).toBeLessThanOrEqual(1);

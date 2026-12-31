@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openDialog, openTab, waitForHydration } from "./helpers";
+import {
+  openDialog,
+  openRemoveMember,
+  openTab,
+  steppedBack,
+  waitForHydration,
+} from "./helpers";
 
 // Found on the user's iPhone (2026-12-30): a swipe in an open dialog moved the
 // page behind it. Chromium does the same.
@@ -281,13 +287,21 @@ test.describe("phone", () => {
           bottom: window.innerHeight - box.bottom,
           deep: box.height > 10,
           wide: box.width === window.innerWidth,
-          open: el.matches(":popover-open"),
+          // Outside the open dialog it would be inert.
+          open: el.matches("dialog:modal > :popover-open"),
+          // Safari would read the popover's own clear backdrop instead.
+          backdrop: getComputedStyle(el, "::backdrop").display,
           drawn: style.backgroundClip !== "text",
           clear: /^rgba|transparent/.test(style.backgroundColor),
         };
       }),
     );
-    const strip = { deep: true, wide: true, open: true };
+    const strip = {
+      deep: true,
+      wide: true,
+      open: true,
+      backdrop: "none",
+    };
     expect(seen).toEqual([
       expect.objectContaining({ ...strip, top: 0, drawn: false, clear: false }),
       expect.objectContaining({
@@ -302,9 +316,41 @@ test.describe("phone", () => {
         () => document.elementFromPoint(220, 4)?.className ?? "",
       ),
     ).not.toContain("dim-edge");
+    // Once it closes, iOS is given the page's own colour (RefreshStatusBar.tsx).
+    const given = () =>
+      page.evaluate(() => {
+        const was = document.body.dataset.given;
+        delete document.body.dataset.given;
+        return was;
+      });
+    await page.evaluate(() => {
+      new MutationObserver((changes) => {
+        for (const node of changes.flatMap((c) => [...c.addedNodes])) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (!node.matches("body > [data-status-bar]")) continue;
+          document.body.dataset.given = String(
+            getComputedStyle(node).backgroundColor ===
+              getComputedStyle(document.body).backgroundColor,
+          );
+        }
+      }).observe(document.body, { childList: true });
+    });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(strips).toHaveCount(0);
+    await expect.poll(given).toBe("true");
+    await expect(page.locator("[data-status-bar]")).toHaveCount(0);
+
+    // Also when the dialog goes with its row, which sends no "close".
+    await steppedBack(page);
+    const card = await openRemoveMember(
+      page,
+      page.getByRole("tabpanel", { name: "Members" }),
+      "Yoon",
+    );
+    await card.getByRole("button", { name: "Remove" }).click();
+    await expect(card).toHaveCount(0);
+    await expect.poll(given).toBe("true");
   });
 });
 
