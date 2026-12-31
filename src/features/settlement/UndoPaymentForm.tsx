@@ -103,9 +103,10 @@ export function UndoPaymentForm({
               form={formId}
               variant="danger"
               disabled={pending}
-              // The card can come with this under the row's Undo.
+              // The card can come with this under the row's Undo. With an
+              // error on it a quick press is a retry.
               onClick={(event) => {
-                if (isRepeatTap()) event.preventDefault();
+                if (!error && isRepeatTap()) event.preventDefault();
               }}
             >
               {pending ? "Undoing…" : "Undo"}
