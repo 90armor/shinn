@@ -339,6 +339,7 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - The strips now sit in the dialog, not in `body`: with a modal open, what is outside it is inert, and iOS did not take a colour from there (Status bar follows the theme).
 - When a Modal closes, or goes away with its row after a delete, `RefreshStatusBar` adds its strip on the page for two frames, the way that worked on the user's iPhone, so the bar does not stay dimmed. Phone widths only, as the strip is solid: the page's top 16px blink for those frames. The Menu does not dim the bar and gets none.
 - Can only be seen on an iPhone; not tried on one before the merge. If the bar stays white, the `.dim-edge` strips can go.
+- The user's iPhone (2026-12-31): it works, the bar dims and comes back. So the Menu does the same now (`useDimEdges` in Drawer); supersedes "The Menu does not dim the bar" here and "The Menu has none" in Pop-ups on the iPhone. `RefreshStatusBar` hears of a closed dialog only by `UNDIMMED_EVENT`, no longer by "close" too, so it adds one strip, not two; that also ends the limit in Status bar follows the theme. The strip comes on tablets too: one turned sideways closes the Menu. (claude/menu-status-bar-179870088013516)
 
 ## Observed build cache
 

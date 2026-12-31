@@ -202,6 +202,10 @@ describe("a Modal's glass ground", () => {
     readFileSync(join(process.cwd(), "src/components/Drawer.tsx"), "utf8"),
   );
 
+  it("dims the bars the same under the Menu", () => {
+    expect(menuScrim).toBe(scrim);
+  });
+
   it.each([
     ["Modal", "light", scrim],
     ["Modal", "dark", scrim],

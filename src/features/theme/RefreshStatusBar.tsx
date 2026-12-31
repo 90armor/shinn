@@ -13,9 +13,10 @@ import { UNDIMMED_EVENT } from "@/components/useDimEdges";
  * frames. A change while the app is in the background gets its strip when the
  * app comes back, and one in an open dialog (the Theme choice in the Menu) gets
  * another when that closes: with a dialog open, iOS kept the old colour. On
- * phones a Modal that closes gets one as well, so the bar does not stay dimmed
+ * phones and tablets a dialog that closes gets one as well, so the bar does not stay dimmed
  * (useDimEdges.ts). E2E covers it, up to what iOS makes of it. Apple does not
- * document it (docs/decisions/ui.md › Status bar follows the theme). It renders nothing.
+ * document it (docs/decisions/ui.md › Status bar follows the theme). It renders
+ * nothing.
  */
 export function RefreshStatusBar(): null {
   useEffect(() => {
@@ -60,9 +61,12 @@ export function RefreshStatusBar(): null {
     }
 
     function refreshUndimmed() {
-      // Phones only: the strip is solid, and no other window has such a bar.
-      if (!window.matchMedia("(width < 48rem)").matches) return;
-      if (!topModalDialog()) refresh();
+      // The strip is solid, so with no change of theme only on phones,
+      // and tablets: one turned sideways closes the Menu.
+      const mobile = window.matchMedia(
+        "(width < 48rem), (pointer: coarse)",
+      ).matches;
+      if ((again || mobile) && !topModalDialog()) refresh();
     }
 
     const osTheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -74,14 +78,11 @@ export function RefreshStatusBar(): null {
     });
     osTheme.addEventListener("change", refresh);
     document.addEventListener("visibilitychange", refreshIfMissed);
-    // "close" does not bubble, but it can be captured.
-    document.addEventListener("close", refreshIfMissed, true);
     document.addEventListener(UNDIMMED_EVENT, refreshUndimmed);
     return () => {
       choice.disconnect();
       osTheme.removeEventListener("change", refresh);
       document.removeEventListener("visibilitychange", refreshIfMissed);
-      document.removeEventListener("close", refreshIfMissed, true);
       document.removeEventListener(UNDIMMED_EVENT, refreshUndimmed);
       clear();
     };

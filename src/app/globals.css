@@ -438,10 +438,10 @@ body {
   }
 }
 
-/* What Safari reads the colour of its bars from while a Modal is open
-   (useDimEdges.ts): paper under the Modal's 30% scrim. It covers the page's
-   whole width and over 10px, or Safari passes it by, and draws nothing, as
-   its background is clipped to text it does not have. */
+/* What Safari reads the colour of its bars from while a Modal or the
+   Menu is open (useDimEdges.ts): paper under their 30% scrim. It covers the
+   page's whole width and over 10px, or Safari passes it by, and draws nothing,
+   as its background is clipped to text it does not have. */
 .dim-edge {
   position: fixed;
   inset: 0;
@@ -473,8 +473,9 @@ body {
 }
 
 /* What iOS reads the status bar's colour from after a theme change, or once a
-   Modal closes, there for two frames (RefreshStatusBar.tsx). Solid, unlike .dim-edge, and 16px, as the edge
-   is 0 in the home screen app: so it worked on an iPhone for others. */
+   dialog closes, there for two frames (RefreshStatusBar.tsx). Solid,
+   unlike .dim-edge, and 16px, as the edge is 0 in the home screen app: so it
+   worked on an iPhone for others. */
 .status-bar {
   position: fixed;
   inset: 0 0 auto;

@@ -214,13 +214,17 @@ test.describe("the status bar is given the new colour", () => {
     await expect.poll(() => strips(page)).toEqual([inMenu, after]);
     await expect(left(page)).toHaveCount(0);
 
-    // Opened and closed with no change of theme: no strip.
+    // The Menu dims the bar while it is open, so closing it gives the page's
+    // colour back with no change of theme too, once.
     await steppedBack(page);
     await menu.click();
+    const dimmed = drawer.locator(".dim-edge:popover-open");
+    await expect(dimmed).toHaveCount(2);
     await drawer.getByRole("button", { name: "Close menu" }).click();
     await expect(drawer).toBeHidden();
+    await expect(dimmed).toHaveCount(0);
     await steppedBack(page);
-    expect(await strips(page)).toEqual([inMenu, after]);
+    expect(await strips(page)).toEqual([inMenu, after, after]);
   });
 });
 

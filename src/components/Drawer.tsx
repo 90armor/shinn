@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useBackCloses } from "./backButton";
+import { useDimEdges } from "./useDimEdges";
 import { usePageStaysStill } from "./usePageStaysStill";
 import { Button } from "./Button";
 import { CloseIcon } from "./Icons";
@@ -43,6 +44,8 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // After the effect above: it needs the open dialog.
+  useDimEdges(dialogRef, open);
   useBackCloses(open, onClose);
   usePageStaysStill(open);
 
