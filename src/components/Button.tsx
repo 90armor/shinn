@@ -28,9 +28,9 @@ const variantClasses: Record<Variant, string> = {
   // there is no stronger pale red token.
   "danger-soft":
     "bg-danger-subtle text-danger not-disabled:hover:inset-ring not-disabled:hover:inset-ring-danger forced-colors:border",
-  // An icon alone with no fill (the ✕, ⋯, the Share link's copy icon): muted until hover.
+  // An icon alone with no fill (a toast's ✕, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
-  // Floats over the page (PhoneTopBar).
+  // Floats over the page (PhoneTopBar); a dialog's ✕.
   glass: "glass-float text-ink not-disabled:hover:bg-field",
   // One of several icons that share a glass pill.
   "in-glass": "text-ink not-disabled:hover:bg-field",

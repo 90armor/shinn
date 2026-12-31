@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/Toast";
 import { SyncAccount } from "@/features/account/SyncAccount";
 import { GroupsNav, GroupsNavShell } from "@/features/group/GroupsNav";
 import { RefreshGroupDates } from "@/features/group/RefreshGroupDates";
+import { RefreshStatusBar } from "@/features/theme/RefreshStatusBar";
 import { THEME_SCRIPT } from "@/features/theme/theme";
 import "./globals.css";
 
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Suspense>
           <RefreshGroupDates />
           <SyncAccount />
+          <RefreshStatusBar />
           <div className="flex min-w-0 flex-1 flex-col">{children}</div>
         </ToastProvider>
       </body>

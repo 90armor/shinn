@@ -45,8 +45,8 @@ const PHONE_QUERY = "(width < 40rem)";
 /**
  * Native <dialog>: focus trap, Esc and top-layer come from the browser.
  *
- * Below sm it is a bottom sheet, floating 8px from the sides and the bottom
- * (user, 2026-12-29) and at least 3rem from the top, the body scrolling
+ * Below sm it is a bottom sheet, floating 8px from the sides and `--sheet-gap`
+ * (globals.css) from the bottom, and at least 3rem from the top, the body scrolling
  * between a fixed title row and footer; with a phone's keyboard up it moves
  * above it and shrinks (`useKeyboardRoom`). Dragging the handle or title row down closes it past a quarter
  * of its height or on a quick flick (`shouldCloseSheet`), the same as Close;
@@ -173,17 +173,16 @@ export function Modal({
         // modal: its glass ground and motion (globals.css). The inner column
         // scrolls, so the dialog clips.
         "modal m-auto w-[calc(100%-2rem)] max-w-md overflow-clip rounded-modal border border-border p-0 text-ink shadow-modal backdrop:bg-scrim/30",
-        "max-sm:mb-(--sheet-bottom,0.5rem) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
+        "max-sm:mb-(--sheet-bottom,var(--sheet-gap)) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
           it. Its max height is the dialog's less the two 1px borders: on a
-          phone its body scrolls, from sm up all of it. Under a phone's sheet
-          the buttons stay above the home line. */}
+          phone its body scrolls, from sm up all of it. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3.5rem))-var(--edge-top)-2px)] max-sm:pb-[max(var(--modal-padding),calc(var(--edge-bottom)-0.5rem))] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain">
+        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain">
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div
@@ -207,17 +206,16 @@ export function Modal({
               >
                 {title}
               </h2>
-              {/* -mr-3: the icon lines up with the content's right edge, and the
-                button is 12px from the right, as the row's pt-3 is from the
-                top. */}
+              {/* Glass, like the buttons at the top of a phone's page. -mr-1: it
+                follows the sheet's round corner. */}
               <Button
-                variant="quiet"
+                variant="glass"
                 aria-label="Close"
                 title="Close"
                 onClick={onClose}
                 data-modal-close=""
                 size="icon"
-                className="-mr-3 shrink-0"
+                className="-mr-1 shrink-0"
               >
                 <CloseIcon />
               </Button>

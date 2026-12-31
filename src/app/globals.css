@@ -123,6 +123,9 @@
   /* Under a fixed bottom bar's buttons, or a toast: the whole room, as nearer
      the home line looked too near on the user's iPhone. */
   --bottom-gap: max(1rem, var(--edge-bottom));
+  /* Under a phone's sheet: 8px as at its sides, or just over the home line
+     itself (20px of an iPhone's 34; the user's choice). */
+  --sheet-gap: max(0.5rem, calc(var(--edge-bottom) - 0.875rem));
 }
 
 body {
@@ -202,7 +205,9 @@ body {
      picture stays until the transition ends. */
   @media (prefers-reduced-motion: no-preference) {
     .modal {
-      --away: translateY(calc(100% + var(--sheet-bottom, 0.5rem) + 1rem));
+      --away: translateY(
+        calc(100% + var(--sheet-bottom, var(--sheet-gap)) + 1rem)
+      );
       --modal-ease: cubic-bezier(0.32, 0.72, 0, 1);
       transform: var(--away);
       pointer-events: none;
@@ -326,6 +331,22 @@ body {
 .dim-edge[data-edge="bottom"] {
   top: auto;
   height: max(12px, var(--edge-bottom));
+}
+
+/* What iOS reads the status bar's colour from after a theme change, there for two
+   frames (RefreshStatusBar.tsx). Solid, unlike .dim-edge, and 16px, as the edge
+   is 0 in the home screen app: so it worked on an iPhone for others. */
+.status-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  width: 100%;
+  height: max(16px, var(--edge-top));
+  margin: 0;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+  background: var(--color-paper);
 }
 
 /* What gets the focus is scrolled clear of the floating top bar too. */

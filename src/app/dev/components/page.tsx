@@ -166,7 +166,7 @@ export default function ComponentsPage() {
           </Button>
         </div>
         {/* Icons: alone when plain (with aria-label and title), else before
-            the word. quiet: a ✕ with no fill. glass: floats over the page. */}
+            the word. quiet: a ✕ with no fill. glass: floats over the page, or a Modal's ✕. */}
         <div className="flex flex-wrap items-center gap-3">
           <Button>
             <PlusIcon />

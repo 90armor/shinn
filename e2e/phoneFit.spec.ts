@@ -141,15 +141,17 @@ test("under a status bar, a full dialog and the sidebar stay on the screen", asy
   await expect(dialog).toBeVisible();
   const top = async () => (await dialog.boundingBox())!.y;
   await expect.poll(top).toBeGreaterThanOrEqual(62);
-  // As useKeyboardRoom sets it while the keyboard is up: all but the gaps.
-  await dialog.evaluate((el) =>
-    el.style.setProperty("--sheet-room", `${window.innerHeight - 16}px`),
-  );
-  expect(await top()).toBeGreaterThanOrEqual(62);
-  // Its button ends above the home line, though the sheet reaches beside it.
+  // The sheet ends above the home line's own 13px: at 8px it lay over it
+  // (user's iPhone, 2026-12-31).
   const save = dialog.getByRole("button", { name: "Add expense" });
-  expect(await under(page, dialog)).toBe(8);
+  await expect.poll(() => under(page, dialog)).toBe(20);
   expect(await under(page, save)).toBeGreaterThanOrEqual(HOME_LINE);
+  // As useKeyboardRoom sets them while the keyboard is up: all but the gaps.
+  await dialog.evaluate((el) => {
+    el.style.setProperty("--sheet-bottom", "8px");
+    el.style.setProperty("--sheet-room", `${window.innerHeight - 16}px`);
+  });
+  expect(await top()).toBeGreaterThanOrEqual(62);
 
   await page.setViewportSize({ width: 1024, height: 700 });
   await page.goto("/about");

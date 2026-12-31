@@ -118,6 +118,92 @@ test("System forgets the choice and follows the OS live", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// iOS reads the status bar's colour only when an element fixed to the top comes
+// or goes, so a theme change adds one for a moment (RefreshStatusBar.tsx). What
+// iOS then does can only be seen on an iPhone.
+test.describe("the status bar is given the new colour", () => {
+  /** Records each strip as it is added: its colour, and what it lies over. */
+  async function watchStrips(page: Page) {
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seenStrips: seen });
+      new MutationObserver((changes) => {
+        for (const node of changes.flatMap((c) => [...c.addedNodes])) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (!node.matches("[data-status-bar]")) continue;
+          const style = getComputedStyle(node);
+          const box = node.getBoundingClientRect();
+          const whole = box.top === 0 && box.width === innerWidth;
+          seen.push(
+            [
+              style.position,
+              style.backgroundColor,
+              whole && box.height >= 16 ? "whole edge" : "partly",
+              node.matches(":popover-open") ? "over a dialog" : "on the page",
+            ].join(" "),
+          );
+        }
+      }).observe(document.body, { childList: true });
+    });
+  }
+  const strips = (page: Page) =>
+    page.evaluate(
+      () => (window as unknown as { seenStrips: string[] }).seenStrips,
+    );
+  const left = (page: Page) => page.locator("[data-status-bar]");
+
+  test("when the OS changes, also while the app is in the background", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await waitForHydration(themeButton(page, "System"));
+    await watchStrips(page);
+    const light = `fixed ${LIGHT_PAPER} whole edge on the page`;
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(() => strips(page)).toEqual([light]);
+    await expect(left(page)).toHaveCount(0);
+
+    const setVisibility = (state: "hidden" | "visible") =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          get: () => value,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, state);
+    // Nothing changed meanwhile: no strip.
+    await setVisibility("hidden");
+    await setVisibility("visible");
+    await setVisibility("hidden");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expectBody(page, DARK_PAPER);
+    expect(await strips(page)).toEqual([light]);
+    await setVisibility("visible");
+    await expect
+      .poll(() => strips(page))
+      .toEqual([light, `fixed ${DARK_PAPER} whole edge on the page`]);
+    await expect(left(page)).toHaveCount(0);
+  });
+
+  test("when the Theme choice changes, also over the open Menu", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await waitForHydration(menu);
+    await menu.click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await watchStrips(page);
+    await drawer.getByRole("radio", { name: "Light" }).click();
+    await expect
+      .poll(() => strips(page))
+      .toEqual([`fixed ${LIGHT_PAPER} whole edge over a dialog`]);
+    await expect(left(page)).toHaveCount(0);
+    await expect(drawer).toBeVisible();
+  });
+});
+
 test("blocked storage: the page still loads and the choice still applies", async ({
   page,
 }) => {
