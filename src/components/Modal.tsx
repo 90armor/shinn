@@ -31,6 +31,14 @@ export type ModalProps = {
   /** Main action(s), in the footer row (none: no footer). */
   actions?: ReactNode;
   /**
+   * Asks "sure?" (Delete expense?): a small card in the middle of the window,
+   * on a phone too, with its words centred and no handle, swipe or ✕, so
+   * `actions` must hold a Cancel, then the red action. It can turn on while
+   * the dialog is open (a view of it). To close as the card it is, keep that
+   * view in `onClose` and set the first one on opening.
+   */
+  confirm?: boolean;
+  /**
    * For a dialog there are many of (one per list row): its content is
    * rendered from the first open on, not with the page. Closed again, it
    * stays, as in every Modal.
@@ -53,7 +61,7 @@ const PHONE_QUERY = "(width < 40rem)";
  * otherwise it springs back. It slides in and out by CSS (`.modal`), so
  * `open` and the focus never wait for the motion. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
- * centred dialog. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
+ * centred dialog. `confirm` is a small centred card at every width. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
  */
 export function Modal({
   open,
@@ -61,6 +69,7 @@ export function Modal({
   title,
   children,
   actions,
+  confirm = false,
   lazy = false,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -120,6 +129,7 @@ export function Modal({
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (
+      confirm ||
       !event.isPrimary ||
       event.button !== 0 ||
       !window.matchMedia(PHONE_QUERY).matches ||
@@ -166,14 +176,17 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
+      data-confirm={confirm ? "" : undefined}
       aria-labelledby={filled ? titleId : undefined}
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       className={cx(
         // glass-panel: its ground and edge; modal: its motion (globals.css). The inner column
         // scrolls, so the dialog clips.
-        "modal glass-panel m-auto w-[calc(100%-2rem)] max-w-md overflow-clip rounded-modal border-0 p-0 text-ink forced-colors:border backdrop:bg-scrim/30",
-        "max-sm:mb-(--sheet-bottom,var(--sheet-gap)) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
+        "modal glass-panel m-auto overflow-clip border-0 p-0 text-ink forced-colors:border backdrop:bg-scrim/30",
+        confirm
+          ? "w-[calc(100%-3rem)] max-w-80 rounded-card"
+          : "w-[calc(100%-2rem)] max-w-md rounded-modal max-sm:mb-(--sheet-bottom,var(--sheet-gap)) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
@@ -183,7 +196,14 @@ export function Modal({
           forced colors: on a
           phone its body scrolls, from sm up all of it. */}
       {filled && (
-        <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain">
+        <div
+          className={cx(
+            "flex flex-col gap-4 pb-(--modal-padding)",
+            confirm
+              ? "max-h-[calc(100dvh-2.5rem-var(--edge-top)-var(--edge-bottom))] overflow-y-auto overscroll-contain text-center text-balance [--modal-padding:--spacing(5)]"
+              : "[--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain",
+          )}
+        >
           {/* The sheet's drag area: handle and title. touch-none keeps the
             browser from scrolling or refreshing the page on a phone swipe. */}
           <div
@@ -192,46 +212,66 @@ export function Modal({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             onLostPointerCapture={endDrag}
-            className="flex flex-col px-(--modal-padding) pt-3 max-sm:touch-none max-sm:pt-2"
+            className={cx(
+              "flex flex-col px-(--modal-padding) pt-3",
+              !confirm && "max-sm:touch-none max-sm:pt-2",
+            )}
           >
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
-            />
+            {!confirm && (
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-10 self-center rounded-full bg-border-strong sm:hidden"
+              />
+            )}
             <div className="flex items-start justify-between gap-2">
               <h2
                 id={titleId}
                 tabIndex={-1}
                 data-modal-title=""
-                className="min-w-0 py-2 text-lg font-semibold break-words outline-none"
+                className={cx(
+                  "min-w-0 text-lg font-semibold break-words outline-none",
+                  confirm ? "grow pt-2" : "py-2",
+                )}
               >
                 {title}
               </h2>
               {/* Glass, like the buttons at the top of a phone's page. -mr-1: it
                 follows the sheet's round corner. */}
-              <Button
-                variant="glass"
-                aria-label="Close"
-                title="Close"
-                onClick={onClose}
-                data-modal-close=""
-                size="icon"
-                className="-mr-1 shrink-0"
-              >
-                <CloseIcon />
-              </Button>
+              {!confirm && (
+                <Button
+                  variant="glass"
+                  aria-label="Close"
+                  title="Close"
+                  onClick={onClose}
+                  data-modal-close=""
+                  size="icon"
+                  className="-mr-1 shrink-0"
+                >
+                  <CloseIcon />
+                </Button>
+              )}
             </div>
           </div>
           {/* py-1 -my-1: room for the first and last field's focus ring, which
             the scrolling body would clip. */}
           <div
             data-modal-body=""
-            className="px-(--modal-padding) max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:py-1"
+            className={cx(
+              "px-(--modal-padding)",
+              !confirm &&
+                "max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:py-1",
+            )}
           >
             {children}
           </div>
           {actions && (
-            <div className="flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow sm:*:grow-0">
+            <div
+              className={cx(
+                "flex flex-wrap justify-end gap-3 px-(--modal-padding) *:grow",
+                // Two halves; one under the other when the words need it.
+                confirm ? "*:basis-24" : "sm:*:grow-0",
+              )}
+            >
               {actions}
             </div>
           )}

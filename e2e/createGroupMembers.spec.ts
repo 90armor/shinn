@@ -386,7 +386,7 @@ test("Get started on a new group: Members tab open under the card, then the firs
   await expect(renameDialog).toBeHidden();
   await expect(members.getByText("Chit", { exact: true })).toBeVisible();
   const removeDialog = await openRemoveMember(page, members, "Su");
-  await removeDialog.getByRole("button", { name: "Remove member" }).click();
+  await removeDialog.getByRole("button", { name: "Remove" }).click();
   await expect(removeDialog).toBeHidden();
   await expect(members.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("tab", { name: "Members" })).toHaveText(

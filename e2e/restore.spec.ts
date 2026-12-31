@@ -49,7 +49,7 @@ async function deleteLunch(page: Page) {
   await expect(confirm).toContainText(
     "“Lunch” 6,000 MMK will be removed from this group and the balance. You can restore it for 7 days.",
   );
-  await confirm.getByRole("button", { name: "Delete expense" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(confirm).toBeHidden();
   await steppedBack(page);
   await expect(expenseRowButton(expenses, "Lunch")).toHaveCount(0);
@@ -109,17 +109,10 @@ async function deleteGroup(page: Page, name: string) {
   );
   await edit.getByRole("button", { name: "Delete group…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete group?" });
-  for (const name of ["Back", "Delete group"]) {
-    await expect(
-      confirm.getByRole("button", { name }).locator("svg"),
-    ).toHaveCount(1);
-  }
   await expect(confirm).toContainText(
     `“${name}” and all its members, expenses, payments and activity will be deleted for everyone with the link. You can restore it from the link for 7 days.`,
   );
-  await confirm
-    .getByRole("button", { name: "Delete group", exact: true })
-    .click();
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 

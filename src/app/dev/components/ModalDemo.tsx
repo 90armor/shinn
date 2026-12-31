@@ -2,7 +2,6 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import { Input } from "@/components/Input";
 import { Modal } from "@/components/Modal";
 
 // Dev-only fake: waits, then fails, to show pending and the error alert.
@@ -33,15 +32,21 @@ export function ModalDemo() {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Delete example?"
+        confirm
         actions={
-          <Button
-            type="submit"
-            form={formId}
-            variant="danger"
-            disabled={pending}
-          >
-            {pending ? "Deleting…" : "Delete"}
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="danger"
+              disabled={pending}
+            >
+              {pending ? "Deleting…" : "Delete"}
+            </Button>
+          </>
         }
       >
         <form id={formId} action={formAction} className="flex flex-col gap-4">
@@ -53,7 +58,7 @@ export function ModalDemo() {
               Error: {error}
             </p>
           )}
-          <Input label="Reason (optional)" name="reason" />
+          <p className="text-muted">A small card at every width.</p>
         </form>
       </Modal>
     </div>

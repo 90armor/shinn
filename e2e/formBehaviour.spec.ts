@@ -144,12 +144,7 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
 
   // Remove a member who pays for an expense (CONFLICT): stays open.
   const removeAung = await openRemoveMember(page, await members(page), "Aung");
-  for (const name of ["Back", "Remove member"]) {
-    await expect(
-      removeAung.getByRole("button", { name }).locator("svg"),
-    ).toHaveCount(1);
-  }
-  await removeAung.getByRole("button", { name: "Remove member" }).click();
+  await removeAung.getByRole("button", { name: "Remove" }).click();
   await expect(removeAung.getByRole("alert")).toHaveText(
     "Error: This member paid for or shares an expense and can't be removed.",
   );
@@ -158,20 +153,20 @@ test("member Modals: a remove closes on success; a duplicate name and an in-use 
     (await members(page)).getByText("Aung", { exact: true }),
   ).toBeVisible();
   // Close + reopen: the old alert is gone.
-  await removeAung.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
   await expect(removeAung).toBeHidden();
   await openRemoveMember(page, await members(page), "Aung");
   await expect(removeAung.getByRole("alert")).toHaveCount(0);
   // A new submit is a new error: the alert is back.
-  await removeAung.getByRole("button", { name: "Remove member" }).click();
+  await removeAung.getByRole("button", { name: "Remove" }).click();
   await expect(removeAung.getByRole("alert")).toHaveText(
     "Error: This member paid for or shares an expense and can't be removed.",
   );
-  await removeAung.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
 
   // Remove a member with no expenses: the dialog closes and the row goes.
   const removeBoBo = await openRemoveMember(page, await members(page), "Bo Bo");
-  await removeBoBo.getByRole("button", { name: "Remove member" }).click();
+  await removeBoBo.getByRole("button", { name: "Remove" }).click();
   await expect(
     page.getByRole("dialog", { name: "Remove member?" }),
   ).toHaveCount(0);
@@ -714,13 +709,13 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
     "Lunch",
   );
   // By keyboard: switching views keeps focus on the first footer button
-  // (Delete… <-> Back), so it never drops to the page.
+  // (Delete… <-> Cancel), so it never drops to the page.
   await editLunch.getByRole("button", { name: "Delete…" }).focus();
   await page.keyboard.press("Enter");
   await expect(
     page
       .getByRole("dialog", { name: "Delete expense?" })
-      .getByRole("button", { name: "Back" }),
+      .getByRole("button", { name: "Cancel" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
@@ -741,7 +736,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await hiddenId.evaluate((input: HTMLInputElement) => {
     input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
   });
-  await confirm.getByRole("button", { name: "Delete expense" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   const alert = confirm.getByRole("alert");
   await expect(alert).toHaveText("Error: Expense not found");
   await expect(confirm).toBeVisible();
@@ -751,7 +746,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   await hiddenId.evaluate((input: HTMLInputElement, id: string) => {
     input.value = id;
   }, realId);
-  await confirm.getByRole("button", { name: "Delete expense" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(confirm).toBeHidden();
   await expect(await expenseRow(page, "Lunch")).toHaveCount(0);
   await expect(await expenseRow(page, "Taxi")).toContainText("10.00 USD");
@@ -770,7 +765,7 @@ test("Delete expense: a rejected delete keeps the confirmation open; a delete cl
   );
 });
 
-test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edit opens the form, and each open starts on the detail", async ({
+test("Expense detail: a row opens who owes what; Cancel comes back to it from Delete…, Edit opens the form, and each open starts on the detail", async ({
   page,
 }) => {
   await createGroup(page, "E2E expense detail");
@@ -804,16 +799,11 @@ test("Expense detail: a row opens who owes what; Delete… comes Back to it, Edi
   expect(deleteBox.x - dialogBox.x).toBeLessThan(40);
   expect(editBox.x - (deleteBox.x + deleteBox.width)).toBeGreaterThan(100);
 
-  // Delete… from the detail: Back returns to the detail, not the edit form.
+  // Delete… from the detail: Cancel returns to the detail, not the edit form.
   await detail.getByRole("button", { name: "Delete…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete expense?" });
   await expect(confirm).toBeVisible();
-  for (const name of ["Back", "Delete expense"]) {
-    await expect(
-      confirm.getByRole("button", { name }).locator("svg"),
-    ).toHaveCount(1);
-  }
-  await confirm.getByRole("button", { name: "Back" }).click();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(detail).toBeVisible();
   await expect(detail.getByRole("button", { name: "Edit" })).toBeVisible();
 
@@ -868,14 +858,14 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
       input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
     });
   const deleteGate = await holdAction();
-  await confirm.getByRole("button", { name: "Delete expense" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(
     confirm.getByRole("button", { name: "Deleting…" }),
   ).toBeDisabled();
-  // Back would leave the view the error is about to land on. Soft: a run
+  // Cancel would leave the view the error is about to land on. Soft: a run
   // without the fix also reaches the hidden-alert check below.
   await expect
-    .soft(confirm.getByRole("button", { name: "Back" }))
+    .soft(confirm.getByRole("button", { name: "Cancel" }))
     .toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(confirm).toBeHidden();
@@ -885,7 +875,7 @@ test("Edit expense: an error that arrives late shows on its own view", async ({
   );
   expect(deleteGate.held.count).toBe(1);
   await page.unroute(groupUrl);
-  await confirm.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
   await expect(confirm).toBeHidden();
 
   // A save that fails after "Delete…": the dialog goes back to the edit view.
@@ -1041,7 +1031,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   await hiddenId.evaluate((input: HTMLInputElement) => {
     input.value = "3f2b8c1e-9a4d-4e2f-8b6a-1c2d3e4f5a6b";
   });
-  await dialog.getByRole("button", { name: "Undo payment" }).click();
+  await dialog.getByRole("button", { name: "Undo" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "Error: Payment not found",
   );
@@ -1052,7 +1042,7 @@ test("Undo payment: a rejected undo keeps the dialog open; an undo closes it, re
   await hiddenId.evaluate((input: HTMLInputElement, id: string) => {
     input.value = id;
   }, realId);
-  await dialog.getByRole("button", { name: "Undo payment" }).click();
+  await dialog.getByRole("button", { name: "Undo" }).click();
   await expect(dialog).toBeHidden();
   await expect(payments).toContainText("No payments recorded yet.");
   await expect(debtLine(lines, "Bo Bo pays Aung 5.00 USD")).toBeVisible();
@@ -1477,15 +1467,15 @@ test("Member detail: a tap shows how the amount adds up; Remove… and Rename ke
     /^No description .* · Aung paid 5\.00 USD$/,
   );
 
-  // Back returns to the view Remove… was pressed on.
+  // Cancel returns to the view Remove… was pressed on.
   const remove = page.getByRole("dialog", { name: "Remove member?" });
   await detail.getByRole("button", { name: "Remove…" }).click();
-  await remove.getByRole("button", { name: "Back" }).click();
+  await remove.getByRole("button", { name: "Cancel" }).click();
   await expect(detail.getByText("How it adds up")).toBeVisible();
   await detail.getByRole("button", { name: "Rename" }).click();
   const edit = page.getByRole("dialog", { name: "Edit member" });
   await edit.getByRole("button", { name: "Remove…" }).click();
-  await remove.getByRole("button", { name: "Back" }).click();
+  await remove.getByRole("button", { name: "Cancel" }).click();
   await edit.getByLabel("Member name").fill("Chit");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit).toHaveCount(0);
@@ -1564,14 +1554,12 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     .evaluate((input: HTMLInputElement) => {
       input.value = "not-a-uuid";
     });
-  await confirm
-    .getByRole("button", { name: "Delete group", exact: true })
-    .click();
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(confirm.getByRole("alert")).toHaveText("Error: Invalid ID");
   await expect(confirm).toBeVisible();
   await expect(page).toHaveURL(groupUrl);
-  // Back returns to the edit view; Close + reopen hides the old alert.
-  await confirm.getByRole("button", { name: "Back" }).click();
+  // Cancel returns to the edit view; Close + reopen hides the old alert.
+  await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog", { name: "Edit group" })).toBeVisible();
   await page
     .getByRole("dialog", { name: "Edit group" })
@@ -1579,7 +1567,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
     .click();
   const again = await openDeleteView();
   await expect(again.getByRole("alert")).toHaveCount(0);
-  await again.getByRole("button", { name: "Back" }).click();
+  await again.getByRole("button", { name: "Cancel" }).click();
   await page
     .getByRole("dialog", { name: "Edit group" })
     .getByRole("button", { name: "Close" })
@@ -1605,7 +1593,7 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
       input.value = "not-a-uuid";
     });
   await pendingConfirm
-    .getByRole("button", { name: "Delete group", exact: true })
+    .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect(
     pendingConfirm.getByRole("button", { name: "Deleting…" }),
@@ -1622,13 +1610,13 @@ test("Delete group: a rejected delete keeps the confirmation open; a delete goes
   await page.unroute(groupUrl);
 
   // Delete: lands on the home page, the group is gone from the recent list.
-  await pendingConfirm.getByRole("button", { name: "Back" }).click();
+  await pendingConfirm.getByRole("button", { name: "Cancel" }).click();
   await page
     .getByRole("dialog", { name: "Edit group" })
     .getByRole("button", { name: "Close" })
     .click();
   const last = await openDeleteView();
-  await last.getByRole("button", { name: "Delete group", exact: true }).click();
+  await last.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", {
@@ -1749,7 +1737,8 @@ test("every other group page form stays open with the error when the connection 
   const submit = async (dialog: Locator, name: string) => {
     await dialog.getByRole("button", { name, exact: true }).click();
     await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
-    await dialog.getByRole("button", { name: "Close" }).click();
+    // A confirmation has no ✕, and Cancel can go back to another view.
+    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   };
 
@@ -1767,7 +1756,7 @@ test("every other group page form stays open with the error when the connection 
   await expect(rename.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(rename.getByLabel("Member name")).toHaveValue("Chit Chit");
   await rename.getByRole("button", { name: "Close" }).click();
-  await submit(await openRemoveMember(page, list, "Chit"), "Remove member");
+  await submit(await openRemoveMember(page, list, "Chit"), "Remove");
 
   const undo = await openDialog(
     page,
@@ -1776,7 +1765,7 @@ test("every other group page form stays open with the error when the connection 
     }),
     "Undo payment?",
   );
-  await submit(undo, "Undo payment");
+  await submit(undo, "Undo");
 
   const openGroup = () =>
     openDialog(
@@ -1791,10 +1780,7 @@ test("every other group page form stays open with the error when the connection 
   await expect(group.getByLabel("Group name")).toHaveValue("Renamed");
   await group.getByRole("button", { name: "Close" }).click();
   await (await openGroup()).getByRole("button", { name: /^Delete/ }).click();
-  await submit(
-    page.getByRole("dialog", { name: "Delete group?" }),
-    "Delete group",
-  );
+  await submit(page.getByRole("dialog", { name: "Delete group?" }), "Delete");
 
   const edit = await openEditExpense(
     page,
@@ -1806,8 +1792,5 @@ test("every other group page form stays open with the error when the connection 
   await expect(edit.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(edit.getByLabel("Amount (USD)")).toHaveValue("7");
   await edit.getByRole("button", { name: "Delete…" }).click();
-  await submit(
-    page.getByRole("dialog", { name: "Delete expense?" }),
-    "Delete expense",
-  );
+  await submit(page.getByRole("dialog", { name: "Delete expense?" }), "Delete");
 });

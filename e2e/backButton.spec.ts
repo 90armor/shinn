@@ -144,7 +144,7 @@ test("Back after Delete group does not return to the deleted group", async ({
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Delete group…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete group?" });
-  await confirm.getByRole("button", { name: "Delete group" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);

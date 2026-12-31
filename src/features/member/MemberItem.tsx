@@ -2,12 +2,7 @@
 
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
-  PencilIcon,
-  TrashIcon,
-} from "@/components/Icons";
+import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -51,10 +46,11 @@ const ALERT =
  * chevron, like an Expenses list row. The Modal has three views, so no Modal
  * ever opens inside another: "detail" (MemberDetail: why they owe; This is me
  * / Not me, for the YouCard; Remove… and Rename), "edit" (the name field,
- * Remove… and Save) and "remove" (a confirmation; Back returns to the view it
+ * Remove… and Save) and "remove" (a confirmation; Cancel returns to the view it
  * came from). Opening starts on
- * "detail", or on "edit" when there is no `detail`. Closed, it holds the edit
- * view, so no name or amount is hidden in every row. Save: success closes the
+ * "detail", or on "edit" when there is no `detail`. Until the first open it
+ * holds the edit view, so no name or amount is hidden in every row; closed on
+ * the confirmation, it keeps that. Save: success closes the
  * Modal and the page refreshes; an error keeps it open. Remove: success
  * removes the row (refresh), unmounting this; an error keeps the confirmation
  * open. Same seen/dismissed pattern as EditGroupForm. MembersSection keys rows
@@ -74,7 +70,7 @@ export function MemberItem({
   const isRepeatTap = useRepeatTap();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("edit");
-  // Where the remove view's Back goes.
+  // Where the remove view's Cancel goes.
   const [removeFrom, setRemoveFrom] = useState<"detail" | "edit">("edit");
   // Bumped on every open: the <form> remounts, so a name typed but never
   // submitted is dropped (the <dialog> stays mounted while closed) and the
@@ -103,7 +99,7 @@ export function MemberItem({
 
   // A finished submit is the only source of a new state object (see
   // AddMemberForm): no error -> close, error -> (re)open on the view that
-  // shows it (Back is disabled while a remove is pending).
+  // shows it (Cancel is disabled while a remove is pending).
   const [seenRename, setSeenRename] = useState(renameState);
   if (renameState !== seenRename) {
     setSeenRename(renameState);
@@ -153,7 +149,8 @@ export function MemberItem({
         open={open}
         onClose={() => {
           setOpen(false);
-          setView("edit");
+          // The card closes as it is; opening sets the view.
+          if (view !== "remove") setView("edit");
           setDismissedRename(renameState);
           setDismissedRemove(removeState);
         }}
@@ -166,9 +163,10 @@ export function MemberItem({
               ? "Edit member"
               : "Remove member?"
         }
+        confirm={view === "remove"}
         actions={
           // Outside the <form>s (Modal footer), so tied to them with form={id}.
-          // The first button (red Remove… / grey Back) keeps one key, so the same
+          // The first button (red Remove… / grey Cancel) keeps one key, so the same
           // node stays focused when a keyboard user switches views; the main
           // buttons get their own, so the primary Save never turns into the red
           // Remove member with a colour transition.
@@ -226,8 +224,7 @@ export function MemberItem({
                 disabled={removePending}
                 onClick={() => setView(removeFrom)}
               >
-                <ArrowLeftIcon />
-                Back
+                Cancel
               </Button>
               <Button
                 key="remove"
@@ -236,8 +233,7 @@ export function MemberItem({
                 variant="danger"
                 disabled={removePending}
               >
-                <TrashIcon />
-                {removePending ? "Removing…" : "Remove member"}
+                {removePending ? "Removing…" : "Remove"}
               </Button>
             </>
           )
