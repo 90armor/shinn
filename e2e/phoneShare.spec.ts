@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   addExpenseOpener,
   openDialog,
+  openTab,
   toast,
   waitForHydration,
   steppedBack,
@@ -118,7 +119,7 @@ test.describe("phone", () => {
     await recordShares(page);
     const link = await createGroup(page, "E2E share");
 
-    // The "Group created" notice's field.
+    // The top bar's icon.
     await waitForHydration(shareLinkButton(page));
     await shareLinkButton(page).click();
     await expect
@@ -154,6 +155,46 @@ test.describe("phone", () => {
 
     // A share that worked copies nothing (so no "copied" toast either).
     expect((await recorded(page)).copies).toEqual([]);
+  });
+
+  test("the top bar's share icon works on every tab; without a share menu it copies, or shows the link", async ({
+    page,
+  }) => {
+    await recordShares(page);
+    const link = await createGroup(page, "E2E bar share");
+    await waitForHydration(shareLinkButton(page));
+    const pill = (await shareLinkButton(page).boundingBox())!;
+    expect([pill.width, pill.height]).toEqual([44, 44]);
+    await openTab(page, "Activity");
+    await shareLinkButton(page).click();
+    await expect
+      .poll(async () => (await recorded(page)).shares)
+      .toEqual([{ url: link }]);
+    // Closed by the user: nothing is copied.
+    await setResults(page, { shareError: "AbortError" });
+    await shareLinkButton(page).click();
+    await expect
+      .poll(async () => (await recorded(page)).shares)
+      .toHaveLength(2);
+    expect((await recorded(page)).copies).toEqual([]);
+
+    // A browser without one (some in-app browsers).
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(Navigator.prototype, "share");
+    });
+    await page.goto(link);
+    await waitForHydration(shareLinkButton(page));
+    await shareLinkButton(page).click();
+    await expect(toast(page)).toHaveText("Link copied");
+    expect((await recorded(page)).copies).toEqual([link]);
+
+    await setResults(page, { copyFails: true });
+    await shareLinkButton(page).click();
+    const byHand = page.getByRole("dialog", { name: "Share link" });
+    await expect(byHand.getByLabel("Share link")).toHaveValue(link);
+    // Turned sideways the bar goes; its dialog must not.
+    await page.setViewportSize({ width: 812, height: 375 });
+    await expect(byHand).toBeVisible();
   });
 
   test("closing the share menu does nothing; a refused share copies instead", async ({
@@ -196,7 +237,7 @@ test.describe("phone", () => {
     expect((await recorded(page)).copies).toEqual([link, link, text]);
   });
 
-  test("no share icon in Delete group?, nor anywhere without a share menu", async ({
+  test("no share icon in Delete group?, nor in any dialog without a share menu", async ({
     page,
   }) => {
     await recordShares(page);
@@ -253,7 +294,16 @@ test("desktop copies only; the share buttons follow the width", async ({
 
   await page.setViewportSize({ width: 767, height: 812 });
   await expect(shareLinkButton(page)).toBeVisible();
+  // The one in the ⋯ sheet's field follows the width by script, not by CSS.
+  const menu = await openMenu(page, "E2E share width");
+  const inField = menu.getByRole("button", { name: "Share this link" });
+  await expect(inField).toBeVisible();
   await page.setViewportSize({ width: 768, height: 812 });
+  await expect(menu).toBeVisible();
+  await expect(inField).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await steppedBack(page);
   await expect(shareLinkButton(page)).toHaveCount(0);
   await expect(copy).toBeVisible();
 

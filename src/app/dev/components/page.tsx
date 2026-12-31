@@ -6,7 +6,13 @@ import { Card } from "@/components/Card";
 import { CheckboxGroup } from "@/components/CheckboxGroup";
 import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
-import { CloseIcon, MenuIcon, PlusIcon } from "@/components/Icons";
+import {
+  CloseIcon,
+  MenuIcon,
+  MoreIcon,
+  PlusIcon,
+  ShareIcon,
+} from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { RadioGroup } from "@/components/RadioGroup";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -169,6 +175,24 @@ export default function ComponentsPage() {
           <Button variant="quiet" aria-label="Close" title="Close" size="icon">
             <CloseIcon />
           </Button>
+          <div className="flex rounded-full p-px glass-float">
+            <Button
+              variant="in-glass"
+              size="icon"
+              aria-label="Share this link"
+              title="Share this link"
+            >
+              <ShareIcon />
+            </Button>
+            <Button
+              variant="in-glass"
+              size="icon"
+              aria-label="More"
+              title="More"
+            >
+              <MoreIcon />
+            </Button>
+          </div>
           <Button variant="glass" size="icon-lg" aria-label="Menu" title="Menu">
             <MenuIcon />
           </Button>

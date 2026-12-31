@@ -276,7 +276,7 @@ export function EditGroupForm({
               <input type="hidden" name="groupId" value={groupId} />
             </form>
             {/* Once the toast is gone, the link is the only way back. The field,
-              not CopyLinkButton: its fallback opens a Modal inside this one. */}
+              not a button with CopyByHand: that opens a Modal inside this one. */}
             <ShareGroup groupId={groupId} justCreated={false} />
           </div>
         )}

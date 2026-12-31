@@ -64,7 +64,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="relative flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-[max(1rem,var(--edge-bottom))] outline-none"
+        className="relative flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
       >
         <Button
           variant="quiet"

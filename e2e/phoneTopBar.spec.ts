@@ -42,7 +42,8 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
   ];
   expect(before).toEqual([
     { x: 16, y: 4, width: 48, height: 48 },
-    { x: 376, y: 4, width: 48, height: 48 },
+    // In one pill with the share icon.
+    { x: 378, y: 6, width: 44, height: 44 },
   ]);
   await expect(barTitle(page)).toHaveCount(0);
 
@@ -66,15 +67,19 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
       [title.x + title.width / 2, title.y + title.height / 2],
     ),
   ).toBe(true);
-  expect(title.x + title.width / 2).toBeCloseTo(220, 0);
+  // In the middle of what the buttons leave: 48px at the left, 92 at the right.
+  expect(title.x + title.width / 2).toBeCloseTo(198, 0);
   await openDialog(page, more(page), "E2E top bar");
   await page.keyboard.press("Escape");
   // Closing steps back, and the browser then restores the scroll.
   await steppedBack(page);
 
-  await scrollTo(page, 0);
-  await expect(barTitle(page)).toHaveCount(0);
-  await expect(topFade(page)).toHaveCSS("opacity", "0");
+  // Again if that restore comes after it.
+  await expect(async () => {
+    await scrollTo(page, 0);
+    await expect(barTitle(page)).toHaveCount(0, { timeout: 500 });
+    await expect(topFade(page)).toHaveCSS("opacity", "0", { timeout: 500 });
+  }).toPass();
 });
 
 test("a long name is cut between the buttons at 320px", async ({ page }) => {
@@ -84,7 +89,9 @@ test("a long name is cut between the buttons at 320px", async ({ page }) => {
   await expect(barTitle(page)).toBeVisible();
   const title = (await barTitle(page).boundingBox())!;
   const left = (await back(page).boundingBox())!;
-  const right = (await more(page).boundingBox())!;
+  const right = (await page
+    .getByRole("button", { name: "Share this link" })
+    .boundingBox())!;
   expect(title.x).toBeGreaterThanOrEqual(left.x + left.width + 8);
   expect(title.x + title.width).toBeLessThanOrEqual(right.x - 8);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(

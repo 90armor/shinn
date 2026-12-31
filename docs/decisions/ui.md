@@ -271,6 +271,14 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - `--bottom-gap` is 0.75rem less than the iPhone's room for the home line (22px instead of 34px), as the line is in the lower part of it. It also moves the home page's New group and toasts, so all of them stand on one height; the Menu's content keeps the full room.
 - Supersedes "icon over label" in Bottom nav on phones, and the full room of the home line for bottom bars and toasts in the 2026-12-29 entry on the screen's edges.
 
+## Share icon in the phone's top bar
+
+2026-12-30, asked for by the user after trying Compact bottom nav; mockup A of two. (claude/share-icon-179864605829796)
+
+- A share icon stands beside "⋯", both in one glass pill, on every tab and every visit: the group's link was two taps away. What it does: groups-members.md › Phone share menu. Rejected: two circles, which leave less room for the group's name.
+- With one button at the left and two at the right, the name between them stands a little left of the middle.
+- `--bottom-gap` is the full room of the home line again (34px on the iPhone). Supersedes the 22px in Compact bottom nav: the user found it too near.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

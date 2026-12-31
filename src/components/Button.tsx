@@ -8,7 +8,8 @@ type Variant =
   | "danger"
   | "danger-soft"
   | "quiet"
-  | "glass";
+  | "glass"
+  | "in-glass";
 type Size = "md" | "lg" | "icon" | "icon-lg";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -31,6 +32,8 @@ const variantClasses: Record<Variant, string> = {
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
   // Floats over the page (PhoneTopBar).
   glass: "glass-float text-ink not-disabled:hover:bg-field",
+  // One of several icons that share a glass pill.
+  "in-glass": "text-ink not-disabled:hover:bg-field",
 };
 
 const sizeClasses: Record<Size, string> = {
