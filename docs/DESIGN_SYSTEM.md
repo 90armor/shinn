@@ -34,7 +34,7 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 | `button-hover`   | `#d8d8d8` | `#434343` | Hover for the secondary button                   |
 | `chosen`         | `#d4d4d4` | `#4a4a4a` | Chosen name pill (✓, bold); edge of the others   |
 | `toast`          | `#ffffff` | `#262626` | Toast card                                       |
-| `glass`          | `#f3f3f3` | `#141414` | A Modal's ground where it must be solid (below)  |
+| `glass`          | `#f3f3f3` | `#1e1e1e` | A Modal's and the Menu's ground, solid (below)   |
 | `border`         | `#e5e5e5` | `#2a2a2a` | Decorative dividers                              |
 | `border-strong`  | `#858585` | `#7d7d7d` | Control outlines (sheet grab handle), unlit dot  |
 | `ink`            | `#17181a` | `#ededed` | Main text                                        |
@@ -54,8 +54,8 @@ Tokens live in `src/app/globals.css` (`@theme`). Components live in `src/compone
 | `focus`          | `#17181a` | `#ededed` | Focus ring                                       |
 | `scrim`          | `#17181a` | `#000000` | Overlay behind modals; never text                |
 
-Inside a Modal the ground is glass: `surface` at 86% over the blurred page (`.modal` in `globals.css`). There `field`, `border`, `border-strong`, `button`, `button-hover` and `chosen` take their `glass-*` values, a step darker in light, so use the usual names; only a strip that must hide what scrolls under it uses `bg-glass`, not `bg-surface`. `tokens.test.ts` checks text over the darkest page. With "Reduce transparency" the ground is solid `glass`.
+Inside a Modal and the Menu the ground is glass: `--glass-panel`, 86% solid over the blurred page (`.glass-panel` in `globals.css`), with light caught inside its edge (`--glass-rim`) and a hairline round it (`--glass-hairline`) in place of a border. There `field`, `border`, `border-strong`, `button`, `button-hover` and `chosen` take their `glass-*` values, a step darker in light, so use the usual names; only a strip that must hide what scrolls under it uses `bg-glass`, not `bg-surface`. `tokens.test.ts` checks text over the darkest page. With "Reduce transparency" the ground is solid `glass`.
 
-`.glass-float` is the lighter glass of what floats over a phone's page, and of a Modal's and the Menu's ✕ (`surface` at 76%): only `ink` text on it, never `muted`. Solid `surface` with "Reduce transparency".
+`.glass-float` is the lighter glass of what floats over a phone's page, and of a Modal's and the Menu's ✕ (`--glass-float`, with the same edge): only `ink` text on it, never `muted`. Solid `surface` with "Reduce transparency".
 
-Other tokens: `rounded-sm` / `rounded-md` / `rounded-lg`, `rounded-card` (every card and toast), `rounded-modal` (every Modal; both corners are continuous, like iOS's, where the browser knows `corner-shape`), `--edge-*` and `--bottom-gap` (room for the notch and the home line: `pb-(--bottom-gap)` on anything fixed to the bottom), `shadow-card`, `shadow-segment` (the selected segment / open tab lift), `shadow-modal` (black, stronger in dark), `shadow-float` (what floats over a phone's page), `font-sans` (Geist), `font-mono` (Geist Mono).
+Other tokens: `rounded-sm` / `rounded-md` / `rounded-lg`, `rounded-card` (every card and toast), `rounded-modal` (every Modal and the Menu; both corners are continuous, like iOS's, where the browser knows `corner-shape`), `--edge-*` and `--bottom-gap` (room for the notch and the home line: `pb-(--bottom-gap)` on anything fixed to the bottom), `shadow-card`, `shadow-segment` (the selected segment / open tab lift), `shadow-modal` (black, stronger in dark), `shadow-float` (what floats over a phone's page), `font-sans` (Geist), `font-mono` (Geist Mono).

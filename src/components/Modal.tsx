@@ -170,16 +170,17 @@ export function Modal({
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       className={cx(
-        // modal: its glass ground and motion (globals.css). The inner column
+        // glass-panel: its ground and edge; modal: its motion (globals.css). The inner column
         // scrolls, so the dialog clips.
-        "modal m-auto w-[calc(100%-2rem)] max-w-md overflow-clip rounded-modal border border-border p-0 text-ink shadow-modal backdrop:bg-scrim/30",
+        "modal glass-panel m-auto w-[calc(100%-2rem)] max-w-md overflow-clip rounded-modal border-0 p-0 text-ink forced-colors:border backdrop:bg-scrim/30",
         "max-sm:mb-(--sheet-bottom,var(--sheet-gap)) max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top))] max-sm:w-[calc(100%-1rem)] max-sm:max-w-none",
       )}
     >
       {/* --modal-padding: lets content such as DatePicker's calendar use the
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
-          it. Its max height is the dialog's less the two 1px borders: on a
+          it. Its max height is the dialog's less the two 1px borders of
+          forced colors: on a
           phone its body scrolls, from sm up all of it. */}
       {filled && (
         <div className="flex flex-col gap-4 pb-(--modal-padding) [--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain">

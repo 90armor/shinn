@@ -30,6 +30,9 @@ const back = (page: Page) =>
 const more = (page: Page) => page.getByRole("button", { name: "Group menu" });
 const topFade = (page: Page) =>
   page.locator('.edge-fade:not([data-edge="bottom"]):visible');
+/** It is drawn by its ::before and ::after, which fade together. */
+const fadeOpacity = (page: Page) =>
+  topFade(page).evaluate((el) => getComputedStyle(el, "::before").opacity);
 const barTitle = (page: Page) => page.locator("[data-bar-title]:visible");
 
 test("Back and ⋯ stay while the group scrolls; its name joins them and leaves again", async ({
@@ -49,7 +52,7 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
 
   // The heading ends under the bar only after about 60px.
   await scrollTo(page, 20);
-  await expect(topFade(page)).toHaveCSS("opacity", "1");
+  await expect.poll(() => fadeOpacity(page)).toBe("1");
   await expect(barTitle(page)).toHaveCount(0);
 
   await scrollTo(page, 200);
@@ -78,7 +81,7 @@ test("Back and ⋯ stay while the group scrolls; its name joins them and leaves 
   await expect(async () => {
     await scrollTo(page, 0);
     await expect(barTitle(page)).toHaveCount(0, { timeout: 500 });
-    await expect(topFade(page)).toHaveCSS("opacity", "0", { timeout: 500 });
+    await expect.poll(() => fadeOpacity(page), { timeout: 500 }).toBe("0");
   }).toPass();
 });
 
@@ -123,7 +126,7 @@ test("Home: the logo scrolls away, Menu stays and opens", async ({ page }) => {
   await waitForHydration(menu);
   const logo = page.getByRole("link", { name: "Shinn home" });
   // Nothing lies over the logo at rest.
-  await expect(topFade(page)).toHaveCSS("opacity", "0");
+  await expect.poll(() => fadeOpacity(page)).toBe("0");
   await logo.click({ trial: true });
   await expect(page.locator("#home-groups-list")).toBeVisible();
   await scrollTo(page, 100);
@@ -145,7 +148,7 @@ test("the glass is solid where the browser asks for less transparency", async ({
       const { backgroundColor, backdropFilter } = getComputedStyle(el);
       return [backgroundColor, backdropFilter];
     });
-  expect((await style())[1]).toContain("blur(20px)");
+  expect((await style())[1]).toContain("blur(10px)");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],

@@ -212,7 +212,7 @@ for (const [name, viewport] of [
     const top = close.y - dialog.y;
     // Its glass circle keeps clear of the round corner (mockup, 2026-12-31):
     // further from the side than from the top, which the title's row sets.
-    expect(Math.round(right)).toBe(21);
+    expect(Math.round(right)).toBe(20);
     expect(top).toBeGreaterThanOrEqual(12);
     expect(top).toBeLessThanOrEqual(16);
     expect(

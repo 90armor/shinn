@@ -97,7 +97,7 @@ export function GroupHeader({
           </Link>
         }
         end={
-          <div className="flex rounded-full p-px glass-float">
+          <div className="flex rounded-full p-0.5 glass-float">
             <Button
               variant="in-glass"
               size="icon"

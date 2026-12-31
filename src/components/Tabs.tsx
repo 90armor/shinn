@@ -183,7 +183,7 @@ export function Tabs({ label, tabs, open, onOpenChange, action }: TabsProps) {
                   // open one is as wide whatever its label, so the bar and the
                   // action beside it never move; the others share the rest.
                   "max-md:min-w-0 max-md:shrink max-md:w-13 max-md:justify-center max-md:gap-1.5 max-md:rounded-full max-md:text-sm max-md:text-ink max-[22.4375rem]:gap-1 max-[22.4375rem]:text-xs",
-                  "max-md:aria-selected:shrink-0 max-md:aria-selected:w-32 max-md:aria-selected:bg-button max-md:aria-selected:font-semibold max-[22.4375rem]:aria-selected:w-25",
+                  "max-md:aria-selected:shrink-0 max-md:aria-selected:w-32 max-md:aria-selected:bg-ink/12 max-md:aria-selected:font-semibold max-[22.4375rem]:aria-selected:w-25",
                   "md:h-11 md:shrink-0 md:gap-1.5 md:text-[15px] md:text-muted md:not-aria-selected:hover:text-ink",
                   // Open: ink, semibold and a 2px primary bar on the row's line.
                   "md:aria-selected:font-semibold md:aria-selected:text-ink md:aria-selected:shadow-[inset_0_-2px_0_var(--color-primary)]",

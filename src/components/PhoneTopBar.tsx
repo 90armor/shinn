@@ -69,10 +69,8 @@ export function PhoneTopBar({
       {/* Not at rest: it would lie over the logo. */}
       <div
         aria-hidden="true"
-        className={cx(
-          "edge-fade motion-safe:transition-opacity",
-          !scrolled && "opacity-0",
-        )}
+        data-off={scrolled ? undefined : ""}
+        className="edge-fade"
       />
       <div className="relative flex h-14 items-center gap-3 *:pointer-events-auto">
         {start}
