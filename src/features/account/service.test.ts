@@ -236,6 +236,17 @@ describe("the account's groups", () => {
     expect(await db.userGroup.count()).toBe(3);
   });
 
+  it("keeps the order it was sent, for new and known groups alike", async () => {
+    const token = await tokenOf(SU);
+    const ids: { id: string }[] = [];
+    // Eight, so ids in random order can't pass by luck.
+    for (let i = 0; i < 8; i++) ids.push({ id: (await group(`G${i}`)).id });
+    value(await addAccountGroups(db, token, ids.slice(0, 6)));
+    ids.reverse();
+    value(await addAccountGroups(db, token, ids));
+    expect((await listed(token)).map(({ id }) => ({ id }))).toEqual(ids);
+  });
+
   it("gives today's name and when the group last changed", async () => {
     const trip = await group("Trip");
     const token = await tokenOf(SU);
