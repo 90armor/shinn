@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RECENT_GROUPS_MAX } from "@/features/group/recentGroups";
 import {
   createGroup,
   deleteGroup,
@@ -15,6 +16,7 @@ import {
   deleteAccount,
   getAccount,
   listAccountGroups,
+  setAccountGroupMe,
   signIn,
   signOut,
 } from "./service";
@@ -301,6 +303,49 @@ describe("the account's groups", () => {
     expect(me).toEqual({ [a.id]: a.su, [b.id]: b.su });
   });
 
+  it("replaces an answer, hides the question and takes it back", async () => {
+    const token = await tokenOf(SU);
+    const bagan = await group("Bagan");
+    const { id: aung } = value(
+      await addMember(db, { groupId: bagan.id, name: "Aung" }),
+    );
+    await addAccountGroups(db, token, [{ id: bagan.id, me: bagan.su }]);
+
+    for (const me of [aung, null, undefined, bagan.su]) {
+      const saved = await setAccountGroupMe(db, token, {
+        groupId: bagan.id,
+        me,
+      });
+      expect(saved).toEqual({ ok: true, value: null });
+      expect((await listed(token))[0].me).toBe(me);
+    }
+  });
+
+  it("saves no answer for another group's member, a group not listed or another account", async () => {
+    const su = await tokenOf(SU);
+    const aung = await tokenOf(AUNG);
+    const bagan = await group("Bagan");
+    const office = await group("Office");
+    await addAccountGroups(db, su, [{ id: bagan.id, me: bagan.su }]);
+    const save = (token: string, groupId: string, me: string) =>
+      setAccountGroupMe(db, token, { groupId, me });
+
+    const noMember = await save(su, bagan.id, MISSING_ID);
+    expect(noMember).toMatchObject({ error: { code: "NOT_FOUND" } });
+    expect(await save(su, bagan.id, office.su)).toEqual(noMember);
+    const notListed = await save(su, office.id, office.su);
+    expect(notListed).toMatchObject({ error: { code: "NOT_FOUND" } });
+    expect(await save(aung, bagan.id, bagan.su)).toEqual(notListed);
+    expect(await save(UNKNOWN_TOKEN, bagan.id, bagan.su)).toEqual(SIGNED_OUT);
+    expect(await save(su, "nope", bagan.su)).toMatchObject({
+      error: { code: "VALIDATION" },
+    });
+    expect((await listed(su)).map((g) => [g.id, g.me])).toEqual([
+      [bagan.id, bagan.su],
+    ]);
+    expect(await listed(aung)).toEqual([]);
+  });
+
   it("does not take a member of another group for an answer", async () => {
     const [a, b] = [await group("A"), await group("B")];
     const token = await tokenOf(SU);
@@ -389,7 +434,9 @@ describe("the account's groups", () => {
   it("refuses a list that is not one, and saves nothing", async () => {
     const a = await group("A");
     const token = await tokenOf(SU);
-    const tooMany = Array.from({ length: 101 }, () => ({ id: a.id }));
+    const tooMany = Array.from({ length: RECENT_GROUPS_MAX + 1 }, () => ({
+      id: a.id,
+    }));
     for (const bad of [null, [{ id: "1" }], [{ id: a.id, me: "x" }], tooMany]) {
       expect(await addAccountGroups(db, token, bad)).toMatchObject({
         ok: false,
@@ -422,9 +469,10 @@ it("hides a database failure behind the usual message, and logs it", async () =>
     await signOut(broken, UNKNOWN_TOKEN),
     await deleteAccount(broken, UNKNOWN_TOKEN),
     await addAccountGroups(broken, UNKNOWN_TOKEN, []),
+    await setAccountGroupMe(broken, UNKNOWN_TOKEN, { groupId: MISSING_ID }),
     await listAccountGroups(broken, UNKNOWN_TOKEN),
   ]) {
     expect(result).toEqual(UNEXPECTED);
   }
-  expect(errorSpy).toHaveBeenCalledTimes(6);
+  expect(errorSpy).toHaveBeenCalledTimes(7);
 });

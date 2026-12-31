@@ -10,7 +10,7 @@ Signing in is optional and only keeps a person's list of groups (and who they ar
 
 ### Google only
 
-The one way in is Google (user's choice, 2026-12-31). Why: no password to keep or reset, and nothing to buy. Rejected: a link or code by email, because the site has no domain of its own to send from; passkeys, because a lost one is a lost account. Limit: Google refuses to sign people in inside many apps' own browsers (Messenger, Viber), so the screens must send them to Safari or Chrome; not tried yet. (claude/project-thread-y6t2fe)
+The one way in is Google (user's choice, 2026-12-31). Why: no password to keep or reset, and nothing to buy. Rejected: a link or code by email, because the site has no domain of its own to send from; passkeys, because a lost one is a lost account. Limit: Google refuses to sign people in inside many apps' own browsers (Messenger, Viber), so the dialog says there to open Shinn in Safari or Chrome (`inAppBrowser.ts`, a guess by the user agent, so the button stays); not tried on a phone yet. (claude/project-thread-y6t2fe)
 
 ### Google sign-in without a package
 
@@ -31,8 +31,27 @@ A random 256-bit token in an HttpOnly, SameSite=Lax cookie, Secure on https; the
 
 ### Rows without a relation to the group
 
-`UserGroup.groupId` is a plain id. Why: a deleted group can come back within 7 days under the same id, and is then on everyone's list again with nothing to copy or restore. `listAccountGroups` leaves a deleted group out and removes the row once the group is gone for good. An account keeps the 500 groups opened last (a device keeps 100). (claude/project-thread-y6t2fe)
+`UserGroup.groupId` is a plain id. Why: a deleted group can come back within 7 days under the same id, and is then on everyone's list again with nothing to copy or restore. `listAccountGroups` leaves a deleted group out and removes the row once the group is gone for good. An account keeps the 500 groups opened last (a device too). (claude/project-thread-y6t2fe)
 
 ### Adding a device's groups
 
 `addAccountGroups` only adds: nothing on the account's list is lost, and an answer to "Who are you?" fills in a missing one but never replaces one. Why: at sign-in the device and the account may differ, and neither is known to be the newer. An answer that is no member of its group is dropped, and one whose member was removed later counts as not answered. Limit: a device does not know when it opened each group, so its whole list counts as opened now, which matters only past 500. (claude/project-thread-y6t2fe)
+
+### The device's list is the working copy
+
+Pages read and change only the device's list, signed in or not; `accountSync.ts` sends what is new in it to the account and brings in the rest, on load, when the tab is shown again and as the list changes. Why: every page works as before with no account, offline and before the server has answered. Rules:
+
+- Nothing is taken off a device's list except by signing out, so a sync that goes wrong never loses a link. A group deleted elsewhere stays there until it is opened, as without an account.
+- "Who are you?": an answer changed on this page wins and is saved (`setAccountGroupMe`); else the account's wins. Limit: a change whose save failed is tried again only until the page is reloaded.
+- A device keeps 500 groups, signed in or not (was 100). Why: with fewer than the account, the lists could never be the same, and going back to 100 on deleting the account would drop links.
+- Who is signed in is kept in `localStorage` (`shinn.account`) as last heard, only so a page shows it at once; the session cookie decides. (claude/project-thread-y6t2fe)
+
+### Leaving an account
+
+Signing out empties this device's list and goes Home (approved mockup): it may be a shared device. Deleting the account asks once more in the same dialog and leaves the list on this device, because the account's copy is gone for good and the links may be nowhere else. A session that ended by itself also leaves it. (claude/project-thread-y6t2fe)
+
+## Testing
+
+### A second E2E server with signing in on
+
+Playwright starts the same build twice: port 3100 with no keys, as every other spec expects, and 3101 with made-up keys and `e2e/fakeGoogle.mjs` in place of Google's token endpoint. Why: Google's page can't run in a test, and the off state must stay tested. (claude/project-thread-y6t2fe)

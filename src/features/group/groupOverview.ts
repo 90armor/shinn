@@ -18,8 +18,8 @@ export type GroupOverview = Readonly<{
   toSettle: number;
   /**
    * What the pill says to each member, by member id; empty unless status is
-   * settle. All of them, because who this device's user is is never sent to
-   * the server (docs/decisions/groups-members.md › Who are you).
+   * settle. All of them, because the question is
+   * about groups only, with no word of who asks (docs/decisions/groups-members.md › Who are you).
    */
   standings: Readonly<Record<string, OverviewPill>>;
 }>;

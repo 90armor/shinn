@@ -38,6 +38,23 @@ describe("AboutContent", () => {
     );
   });
 
+  it("says an account is a choice, what it keeps, and that it locks nothing", () => {
+    expect(text).toContain("You need no account.");
+    expect(text).toContain(
+      "If you sign in, also your name, your email and the ID of your Google account, your list of groups and who you are in each if you said so.",
+    );
+    expect(text).toContain(
+      "Signing in does not lock a group, and nobody in it sees your account.",
+    );
+    expect(text).toContain("a cookie that keeps you signed in");
+  });
+
+  it("says what deleting the account removes", () => {
+    expect(text).toContain(
+      "Deleting your account removes your name, email and saved list at once, and nobody can restore them.",
+    );
+  });
+
   // The number comes from the rule itself, so the page can't promise another.
   it("says how long a deleted expense or group can be restored", () => {
     expect(text).toContain(
@@ -54,7 +71,7 @@ describe("AboutContent", () => {
   // Without this, "removed for good" would not be true.
   it("says a backup can hold a deletion for longer", () => {
     expect(text).toContain(
-      `Backups can still hold it after that. A backup older than ${BACKUP_KEEP_DAYS} days is removed when a new one is made.`,
+      `Backups can still hold what was deleted. A backup older than ${BACKUP_KEEP_DAYS} days is removed when a new one is made.`,
     );
   });
 

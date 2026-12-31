@@ -15,8 +15,8 @@ Public v1 has only the following 11 features — **nothing beyond these**:
 7. Activity log (what changed, and when — no "who", because signing in is optional and a change is not tied to an account)
 8. Share summary — a plain-text summary of one expense (each person, what they had, how much) or of who pays whom, to copy into a chat or send from the phone's share menu
 9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its newest copy in list order: newest date, then last added); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
-10. See what you owe — pick your own name once in a group and it shows "You owe" / "You get back" at the top, and on the group's row on the home page; the choice is kept on this device only and never sent to the server (not a login)
-11. Sign in with Google, optional — a signed-in person's list of groups is kept in their account, so it shows on every device; everyone else uses Shinn as before, and a group's link still opens it for anyone. Being built in two parts: the server part is in, the screens and the syncing are not yet
+10. See what you owe — pick your own name once in a group and it shows "You owe" / "You get back" at the top, and on the group's row on the home page; the choice is kept on this device, and in the account of someone signed in
+11. Sign in with Google, optional — a signed-in person's list of groups is kept in their account, so it shows on every device; everyone else uses Shinn as before, and a group's link still opens it for anyone. Off until the host sets Google's keys (Hosting › Sign in with Google)
 
 Fixing or polishing these features (phone layout, currency decimals, page titles, 404/error pages, a System / Light / Dark theme choice remembered on this device, bug fixes) is in scope — it is not adding a new feature. That includes the UI redesign: a sidebar with your groups, a Get started guide for a new group, the group page's who-pays-whom card and tabs, a phone layout with a menu and bottom sheets, and restyled light and dark colours. Restoring a deleted expense or a deleted group for 7 days (the user asked for it in the outsider review, item 5) is in scope too, and so is an About page (what is stored, who can see it, what a delete does, a contact address; same review).
 
@@ -98,7 +98,7 @@ Optional: with no keys set, signing in is off and the rest of the app works. To 
 
 1. console.cloud.google.com: make a project, then under **Google Auth Platform** fill in **Branding** (app name, your email), and set **Audience** to External and publish it (In production). Only the name, email and profile scopes are used.
 2. **Clients** › **Create client** › Web application. Authorized redirect URI: `https://shinn-nu.vercel.app/api/auth/google/callback`. Copy the client ID and secret.
-3. Vercel › Environment Variables, for **Production** only: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. Not before the sign-in screens are in: until then the About page says there is no account. `https://<site>/api/account` then says `"enabled":true`.
+3. Vercel › Environment Variables, for **Production** only: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. `https://<site>/api/account` then says `"enabled":true`.
 
 Never put the secret in the repo or a chat. Google's page shows the site's address instead of the name Shinn until the app's brand is verified there.
 

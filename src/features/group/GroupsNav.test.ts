@@ -144,6 +144,46 @@ describe("NavContent", () => {
     expect(html).not.toContain("This list is only in this browser");
   });
 
+  describe("where signing in is on", () => {
+    const OUT = { enabled: true, account: null };
+    const IN = { enabled: true, account: { name: "Su Myat", email: null } };
+    const OFFER = "Sign in to keep it on every device.";
+
+    it("offers it in place of the note, above the Theme choice", () => {
+      const html = render({ groups: [TRIP], account: OUT });
+      expect(html).toContain(OFFER);
+      expect(html).not.toContain(NOTE);
+      expect(html.indexOf(">Sign in</button>")).toBeLessThan(
+        html.indexOf(">Theme</span>"),
+      );
+    });
+
+    it("shows who is signed in, with no offer and no note", () => {
+      const html = render({ groups: [TRIP], account: IN });
+      expect(html).toContain(">Su Myat</span>");
+      expect(html).not.toContain("Sign in");
+      expect(html).not.toContain("only in this browser");
+    });
+
+    it("with no groups asks only for those who had some, and nothing beside Home's own line", () => {
+      const html = render({ groups: [], account: OUT });
+      expect(html).toContain("Used Shinn before?");
+      expect(html).not.toContain(OFFER);
+      expect(
+        render({ groups: [], account: OUT, newGroupOnPage: true }),
+      ).not.toContain("Sign in");
+    });
+
+    it("says nothing of it where it is off", () => {
+      const html = render({
+        groups: [TRIP],
+        account: { enabled: false, account: null },
+      });
+      expect(html).toContain(NOTE);
+      expect(html).not.toContain("Sign in");
+    });
+  });
+
   it("leaves out New group only when there are no groups and the page has its own", () => {
     const hasNewGroup = (props: Partial<NavContentProps>) =>
       links(render(props)).some(([href]) => href === "/groups/new");

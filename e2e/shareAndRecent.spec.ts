@@ -55,7 +55,7 @@ test("create a group: notice, Share link field, Copy link copies origin + path o
   const share = page.getByRole("region", { name: "Share this group" });
   await expect(
     share.getByText(
-      "Anyone with it can view and edit this group; there is no login.",
+      "Anyone with it can view and edit this group; no login needed.",
     ),
   ).toBeVisible();
 

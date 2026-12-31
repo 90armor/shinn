@@ -183,6 +183,51 @@ describe("HomeGroupsView with groups", () => {
   });
 });
 
+describe("HomeGroupsView where signing in is on", () => {
+  type Props = Parameters<typeof HomeGroupsView>[0];
+  const render = (props: Pick<Props, "groups" | "account" | "arriving">) =>
+    renderToStaticMarkup(
+      createElement(HomeGroupsView, {
+        overview: {},
+        expanded: false,
+        onExpandedChange: () => {},
+        ...props,
+      }),
+    );
+  const OUT = { enabled: true, account: null };
+  const IN = { enabled: true, account: { name: "Su Myat", email: null } };
+
+  it("offers it on a phone in place of the note, and counts this device's groups", () => {
+    const html = render({ groups: [TRIP], account: OUT });
+    expect(html).toContain(">1 group on this device<");
+    expect(html).toMatch(/<div class="[^"]*md:hidden[^"]*"><div[^>]*><h2/);
+    expect(html).toContain("Sign in to see it on every device.");
+    expect(html).not.toContain("can be cleared");
+  });
+
+  it("says the groups are in the account, with no offer and no note", () => {
+    const html = render({ groups: [TRIP, HOUSE], account: IN });
+    expect(html).toContain(">2 groups in your account<");
+    expect(html).not.toContain("Sign in");
+    expect(html).not.toContain("only in this browser");
+  });
+
+  it("asks a first visitor if they used Shinn before, unless signed in or it is off", () => {
+    expect(render({ groups: [], account: OUT })).toContain(
+      "Used Shinn before?",
+    );
+    for (const account of [IN, { enabled: false, account: null }, undefined])
+      expect(render({ groups: [], account })).not.toContain("Sign in");
+  });
+
+  it("waits for the account's groups after signing in, instead of welcoming", () => {
+    const html = render({ groups: [], account: OUT, arriving: true });
+    expect(html).toMatch(/<p role="status"[^>]*>Getting your groups…<\/p>/);
+    expect(html).not.toContain("Create a group");
+    expect(render({ groups: [TRIP], arriving: true })).toContain("1 group");
+  });
+});
+
 describe("HomeGroupsView with many groups", () => {
   const rows = (html: string) => html.match(/<li /g)?.length;
 

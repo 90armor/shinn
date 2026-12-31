@@ -48,7 +48,7 @@ describe("ShareGroup", () => {
   it("shows the created notice, with who can edit, only right after creating", () => {
     const notice = "Group created — save this link to come back.";
     const edit =
-      "Anyone with it can view and edit this group; there is no login.";
+      "Anyone with it can view and edit this group; no login needed.";
     expect(render(true)).toContain(notice);
     expect(render(true)).toContain(edit);
     expect(render(false)).not.toContain(notice);

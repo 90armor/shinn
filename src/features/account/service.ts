@@ -6,6 +6,7 @@ import { parseWith } from "@/lib/validation";
 import {
   ACCOUNT_GROUPS_MAX,
   accountGroupsSchema,
+  accountMeSchema,
   googleProfileSchema,
   sessionTokenSchema,
 } from "./schema";
@@ -242,6 +243,40 @@ export async function addAccountGroups(
     });
   } catch (error) {
     return fail(unexpected("addAccountGroups failed", error));
+  }
+}
+
+/**
+ * Saves a changed answer to "Who are you?" for a group on the account's list:
+ * unlike addAccountGroups it replaces the old one. A group not on the list and
+ * a member who is not in that group are NOT_FOUND.
+ */
+export async function setAccountGroupMe(
+  db: PrismaClient,
+  token: unknown,
+  input: unknown,
+): Promise<Result<null>> {
+  const parsed = parseWith(accountMeSchema, input);
+  if (!parsed.ok) return parsed;
+  const { groupId, me } = parsed.value;
+
+  try {
+    return await db.$transaction(async (tx): Promise<Result<null>> => {
+      const session = await findSession(tx, token, new Date());
+      if (!session) return signedOut();
+      if (me && !(await membersNamed(tx, [{ groupId, me }]))(groupId, me)) {
+        return fail(appError("NOT_FOUND", "Member not found"));
+      }
+      const { count } = await tx.userGroup.updateMany({
+        where: { userId: session.userId, groupId },
+        data: { me: me ?? null, meHidden: me === null },
+      });
+      return count === 0
+        ? fail(appError("NOT_FOUND", "Group not found"))
+        : ok(null);
+    });
+  } catch (error) {
+    return fail(unexpected("setAccountGroupMe failed", error));
   }
 }
 
