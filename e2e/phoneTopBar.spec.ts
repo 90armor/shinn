@@ -25,8 +25,9 @@ async function createGroup(page: Page, name: string) {
 const scrollTo = (page: Page, y: number) =>
   page.evaluate((top) => window.scrollTo(0, top), y);
 
+// In main: from md the sidebar has a Groups link too.
 const back = (page: Page) =>
-  page.getByRole("link", { name: "Groups", exact: true });
+  page.getByRole("main").getByRole("link", { name: "Groups", exact: true });
 const more = (page: Page) => page.getByRole("button", { name: "Group menu" });
 const topFade = (page: Page) =>
   page.locator('.edge-fade:not([data-edge="bottom"]):visible');

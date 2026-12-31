@@ -12,7 +12,7 @@ import {
 import { Button, buttonClassName } from "@/components/Button";
 import { DialogLink } from "@/components/DialogLink";
 import { Drawer } from "@/components/Drawer";
-import { MenuIcon, PlusIcon } from "@/components/Icons";
+import { MenuIcon, PlusIcon, UsersIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { PhoneTopBar } from "@/components/PhoneTopBar";
 import { AboutLink } from "@/features/about/AboutLink";
@@ -22,18 +22,15 @@ import { SignIn } from "@/features/account/SignIn";
 import { useAccount } from "@/features/account/useAccount";
 import { ThemeChoice } from "@/features/theme/ThemeChoice";
 import { cx } from "@/lib/cx";
-import { GroupsFoldButton } from "./GroupsFoldButton";
 import {
-  byLastUpdated,
   deviceStorage,
   groupIdFromPath,
+  navGroups,
   parseRecentGroups,
   readRecentGroupsRaw,
-  shownGroups,
   subscribeRecentGroups,
   type RecentGroup,
 } from "./recentGroups";
-import { UpdatedDay } from "./UpdatedDay";
 
 /** The list changed in another tab or this one; module-level, so the reference is stable. */
 const subscribe = (onChange: () => void) =>
@@ -60,11 +57,12 @@ export function GroupsNav() {
     () => undefined,
   );
   const groups = useMemo(
-    () => (raw === undefined ? null : byLastUpdated(parseRecentGroups(raw))),
+    () => (raw === undefined ? null : parseRecentGroups(raw)),
     [raw],
   );
   const account = useAccount();
   const pathname = usePathname();
+  const onHome = pathname === "/";
   const currentId = groupIdFromPath(pathname);
   const drawerId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -97,7 +95,8 @@ export function GroupsNav() {
           account={account}
           groups={groups}
           currentId={currentId}
-          newGroupOnPage={pathname === "/"}
+          onHome={onHome}
+          newGroupOnPage={onHome}
         />
       </Sidebar>
       {currentId && <style>{hidePhoneBarCss(currentId)}</style>}
@@ -120,6 +119,7 @@ export function GroupsNav() {
                 account={account}
                 groups={groups}
                 currentId={currentId}
+                onHome={onHome}
                 onNavigate={close}
               />
             </Drawer>
@@ -215,9 +215,14 @@ function LogoLink({
 export type NavContentProps = {
   /** Missing: not known yet, shown as where signing in is off. */
   account?: AccountStatus;
-  /** null: this device's list is not read yet (server render, hydration). */
+  /**
+   * This device's groups, last opened first (the stored order). null: not read
+   * yet (server render, hydration).
+   */
   groups: readonly RecentGroup[] | null;
   currentId: string | null;
+  /** Home, the page the Groups item opens, is the page behind. */
+  onHome?: boolean;
   /**
    * The page behind has its own button to create a group when there are none
    * (Home's first visit), so this one is left out then.
@@ -228,25 +233,23 @@ export type NavContentProps = {
 };
 
 /**
- * Logo, New group, this device's groups, who is signed in or the offer to
- * sign in, the theme choice and the About link, in the sidebar and the Drawer.
- * Where signing in is off, a note about the list stands above the About link. With no groups the
- * note goes, and on Home the sidebar's New group too (newGroupOnPage); while
- * the list is not read yet both stay, or they would jump in for everyone who
- * has groups.
+ * Logo, New group, Groups (Home, with every group) over the ones opened last,
+ * who is signed in or the offer to sign in, the theme choice and the About
+ * link, in the sidebar and the Drawer. Where signing in is off, a note about
+ * the list stands above the About link. With no groups Groups and the note go,
+ * and on Home the sidebar's New group too (newGroupOnPage); while the list is
+ * not read yet all three stay, or they would jump in for everyone who has
+ * groups.
  */
 export function NavContent({
   account,
   groups,
   currentId,
+  onHome = false,
   newGroupOnPage = false,
   onNavigate,
 }: NavContentProps) {
   const noGroups = groups?.length === 0;
-  // Rendered twice (sidebar and Drawer), so no fixed id.
-  const headingId = useId();
-  const listId = useId();
-  const [expanded, setExpanded] = useState(false);
   return (
     <nav aria-label="Groups" className="flex flex-1 flex-col gap-6">
       <LogoLink onNavigate={onNavigate} />
@@ -260,50 +263,54 @@ export function NavContent({
           New group
         </DialogLink>
       )}
-      {groups && groups.length > 0 && (
-        <section aria-labelledby={headingId} className="flex flex-col gap-2">
-          <h2 id={headingId} className="px-3 text-sm font-semibold text-muted">
-            Your groups
-          </h2>
-          <ul id={listId} className="flex flex-col gap-1">
-            {shownGroups(groups, expanded, currentId).map((group) => {
-              const current = group.id === currentId;
-              return (
-                <li key={group.id}>
-                  <DialogLink
-                    href={`/groups/${group.id}`}
-                    aria-current={current ? "page" : undefined}
-                    // The name stops at 2 lines; the whole name on hover.
-                    title={group.name}
-                    onClick={onNavigate}
-                    className={cx(
-                      // The time goes under the name, so a long name gets the
-                      // row's whole width.
-                      "flex min-h-11 flex-col justify-center rounded-md px-3 py-2 text-ink hover:bg-field",
-                      FOCUS_RING,
-                      current && "bg-field font-semibold",
-                    )}
-                  >
-                    {/* leading-7: the clamp cuts off what sticks out of a
-                        line, and Burmese needs more than 24px. */}
-                    <span className="line-clamp-2 leading-7 break-words">
-                      {group.name}
-                    </span>
-                    <UpdatedDay updatedAt={group.updatedAt} />
-                  </DialogLink>
-                </li>
-              );
-            })}
-          </ul>
-          {shownGroups(groups, false, currentId).length < groups.length && (
-            <GroupsFoldButton
-              listId={listId}
-              count={groups.length}
-              expanded={expanded}
-              onExpandedChange={setExpanded}
-            />
+      {!noGroups && (
+        <div className="flex flex-col gap-1">
+          <DialogLink
+            href="/"
+            aria-current={onHome ? "page" : undefined}
+            onClick={onNavigate}
+            className={cx(
+              "flex min-h-11 items-center gap-3 rounded-md px-3 text-ink hover:bg-field",
+              FOCUS_RING,
+              onHome ? "bg-field font-semibold" : "font-medium",
+            )}
+          >
+            <UsersIcon />
+            Groups
+          </DialogLink>
+          {groups && (
+            <ul aria-label="Recent groups" className="flex flex-col gap-1">
+              {navGroups(groups, currentId).map((group) => {
+                const current = group.id === currentId;
+                return (
+                  <li key={group.id}>
+                    <DialogLink
+                      href={`/groups/${group.id}`}
+                      aria-current={current ? "page" : undefined}
+                      // The name stops at 2 lines; the whole name on hover.
+                      title={group.name}
+                      onClick={onNavigate}
+                      className={cx(
+                        // pl-11: in line with the word Groups, after its icon.
+                        "flex min-h-11 flex-col justify-center rounded-md py-2 pr-3 pl-11 hover:bg-field",
+                        FOCUS_RING,
+                        current
+                          ? "bg-field font-semibold text-ink"
+                          : "text-muted",
+                      )}
+                    >
+                      {/* leading-7: the clamp cuts off what sticks out of a
+                          line, and Burmese needs more than 24px. */}
+                      <span className="line-clamp-2 leading-7 break-words">
+                        {group.name}
+                      </span>
+                    </DialogLink>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </section>
+        </div>
       )}
       <div className="mt-auto flex flex-col gap-4">
         {account?.account ? (
@@ -319,8 +326,8 @@ export function NavContent({
         <div className="flex flex-col gap-1">
           {!noGroups && !account?.enabled && (
             <p className="text-sm text-muted">
-              This list is only in this browser and can be cleared. Keep each
-              group&apos;s link in your chat.
+              Your list of groups is only in this browser and can be cleared.
+              Keep each group&apos;s link in your chat.
             </p>
           )}
           <AboutLink onNavigate={onNavigate} />
