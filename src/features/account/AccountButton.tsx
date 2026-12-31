@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { ArrowLeftIcon, TrashIcon } from "@/components/Icons";
 import { CONNECTION_ERROR } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
-import { useToast } from "@/components/Toast";
+import { useToast, type ShowToast } from "@/components/Toast";
 import { cx } from "@/lib/cx";
 import { initials } from "@/lib/initials";
 import { appError } from "@/lib/appError";
@@ -41,17 +41,27 @@ const NOT_LEFT: LeaveState = { error: null, left: null };
 /**
  * Signing out empties this device's list, so what the account does not have
  * yet goes there first; if that fails the person stays signed in, or a group's
- * only link would be gone.
+ * only link would be gone. For the same reason the list stays when the session
+ * had already ended: the account may be deleted. The check then takes the
+ * account's row and this dialog off the page, so a toast says it.
  */
-const saveThenSignOut = async (): Promise<Result<null>> =>
-  (await accountSync.check()) === "failed"
-    ? fail(
-        appError(
-          "UNEXPECTED",
-          "Could not save this device's groups to your account, so you are still signed in. Check your connection and try again.",
-        ),
-      )
-    : signOutAction();
+async function saveThenSignOut(showToast: ShowToast): Promise<Result<null>> {
+  const outcome = await accountSync.check();
+  if (outcome === "signed-in") return signOutAction();
+  if (outcome === "signed-out") {
+    showToast(
+      "You were already signed out. The list on this device was kept.",
+      "failed",
+    );
+    return fail(appError("NOT_FOUND", "Not signed in"));
+  }
+  return fail(
+    appError(
+      "UNEXPECTED",
+      "Could not save this device's groups to your account, so you are still signed in. Check your connection and try again.",
+    ),
+  );
+}
 
 /** Who is signed in, under the groups list; opens the account's dialog. */
 export function AccountButton({
@@ -110,9 +120,10 @@ function AccountDialog({
   onNavigate?: () => void;
 }) {
   const formId = useId();
+  const showToast = useToast();
   const [view, setView] = useState<AccountView>("account");
   const [signOut, signOutNow, signingOut] = useActionState(
-    leaving(saveThenSignOut, "signed-out"),
+    leaving(() => saveThenSignOut(showToast), "signed-out"),
     NOT_LEFT,
   );
   const [deletion, deleteNow, deleting] = useActionState(

@@ -47,10 +47,10 @@ export function useAccount(): AccountStatus | undefined {
 export const signInResult = (search: string) =>
   new URLSearchParams(search).get("signin");
 
-/** The page's first check has ended, one way or the other. */
-let checked = false;
-export function firstCheckEnded(): void {
-  checked = true;
+/** For this page load: undefined until SyncAccount has read the address. */
+let arriving: boolean | undefined;
+export function setArriving(now: boolean): void {
+  arriving = now;
   announceRecentGroupsChange(window);
 }
 
@@ -58,7 +58,7 @@ export function firstCheckEnded(): void {
 export function useArrivingAccount(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => !checked && signInResult(window.location.search) === "done",
+    () => arriving ?? signInResult(window.location.search) === "done",
     () => false,
   );
 }

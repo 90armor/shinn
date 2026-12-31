@@ -9,7 +9,11 @@ import {
   updateRecentGroups,
   type RecentGroup,
 } from "@/features/group/recentGroups";
-import { ACCOUNT_KEY, parseAccountStatus } from "./accountStatus";
+import {
+  ACCOUNT_KEY,
+  parseAccountStatus,
+  writeAccountStatus,
+} from "./accountStatus";
 import { createAccountSync } from "./accountSync";
 
 const uuid = (n: number) =>
@@ -302,6 +306,25 @@ describe("a group that went off the device's list", () => {
   });
 });
 
+it("leaves off a new group that was deleted while it was being added", async () => {
+  await sync.check();
+  addGroups.mockImplementationOnce(async () => {
+    updateRecentGroups(getStorage, (list) => forgetGroup(list, HOUSE.id));
+    return [HOUSE];
+  });
+  await change((list) => rememberGroup(list, HOUSE));
+  expect(device()).toEqual([]);
+});
+
+it("brings back a deleted group that the account has again (restored elsewhere)", async () => {
+  account = [BAGAN];
+  putOnDevice([BAGAN]);
+  await sync.check();
+  await change((list) => forgetGroup(list, BAGAN.id));
+  await sync.check();
+  expect(device()).toEqual([BAGAN]);
+});
+
 it("keeps an answer given before the first check has ended", async () => {
   account = [
     { ...BAGAN, me: ME },
@@ -321,6 +344,34 @@ it("keeps an answer given before the first check has ended", async () => {
   await sync.check();
   expect(device().map((g) => g.me)).toEqual([OTHER, OTHER]);
   expect(account.map((g) => g.me)).toEqual([OTHER, OTHER]);
+});
+
+it("keeps such an answer also when that first check failed", async () => {
+  account = [{ ...BAGAN, me: ME }];
+  putOnDevice([{ ...BAGAN, me: ME }]);
+  load.mockRejectedValueOnce(new TypeError("fetch failed"));
+  await sync.check();
+  await change((list) => setMe(list, BAGAN.id, OTHER));
+  await sync.check();
+  expect(device()[0].me).toBe(OTHER);
+  expect(account[0].me).toBe(OTHER);
+});
+
+it("keeps a group deleted, and one renamed, while the account was asked", async () => {
+  account = [BAGAN, OFFICE];
+  putOnDevice([BAGAN, OFFICE]);
+  load.mockImplementationOnce(async () => {
+    const late = answer();
+    updateRecentGroups(getStorage, (list) =>
+      rememberGroup(forgetGroup(list, BAGAN.id), {
+        id: OFFICE.id,
+        name: "New name",
+      }),
+    );
+    return late;
+  });
+  await sync.check();
+  expect(device()).toEqual([{ id: OFFICE.id, name: "New name" }]);
 });
 
 describe("another tab, where the person signed out", () => {
@@ -365,6 +416,19 @@ describe("another tab, where the person signed out", () => {
     expect(await sync.check()).toBe("signed-out");
     expect(device()).toEqual([]);
     expect(parseAccountStatus(stored.get(ACCOUNT_KEY))?.account).toBeNull();
+  });
+
+  it("drops an answer about the one before, once another signed in there", async () => {
+    const aung = { name: "Aung", email: "aung@example.com" };
+    load.mockImplementationOnce(async () => {
+      const late = answer();
+      otherTab.leave({ clearList: true });
+      writeAccountStatus(getStorage, { enabled: true, account: aung });
+      return late;
+    });
+    await sync.check();
+    expect(device()).toEqual([]);
+    expect(parseAccountStatus(stored.get(ACCOUNT_KEY))?.account).toEqual(aung);
   });
 
   it("drops a list that was on its way here", async () => {

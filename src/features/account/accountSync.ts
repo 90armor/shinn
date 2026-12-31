@@ -55,6 +55,11 @@ export function createAccountSync(port: AccountSyncPort) {
   let owner: string | null = null;
   /** Sent, but the server has no such group (deleted): not sent again until the next check. */
   const refused = new Set<string>();
+  /**
+   * The device's list when an answer was first asked for: until one comes, it
+   * shows what was changed on the page meanwhile.
+   */
+  let before: Map<string, RecentGroup> | null = null;
   /** One at a time, so an older answer never lands on a newer one. */
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -95,12 +100,12 @@ export function createAccountSync(port: AccountSyncPort) {
 
   /**
    * Sends what is new here and, when the server said what the account's list is
-   * now, puts both lists together on the device. `fresh`: its answer just now;
-   * with `before`, the device's list as it was when asked.
+   * now, puts both lists together on the device. `fresh`: its answer just now,
+   * and the device's list as it was when asked.
    */
   async function merge(fresh?: {
     groups: readonly RecentGroup[];
-    before: Map<string, RecentGroup>;
+    asked: Map<string, RecentGroup>;
   }): Promise<SyncOutcome> {
     const seen = device();
     let account = fresh ? byId(fresh.groups) : new Map(known);
@@ -109,7 +114,7 @@ export function createAccountSync(port: AccountSyncPort) {
     const isChanged = ({ id, me }: RecentGroup) =>
       known
         ? known.has(id) && known.get(id)?.me !== me
-        : fresh !== undefined && fresh.before.get(id)?.me !== me;
+        : fresh !== undefined && fresh.asked.get(id)?.me !== me;
 
     const unsaved = new Set<string>();
     for (const group of seen) {
@@ -155,11 +160,18 @@ export function createAccountSync(port: AccountSyncPort) {
           const changedHere =
             unsaved.has(group.id) || seenBy.get(group.id)?.me !== group.me;
           const me = changedHere ? group.me : kept.me;
-          return { ...group, name: kept.name, me };
+          // Renamed here since: the answer is older.
+          const { name } = (fresh?.asked ?? seenBy).get(group.id) ?? group;
+          return {
+            ...group,
+            name: name === group.name ? kept.name : group.name,
+            me,
+          };
         });
         for (const [id, group] of account) {
-          // Seen but not here any more: it was deleted during the request.
-          if (!here.has(id) && !seenBy.has(id)) together.push(group);
+          // Not here any more: it was deleted during the request.
+          const wasHere = seenBy.has(id) || fresh?.asked.has(id);
+          if (!here.has(id) && !wasHere) together.push(group);
         }
         const times = [...account.values()].flatMap(({ id, updatedAt }) =>
           updatedAt === undefined ? [] : [[id, updatedAt] as const],
@@ -177,23 +189,28 @@ export function createAccountSync(port: AccountSyncPort) {
     /** Asks who is signed in and, if someone is, brings both lists together. */
     check: () =>
       inTurn(async (): Promise<SyncOutcome> => {
-        const before = byId(device());
-        const asked = person();
+        const asked = (before ??= byId(device()));
+        const whoBefore = person();
         let answer: AccountAnswer;
         try {
           answer = parseAccountAnswer(await port.load());
         } catch {
           return "failed"; // Offline or a server error: all stays as it was.
         }
-        // Signed out meanwhile, here or in another tab: the answer is older.
-        if (asked !== "null" && person() === "null") return "signed-out";
-        store(() => writeAccountStatus(port.getStorage, answer));
         const now = JSON.stringify(answer.account);
+        const stored = person();
+        // Someone signed out or in meanwhile, here or in another tab: the
+        // answer is older. That tab, or the next check, has the newer one.
+        if (stored !== undefined && stored !== whoBefore && stored !== now) {
+          return stored === "null" ? "signed-out" : "failed";
+        }
+        before = null;
+        store(() => writeAccountStatus(port.getStorage, answer));
         if (now !== owner) known = null;
         owner = now;
         if (!answer.account) return "signed-out";
         refused.clear();
-        return merge({ groups: answer.groups, before });
+        return merge({ groups: answer.groups, asked });
       }),
 
     /** The device's list changed: sends a new group or answer, if any. */

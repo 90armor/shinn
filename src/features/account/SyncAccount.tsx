@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useToast } from "@/components/Toast";
 import { subscribeRecentGroups } from "@/features/group/recentGroups";
-import { accountSync, firstCheckEnded, signInResult } from "./useAccount";
+import { accountSync, setArriving, signInResult } from "./useAccount";
 
 /**
  * In the root layout (renders nothing): keeps this device's groups list and
@@ -16,13 +16,16 @@ export function SyncAccount() {
   const showToast = useToast();
   useEffect(() => {
     const signIn = signInResult(window.location.search);
+    if (signIn !== null) {
+      setArriving(signIn === "done");
+      // After this round of effects: Next's router then knows of the change.
+      queueMicrotask(() =>
+        window.history.replaceState(null, "", window.location.pathname),
+      );
+    }
     void accountSync.check().then((outcome) => {
-      firstCheckEnded();
       if (signIn === null) return;
-      // Unless the person went on to another page meanwhile.
-      if (signInResult(window.location.search) !== null) {
-        window.history.replaceState(null, "", window.location.pathname);
-      }
+      setArriving(false);
       if (signIn !== "done" || outcome === "signed-out") {
         showToast("Could not sign in. Please try again.", "failed");
       } else if (outcome === "failed") {

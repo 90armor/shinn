@@ -8,7 +8,7 @@
 
 ## Next
 
-- The user makes the Google client and sets the two keys in Vercel (README › Hosting › Sign in with Google), best just before this merges: the merge's deploy then has them. With no keys nothing about signing in shows, except on the About page.
+- The Google client exists and is In production (user, 2026-12-31). The user sets the two keys in Vercel (README › Hosting › Sign in with Google) just before this merges: the merge's deploy then has them. With no keys nothing about signing in shows, except on the About page.
 - To try with the real Google: Safari and the home screen app on the iPhone, a second device, and a link opened inside Messenger and Viber (the hint to use Safari or Chrome).
 
 ## Lessons

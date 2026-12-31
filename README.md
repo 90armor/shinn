@@ -96,7 +96,7 @@ Never put the token in the repo, a chat or `.env.example`. This repo is public, 
 
 Optional: with no keys set, signing in is off and the rest of the app works. To turn it on, once:
 
-1. console.cloud.google.com: make a project, then under **Google Auth Platform** fill in **Branding** (app name, your email), and set **Audience** to External and publish it (In production). Only the name, email and profile scopes are used.
+1. console.cloud.google.com: make a project, then under **Google Auth Platform** fill in **Branding** (app name, your email, home page `https://shinn-nu.vercel.app`, privacy policy `https://shinn-nu.vercel.app/about`; **Publish app** stays grey until it is complete), and set **Audience** to External and publish it (In production). Only the name, email and profile scopes are used.
 2. **Clients** › **Create client** › Web application. Authorized redirect URI: `https://shinn-nu.vercel.app/api/auth/google/callback`. Copy the client ID and secret.
 3. Vercel › Environment Variables, for **Production** only: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. `https://<site>/api/account` then says `"enabled":true`.
 
