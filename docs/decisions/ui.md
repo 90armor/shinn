@@ -290,6 +290,19 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - The ✕ of a Modal, at every width, and of the Menu is a glass circle like the phone's top buttons. Supersedes its `quiet` look and its equal gap to both edges in the two sections on the ✕ above: it is 21px from the side, clear of the round corner. A toast's and a card's ✕ stay plain.
 - Not tried on an iPhone before the merge.
 
+## Glass like the Claude app
+
+2026-12-31: the user sent the Claude app beside Shinn, whose glass looked like solid cards. Closeups and mockups approved. (claude/liquid-glass-17986912642701)
+
+- Measured on those screenshots: what makes the glass is its edge (a hairline round it, light caught inside at the top and bottom), almost no shadow, a fill lighter than a dark page, and a page that blurs step by step under the bars. So `.glass-float` and the new `.glass-panel` (a Modal and the Menu) share `--glass-rim` and `--glass-hairline` in place of a border, `--shadow-float` is smaller, and `.edge-fade` has two masked blurs under a lighter fade.
+- The fills are `--glass-float` (55% light, 73% dark) and `--glass-panel` (86%): about as clear as keeps text at 4.5:1 over the darkest thing behind (`tokens.test.ts`). Supersedes the 76% `surface` in Floating glass buttons on phones, and in dark the `surface` ground of Pop-ups like iOS's share sheet (now `#222222`).
+- The Menu was a solid full-height panel; it floats now, 8px from the edges and `--sheet-gap` from the bottom, with a Modal's corners and its 30% scrim (it was 40%, under which red text on the glass fell just below 4.5:1).
+- A dialog has no border now, so its ✕ is 20px from the side, not 21px.
+- The "+" and New group stay solid: they are the main action.
+- Not possible in Safari: bending what is behind, as the native glass does (WebKit bug 245510).
+- Solid with "Reduce transparency" and forced colors, as before.
+- Not tried on an iPhone before the merge.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

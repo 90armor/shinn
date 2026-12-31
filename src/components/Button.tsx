@@ -31,9 +31,9 @@ const variantClasses: Record<Variant, string> = {
   // An icon alone with no fill (a toast's ✕, the Share link's copy icon): muted until hover.
   quiet: "text-muted not-disabled:hover:bg-field not-disabled:hover:text-ink",
   // Floats over the page (PhoneTopBar); a dialog's ✕.
-  glass: "glass-float text-ink not-disabled:hover:bg-field",
+  glass: "glass-float text-ink not-disabled:hover:bg-button",
   // One of several icons that share a glass pill.
-  "in-glass": "text-ink not-disabled:hover:bg-field",
+  "in-glass": "text-ink not-disabled:hover:bg-button",
 };
 
 const sizeClasses: Record<Size, string> = {

@@ -22,7 +22,9 @@ describe("PhoneTopBar", () => {
 
   it("starts with no fade and no title, before anything scrolled", () => {
     const html = render({ title: "Office", heading: { current: null } });
-    expect(html).toMatch(/class="edge-fade [^"]*opacity-0"/);
+    expect(html).toMatch(
+      /<div aria-hidden="true" data-off="" class="edge-fade"/,
+    );
     expect(html).not.toContain("Office");
   });
 

@@ -42,9 +42,7 @@ describe("Drawer", () => {
         /<button[^>]*data-drawer-close=""[^>]*>[\s\S]*?<\/button>/,
       )?.[0] ?? "";
     expect(close).toContain('aria-label="Close menu"');
-    expect(close).toContain(
-      "absolute top-[calc(1rem+var(--edge-top))] right-4",
-    );
+    expect(close).toContain("absolute top-4 right-4");
     // A 44px circle, like the Modal's ✕ and the calendar arrows.
     expect(close).toMatch(/class="[^"]*\bsize-11\b[^"]*\brounded-full\b/);
     expect(close).toMatch(

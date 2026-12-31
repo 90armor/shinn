@@ -301,7 +301,7 @@ test.describe("phone menu", () => {
     await openMenu();
     const panel = await drawer.boundingBox();
     if (!panel) throw new Error("drawer has no box");
-    await page.mouse.click(panel.x + 8, panel.y + panel.height - 8);
+    await page.mouse.click(panel.x + 8, panel.y + panel.height / 2);
     await expect(drawer).toBeVisible();
     await page.mouse.click(panel.x + panel.width + 20, 400);
     await expect(drawer).toBeHidden();

@@ -81,6 +81,23 @@ test("a dialog's corners curve like a card's, only larger", async ({
   expect(await corner(sheet)).toEqual(["56px", "superellipse(1.6)"]);
 });
 
+test("the Menu floats, clear of the home line", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await waitForHydration(menu);
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(drawer).toBeVisible();
+  const edges = async () => {
+    const box = (await drawer.boundingBox())!;
+    return [box.x, box.y, box.width, await under(page, drawer)];
+  };
+  expect(await edges()).toEqual([8, 8, 300, 8]);
+  // As a pop-up: 20px over the line (user, 2026-12-31).
+  await setInsets(page, { bottom: HOME_LINE });
+  await expect.poll(edges).toEqual([8, 8, 300, 20]);
+});
+
 test("sideways, the page keeps clear of the notch", async ({ page }) => {
   await page.setViewportSize({ width: 956, height: 440 });
   await createGroup(page);

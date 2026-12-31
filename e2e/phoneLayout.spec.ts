@@ -118,16 +118,16 @@ test.describe("phone layout", () => {
     // First expense through the sheet (Get started card's Add expense).
     const dialog = await openAddExpense(page);
     await expectSheet(page, dialog);
-    // Every corner round, an edge on every side.
+    // Every corner round; its edge is a hairline shadow round every side.
     const edges = await dialog.evaluate((d) => {
       const s = getComputedStyle(d);
       return {
         radius: s.borderRadius,
-        border: s.borderWidth,
+        hairline: s.boxShadow.includes(" 0px 0px 0px 0.5px"),
         fitsAbove: d.getBoundingClientRect().top >= 48,
       };
     });
-    expect(edges).toEqual({ radius: "56px", border: "1px", fitsAbove: true });
+    expect(edges).toEqual({ radius: "56px", hairline: true, fitsAbove: true });
   });
 
   test("a swipe down on the sheet's title closes it; a short one springs back", async ({

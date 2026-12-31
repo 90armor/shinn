@@ -114,7 +114,7 @@ describe("color tokens", () => {
   it("are all declared in the @theme block", () => {
     // A --color-* declared anywhere else (`@theme inline`, `:root`) would
     // skip the dark-value and contrast checks.
-    // `.modal` only swaps a token for its own --color-glass-* one.
+    // `.glass-panel` only swaps a token for its own --color-glass-* one.
     const own = css.replace(
       /--color-([a-z-]+): var\(--color-glass-\1\);/g,
       (line, name) => (tokens.has(name) ? "" : line),
@@ -163,8 +163,22 @@ const mix = (front: string, back: string, share: number) =>
     })
     .join("");
 
-// A Modal's ground is surface at some percent over the blurred, dimmed page
-// (`.modal` in globals.css, the scrim in Modal.tsx). Text must read even over
+/** A `--glass-*` fill in globals.css: its colour and how solid it is. */
+function glassFill(name: string, theme: Theme): { hex: string; share: number } {
+  const value = new RegExp(`--${name}: light-dark\\(([^;]+)\\);`).exec(
+    css,
+  )?.[1];
+  const [light, dark] = [...(value ?? "").matchAll(/rgb\(([^)]+)\)/g)];
+  const [rgb, share] = (theme === "light" ? light : dark)[1].split(" / ");
+  const hex = rgb
+    .split(" ")
+    .map((part) => Number(part).toString(16).padStart(2, "0"))
+    .join("");
+  return { hex: `#${hex}`, share: Number(share) };
+}
+
+// The ground of a Modal and the Menu is see-through over the blurred, dimmed
+// page (`--glass-panel` in globals.css, the scrim in Modal.tsx). Text must read even over
 // the darkest thing there, in dark the lightest: a primary button. Under the
 // blur a 48px high one keeps at most 61% of its colour, erf(24 / (28 × √2)).
 describe("a Modal's glass ground", () => {
@@ -174,7 +188,6 @@ describe("a Modal's glass ground", () => {
   );
   const percent = (pattern: RegExp, source: string) =>
     Number(pattern.exec(source)?.[1]) / 100;
-  const glass = percent(/var\(--color-surface\) (\d+)%, transparent/, css);
   const scrim = percent(/backdrop:bg-scrim\/(\d+)/, modal);
 
   it("gives Safari's bars the same dimmed page (.dim-edge)", () => {
@@ -183,14 +196,33 @@ describe("a Modal's glass ground", () => {
 
   const TEXTS = ["ink", "muted", "owe", "owed", "warning", "danger"];
 
-  it.each(["light", "dark"] as const)("keeps text readable, %s", (theme) => {
+  // Modal.tsx's dimmer and Drawer.tsx's (the Menu).
+  const menuScrim = percent(
+    /backdrop:bg-scrim\/(\d+)/,
+    readFileSync(join(process.cwd(), "src/components/Drawer.tsx"), "utf8"),
+  );
+
+  it.each([
+    ["Modal", "light", scrim],
+    ["Modal", "dark", scrim],
+    ["Menu", "light", menuScrim],
+    ["Menu", "dark", menuScrim],
+  ] as const)("keeps text readable, %s, %s", (_, theme, scrim) => {
     const value = (name: string) => tokens.get(name)![theme];
     const page = mix(value("primary"), value("paper"), 0.61);
+    const glass = glassFill("glass-panel", theme);
     const ground = mix(
-      value("surface"),
+      glass.hex,
       mix(value("scrim"), page, scrim),
-      glass,
+      glass.share,
     );
+    // Over an empty page it is the solid `glass`, which strips in it use.
+    const plain = mix(
+      glass.hex,
+      mix(value("scrim"), value("paper"), scrim),
+      glass.share,
+    );
+    expect(contrast(plain, value("glass"))).toBeLessThan(1.03);
     const low = [
       ...TEXTS.map((name) => [name, ground, TEXT] as const),
       ["focus", ground, NON_TEXT] as const,
@@ -211,19 +243,19 @@ describe("a Modal's glass ground", () => {
 // `.glass-float` floats over the page with no scrim. Its text is ink; at
 // worst a primary button fills all that is under it.
 describe("the floating glass buttons", () => {
-  const share =
-    Number(
-      /@utility glass-float[\s\S]*?background: color-mix\(in srgb, var\(--color-surface\) (\d+)%/.exec(
-        css,
-      )?.[1],
-    ) / 100;
-
   it.each(["light", "dark"] as const)(
     "keep their text readable, %s",
     (theme) => {
       const value = (name: string) => tokens.get(name)![theme];
-      const ground = mix(value("surface"), value("primary"), share);
+      const { hex, share } = glassFill("glass-float", theme);
+      const ground = mix(hex, value("primary"), share);
       expect(contrast(value("ink"), ground)).toBeGreaterThanOrEqual(TEXT);
+
+      // The phone's open tab: 12% ink on that glass (Tabs.tsx). There the page
+      // has faded into paper by a third or more (.edge-fade).
+      const faded = mix(value("paper"), value("primary"), 0.33);
+      const open = mix(value("ink"), mix(hex, faded, share), 0.12);
+      expect(contrast(value("ink"), open)).toBeGreaterThanOrEqual(TEXT);
     },
   );
 });

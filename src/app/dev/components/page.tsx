@@ -175,7 +175,7 @@ export default function ComponentsPage() {
           <Button variant="quiet" aria-label="Close" title="Close" size="icon">
             <CloseIcon />
           </Button>
-          <div className="flex rounded-full p-px glass-float">
+          <div className="flex rounded-full p-0.5 glass-float">
             <Button
               variant="in-glass"
               size="icon"

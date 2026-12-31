@@ -17,7 +17,8 @@ export type DrawerProps = {
 };
 
 /**
- * A full-height panel from the left edge on native <dialog>, like Modal:
+ * A tall glass panel at the left on native <dialog>, like Modal (it floats 8px
+ * from the edges, and from the bottom as a phone's sheet does, `--sheet-gap`):
  * focus trap, Esc and top layer come from the browser. Closes on Esc, the
  * ✕ (named "Close menu"; top right, beside the nav's logo, mockup D-Menu) or
  * a click on the backdrop, and on the browser's Back (`useBackCloses`). A link
@@ -59,12 +60,12 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       // Esc fires "cancel", then "close"; "close" covers both paths.
       onClose={onClose}
       onClick={closeOnBackdrop}
-      className="m-0 h-dvh max-h-none w-[calc(300px+var(--edge-left))] max-w-[85vw] border-r border-border bg-paper p-0 text-ink shadow-modal backdrop:bg-scrim/40"
+      className="glass-panel mt-[calc(0.5rem+var(--edge-top))] mb-0 ml-[max(0.5rem,var(--edge-left))] h-[calc(100dvh-0.5rem-var(--edge-top)-var(--sheet-gap))] max-h-none w-[300px] max-w-[85vw] overflow-clip rounded-modal border-0 p-0 text-ink forced-colors:border backdrop:bg-scrim/30"
     >
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="relative flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pl-[calc(1rem+var(--edge-left))] pt-[calc(1rem+var(--edge-top))] pb-(--bottom-gap) outline-none"
+        className="relative flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-6 outline-none"
       >
         <Button
           variant="glass"
@@ -73,7 +74,7 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
           onClick={onClose}
           data-drawer-close=""
           size="icon"
-          className="absolute top-[calc(1rem+var(--edge-top))] right-4"
+          className="absolute top-4 right-4"
         >
           <CloseIcon />
         </Button>
