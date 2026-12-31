@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, setSessionCookie } from "@/features/account/cookies";
 import { getAccount } from "@/features/account/service";
 import { getDb } from "@/server/db";
@@ -12,6 +12,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * Action: every POST counts towards the host's rate limit (README › Hosting).
  */
 export async function GET(request: NextRequest) {
+  // Before the keys are read: with none at build time, "off" would be
+  // prerendered and served for good (as /api/health).
+  await connection();
   if (!googleConfig()) {
     return NextResponse.json(
       { enabled: false, account: null },

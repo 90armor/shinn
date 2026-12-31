@@ -10,6 +10,12 @@ import { GET as callback } from "./callback/route";
 import { GET as start } from "./start/route";
 
 const shared = vi.hoisted(() => ({ db: undefined as unknown }));
+const connection = vi.hoisted(() => vi.fn(async () => {}));
+// It works only inside a running Next.js.
+vi.mock("next/server", async (original) => ({
+  ...(await original<object>()),
+  connection,
+}));
 vi.mock("@/server/db", async (original) => ({
   ...(await original<object>()),
   getDb: () => shared.db,
@@ -112,6 +118,24 @@ describe("with no Google keys", () => {
     const answer = await account(request("/api/account"));
     expect(await answer.json()).toEqual({ enabled: false, account: null });
   });
+});
+
+// Without this, `next build` runs a GET route once and serves that answer for
+// good: "off", as a build has no keys (seen on 2026-12-31).
+it.each([
+  ["start", start, "/api/auth/google/start"],
+  ["callback", callback, "/api/auth/google/callback"],
+  ["account", account, "/api/account"],
+])("%s waits for a request before it reads the keys", async (_n, GET, path) => {
+  vi.stubEnv("GOOGLE_CLIENT_ID", "");
+  connection.mockImplementationOnce(async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-1");
+  });
+  const answer = await GET(request(path));
+  expect(answer.status).not.toBe(404);
+  if (path === "/api/account") {
+    expect(await answer.json()).toMatchObject({ enabled: true });
+  }
 });
 
 describe("start", () => {

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, setSessionCookie } from "@/features/account/cookies";
 import { signIn, signOut } from "@/features/account/service";
 import { getDb } from "@/server/db";
@@ -17,6 +17,9 @@ import {
  * `?signin=failed` when it did not work, nothing when the person cancelled.
  */
 export async function GET(request: NextRequest) {
+  // Before the keys are read: with none at build time, "off" would be
+  // prerendered and served for good (as /api/health).
+  await connection();
   const config = googleConfig();
   if (!config) return new NextResponse(null, { status: 404 });
 
