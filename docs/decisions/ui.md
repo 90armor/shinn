@@ -303,6 +303,17 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - Solid with "Reduce transparency" and forced colors, as before.
 - Not tried on an iPhone before the merge.
 
+## Confirmations are a card in the middle
+
+2026-12-31: the user sent a recording of the Claude app's sheet and asked whether confirmations should look different from other pop-ups. Mockup approved. (claude/confirm-card-17986936957526)
+
+- Delete expense / group / account, Remove member and Undo payment looked like any other sheet, so "Delete expense?" was easy to press through. They are a Modal with `confirm` now: a card in the middle at every width, with Cancel and the red action (Delete group keeps its Share link field: the way back).
+- Still a view of the same dialog, not a Modal inside another. Cancel does what Back did: it returns to the view it came from (Undo payment: it closes). Focus stays on Cancel, which shares its key with Delete…. No ✕, so while the action is on its way a phone closes it only with the browser's Back.
+- The buttons are one word without icons, since the title names the thing. Supersedes the ← Back and bin icons of Delete reads as danger, outlined pills, chevron in Repeat.
+- `onClose` keeps the confirming view and opening sets the first one, or the card would turn into the sheet while it fades out.
+- The red Undo can come under the row's Undo on a phone, so it ignores the second tap of a double tap (`useRepeatTap`). Delete… and Remove… are at the left, where only Cancel can come.
+- Role `dialog`, not `alertdialog`: the role would have to change while the dialog is open.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

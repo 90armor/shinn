@@ -10,12 +10,7 @@ import {
 } from "react";
 import { AmountText } from "@/components/AmountText";
 import { Button } from "@/components/Button";
-import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
-  PencilIcon,
-  TrashIcon,
-} from "@/components/Icons";
+import { ChevronRightIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Initials } from "@/components/Initials";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -73,7 +68,7 @@ type View = "detail" | "edit" | "delete";
  * the currency small and muted) and a chevron. The Modal has three views, so
  * no Modal ever opens inside another: "detail" (date, amount, who paid, how
  * it is split, each person's part with its note; Delete… and Edit), "edit"
- * (the expense fields, Save, Delete…) and "delete" (a confirmation; Back
+ * (the expense fields, Save, Delete…) and "delete" (a confirmation; Cancel
  * returns to the view it came from). Opening always starts on "detail".
  * Save: success closes the Modal and the page refreshes; an error keeps it
  * open. Delete: success removes the row (refresh), unmounting this; an error
@@ -90,7 +85,7 @@ export function ExpenseItem({
 }: ExpenseItemProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("detail");
-  // Where the delete view's Back goes.
+  // Where the delete view's Cancel goes.
   const [deleteFrom, setDeleteFrom] = useState<"detail" | "edit">("detail");
   // Bumped on every open: the edit <form> remounts, so fields typed but never
   // submitted are dropped (once opened, the Modal keeps its content while
@@ -131,7 +126,7 @@ export function ExpenseItem({
 
   // A finished submit is the only source of a new state object (see
   // AddExpenseForm): no error -> close, error -> (re)open on the view that
-  // shows it, since Close or Delete… may have switched views meanwhile (Back is
+  // shows it, since Close or Delete… may have switched views meanwhile (Cancel is
   // disabled while a delete is pending).
   const [seenEdit, setSeenEdit] = useState(editState);
   // The expense the edit form starts from and says it is based on: taken when
@@ -218,7 +213,8 @@ export function ExpenseItem({
         open={open}
         onClose={() => {
           setOpen(false);
-          setView("detail");
+          // The card closes as it is; opening sets the view.
+          if (view !== "delete") setView("detail");
           setDismissedEdit(editState);
           setDismissedDelete(deleteState);
         }}
@@ -229,9 +225,10 @@ export function ExpenseItem({
               ? "Edit expense"
               : "Delete expense?"
         }
+        confirm={view === "delete"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
-          // Keys: the first button (red Delete… / grey Back) shares one key, so the
+          // Keys: the first button (red Delete… / grey Cancel) shares one key, so the
           // same node stays focused when a keyboard user switches views; its
           // short colour fade between the two is fine. The
           // main buttons get their own keys, so React never turns the primary
@@ -292,8 +289,7 @@ export function ExpenseItem({
                 disabled={deletePending}
                 onClick={() => setView(deleteFrom)}
               >
-                <ArrowLeftIcon />
-                Back
+                Cancel
               </Button>
               <Button
                 key="delete"
@@ -302,8 +298,7 @@ export function ExpenseItem({
                 variant="danger"
                 disabled={deletePending}
               >
-                <TrashIcon />
-                {deletePending ? "Deleting…" : "Delete expense"}
+                {deletePending ? "Deleting…" : "Delete"}
               </Button>
             </>
           )

@@ -375,7 +375,7 @@ test("a group a friend deleted turns into This group was deleted", async ({
   await edit.getByRole("button", { name: "Delete group…" }).click();
   await friend
     .getByRole("dialog", { name: "Delete group?" })
-    .getByRole("button", { name: "Delete group", exact: true })
+    .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect(friend).toHaveURL(/\/$/);
 

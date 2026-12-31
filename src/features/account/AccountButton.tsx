@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useState } from "react";
 import { leaveDialogFirst } from "@/components/backButton";
 import { Button } from "@/components/Button";
-import { ArrowLeftIcon, TrashIcon } from "@/components/Icons";
 import { CONNECTION_ERROR } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
 import { useToast, type ShowToast } from "@/components/Toast";
@@ -122,6 +121,11 @@ function AccountDialog({
   const formId = useId();
   const showToast = useToast();
   const [view, setView] = useState<AccountView>("account");
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setView("account");
+  }
   const [signOut, signOutNow, signingOut] = useActionState(
     leaving(() => saveThenSignOut(showToast), "signed-out"),
     NOT_LEFT,
@@ -144,10 +148,12 @@ function AccountDialog({
         open={open}
         onClose={() => {
           onClose();
-          setView("account");
+          // The card closes as it is; opening sets the view.
+          if (view !== "delete") setView("account");
           setDismissed([signOut, deletion]);
         }}
         title={view === "account" ? "Your account" : "Delete account?"}
+        confirm={view === "delete"}
         actions={
           // Keys as in EditGroupForm: the focus stays on the first button.
           view === "account" ? (
@@ -179,8 +185,7 @@ function AccountDialog({
                 disabled={busy}
                 onClick={() => setView("account")}
               >
-                <ArrowLeftIcon />
-                Back
+                Cancel
               </Button>
               <Button
                 key="delete"
@@ -189,8 +194,7 @@ function AccountDialog({
                 variant="danger"
                 disabled={busy}
               >
-                <TrashIcon />
-                {deleting ? "Deleting…" : "Delete account"}
+                {deleting ? "Deleting…" : "Delete"}
               </Button>
             </>
           )

@@ -69,6 +69,30 @@ describe("Modal", () => {
     );
   });
 
+  // The confirm card (mockup, the user's OK 2026-12-31): Cancel stands in for
+  // the ✕, so nothing else but the actions may close it by touch.
+  describe("confirm", () => {
+    it("has no ✕ and no handle; other dialogs keep both", () => {
+      const card = render({ confirm: true, title: "Delete expense?" });
+      expect(card).toContain('data-confirm=""');
+      expect(card).toContain("Delete expense?</h2>");
+      expect(closeButton(card)).toBe("");
+      expect(card).not.toContain("bg-border-strong");
+
+      const sheet = render();
+      expect(sheet).not.toContain("data-confirm");
+      expect(closeButton(sheet)).not.toBe("");
+      expect(sheet).toContain("bg-border-strong");
+    });
+
+    it("sits in the middle on a phone too, not at the bottom as a sheet", () => {
+      const classes = (html: string) =>
+        html.match(/^<dialog[^>]*class="([^"]*)"/)?.[1] ?? "";
+      expect(classes(render({ confirm: true }))).not.toContain("max-sm:");
+      expect(classes(render())).toContain("max-sm:mb-");
+    });
+  });
+
   // A list has one dialog per row: filled while closed, they were most of a
   // big group's page. That the content stays after a close is E2E.
   describe("lazy", () => {

@@ -199,11 +199,21 @@ test("signing out and deleting say when they fail; deleting asks first and keeps
   await dialog.getByRole("button", { name: "Delete account…" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete account?" });
   await expect(confirm.getByRole("alert")).toHaveCount(0);
-  await confirm.getByRole("button", { name: "Delete account" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(confirm.getByRole("alert")).toHaveText(/^Error: Connection/);
   await page.unroute("/");
 
-  await confirm.getByRole("button", { name: "Delete account" }).click();
+  // Closed on the question, it opens again on the account, not on Delete.
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: /^Su Myat/ }),
+    "Your account",
+  );
+  await dialog.getByRole("button", { name: "Delete account…" }).click();
+  await expect(confirm.getByRole("alert")).toHaveCount(0);
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(toast(page)).toHaveText("Account deleted");
   await expect(confirm).toBeHidden();
   await expect(page.getByText("1 group on this device")).toBeVisible();

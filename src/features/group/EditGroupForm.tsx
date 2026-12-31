@@ -2,12 +2,7 @@
 
 import { useActionState, useCallback, useId, useState } from "react";
 import { Button } from "@/components/Button";
-import {
-  ArrowLeftIcon,
-  LockIcon,
-  PencilIcon,
-  TrashIcon,
-} from "@/components/Icons";
+import { LockIcon, PencilIcon, TrashIcon } from "@/components/Icons";
 import { Input } from "@/components/Input";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
@@ -163,14 +158,16 @@ export function EditGroupForm({
         open={open}
         onClose={() => {
           setOpen(false);
-          setView("edit");
+          // The card closes as it is; opening sets the view.
+          if (view !== "delete") setView("edit");
           setDismissedEdit(editState);
           setDismissedDelete(deleteState);
         }}
         title={view === "edit" ? "Edit group" : "Delete group?"}
+        confirm={view === "delete"}
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={id}.
-          // Keys as in ExpenseItem: the first button (red Delete… / grey Back)
+          // Keys as in ExpenseItem: the first button (red Delete… / grey Cancel)
           // keeps one key so keyboard focus stays on it across views; the
           // main buttons get their own, so Save never morphs into the red one.
           view === "edit" ? (
@@ -201,8 +198,7 @@ export function EditGroupForm({
                 disabled={deleting}
                 onClick={() => setView("edit")}
               >
-                <ArrowLeftIcon />
-                Back
+                Cancel
               </Button>
               <Button
                 key="delete"
@@ -211,8 +207,7 @@ export function EditGroupForm({
                 variant="danger"
                 disabled={deleting}
               >
-                <TrashIcon />
-                {deleting ? "Deleting…" : "Delete group"}
+                {deleting ? "Deleting…" : "Delete"}
               </Button>
             </>
           )
@@ -277,7 +272,9 @@ export function EditGroupForm({
             </form>
             {/* Once the toast is gone, the link is the only way back. The field,
               not a button with CopyByHand: that opens a Modal inside this one. */}
-            <ShareGroup groupId={groupId} justCreated={false} />
+            <div className="text-left">
+              <ShareGroup groupId={groupId} justCreated={false} />
+            </div>
           </div>
         )}
       </Modal>

@@ -256,6 +256,21 @@ body {
         opacity: 1;
       }
     }
+    /* A confirmation (Modal's `confirm`) comes and goes in its place at every
+       width; the animation is for one that a sheet turns into while open. */
+    .modal[data-confirm] {
+      --away: scale(0.94);
+      opacity: 0;
+    }
+    .modal[open][data-confirm] {
+      opacity: 1;
+      animation: confirm-in 200ms var(--modal-ease);
+    }
+    @starting-style {
+      .modal[open][data-confirm] {
+        opacity: 0;
+      }
+    }
     @starting-style {
       .modal[open] {
         transform: var(--away);
@@ -271,6 +286,13 @@ body {
         }
       }
     }
+  }
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 

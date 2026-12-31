@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { UndoIcon } from "@/components/Icons";
 import { keepFormOnFailure } from "@/components/keepFormOnFailure";
 import { Modal } from "@/components/Modal";
+import { useRepeatTap } from "@/components/repeatTap";
 import { useToastOnSuccess } from "@/components/Toast";
 import { undoPaymentAction } from "./actions";
 import {
@@ -36,6 +37,7 @@ export function UndoPaymentForm({
   line,
 }: UndoPaymentFormProps) {
   const [open, setOpen] = useState(false);
+  const isRepeatTap = useRepeatTap();
   const formId = useId();
   const [state, formAction, pending] = useActionState(
     useToastOnSuccess(
@@ -82,17 +84,33 @@ export function UndoPaymentForm({
           setDismissed(state);
         }}
         title="Undo payment?"
+        confirm
         actions={
           // Outside the <form> (Modal footer), so tied to it with form={formId}.
-          <Button
-            type="submit"
-            form={formId}
-            variant="danger"
-            disabled={pending}
-          >
-            <UndoIcon />
-            {pending ? "Undoing…" : "Undo payment"}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setOpen(false);
+                setDismissed(state);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="danger"
+              disabled={pending}
+              // The card can come with this under the row's Undo.
+              onClick={(event) => {
+                if (isRepeatTap()) event.preventDefault();
+              }}
+            >
+              {pending ? "Undoing…" : "Undo"}
+            </Button>
+          </>
         }
       >
         <form id={formId} action={formAction} className="flex flex-col gap-4">
