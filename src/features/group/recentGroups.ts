@@ -29,8 +29,10 @@ export type RecentGroup = Readonly<{
 export const RECENT_GROUPS_KEY = "shinn.recentGroups";
 /** How many groups this device remembers, as many as an account; the oldest opened goes first. */
 export const RECENT_GROUPS_MAX = 500;
-/** How many a groups list shows before "Show all N". */
+/** How many Home shows before "Show all N". */
 export const GROUPS_SHOWN = 10;
+/** How many the sidebar and the Menu show under Groups: the ones opened last. */
+export const NAV_GROUPS_SHOWN = 3;
 /** The most groups one overview request asks for: each loads its whole group. */
 export const GROUPS_OVERVIEW_MAX = 10;
 
@@ -143,21 +145,33 @@ export function byLastUpdated(list: readonly RecentGroup[]): RecentGroup[] {
 }
 
 /**
- * The rows a groups list shows: the first GROUPS_SHOWN, or all when expanded.
- * The open group (`currentId`), when folded away, is added as the last row, so
- * its mark never goes missing. One hidden group is shown instead: "Show all N"
- * would take the room of the row it hides.
+ * The rows Home shows: the first GROUPS_SHOWN, or all when expanded. One
+ * hidden group is shown instead: "Show all N" would take the room of the row
+ * it hides.
  */
 export function shownGroups(
   list: readonly RecentGroup[],
   expanded: boolean,
-  currentId: string | null = null,
 ): readonly RecentGroup[] {
-  if (expanded) return list;
-  const shown = list.filter(
-    (g, index) => index < GROUPS_SHOWN || g.id === currentId,
-  );
-  return shown.length + 1 >= list.length ? list : shown;
+  return expanded || list.length <= GROUPS_SHOWN + 1
+    ? list
+    : list.slice(0, GROUPS_SHOWN);
+}
+
+/**
+ * The groups under the nav's Groups: the ones opened last. The open group is
+ * the first of them, unless others were opened since in another tab; then it
+ * takes the last place, so its mark never goes missing.
+ */
+export function navGroups(
+  list: readonly RecentGroup[],
+  currentId: string | null,
+): readonly RecentGroup[] {
+  const shown = list.slice(0, NAV_GROUPS_SHOWN);
+  const current = list.find((g) => g.id === currentId);
+  return current && !shown.includes(current)
+    ? [...shown.slice(0, -1), current]
+    : shown;
 }
 
 /**

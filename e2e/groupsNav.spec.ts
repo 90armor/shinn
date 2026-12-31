@@ -41,9 +41,8 @@ test.describe("desktop sidebar", () => {
     const first = nav.getByRole("link", { name: "E2E nav first" });
     const second = nav.getByRole("link", { name: "E2E nav second" });
 
-    await expect(
-      nav.getByRole("heading", { name: "Your groups" }),
-    ).toBeVisible();
+    const groups = nav.getByRole("link", { name: "Groups", exact: true });
+    await expect(groups).not.toHaveAttribute("aria-current");
     await expect(second).toHaveAttribute("aria-current", "page");
     await expect(first).not.toHaveAttribute("aria-current");
     // The phone bar is not drawn at this width.
@@ -87,8 +86,12 @@ test.describe("desktop sidebar", () => {
       nav.getByRole("link", { name: "E2E nav renamed" }),
     ).not.toHaveAttribute("aria-current");
 
-    await nav.getByRole("link", { name: "Shinn home" }).click();
+    await groups.click();
     await expect(page).toHaveURL("/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your groups" }),
+    ).toBeVisible();
+    await expect(groups).toHaveAttribute("aria-current", "page");
     await expect(second).toHaveAttribute("href", `/groups/${secondId}`);
   });
 
@@ -97,7 +100,7 @@ test.describe("desktop sidebar", () => {
   }) => {
     const nav = page.getByRole("navigation", { name: "Groups" });
     const newGroup = nav.getByRole("link", { name: "New group" });
-    const note = nav.getByText("This list is only in this browser");
+    const note = nav.getByText("only in this browser");
 
     await page.goto("/");
     await expect(
@@ -105,6 +108,9 @@ test.describe("desktop sidebar", () => {
     ).toBeVisible();
     await expect(newGroup).toHaveCount(0);
     await expect(note).toHaveCount(0);
+    await expect(
+      nav.getByRole("link", { name: "Groups", exact: true }),
+    ).toHaveCount(0);
 
     // Another page has no such button of its own.
     await page.goto("/about");
@@ -122,9 +128,9 @@ test.describe("desktop sidebar", () => {
 
   // The HTML itself: with JavaScript off a browser shows only the Suspense
   // fallback, not the server render of the nav that replaces it. With New
-  // group and the note left out here, they would jump in after hydration for
+  // group, Groups and the note left out here, they would jump in after hydration for
   // everyone who has groups.
-  test("the server's HTML has New group and the note in every copy of the nav", async ({
+  test("the server's HTML has New group, Groups and the note in every copy of the nav", async ({
     request,
   }) => {
     const html = await (await request.get("/")).text();
@@ -133,71 +139,61 @@ test.describe("desktop sidebar", () => {
     expect(navs.length).toBeGreaterThanOrEqual(2);
     for (const nav of navs) {
       expect(nav).toContain('href="/groups/new"');
-      expect(nav).toContain("This list is only in this browser");
+      expect(nav).toContain("</svg>Groups</a>");
+      expect(nav).toContain("only in this browser");
     }
   });
 
-  test("shows each group's last-updated day and lists the last updated first; opening a group changes neither", async ({
+  test("Home lists the last updated first with its day; opening a group changes neither, and moves it to the top of the sidebar's 3", async ({
     page,
   }) => {
     const nav = page.getByRole("navigation", { name: "Groups" });
-    // Unique per run: the e2e DB and this browser's list keep older groups.
-    const tag = Date.now().toString(36);
-    const older = `E2E dated older ${tag}`;
-    const newer = `E2E dated newer ${tag}`;
-    await createGroup(page, older);
-    await createGroup(page, newer);
-    const ourGroups = nav
-      .getByRole("link")
-      .filter({ hasText: new RegExp(`E2E dated .* ${tag}`) });
-    await expect(ourGroups).toHaveText([
-      new RegExp(`^${newer}`),
-      new RegExp(`^${older}`),
+    const inNav = nav.getByRole("listitem");
+    const home = page
+      .getByRole("main")
+      .getByRole("region", { name: "Your groups" })
+      .getByRole("link", { name: /E2E dated/ });
+    for (const name of ["one", "two", "three", "four"])
+      await createGroup(page, `E2E dated ${name}`);
+    // The 3 opened last, without the first one.
+    await expect(inNav).toHaveText([
+      "E2E dated four",
+      "E2E dated three",
+      "E2E dated two",
     ]);
 
+    // A home row also holds the initials, the summary line and the status.
     // Updated today: the local time, "2:05 PM" (the format is unit-tested).
-    const today = /^\d{1,2}:\d{2} [AP]M$/;
-    await expect(ourGroups.first().locator("time")).toHaveText(today);
+    const row = (name: string) =>
+      new RegExp(`E2E dated ${name}.*\\d{1,2}:\\d{2} [AP]M`);
+    await nav.getByRole("link", { name: "Groups", exact: true }).click();
+    await expect(home).toHaveText(["four", "three", "two", "one"].map(row));
 
-    // Opening the older group is not an update: the order stays.
-    const olderLink = nav.getByRole("link", { name: older });
-    await waitForHydration(olderLink);
-    await olderLink.click();
+    // Opening the first group is not an update: only the sidebar moves.
+    await home.last().click();
     await expect(
-      page.getByRole("heading", { level: 1, name: older }),
+      page.getByRole("heading", { level: 1, name: "E2E dated one" }),
     ).toBeVisible();
-    await expect(ourGroups).toHaveText([
-      new RegExp(`^${newer}`),
-      new RegExp(`^${older}`),
+    await expect(inNav).toHaveText([
+      "E2E dated one",
+      "E2E dated four",
+      "E2E dated three",
     ]);
+    await nav.getByRole("link", { name: "Groups", exact: true }).click();
+    await expect(home).toHaveText(["four", "three", "two", "one"].map(row));
 
-    // Renaming it is: it moves to the top without a reload.
-    const renamed = `E2E dated renamed ${tag}`;
+    // Renaming it is: it moves to the top of Home without a reload.
+    await home.last().click();
     const dialog = await openDialog(
       page,
       page.getByRole("button", { name: "Edit group" }),
       "Edit group",
     );
-    await dialog.getByLabel("Group name").fill(renamed);
+    await dialog.getByLabel("Group name").fill("E2E dated renamed");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
-    await expect(ourGroups).toHaveText([
-      new RegExp(`^${renamed}`),
-      new RegExp(`^${newer}`),
-    ]);
-
-    // The home page list has the same order and dates.
-    await nav.getByRole("link", { name: "Shinn home" }).click();
-    const recent = page
-      .getByRole("main")
-      .getByRole("region", { name: "Your groups" })
-      .getByRole("link")
-      .filter({ hasText: new RegExp(`E2E dated .* ${tag}`) });
-    // A home row also holds the initials, the summary line and the status.
-    await expect(recent).toHaveText([
-      new RegExp(`${renamed}.*\\d{1,2}:\\d{2} [AP]M`),
-      new RegExp(`${newer}.*\\d{1,2}:\\d{2} [AP]M`),
-    ]);
+    await nav.getByRole("link", { name: "Groups", exact: true }).click();
+    await expect(home).toHaveText(["renamed", "four", "three", "two"].map(row));
   });
 
   test("a change made on another device moves the group up after a reload", async ({
@@ -305,6 +301,12 @@ test.describe("phone menu", () => {
     await expect(drawer).toBeVisible();
     await page.mouse.click(panel.x + panel.width + 20, 400);
     await expect(drawer).toBeHidden();
+
+    // Groups on Home, already the page behind: it closes, and Home stays.
+    await openMenu();
+    await drawer.getByRole("link", { name: "Groups", exact: true }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page).toHaveURL("/");
 
     // Following a link closes it.
     await openMenu();

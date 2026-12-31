@@ -123,7 +123,6 @@ test("a visited group is listed on the home page and the link opens it", async (
   await waitForRecent(page, id, true);
 
   await page.goto("/");
-  // In main: the sidebar has a "Your groups" region too (from md).
   const recent = page
     .getByRole("main")
     .getByRole("region", { name: "Your groups" });
@@ -180,7 +179,7 @@ test("a 12th group drops none: Show all on Home reaches the oldest, with its sum
     (await bar.boundingBox())!.y,
   );
 
-  // Open, it is marked in the sidebar though not among the first 10 there.
+  // Open, it is the first group in the sidebar, marked: the one opened last.
   await showAll.click();
   await row.click();
   await expect(page).toHaveURL(new RegExp(`/groups/${oldest}$`));
@@ -188,7 +187,9 @@ test("a 12th group drops none: Show all on Home reaches the oldest, with its sum
   await expect(
     page
       .getByRole("navigation", { name: "Groups" })
-      .getByRole("link", { name: /E2E oldest/ }),
+      .getByRole("listitem")
+      .first()
+      .getByRole("link", { name: "E2E oldest", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 });
 
@@ -215,7 +216,6 @@ test("a missing group shows the custom 404 and leaves the recent list", async ({
   await waitForRecent(page, gone, false);
 
   await page.getByRole("link", { name: "Go to your groups" }).click();
-  // In main: the sidebar has a "Your groups" region too (from md).
   const recent = page
     .getByRole("main")
     .getByRole("region", { name: "Your groups" });

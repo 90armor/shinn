@@ -47,7 +47,7 @@ export function SignIn({ kind }: SignInProps) {
       {kind === "nav" && (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">
-            This list is only in this browser. Sign in to keep it on every
+            Your groups are only in this browser. Sign in to keep them on every
             device.
           </p>
           {button}

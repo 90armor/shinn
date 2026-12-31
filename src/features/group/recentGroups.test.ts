@@ -15,6 +15,7 @@ import {
   refreshUpdatedAt,
   rememberGroup,
   setMe,
+  navGroups,
   shownGroups,
   subscribeRecentGroups,
   updateRecentGroups,
@@ -296,21 +297,21 @@ describe("shownGroups", () => {
   it("shows all when expanded", () => {
     expect(shownGroups(groups(23), true)).toEqual(groups(23));
   });
+});
 
-  it("adds the open group as the last row when it is folded away", () => {
-    expect(shownGroups(groups(23), false, groupId(20))).toEqual([
-      ...groups(10),
-      group(20),
-    ]);
+describe("navGroups", () => {
+  it("is the first 3, in order, also when the open group is one of them", () => {
+    expect(navGroups(groups(4), null)).toEqual(groups(3));
+    expect(navGroups(groups(4), groupId(2))).toEqual(groups(3));
+    expect(navGroups(groups(2), null)).toEqual(groups(2));
   });
 
-  it("adds nothing for an open group already shown or not in the list", () => {
-    expect(shownGroups(groups(23), false, groupId(3))).toEqual(groups(10));
-    expect(shownGroups(groups(23), false, groupId(99))).toEqual(groups(10));
+  it("gives the last place to the open group when 3 others were opened since", () => {
+    expect(navGroups(groups(9), groupId(7))).toEqual([...groups(2), group(7)]);
   });
 
-  it("shows all 12, in order, when the open group would leave one hidden", () => {
-    expect(shownGroups(groups(12), false, groupId(12))).toEqual(groups(12));
+  it("adds nothing for an open group that is not in the list", () => {
+    expect(navGroups(groups(9), groupId(99))).toEqual(groups(3));
   });
 });
 

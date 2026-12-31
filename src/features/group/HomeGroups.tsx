@@ -212,7 +212,6 @@ function GroupsList({
           count={count}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
-          fullWidth
         />
       )}
       {/* The sidebar has the offer or the note, and the About link, from md. */}
