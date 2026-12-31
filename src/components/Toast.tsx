@@ -102,7 +102,7 @@ export function toastOnSuccess<S extends { error: unknown }>(
  * of the page is inert (no clicks, hidden from screen readers), and nothing
  * can sit above the top layer, so the toast is rendered inside that dialog.
  */
-function topModalDialog(): Element | null {
+export function topModalDialog(): Element | null {
   try {
     const open = document.querySelectorAll("dialog:modal");
     return open.length > 0 ? open[open.length - 1] : null;

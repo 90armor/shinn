@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { topModalDialog } from "@/components/Toast";
 
 /**
  * Keeps the iPhone's status bar in the page's colour when the theme changes.
@@ -9,14 +10,16 @@ import { useEffect } from "react";
  * bar of the home screen app stayed white over the dark page. So each change
  * adds a strip in the page's colour (`.status-bar` in globals.css) for two
  * frames. A change while the app is in the background gets its strip when the
- * app comes back. E2E covers it, up to what iOS makes of it. Apple does not document it (docs/decisions/ui.md › Status bar follows the
- * theme). It renders nothing.
+ * app comes back, and one in an open dialog (the Theme choice in the Menu) gets
+ * another when that closes: with a dialog open, iOS kept the old colour. E2E
+ * covers it, up to what iOS makes of it. Apple does not document it
+ * (docs/decisions/ui.md › Status bar follows the theme). It renders nothing.
  */
 export function RefreshStatusBar(): null {
   useEffect(() => {
     let strip: HTMLElement | null = null;
     let frame = 0;
-    let changedWhileHidden = false;
+    let again = false;
 
     function clear() {
       cancelAnimationFrame(frame);
@@ -26,19 +29,22 @@ export function RefreshStatusBar(): null {
 
     function refresh() {
       clear();
-      changedWhileHidden = document.visibilityState === "hidden";
-      if (changedWhileHidden) return;
+      const hidden = document.visibilityState === "hidden";
+      const dialog = topModalDialog();
+      again = hidden || dialog !== null;
+      if (hidden) return;
       strip = document.createElement("div");
       strip.className = "status-bar";
       strip.dataset.statusBar = "";
       strip.ariaHidden = "true";
-      // Over an open dialog only the top layer is on top.
-      const overDialog =
-        "popover" in HTMLElement.prototype &&
-        document.querySelector("dialog[open]") !== null;
-      if (overDialog) strip.popover = "manual";
-      document.body.append(strip);
-      if (overDialog) strip.showPopover();
+      if (dialog && "popover" in strip) {
+        // Only the top layer is over a dialog, and what is outside it is inert.
+        strip.popover = "manual";
+        dialog.append(strip);
+        strip.showPopover();
+      } else {
+        document.body.append(strip);
+      }
       // The first callback can still come before the strip is painted.
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
@@ -48,7 +54,7 @@ export function RefreshStatusBar(): null {
     }
 
     function refreshIfMissed() {
-      if (changedWhileHidden) refresh();
+      if (again) refresh();
     }
 
     const osTheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -60,10 +66,13 @@ export function RefreshStatusBar(): null {
     });
     osTheme.addEventListener("change", refresh);
     document.addEventListener("visibilitychange", refreshIfMissed);
+    // "close" does not bubble, but it can be captured.
+    document.addEventListener("close", refreshIfMissed, true);
     return () => {
       choice.disconnect();
       osTheme.removeEventListener("change", refresh);
       document.removeEventListener("visibilitychange", refreshIfMissed);
+      document.removeEventListener("close", refreshIfMissed, true);
       clear();
     };
   }, []);
