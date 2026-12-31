@@ -518,7 +518,10 @@ describe("the group copy holds every table and column", () => {
       "ExpenseParticipant",
       "Group",
       "Member",
+      "Session", // accounts: not part of a group
       "Settlement",
+      "User",
+      "UserGroup", // keeps its row while the group is deleted
     ]);
   });
 
