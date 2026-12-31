@@ -55,7 +55,8 @@ export async function GET(request: NextRequest) {
   const session = await signIn(getDb(), claims.value);
   if (!session.ok) return home("?signin=failed");
 
-  // The session this one replaces in the cookie would otherwise live on.
+  // The session this one replaces in the cookie would otherwise live on. If
+  // this fails it is logged, and that session ends by itself in 90 days.
   await signOut(getDb(), request.cookies.get(SESSION_COOKIE)?.value);
   const response = home();
   const { token, expiresAt } = session.value;

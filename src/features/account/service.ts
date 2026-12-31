@@ -161,11 +161,25 @@ export async function deleteAccount(
   }
 }
 
+/** Looks up the members these answers name; the check it returns says whether one is in that group. */
+async function membersNamed(
+  tx: Tx,
+  answers: readonly { groupId: string; me?: string | null }[],
+): Promise<(groupId: string, me: string | null | undefined) => boolean> {
+  const rows = await tx.member.findMany({
+    where: { id: { in: answers.flatMap(({ me }) => me ?? []) } },
+    select: { id: true, groupId: true },
+  });
+  const groupOf = new Map(rows.map(({ id, groupId }) => [id, groupId]));
+  return (groupId, me) => !!me && groupOf.get(me) === groupId;
+}
+
 /**
  * Puts groups on the account's list, the one opened last first; those already
- * there stay. An answer to "Who are you?" fills in a missing one and never
- * replaces one. Ids with no group, and answers that are no member of their
- * group, are left out. Past ACCOUNT_GROUPS_MAX those opened longest ago go.
+ * there stay, and move to that order. An answer to "Who are you?" fills in a
+ * missing one (or one whose member was removed since) and never replaces one.
+ * Ids with no group, and answers that are no member of their group, are left
+ * out. Past ACCOUNT_GROUPS_MAX those opened longest ago go.
  */
 export async function addAccountGroups(
   db: PrismaClient,
@@ -182,53 +196,38 @@ export async function addAccountGroups(
       if (!session) return signedOut();
       const { userId } = session;
 
-      const ids = parsed.value.map(({ id }) => id);
       const groups = await tx.group.findMany({
-        where: { id: { in: ids } },
+        where: { id: { in: parsed.value.map(({ id }) => id) } },
         select: { id: true },
       });
-      const members = await tx.member.findMany({
-        where: {
-          groupId: { in: ids },
-          id: { in: parsed.value.flatMap(({ me }) => me ?? []) },
-        },
-        select: { id: true, groupId: true },
-      });
-      const groupOf = new Map(members.map((m) => [m.id, m.groupId]));
-      const answerOf = (id: string, me: string | null | undefined) => ({
-        me: me && groupOf.get(me) === id ? me : null,
-        meHidden: me === null,
-      });
-
       const known = new Set(groups.map(({ id }) => id));
       const stored = await tx.userGroup.findMany({
-        where: { userId, groupId: { in: ids } },
+        where: { userId, groupId: { in: [...known] } },
       });
       const storedBy = new Map(stored.map((row) => [row.groupId, row]));
+      const isMember = await membersNamed(tx, [
+        ...stored,
+        ...parsed.value.map(({ id, me }) => ({ groupId: id, me })),
+      ]);
 
-      const added: Prisma.UserGroupCreateManyInput[] = [];
-      const seen = new Set<string>();
+      const rows = new Map<string, Prisma.UserGroupCreateManyInput>();
       for (const [index, { id, me }] of parsed.value.entries()) {
-        if (!known.has(id) || seen.has(id)) continue;
-        seen.add(id);
-        const answer = answerOf(id, me);
-        const row = storedBy.get(id);
-        if (!row) {
-          const openedAt = new Date(now.getTime() - index);
-          added.push({ userId, groupId: id, openedAt, ...answer });
-        } else if (
-          row.me === null &&
-          !row.meHidden &&
-          (answer.me !== null || answer.meHidden)
-        ) {
-          await tx.userGroup.update({ where: { id: row.id }, data: answer });
-        }
+        if (!known.has(id) || rows.has(id)) continue;
+        const old = storedBy.get(id);
+        const keepOld = old && (old.meHidden || isMember(id, old.me));
+        rows.set(id, {
+          userId,
+          groupId: id,
+          openedAt: new Date(now.getTime() - index),
+          me: keepOld ? old.me : isMember(id, me) ? me : null,
+          meHidden: keepOld ? old.meHidden : me === null,
+        });
       }
-      await tx.userGroup.updateMany({
+      // Written anew, not updated one by one: each query is a trip to Turso.
+      await tx.userGroup.deleteMany({
         where: { id: { in: stored.map(({ id }) => id) } },
-        data: { openedAt: now },
       });
-      await tx.userGroup.createMany({ data: added });
+      await tx.userGroup.createMany({ data: [...rows.values()] });
 
       const overflow = await tx.userGroup.findMany({
         where: { userId },
@@ -296,6 +295,7 @@ export async function listAccountGroups(
           });
         }
 
+        const isMember = await membersNamed(tx, rows);
         return ok(
           rows.flatMap(({ groupId, me, meHidden }) => {
             const group = groupBy.get(groupId);
@@ -304,7 +304,8 @@ export async function listAccountGroups(
               id: group.id,
               name: group.name,
               updatedAt: group.activities[0]?.createdAt ?? group.createdAt,
-              ...(me !== null ? { me } : meHidden && { me: null }),
+              // Not one who was removed since: they are asked again.
+              ...(isMember(groupId, me) ? { me } : meHidden && { me: null }),
             };
           }),
         );

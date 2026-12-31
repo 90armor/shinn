@@ -6,6 +6,7 @@ import {
   renameGroup,
   restoreGroup,
 } from "@/features/group/service";
+import { addMember, removeMember } from "@/features/member/service";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { ACCOUNT_GROUPS_MAX } from "./schema";
@@ -230,7 +231,8 @@ describe("the account's groups", () => {
     vi.setSystemTime(START + 1000);
     value(await addAccountGroups(db, token, [{ id: b.id }, { id: c.id }]));
 
-    expect((await names(token)).sort()).toEqual(["A", "B", "C"]);
+    // The order just sent comes first.
+    expect(await names(token)).toEqual(["B", "C", "A"]);
     expect(await db.userGroup.count()).toBe(3);
   });
 
@@ -291,8 +293,23 @@ describe("the account's groups", () => {
   it("does not take a member of another group for an answer", async () => {
     const [a, b] = [await group("A"), await group("B")];
     const token = await tokenOf(SU);
-    value(await addAccountGroups(db, token, [{ id: a.id, me: b.su }]));
+    value(
+      await addAccountGroups(db, token, [{ id: a.id, me: b.su }, { id: b.id }]),
+    );
+    for (const row of await listed(token)) expect(row).not.toHaveProperty("me");
+  });
+
+  it("asks again when the member they were is removed", async () => {
+    const a = await group("A");
+    const token = await tokenOf(SU);
+    value(await addAccountGroups(db, token, [{ id: a.id, me: a.su }]));
+    value(await removeMember(db, { groupId: a.id, memberId: a.su }));
     expect((await listed(token))[0]).not.toHaveProperty("me");
+
+    value(await addMember(db, { groupId: a.id, name: "Su" }));
+    const { id: again } = await db.member.findFirstOrThrow();
+    value(await addAccountGroups(db, token, [{ id: a.id, me: again }]));
+    expect((await listed(token))[0].me).toBe(again);
   });
 
   it("leaves out a group that never existed and a repeated one", async () => {

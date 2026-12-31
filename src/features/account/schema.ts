@@ -5,7 +5,10 @@ import { idSchema } from "@/lib/validation";
 /** How many groups an account remembers; past it, those opened longest ago go. */
 export const ACCOUNT_GROUPS_MAX = 500;
 
-/** What a session cookie can hold: 32 random bytes as base64url. */
+/**
+ * What a session cookie can hold: 32 random bytes as base64url. Read with
+ * safeParse, not parseWith: a malformed one is just "not signed in".
+ */
 export const sessionTokenSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{43}$/, "Invalid session");
@@ -20,7 +23,6 @@ export const googleProfileSchema = z.object({
   name: z.string().trim().min(1).max(200).optional().catch(undefined),
   email: z.string().trim().min(1).max(320).optional().catch(undefined),
 });
-export type GoogleProfile = z.output<typeof googleProfileSchema>;
 
 /**
  * Groups to put on an account's list, the one opened last first: a device's

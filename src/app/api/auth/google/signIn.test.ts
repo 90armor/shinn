@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { siteOrigin } from "@/server/googleSignIn";
 import { createTestDb, type TestDb } from "@/server/testDb";
 import { GET as account } from "../../account/route";
 import { GET as callback } from "./callback/route";
@@ -298,6 +299,33 @@ describe("callback", () => {
     expect(await sessions()).toBe(0);
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("c-secret");
   });
+});
+
+describe("siteOrigin", () => {
+  it.each<[Record<string, string>, string]>([
+    [{ host: "127.0.0.1:3100" }, "http://127.0.0.1:3100"],
+    [
+      {
+        host: "localhost:3000",
+        "x-forwarded-host": "shinn.test, inner",
+        "x-forwarded-proto": "https, http",
+      },
+      "https://shinn.test",
+    ],
+  ])("%j", (headers, origin) => {
+    expect(siteOrigin(new Headers(headers))).toBe(origin);
+  });
+});
+
+it("says it failed when the database is away after Google said yes", async () => {
+  const attempt = await begin();
+  googleSays(attempt.nonce, { iss: "accounts.google.com" });
+  shared.db = { $transaction: () => Promise.reject(new Error("away")) };
+  const response = await back(
+    { state: attempt.state, code: "c" },
+    attempt.cookies,
+  );
+  expect(response.headers.get("location")).toBe(`${SITE}/?signin=failed`);
 });
 
 describe("the account route", () => {

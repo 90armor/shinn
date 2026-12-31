@@ -35,4 +35,4 @@ A random 256-bit token in an HttpOnly, SameSite=Lax cookie, Secure on https; the
 
 ### Adding a device's groups
 
-`addAccountGroups` only adds: nothing on the account's list is lost, and an answer to "Who are you?" fills in a missing one but never replaces one. Why: at sign-in the device and the account may differ, and neither is known to be the newer. An answer that is no member of its group is dropped. (claude/project-thread-y6t2fe)
+`addAccountGroups` only adds: nothing on the account's list is lost, and an answer to "Who are you?" fills in a missing one but never replaces one. Why: at sign-in the device and the account may differ, and neither is known to be the newer. An answer that is no member of its group is dropped, and one whose member was removed later counts as not answered. Limit: a device does not know when it opened each group, so its whole list counts as opened now, which matters only past 500. (claude/project-thread-y6t2fe)
