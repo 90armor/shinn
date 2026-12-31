@@ -331,6 +331,15 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - The handle is 56 by 4px, not 40 by 6: the Claude app's measures about 58 by 4 on the user's recording. The title stays where it was (the user, over a mockup where it went up 4px).
 - The ✕ is 14px from the top and 14px from the side, so its circle runs even with the dialog's round corner (it was 14 and 20). The same from `sm` up, where the title row is 2px lower for it. Supersedes the 20px from the side in Glass like the Claude app. The Menu's ✕ was even already (16 and 16).
 
+## Status bar dimmed with a pop-up
+
+2026-12-31, from the user's iPhone screenshot (home screen app: bar white over the dimmed page). (claude/sheet-handle-179869810231897)
+
+- Likely cause, read in WebKit's source (`LocalFrameView::fixedContainerEdges`, main and safari-7623/7624): the element iOS finds at the page's edge is asked for a `::backdrop` first, and with one the colour from before is kept. Our strips are popovers, which have a clear backdrop of their own. So `.dim-edge` and `.status-bar` now have none (`display: none`). That code also reads the colour from the style, so strips clipped to text should do; supersedes the guess in Status bar follows the theme that they do nothing.
+- The strips now sit in the dialog, not in `body`: with a modal open, what is outside it is inert, and iOS did not take a colour from there (Status bar follows the theme).
+- When a Modal closes, or goes away with its row after a delete, `RefreshStatusBar` adds its strip on the page for two frames, the way that worked on the user's iPhone, so the bar does not stay dimmed. Phone widths only, as the strip is solid: the page's top 16px blink for those frames. The Menu does not dim the bar and gets none.
+- Can only be seen on an iPhone; not tried on one before the merge. If the bar stays white, the `.dim-edge` strips can go.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

@@ -460,13 +460,20 @@ body {
   background-clip: text;
 }
 
+/* A popover has a backdrop of its own, clear, and iOS takes that for the element
+   at the edge: it then keeps the colour the bar had. */
+.dim-edge::backdrop,
+.status-bar::backdrop {
+  display: none;
+}
+
 .dim-edge[data-edge="bottom"] {
   top: auto;
   height: max(12px, var(--edge-bottom));
 }
 
-/* What iOS reads the status bar's colour from after a theme change, there for two
-   frames (RefreshStatusBar.tsx). Solid, unlike .dim-edge, and 16px, as the edge
+/* What iOS reads the status bar's colour from after a theme change, or once a
+   Modal closes, there for two frames (RefreshStatusBar.tsx). Solid, unlike .dim-edge, and 16px, as the edge
    is 0 in the home screen app: so it worked on an iPhone for others. */
 .status-bar {
   position: fixed;

@@ -104,7 +104,7 @@ export function Modal({
     onClose,
   });
   useKeyboardRoom(dialogRef, open);
-  useDimEdges(open);
+  useDimEdges(dialogRef, open);
   usePageStaysStill(open);
   useBackCloses(open, onClose);
 

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { topModalDialog } from "@/components/Toast";
+import { UNDIMMED_EVENT } from "@/components/useDimEdges";
 
 /**
  * Keeps the iPhone's status bar in the page's colour when the theme changes.
@@ -11,9 +12,10 @@ import { topModalDialog } from "@/components/Toast";
  * adds a strip in the page's colour (`.status-bar` in globals.css) for two
  * frames. A change while the app is in the background gets its strip when the
  * app comes back, and one in an open dialog (the Theme choice in the Menu) gets
- * another when that closes: with a dialog open, iOS kept the old colour. E2E
- * covers it, up to what iOS makes of it. Apple does not document it
- * (docs/decisions/ui.md › Status bar follows the theme). It renders nothing.
+ * another when that closes: with a dialog open, iOS kept the old colour. On
+ * phones a Modal that closes gets one as well, so the bar does not stay dimmed
+ * (useDimEdges.ts). E2E covers it, up to what iOS makes of it. Apple does not
+ * document it (docs/decisions/ui.md › Status bar follows the theme). It renders nothing.
  */
 export function RefreshStatusBar(): null {
   useEffect(() => {
@@ -57,6 +59,12 @@ export function RefreshStatusBar(): null {
       if (again) refresh();
     }
 
+    function refreshUndimmed() {
+      // Phones only: the strip is solid, and no other window has such a bar.
+      if (!window.matchMedia("(width < 48rem)").matches) return;
+      if (!topModalDialog()) refresh();
+    }
+
     const osTheme = window.matchMedia("(prefers-color-scheme: dark)");
     // The Theme control, here or in another tab.
     const choice = new MutationObserver(refresh);
@@ -68,11 +76,13 @@ export function RefreshStatusBar(): null {
     document.addEventListener("visibilitychange", refreshIfMissed);
     // "close" does not bubble, but it can be captured.
     document.addEventListener("close", refreshIfMissed, true);
+    document.addEventListener(UNDIMMED_EVENT, refreshUndimmed);
     return () => {
       choice.disconnect();
       osTheme.removeEventListener("change", refresh);
       document.removeEventListener("visibilitychange", refreshIfMissed);
       document.removeEventListener("close", refreshIfMissed, true);
+      document.removeEventListener(UNDIMMED_EVENT, refreshUndimmed);
       clear();
     };
   }, []);
