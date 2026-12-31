@@ -49,7 +49,12 @@ describe("Modal", () => {
         .match(/class="([^"]*)"/)?.[1]
         .split(" ") ?? [];
     expect(classes).toEqual(
-      expect.arrayContaining(["size-11", "rounded-full", "-mr-3"]),
+      expect.arrayContaining([
+        "size-11",
+        "rounded-full",
+        "-mr-1",
+        "glass-float",
+      ]),
     );
     expect(classes).not.toContain("rounded-md");
   });

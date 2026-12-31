@@ -191,9 +191,9 @@ test("dialogs close from the ✕ in their title row, with no footer Close", asyn
   await expect(add).toBeHidden();
 });
 
-for (const [name, viewport, handle] of [
-  ["phone", { width: 375, height: 812 }, 3],
-  ["desktop", { width: 1280, height: 900 }, 0],
+for (const [name, viewport] of [
+  ["phone", { width: 375, height: 812 }],
+  ["desktop", { width: 1280, height: 900 }],
 ] as const) {
   test(`${name}: a dialog's ✕ sits in its top right corner, level with the title`, async ({
     page,
@@ -210,8 +210,11 @@ for (const [name, viewport, handle] of [
       .boundingBox())!;
     const right = dialog.x + dialog.width - (close.x + close.width);
     const top = close.y - dialog.y;
-    // The same gap to both edges (a phone's drag handle adds 3px).
-    expect(Math.abs(top - right - handle)).toBeLessThanOrEqual(1);
+    // Its glass circle keeps clear of the round corner (mockup, 2026-12-31):
+    // further from the side than from the top, which the title's row sets.
+    expect(Math.round(right)).toBe(21);
+    expect(top).toBeGreaterThanOrEqual(12);
+    expect(top).toBeLessThanOrEqual(16);
     expect(
       Math.abs(close.y + close.height / 2 - (title.y + title.height / 2)),
     ).toBeLessThanOrEqual(1);

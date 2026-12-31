@@ -279,6 +279,16 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - With one button at the left and two at the right, the name between them stands a little left of the middle.
 - `--bottom-gap` is the full room of the home line again (34px on the iPhone). Supersedes the 22px in Compact bottom nav: the user found it too near.
 
+## Status bar follows the theme, higher sheet, glass ✕
+
+2026-12-31, from the user's iPhone, opened from the home screen. Mockups approved. (claude/iphone-fixes-1798684194169)
+
+- The status bar kept the old colour (white over the dark page) when the phone went from light to dark with Theme on System. Likely cause: iOS takes the colour from an element fixed to the top of the page, and looks only when one comes or goes. So `RefreshStatusBar` (root layout) adds a strip in the page's colour for two frames when the phone's theme or the Theme choice changes; if that was in the background, when the app comes back. The way comes from github.com/open-webui/open-webui/pull/36024, tried there on an iPhone 17 Pro with iOS 27.2 for an in-app switch, not for System. Rejected: `theme-color`, which had no effect there.
+- The strip is solid, not clipped to text like `.dim-edge`: the user's screenshot shows the bar still white with a pop-up open, so the clipped strips seem to do nothing in the home screen app. They stay for Safari.
+- A phone's sheet ends 20px from the bottom where the iPhone has its home line (`--sheet-gap`), not 8px, where it lay over the line. The user chose 20px over the recommended 34px of the bottom nav. Without a home line, or with Safari's toolbar over it, it is 8px as before. Supersedes that part of Pop-ups like iOS's share sheet.
+- The ✕ of a Modal, at every width, and of the Menu is a glass circle like the phone's top buttons. Supersedes its `quiet` look and its equal gap to both edges in the two sections on the ✕ above: it is 21px from the side, clear of the round corner. A toast's and a card's ✕ stay plain.
+- Not tried on an iPhone before the merge.
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

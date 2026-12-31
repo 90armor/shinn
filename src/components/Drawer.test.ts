@@ -50,6 +50,8 @@ describe("Drawer", () => {
     expect(close).toMatch(
       /<svg aria-hidden="true"[^>]*><path d="M5 5l10 10M15 5L5 15"/,
     );
+    // Glass, like the Menu button that opens it and the Modal's ✕.
+    expect(close).toContain("glass-float");
     expect(close).not.toMatch(/>Close</);
   });
 });

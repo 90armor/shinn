@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import { keyboardRoom } from "@/lib/sheetKeyboard";
 
-// The sheet's gap to the edges of what is visible, as Modal's own 0.5rem margin.
+// The sheet's gap to the edges of what is visible, as at its sides (Modal.tsx).
 const GAP_PX = 8;
 
 /**
