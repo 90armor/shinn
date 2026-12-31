@@ -24,8 +24,9 @@ export function useDimEdges(
 ): void {
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!open || !dialog || !("popover" in HTMLElement.prototype)) return;
-    const strips = ["top", "bottom"].map((edge) => {
+    if (!open || !dialog) return;
+    const edges = "popover" in HTMLElement.prototype ? ["top", "bottom"] : [];
+    const strips = edges.map((edge) => {
       const strip = document.createElement("div");
       strip.className = "dim-edge";
       strip.dataset.edge = edge;
