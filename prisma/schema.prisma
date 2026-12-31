@@ -152,3 +152,50 @@ model DeletedGroup {
 
   @@index([deletedAt])
 }
+
+/// Someone who signed in with Google. Signing in is optional and gives no
+/// access to a group: the group's link still does (docs/decisions/accounts.md).
+model User {
+  id        String      @id @default(uuid(4))
+  /// Google's `sub`: the one value that stays the same when the email changes.
+  googleSub String      @unique
+  /// Shown to this person only; refreshed at each sign-in.
+  name      String
+  email     String?
+  createdAt DateTime    @default(now())
+  sessions  Session[]
+  groups    UserGroup[]
+}
+
+/// One signed-in browser. The cookie holds a random token and this row only
+/// its SHA-256, so a copy of the database can't be used to sign in.
+model Session {
+  id        String   @id @default(uuid(4))
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// A group on someone's own list. `groupId` has no relation on purpose: the
+/// row stays while the group is deleted, so a restored group (same id) is on
+/// the list again; a row whose group is gone for good is removed by the
+/// account service.
+model UserGroup {
+  id       String   @id @default(uuid(4))
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  groupId  String
+  /// Last put on the list or opened; past ACCOUNT_GROUPS_MAX the oldest goes.
+  openedAt DateTime
+  /// Who this person is in the group (a member id). null with meHidden: they
+  /// hid the question; null without: not answered.
+  me       String?
+  meHidden Boolean  @default(false)
+
+  @@unique([userId, groupId])
+}

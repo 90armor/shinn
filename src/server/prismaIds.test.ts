@@ -1,5 +1,5 @@
-// Every model id in prisma/schema.prisma is a random UUID v4: there is no
-// login, so the id in a URL is the only access control
+// Every model id in prisma/schema.prisma is a random UUID v4: signing in
+// opens no group, so the id in a URL is the only access control
 // (docs/FEATURE_PATTERN.md › Security). This reads the schema as text, in
 // `prisma format` layout (docs/decisions/database.md › UUID v4 ids).
 import { readFileSync } from "node:fs";
