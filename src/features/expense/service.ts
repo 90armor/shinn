@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { recordActivity } from "@/features/activity/service";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { appError, type AppError } from "@/lib/appError";
@@ -88,7 +89,8 @@ export async function addExpense(
   const target = parseWith(addExpenseGroupSchema, input);
   if (!target.ok) return target;
   const { groupId } = target.value;
-  const expenseId = target.value.expenseId || undefined;
+  const sentId = target.value.expenseId;
+  const expenseId = sentId ? savedId(groupId, sentId) : undefined;
 
   try {
     return await db.$transaction(
@@ -162,34 +164,48 @@ const ALREADY_SAVED =
   "Your earlier try was saved. Check Expenses. To add this one too, press Add expense again.";
 
 /**
+ * The id an expense is saved under, made from the group's id and the one its
+ * form sent: always the same for a retry. Not the sent id itself, or a forged
+ * form could take an id that another group has, or needs back when it is
+ * restored. Shaped as a UUID v4, as every id is (idSchema).
+ */
+function savedId(groupId: string, sentId: string): string {
+  const hex = createHash("sha256").update(`${groupId} ${sentId}`).digest("hex");
+  const variant = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `4${hex.slice(13, 16)}`,
+    `${variant}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+}
+
+/**
  * The version (expenseVersion) of the expense an earlier try saved under this
  * id, or null when there is none. Deleted since, its copy has the id: CONFLICT,
  * as adding it again would undo the delete and leave two rows with one id.
- * Another group's id is an invalid one.
  */
 async function findEarlierTry(
   tx: Prisma.TransactionClient,
   groupId: string,
   expenseId: string,
 ): Promise<Result<string | null>> {
-  const saved = await tx.expense.findUnique({
-    where: { id: expenseId },
-    select: { groupId: true, ...versionSelect },
-  });
-  const row =
-    saved ??
-    (await tx.deletedExpense.findUnique({
-      where: { id: expenseId },
-      select: { groupId: true },
-    }));
-  if (!row) return ok(null);
-  if (row.groupId !== groupId) {
+  const where = { id: expenseId, groupId };
+  const saved = await tx.expense.findFirst({ where, select: versionSelect });
+  if (!saved) {
+    const deleted = await tx.deletedExpense.count({ where });
+    return deleted > 0 ? fail(appError("CONFLICT", ALREADY_SAVED)) : ok(null);
+  }
+  const split = storedSplit(saved.splitMode, saved.participants);
+  if (!split) {
     return fail(
-      appError("VALIDATION", "Invalid input", { expenseId: "Invalid ID" }),
+      unexpected(
+        `stored split does not fit its mode (expense ${expenseId})`,
+        new Error(`Bad split: mode ${saved.splitMode}`),
+      ),
     );
   }
-  const split = saved && storedSplit(saved.splitMode, saved.participants);
-  if (!split) return fail(appError("CONFLICT", ALREADY_SAVED));
   return ok(expenseVersion({ ...saved, split }));
 }
 

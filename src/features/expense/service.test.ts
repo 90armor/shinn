@@ -367,22 +367,23 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     const add = (overrides: Record<string, unknown> = {}) =>
       addExpense(testDb.db, input({ expenseId: ID, ...overrides }));
 
-    it("saves the expense under the id, once, with one log entry", async () => {
-      expect(await add()).toEqual({ ok: true, value: { id: ID } });
-      expect(await add()).toEqual({ ok: true, value: { id: ID } });
+    it("saves the expense once, with one log entry", async () => {
+      const first = await add();
+      expect(first).toEqual({ ok: true, value: { id: expect.any(String) } });
+      expect(await add()).toEqual(first);
 
       expect(await counts()).toEqual({ expenses: 1, participants: 2 });
       expect(await kinds()).toEqual(["expense.added"]);
     });
 
     it("knows the id in capitals and the people in another order", async () => {
-      await add();
+      const first = await add();
       expect(
         await add({
           expenseId: ID.toUpperCase(),
           participantIds: [mya.id, aung.id],
         }),
-      ).toEqual({ ok: true, value: { id: ID } });
+      ).toEqual(first);
       expect(await counts()).toEqual({ expenses: 1, participants: 2 });
     });
 
@@ -395,16 +396,16 @@ describe("expense service (temp SQLite with migrations applied)", () => {
         exactNotes: ["tea", "", ""],
         shareCounts: ["1", "2", ""],
       };
-      await add(split);
-      expect(await add(split)).toEqual({ ok: true, value: { id: ID } });
+      const first = await add(split);
+      expect(first.ok).toBe(true);
+      expect(await add(split)).toEqual(first);
       expect(await counts()).toEqual({ expenses: 1, participants: 2 });
     });
 
     it("saves it once when both arrive at the same moment", async () => {
-      expect(await Promise.all([add(), add()])).toEqual([
-        { ok: true, value: { id: ID } },
-        { ok: true, value: { id: ID } },
-      ]);
+      const [first, second] = await Promise.all([add(), add()]);
+      expect(first.ok).toBe(true);
+      expect(second).toEqual(first);
       expect(await counts()).toEqual({ expenses: 1, participants: 2 });
       expect(await kinds()).toEqual(["expense.added"]);
     });
@@ -438,37 +439,45 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     );
 
     it("does not bring back an expense that was deleted before the retry", async () => {
-      await add();
-      await deleteExpense(testDb.db, { groupId: groupA, expenseId: ID });
+      const first = await add();
+      if (!first.ok) throw new Error("expected ok");
+      const deleted = await deleteExpense(testDb.db, {
+        groupId: groupA,
+        expenseId: first.value.id,
+      });
+      expect(deleted.ok).toBe(true);
       expect(await add()).toEqual(ALREADY_SAVED);
       expect(await counts()).toEqual({ expenses: 0, participants: 0 });
     });
 
-    it.each(["saved", "deleted"])(
-      "refuses the id of an expense %s in another group, without saying so",
-      async (state) => {
-        const theirs = {
-          groupId: groupB,
-          payerId: inB.id,
-          participantIds: [inB.id],
-          amount: "500",
-        };
-        await add(theirs);
-        if (state === "deleted") {
-          await deleteExpense(testDb.db, { groupId: groupB, expenseId: ID });
-        }
-        expect(await add()).toEqual({
-          ok: false,
-          error: {
-            code: "VALIDATION",
-            message: "Invalid input",
-            fields: { expenseId: "Invalid ID" },
-          },
-        });
-        const list = await listExpenses(testDb.db, groupA);
-        expect(list).toEqual({ ok: true, value: [] });
-      },
-    );
+    it("does not touch or meet another group's expense sent with the same id", async () => {
+      const theirs = {
+        groupId: groupB,
+        payerId: inB.id,
+        participantIds: [inB.id],
+        amount: "500",
+      };
+      const [inGroupB, inGroupA] = [await add(theirs), await add()];
+      expect(inGroupB.ok && inGroupA.ok).toBe(true);
+      expect(inGroupA).not.toEqual(inGroupB);
+      // Nor does it take the id of an expense that is there.
+      const taken = inGroupB.ok ? inGroupB.value.id : "";
+      expect(await add({ expenseId: taken })).not.toEqual(inGroupB);
+      expect(await counts()).toEqual({ expenses: 3, participants: 5 });
+    });
+
+    it("logs an earlier try whose stored split can't be read", async () => {
+      await add();
+      await testDb.db.expense.updateMany({ data: { splitMode: "odd" } });
+      expect(await add()).toEqual({
+        ok: false,
+        error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+      });
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("stored split does not fit its mode"),
+        expect.any(Error),
+      );
+    });
 
     it("adds two equal expenses that have an id each", async () => {
       await add();
