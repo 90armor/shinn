@@ -1772,7 +1772,7 @@ test("Add expense changed after its answer got lost says so, and adds it on the 
   await dialog.getByLabel("Amount (USD)").fill("20");
   await add();
   await expect(dialog.getByRole("alert")).toHaveText(
-    "Error: Your earlier try was saved. Check Expenses. To add this one too, press Add expense again.",
+    "Error: Your earlier try was saved. To change it, edit it in Expenses. To add another one, press Add expense again.",
   );
   await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("20");
 

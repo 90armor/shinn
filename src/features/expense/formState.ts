@@ -12,10 +12,10 @@ import type { Expense } from "./service";
 
 // Hidden groupId, expenseId (Add: the new expense's, kept for a retry,
 // withExpenseId; Edit: the one to change) and timeZone (the browser's, for the
-// date range) + visible
-// payer, amount, description, date and the split: its mode, the equal
-// checkboxes (participantIds), and per member a hidden id (splitMemberIds)
-// with an exact amount, an exact note and a share count, in the same order.
+// date range) + visible payer, amount, description, date and the split: its
+// mode, the equal checkboxes (participantIds), and per member a hidden id
+// (splitMemberIds) with an exact amount, an exact note and a share count, in
+// the same order.
 export const ADD_EXPENSE_TEXT_FIELDS = [
   "groupId",
   "expenseId",
@@ -271,8 +271,8 @@ export function initialEditExpenseFormState(
 
 /**
  * Add expense filled in from a past expense (Repeat…): the same fields as
- * Edit starts from, with no expense id (a new one is made) or version and the date set to `today` (the
- * browser's, as a plain Add expense uses).
+ * Edit starts from, with no version, a blank expense id (a new one is made) and
+ * the date set to `today` (the browser's, as a plain Add expense uses).
  */
 export function repeatExpenseFormValues(
   groupId: string,

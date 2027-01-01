@@ -161,7 +161,7 @@ export async function addExpense(
 }
 
 const ALREADY_SAVED =
-  "Your earlier try was saved. Check Expenses. To add this one too, press Add expense again.";
+  "Your earlier try was saved. To change it, edit it in Expenses. To add another one, press Add expense again.";
 
 /**
  * The id an expense is saved under, made from the group's id and the one its
