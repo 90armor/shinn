@@ -22,6 +22,7 @@ import {
   type AddExpenseFormState,
   type AddExpenseFormValues,
   type EditExpenseFormValues,
+  withExpenseId,
 } from "./formState";
 import { expenseVersion } from "./expenseVersion";
 import type { Expense } from "./service";
@@ -36,6 +37,7 @@ const GROUP_ID = "g-1";
 
 const values: AddExpenseFormValues = {
   groupId: GROUP_ID,
+  expenseId: "e-1",
   payerId: "m-1",
   amount: "1,000",
   description: "Taxi",
@@ -49,12 +51,59 @@ const values: AddExpenseFormValues = {
   shareCounts: ["", "", ""],
 };
 
+describe("withExpenseId", () => {
+  const IDS = ["id-1", "id-2"];
+  /** The action's form fields as sent, with ids in turn from IDS. */
+  function setUp(result: (sent: AddExpenseFormValues) => AddExpenseFormState) {
+    const ids = [...IDS];
+    const sent: string[] = [];
+    const action = withExpenseId(
+      async (_, data) => {
+        const values = readAddExpenseForm(data);
+        sent.push(values.expenseId);
+        return result(values);
+      },
+      () => ids.shift(),
+    );
+    /** Sends the form as the page does: the hidden id comes from the state. */
+    const submit = (state: AddExpenseFormState) =>
+      action(state, formData([["expenseId", state.values.expenseId]]));
+    return { sent, submit };
+  }
+
+  it("keeps the id while the form is tried again", async () => {
+    const { sent, submit } = setUp((values) =>
+      toAddExpenseFormState(appError("UNEXPECTED", "No"), values),
+    );
+    await submit(await submit(initialAddExpenseFormState(GROUP_ID)));
+    expect(sent).toEqual(["id-1", "id-1"]);
+  });
+
+  it("gives the next expense an id of its own", async () => {
+    const { sent, submit } = setUp(() => initialAddExpenseFormState(GROUP_ID));
+    await submit(await submit(initialAddExpenseFormState(GROUP_ID)));
+    expect(sent).toEqual(IDS);
+  });
+
+  it("sends a blank id when the browser can't make one", async () => {
+    const data = formData([]);
+    const state = initialAddExpenseFormState(GROUP_ID);
+    await withExpenseId(
+      async () => state,
+      () => undefined,
+    )(state, data);
+    expect(data.get("expenseId")).toBe("");
+  });
+});
+
 describe("add expense form", () => {
   it("starts with no error, the group id and empty fields", () => {
     expect(initialAddExpenseFormState(GROUP_ID)).toEqual({
       error: null,
       values: {
         groupId: GROUP_ID,
+        // Blank: made as the form is sent (withExpenseId).
+        expenseId: "",
         payerId: "",
         amount: "",
         description: "",
@@ -99,6 +148,7 @@ describe("add expense form", () => {
       ),
     ).toEqual({
       groupId: GROUP_ID,
+      expenseId: "",
       payerId: "m-1",
       amount: " 1,000 ",
       description: " Taxi ",
@@ -125,6 +175,7 @@ describe("add expense form", () => {
       ),
     ).toEqual({
       groupId: "",
+      expenseId: "",
       payerId: "",
       amount: "",
       description: "",
@@ -412,7 +463,7 @@ describe("edit expense form", () => {
     ).toBe("");
   });
 
-  it("repeats an expense as Add expense values: no expense id, dated today", () => {
+  it("repeats an expense as Add expense values: its id blank, dated today", () => {
     const values = repeatExpenseFormValues(
       GROUP_ID,
       {
@@ -429,6 +480,7 @@ describe("edit expense form", () => {
     );
     expect(values).toEqual({
       groupId: GROUP_ID,
+      expenseId: "",
       payerId: "m-2",
       amount: "631,192.50",
       description: "Dinner",
@@ -441,7 +493,7 @@ describe("edit expense form", () => {
       exactNotes: ["Latte", ""],
       shareCounts: ["", ""],
     });
-    expect(values).not.toHaveProperty("expenseId");
+    expect(values).not.toHaveProperty("basedOn");
   });
 
   it("reads the expense id too, as typed", () => {

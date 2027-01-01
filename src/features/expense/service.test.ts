@@ -347,6 +347,166 @@ describe("expense service (temp SQLite with migrations applied)", () => {
     });
   });
 
+  // The form sends an id with each new expense and keeps it for a retry, so a
+  // request whose answer got lost is not saved twice.
+  describe("addExpense sent again with the same id", () => {
+    const ID = "5a9d3c7e-1b2f-4c8d-9e6a-7f0b1c2d3e4f";
+    const ALREADY_SAVED = {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message:
+          "Your earlier try was saved. To change it, edit it in Expenses. To add another one, press Add expense again.",
+      },
+    };
+    const kinds = async () => {
+      const activity = await listActivity(testDb.db, groupA);
+      if (!activity.ok) throw new Error("expected ok");
+      return activity.value.activities.map(({ entry }) => entry?.kind);
+    };
+    const add = (overrides: Record<string, unknown> = {}) =>
+      addExpense(testDb.db, input({ expenseId: ID, ...overrides }));
+
+    it("saves the expense once, with one log entry", async () => {
+      const first = await add();
+      expect(first).toEqual({ ok: true, value: { id: expect.any(String) } });
+      expect(await add()).toEqual(first);
+
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+      expect(await kinds()).toEqual(["expense.added"]);
+    });
+
+    it("knows the id in capitals and the people in another order", async () => {
+      const first = await add();
+      expect(
+        await add({
+          expenseId: ID.toUpperCase(),
+          participantIds: [mya.id, aung.id],
+        }),
+      ).toEqual(first);
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+    });
+
+    it.each(["exact", "shares"])("knows a split by %s", async (splitMode) => {
+      const split = {
+        splitMode,
+        amount: "30",
+        splitMemberIds: [aung.id, mya.id, kyaw.id],
+        exactAmounts: ["10", "20", ""],
+        exactNotes: ["tea", "", ""],
+        shareCounts: ["1", "2", ""],
+      };
+      const first = await add(split);
+      expect(first.ok).toBe(true);
+      expect(await add(split)).toEqual(first);
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+    });
+
+    it("saves it once when both arrive at the same moment", async () => {
+      const [first, second] = await Promise.all([add(), add()]);
+      expect(first.ok).toBe(true);
+      expect(second).toEqual(first);
+      expect(await counts()).toEqual({ expenses: 1, participants: 2 });
+      expect(await kinds()).toEqual(["expense.added"]);
+    });
+
+    it.each([
+      ["amount", { amount: "99" }],
+      ["description", { description: "Lunch" }],
+      ["date", { date: "2026-12-10" }],
+      ["payer", () => ({ payerId: mya.id })],
+      ["people", () => ({ participantIds: [aung.id] })],
+    ])(
+      "says so when the %s was changed before the retry",
+      async (_, change) => {
+        await add();
+        expect(
+          await add(typeof change === "function" ? change() : change),
+        ).toEqual(ALREADY_SAVED);
+
+        const list = await listExpenses(testDb.db, groupA);
+        expect(list.ok && list.value).toMatchObject([
+          {
+            amount: { amount: 123450n },
+            description: "Dinner",
+            date: "2026-12-11",
+            payer: aung,
+            participants: [aung, mya],
+          },
+        ]);
+        expect(await kinds()).toEqual(["expense.added"]);
+      },
+    );
+
+    it("does not bring back an expense that was deleted before the retry", async () => {
+      const first = await add();
+      if (!first.ok) throw new Error("expected ok");
+      const deleted = await deleteExpense(testDb.db, {
+        groupId: groupA,
+        expenseId: first.value.id,
+      });
+      expect(deleted.ok).toBe(true);
+      expect(await add()).toEqual(ALREADY_SAVED);
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+    });
+
+    it("does not touch or meet another group's expense sent with the same id", async () => {
+      const theirs = {
+        groupId: groupB,
+        payerId: inB.id,
+        participantIds: [inB.id],
+        amount: "500",
+      };
+      const [inGroupB, inGroupA] = [await add(theirs), await add()];
+      expect(inGroupB.ok && inGroupA.ok).toBe(true);
+      expect(inGroupA).not.toEqual(inGroupB);
+      // Nor does it take the id of an expense that is there.
+      const taken = inGroupB.ok ? inGroupB.value.id : "";
+      expect(await add({ expenseId: taken })).not.toEqual(inGroupB);
+      expect(await counts()).toEqual({ expenses: 3, participants: 5 });
+    });
+
+    it("logs an earlier try whose stored split can't be read", async () => {
+      await add();
+      await testDb.db.expense.updateMany({ data: { splitMode: "odd" } });
+      expect(await add()).toEqual({
+        ok: false,
+        error: { code: "UNEXPECTED", message: UNEXPECTED_MESSAGE },
+      });
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("stored split does not fit its mode"),
+        expect.any(Error),
+      );
+    });
+
+    it("adds two equal expenses that have an id each", async () => {
+      await add();
+      expect((await add({ expenseId: MISSING_ID })).ok).toBe(true);
+      expect(await counts()).toEqual({ expenses: 2, participants: 4 });
+    });
+
+    it.each([undefined, ""])(
+      "still adds an expense sent without an id (%j)",
+      async (expenseId) => {
+        expect((await add({ expenseId })).ok).toBe(true);
+        expect((await add({ expenseId })).ok).toBe(true);
+        expect(await counts()).toEqual({ expenses: 2, participants: 4 });
+      },
+    );
+
+    it("refuses an id that is not a UUID v4", async () => {
+      expect(await add({ expenseId: "1" })).toEqual({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Invalid input",
+          fields: { expenseId: "Invalid ID" },
+        },
+      });
+      expect(await counts()).toEqual({ expenses: 0, participants: 0 });
+    });
+  });
+
   describe("listExpenses", () => {
     it("lists newest first and only this group's expenses", async () => {
       const first = await addExpense(testDb.db, input({ description: "1st" }));

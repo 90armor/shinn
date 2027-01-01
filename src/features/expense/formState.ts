@@ -10,12 +10,15 @@ import { formatAmount } from "@/lib/money";
 import { versionOf } from "./expenseVersion";
 import type { Expense } from "./service";
 
-// Hidden groupId and timeZone (the browser's, for the date range) + visible
-// payer, amount, description, date and the split: its mode, the equal
-// checkboxes (participantIds), and per member a hidden id (splitMemberIds)
-// with an exact amount, an exact note and a share count, in the same order.
+// Hidden groupId, expenseId (Add: the new expense's, kept for a retry,
+// withExpenseId; Edit: the one to change) and timeZone (the browser's, for the
+// date range) + visible payer, amount, description, date and the split: its
+// mode, the equal checkboxes (participantIds), and per member a hidden id
+// (splitMemberIds) with an exact amount, an exact note and a share count, in
+// the same order.
 export const ADD_EXPENSE_TEXT_FIELDS = [
   "groupId",
+  "expenseId",
   "payerId",
   "amount",
   "description",
@@ -136,6 +139,7 @@ export function initialAddExpenseFormState(
     error: null,
     values: {
       groupId,
+      expenseId: "",
       payerId: "",
       amount: "",
       description: "",
@@ -181,16 +185,33 @@ export function addExpenseFormError(
   return formError(state, visibleFields(state.values));
 }
 
-// ---- Edit: the add fields plus the hidden expenseId and basedOn (expenseVersion) ----
+/**
+ * Wraps the add action in the browser: a new expense gets its id as it is first
+ * sent. The state that comes back holds it, so the form sends the same one when
+ * it is tried again, and the server can tell a retry from a second expense.
+ * `newId`: undefined where the browser can't make one; the server then does.
+ */
+export function withExpenseId(
+  action: (
+    prevState: AddExpenseFormState,
+    formData: FormData,
+  ) => Promise<AddExpenseFormState>,
+  newId: () => string | undefined = () => crypto.randomUUID?.(),
+): typeof action {
+  return (prevState, formData) => {
+    if (!formData.get("expenseId")) formData.set("expenseId", newId() ?? "");
+    return action(prevState, formData);
+  };
+}
+
+// ---- Edit: the add fields plus the hidden basedOn (expenseVersion) ----
 
 export const EDIT_EXPENSE_TEXT_FIELDS = [
   ...ADD_EXPENSE_TEXT_FIELDS,
-  "expenseId",
   "basedOn",
 ] as const;
-export type EditExpenseField = AddExpenseField | "expenseId" | "basedOn";
+export type EditExpenseField = AddExpenseField | "basedOn";
 export type EditExpenseFormValues = AddExpenseFormValues & {
-  expenseId: string;
   /** The version of the expense this edit started from. */
   basedOn: string;
 };
@@ -250,8 +271,8 @@ export function initialEditExpenseFormState(
 
 /**
  * Add expense filled in from a past expense (Repeat…): the same fields as
- * Edit starts from, with no expense id or version and the date set to `today` (the
- * browser's, as a plain Add expense uses).
+ * Edit starts from, with no version, a blank expense id (a new one is made) and
+ * the date set to `today` (the browser's, as a plain Add expense uses).
  */
 export function repeatExpenseFormValues(
   groupId: string,
@@ -259,11 +280,11 @@ export function repeatExpenseFormValues(
   today: string,
 ): AddExpenseFormValues {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped: a repeat is a new expense
-  const { expenseId, basedOn, ...values } = initialEditExpenseFormState(
+  const { basedOn, ...values } = initialEditExpenseFormState(
     groupId,
     expense,
   ).values;
-  return { ...values, date: today };
+  return { ...values, expenseId: "", date: today };
 }
 
 export function readEditExpenseForm(formData: FormData): EditExpenseFormValues {

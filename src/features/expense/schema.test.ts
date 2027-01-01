@@ -69,6 +69,22 @@ describe("addExpenseGroupSchema", () => {
       });
     },
   );
+
+  it.each([GROUP, "", undefined])("accepts expenseId %j", (expenseId) => {
+    expect(
+      parseWith(addExpenseGroupSchema, { groupId: GROUP, expenseId }),
+    ).toEqual({ ok: true, value: { groupId: GROUP, expenseId } });
+  });
+
+  it.each(["1", null, 5])("rejects expenseId %j", (expenseId) => {
+    const result = parseWith(addExpenseGroupSchema, {
+      groupId: GROUP,
+      expenseId,
+    });
+    expect(!result.ok && result.error.fields).toEqual({
+      expenseId: "Invalid ID",
+    });
+  });
 });
 
 describe("addExpenseSchema", () => {
