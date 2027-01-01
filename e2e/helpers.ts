@@ -336,6 +336,21 @@ export async function failActions(page: Page): Promise<() => Promise<void>> {
 }
 
 /**
+ * From now on the server saves what a form sends, but its answer never comes
+ * back. Returns a function that gives the connection back.
+ */
+export async function loseAnswers(page: Page): Promise<() => Promise<void>> {
+  const url = "**/groups/*";
+  await page.route(url, async (route) => {
+    if (route.request().headers()["next-action"]) {
+      await route.fetch();
+      await route.abort("connectionreset");
+    } else await route.continue();
+  });
+  return () => page.unroute(url);
+}
+
+/**
  * A who-pays-whom row's own "A pays B amount" text. Its button repeats the
  * line in hidden text (its accessible name), so the first match is the row's.
  */

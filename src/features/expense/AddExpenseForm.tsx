@@ -27,6 +27,7 @@ import {
   readAddExpenseForm,
   repeatExpenseFormValues,
   toAddExpenseFormState,
+  withExpenseId,
   type AddExpenseFormState,
   type AddExpenseFormValues,
 } from "./formState";
@@ -34,12 +35,6 @@ import { paidByPreset } from "./paidBy";
 import { repeatChoices } from "./repeatChoices";
 import { RepeatList } from "./RepeatList";
 import type { Expense } from "./service";
-
-// A retry can save the expense twice, if the first request was saved and only
-// its answer got lost. "Then": the list on the page shows a copy only once an
-// add has gone through.
-const ADD_CONNECTION_ERROR =
-  "Connection problem. Try again, then check it wasn't added twice. If it keeps failing, reload the page.";
 
 type Props = {
   groupId: string;
@@ -158,10 +153,9 @@ export function AddExpenseForm({
   const timeZone = useBrowserTimeZone();
   const [state, formAction, pending] = useActionState(
     useToastOnSuccess(
-      keepFormOnFailure(addExpenseAction, (error, formData) =>
-        toAddExpenseFormState(
-          { ...error, message: ADD_CONNECTION_ERROR },
-          readAddExpenseForm(formData),
+      withExpenseId(
+        keepFormOnFailure(addExpenseAction, (error, formData) =>
+          toAddExpenseFormState(error, readAddExpenseForm(formData)),
         ),
       ),
       "Expense added",
@@ -284,6 +278,7 @@ export function AddExpenseForm({
             </p>
           )}
           <input type="hidden" name="groupId" value={groupId} />
+          <input type="hidden" name="expenseId" value={defaults.expenseId} />
           <input type="hidden" name="timeZone" value={timeZone} />
           <ExpenseFields
             currency={currency}

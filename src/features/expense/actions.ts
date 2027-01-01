@@ -32,7 +32,15 @@ export async function addExpenseAction(
 ): Promise<AddExpenseFormState> {
   const values = readAddExpenseForm(formData);
   const result = await addExpense(getDb(), values);
-  if (!result.ok) return toAddExpenseFormState(result.error, values);
+  if (!result.ok) {
+    // An earlier try was saved: show it, and let the next press add this one,
+    // as a new expense.
+    if (result.error.code === "CONFLICT") {
+      refresh();
+      return toAddExpenseFormState(result.error, { ...values, expenseId: "" });
+    }
+    return toAddExpenseFormState(result.error, values);
+  }
 
   refresh();
   // Cleared state: amount/description/payer reset, every member checked again.

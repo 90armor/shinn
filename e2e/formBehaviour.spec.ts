@@ -7,6 +7,7 @@ import {
   dayText,
   expenseRowButton,
   failActions,
+  loseAnswers,
   isServerAction,
   longDay,
   markPaid,
@@ -1699,10 +1700,7 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
   await sharedBy.getByRole("checkbox", { name: "Aung" }).uncheck();
   await dialog.getByRole("button", { name: "Add expense" }).click();
 
-  // Its own text: a retry can add the expense twice, so it says to check for a copy.
-  await expect(dialog.getByRole("alert")).toHaveText(
-    /^Error: Connection problem\. Try again, then check it wasn't added twice\. .*reload the page/,
-  );
+  await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
   await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("12.50");
   await expect(dialog.getByLabel("Description (optional)")).toHaveValue(
     "Hotel",
@@ -1720,6 +1718,67 @@ test("Add expense with no connection keeps the form as filled in, and a retry sa
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   await expect((await expenses(page)).getByRole("listitem")).toHaveCount(1);
+});
+
+test("Add expense whose answer got lost is saved once by a retry, and a later one is new", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E lost answer");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+
+  const reconnect = await loseAnswers(page);
+  let dialog = await openAddExpense(page);
+  const fill = async () => {
+    await dialog.getByLabel("Amount (USD)").fill("12.50");
+    await dialog.getByLabel("Description (optional)").fill("Taxi");
+    await dialog.getByRole("radio", { name: "Aung" }).check();
+  };
+  const add = () => dialog.getByRole("button", { name: "Add expense" }).click();
+  await fill();
+  await add();
+  await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
+
+  await reconnect();
+  await add();
+  await expect(dialog).toBeHidden();
+  const rows = (await expenses(page)).getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+
+  // The same again on purpose is a second expense.
+  dialog = await openAddExpense(page);
+  await fill();
+  await add();
+  await expect(dialog).toBeHidden();
+  await expect(rows).toHaveCount(2);
+});
+
+test("Add expense changed after its answer got lost says so, and adds it on the next press", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E lost answer, changed");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+
+  const reconnect = await loseAnswers(page);
+  const dialog = await openAddExpense(page);
+  const add = () => dialog.getByRole("button", { name: "Add expense" }).click();
+  await dialog.getByLabel("Amount (USD)").fill("12.50");
+  await dialog.getByRole("radio", { name: "Aung" }).check();
+  await add();
+  await expect(dialog.getByRole("alert")).toHaveText(CONNECTION_FAILED);
+
+  await reconnect();
+  await dialog.getByLabel("Amount (USD)").fill("20");
+  await add();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Error: Your earlier try was saved. Check Expenses. To add this one too, press Add expense again.",
+  );
+  await expect(dialog.getByLabel("Amount (USD)")).toHaveValue("20");
+
+  await add();
+  await expect(dialog).toBeHidden();
+  await expect((await expenses(page)).getByRole("listitem")).toHaveCount(2);
 });
 
 test("every other group page form stays open with the error when the connection fails", async ({

@@ -19,8 +19,15 @@ import {
 import { idSchema, positiveAmountSchema } from "@/lib/validation";
 import { readExactRow, readShareRow } from "./splitRows";
 
-/** Step 1: only the group id, so the service can load the group's currency. */
-export const addExpenseGroupSchema = z.object({ groupId: idSchema });
+/**
+ * Step 1: the group id, so the service can load the group's currency, and the
+ * id the form gave the new expense: the same one when it is sent again. "" or
+ * none (a page from before this, or no secure context): not known.
+ */
+export const addExpenseGroupSchema = z.object({
+  groupId: idSchema,
+  expenseId: z.union([idSchema, z.literal("")], "Invalid ID").optional(),
+});
 
 const PARTICIPANTS_REQUIRED = "Choose at least one person";
 

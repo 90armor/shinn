@@ -39,6 +39,24 @@ export type Expense = Readonly<{
 
 const memberSelect = { id: true, name: true } as const;
 
+/** What expenseVersion needs of a saved expense, with the names. */
+const versionSelect = {
+  payerId: true,
+  payer: { select: memberSelect },
+  amount: true,
+  description: true,
+  date: true,
+  splitMode: true,
+  participants: {
+    orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
+    select: {
+      value: true,
+      note: true,
+      member: { select: memberSelect },
+    },
+  },
+} satisfies Prisma.ExpenseSelect;
+
 /** Logs the details on the server; the caller only ever sees a generic message. */
 function unexpected(context: string, error: unknown): AppError {
   console.error(`[expense] ${context}:`, error);
@@ -59,6 +77,9 @@ function unsupportedCurrency(groupId: string, currency: string): AppError {
  * transaction: any failure after the expense row is written rolls it back.
  * A member's groupId never changes, so the membership check cannot go stale;
  * a member removed meanwhile fails the FK (Restrict) and rolls back too.
+ * The form sends the same `expenseId` when it tries again after a lost answer.
+ * If that expense is saved already, nothing is inserted: the same values
+ * succeed again, others (or one deleted since) -> CONFLICT.
  */
 export async function addExpense(
   db: PrismaClient,
@@ -67,6 +88,7 @@ export async function addExpense(
   const target = parseWith(addExpenseGroupSchema, input);
   if (!target.ok) return target;
   const { groupId } = target.value;
+  const expenseId = target.value.expenseId || undefined;
 
   try {
     return await db.$transaction(
@@ -83,12 +105,30 @@ export async function addExpense(
         const { payerId, participantIds, amount, description, date, split } =
           parsed.value;
 
+        if (expenseId) {
+          const earlier = await findEarlierTry(tx, groupId, expenseId);
+          if (!earlier.ok) return earlier;
+          if (earlier.value !== null) {
+            const version = expenseVersion({
+              payerId,
+              amount: amount.amount,
+              description,
+              date,
+              split,
+            });
+            return earlier.value === version
+              ? ok({ id: expenseId })
+              : fail(appError("CONFLICT", ALREADY_SAVED));
+          }
+        }
+
         const payer = await checkMembers(tx, groupId, payerId, split);
         if (!payer.ok) return payer;
         const { payerName } = payer.value;
 
         const expense = await tx.expense.create({
           data: {
+            id: expenseId, // undefined: Prisma makes one.
             groupId,
             payerId,
             amount: amount.amount,
@@ -116,6 +156,41 @@ export async function addExpense(
   } catch (error) {
     return fail(unexpected("addExpense failed", error));
   }
+}
+
+const ALREADY_SAVED =
+  "Your earlier try was saved. Check Expenses. To add this one too, press Add expense again.";
+
+/**
+ * The version (expenseVersion) of the expense an earlier try saved under this
+ * id, or null when there is none. Deleted since, its copy has the id: CONFLICT,
+ * as adding it again would undo the delete and leave two rows with one id.
+ * Another group's id is an invalid one.
+ */
+async function findEarlierTry(
+  tx: Prisma.TransactionClient,
+  groupId: string,
+  expenseId: string,
+): Promise<Result<string | null>> {
+  const saved = await tx.expense.findUnique({
+    where: { id: expenseId },
+    select: { groupId: true, ...versionSelect },
+  });
+  const row =
+    saved ??
+    (await tx.deletedExpense.findUnique({
+      where: { id: expenseId },
+      select: { groupId: true },
+    }));
+  if (!row) return ok(null);
+  if (row.groupId !== groupId) {
+    return fail(
+      appError("VALIDATION", "Invalid input", { expenseId: "Invalid ID" }),
+    );
+  }
+  const split = saved && storedSplit(saved.splitMode, saved.participants);
+  if (!split) return fail(appError("CONFLICT", ALREADY_SAVED));
+  return ok(expenseVersion({ ...saved, split }));
 }
 
 /** The group's currency; missing group -> NOT_FOUND, unknown stored code -> UNEXPECTED (logged). */
@@ -369,22 +444,7 @@ export async function updateExpense(
         // Scoped by groupId: another group's expense is not found here.
         const current = await tx.expense.findFirst({
           where: { id: expenseId, groupId },
-          select: {
-            payerId: true,
-            payer: { select: memberSelect },
-            amount: true,
-            description: true,
-            date: true,
-            splitMode: true,
-            participants: {
-              orderBy: [{ member: { createdAt: "asc" } }, { memberId: "asc" }],
-              select: {
-                value: true,
-                note: true,
-                member: { select: memberSelect },
-              },
-            },
-          },
+          select: versionSelect,
         });
         if (!current) return fail(appError("NOT_FOUND", EXPENSE_NOT_FOUND));
 
