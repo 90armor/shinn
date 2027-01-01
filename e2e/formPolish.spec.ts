@@ -64,4 +64,8 @@ test("Paid by error: red legend and message, pills keep their grey edge", async 
     expect(shadow).toBe(edge);
     expect(shadow).not.toContain(danger);
   }
+
+  // Corrected: the error goes at once.
+  await pills.first().click();
+  await expect(message).toHaveCount(0);
 });

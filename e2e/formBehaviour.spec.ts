@@ -619,8 +619,16 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   await expect(exact.getByLabel("Bo Bo", { exact: true })).toHaveValue("300");
   await expect(exact.getByLabel("Chit", { exact: true })).toHaveValue("");
 
-  // Success: closes; the row shows each part, with Aung's note.
+  // The error goes once the amounts are changed; the line above tells the rest.
+  const sumError = exact.getByText(/^Error: /);
+  await note(exact, "Aung").fill("Latte, large");
+  await expect(sumError).toBeVisible();
+  await note(exact, "Aung").fill("Latte");
   await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
+  await expect(exact.getByText("Adds up")).toBeVisible();
+  await expect(sumError).toHaveCount(0);
+
+  // Success: closes; the row shows each part, with Aung's note.
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   // The row is short; the detail view lists each part with Aung's note.
@@ -1679,6 +1687,35 @@ test("a page left with its dialog open has it closed on return, and it opens aga
   ).toBeVisible();
   await expect(dialog).toBeHidden();
   await openDialog(page, editGroup, "Edit group");
+});
+
+test("an error that arrives after its field was changed meanwhile still shows", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E typed while saving");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/groups/*", async (route) => {
+    if (route.request().headers()["next-action"]) await held;
+    await route.continue();
+  });
+  const dialog = await openAddExpense(page);
+  const amount = dialog.getByLabel("Amount (USD)");
+  await amount.fill("0");
+  await dialog.getByRole("radio", { name: "Aung" }).check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog.getByRole("button", { name: "Adding…" })).toBeVisible();
+  await amount.fill("12");
+  answer();
+
+  const error = dialog.getByText(/^Error: /);
+  await expect(error).toBeVisible();
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await amount.fill("15");
+  await expect(error).toHaveCount(0);
 });
 
 test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({

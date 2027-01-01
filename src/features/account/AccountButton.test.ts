@@ -80,7 +80,9 @@ describe("SignInOffer", () => {
   it("says what happens to the groups, friends and what Google tells", () => {
     expect(html).toContain("The groups on this device are added");
     expect(html).toContain("Friends don&#x27;t need an account.");
-    expect(html).toContain("keeps only your name and email");
+    expect(html).toContain(
+      "keeps only your name, email and account ID from Google",
+    );
   });
 
   it("points to Safari or Chrome inside a chat app, and keeps the button", () => {

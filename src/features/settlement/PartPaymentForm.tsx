@@ -101,6 +101,9 @@ export function PartPaymentForm({
     if (state.error === null) startOver();
   }
   const [dismissed, setDismissed] = useState<SettleFormState | null>(null);
+  // The state the line was picked on, and the amount typed on, last.
+  const [pickedOn, setPickedOn] = useState<SettleFormState | null>(null);
+  const [typedOn, setTypedOn] = useState<SettleFormState | null>(null);
   // A draft is for the lines it was typed over. Once one is paid or changes
   // (or this device's user does), it could go to another person's line, or
   // record again what a friend has just recorded: it starts over.
@@ -121,6 +124,25 @@ export function PartPaymentForm({
     lines.length === 1 ? ["amount"] : ["fromId", "toId", "amount"],
   );
 
+  // An error shows until what it was about is changed, as in ExpenseFields, and
+  // one that arrives with the change of the lines still shows. The line counts
+  // for an amount that can be read: what is wrong then is its limit.
+  const { values } = shown;
+  const isOtherLine =
+    pickedOn === state &&
+    ((line?.from.id ?? "") !== values.fromId ||
+      (line?.to.id ?? "") !== values.toId);
+  const isOtherAmount = typedOn === state && typed !== values.amount;
+  const sentAmount = parseAmount(values.amount, currency);
+  const isOverLimit = sentAmount.ok && sentAmount.value.amount > 0n;
+  const lineError = isOtherLine
+    ? undefined
+    : (fieldError(shown, "fromId") ?? fieldError(shown, "toId"));
+  const amountError =
+    isOtherAmount || (isOtherLine && isOverLimit)
+      ? undefined
+      : fieldError(shown, "amount");
+
   // Paying the last line takes the opener away, and the focus with it.
   const { heading } = useSettleLines();
   const wasOpen = useRef(false);
@@ -134,6 +156,7 @@ export function PartPaymentForm({
   const readTyped = ({ target }: SyntheticEvent) => {
     if (target instanceof HTMLInputElement && target.name === "amount") {
       setTyped(target.value);
+      setTypedOn(state);
     }
   };
 
@@ -170,8 +193,10 @@ export function PartPaymentForm({
           // onClick and onInput, not onChange: React misses one on a radio
           // after the form's reset, and on a key amountTyping rewrites.
           onClick={({ target }) => {
-            if (target instanceof HTMLInputElement && target.name === "line")
+            if (target instanceof HTMLInputElement && target.name === "line") {
               setPicked(target.value);
+              setPickedOn(state);
+            }
           }}
           onInput={readTyped}
           onCompositionEnd={readTyped}
@@ -215,7 +240,7 @@ export function PartPaymentForm({
                 label: `${one.from.name} → ${one.to.name}`,
               }))}
               defaultValue={line && lineKey(line)}
-              error={fieldError(shown, "fromId") ?? fieldError(shown, "toId")}
+              error={lineError}
             />
           )}
           <Input
@@ -229,7 +254,7 @@ export function PartPaymentForm({
             placeholder={formatAmount({ amount: 0n, currency })}
             // What was typed stays through the form's reset after an error.
             defaultValue={typed}
-            error={fieldError(shown, "amount")}
+            error={amountError}
             large
           />
           {line && (
