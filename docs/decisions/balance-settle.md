@@ -43,7 +43,7 @@ Each "Who pays whom" line sends the id of the newest payment from its payer to i
 
 ### The only payment undone meanwhile
 
-A page that knew of a payment which was undone since, with none left between the two, is a CONFLICT too. Supersedes the gap in Same payment marked twice above: `addSettlement` compared only when a payment was there, so this one case was saved, and a test pinned it, while the same with an older payment left was refused. Why: the message already says "recorded or undone", and the amount on the old page leaves out the debt that came back (outside audit; user's OK on the plan, 2027-01-01). Nothing is lost: the page refreshes, and the next press saves. Limit: a payment recorded and undone again between two looks of a page leaves no trace, so that page can still pay; what it shows is right. (claude/undone-payment-179878503130710)
+A page that knew of a payment which was undone since, with none left between the two, is a CONFLICT too. Supersedes the gap in Same payment marked twice above: `addSettlement` compared only when a payment was there, so this one case was saved, and a test pinned it, while the same with an older payment left was refused. Why: the message already says "recorded or undone", and the amount on the old page leaves out the debt that came back (outside audit; user's OK on the plan, 2027-01-01). The page refreshes, and the next Mark as paid saves; a part payment's dialog closes, so its amount is typed again, as for any CONFLICT there. Limit: a payment recorded and undone again between two looks of a page leaves no trace, so that page can still pay; what it shows is right. (claude/undone-payment-179878503130710)
 
 ### Mark as paid reopens on an error
 
