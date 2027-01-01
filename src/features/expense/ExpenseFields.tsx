@@ -19,6 +19,7 @@ import { subtractYears } from "@/lib/time";
 import { amountTyping } from "./amountTyping";
 import { useLocalToday } from "./browserClock";
 import {
+  isCorrected,
   shareRowValue,
   splitRowField,
   splitRowValue,
@@ -76,7 +77,10 @@ type Props = {
    * rest of the draft stays.
    */
   paidByPreset?: string;
-  /** The field's error, or undefined (already hidden after a dismissed Modal). */
+  /**
+   * The field's error from the last submit, or undefined (already hidden after a
+   * dismissed Modal). It shows until what it was about is changed.
+   */
   error: (field: AddExpenseField) => string | undefined;
 };
 
@@ -86,7 +90,7 @@ export function ExpenseFields({
   members,
   defaults,
   paidByPreset,
-  error,
+  error: submitError,
 }: Props) {
   // The calendar's range, in the browser's time zone, as the server checks it
   // (schema.ts). "" before hydration: no bounds then, the calendar is closed.
@@ -101,11 +105,16 @@ export function ExpenseFields({
   });
   // MMK and KHR are whole units: a number pad with no decimal point.
   const wholeUnits = CURRENCY_EXPONENT[currency] === 0;
-  const amountError = error("amount");
   // "0" / "0.00": a placeholder, not a sample amount that looks typed in.
   const example = formatAmount({ amount: 0n, currency });
   const splitId = useId();
-  const preview = useSplitPreview(splitId, currency);
+  const { typed, preview } = useSplitPreview(splitId, currency);
+  // While there is an error, `defaults` are the values that were sent.
+  const error = (field: AddExpenseField) =>
+    typed && isCorrected(field, defaults, typed)
+      ? undefined
+      : submitError(field);
+  const amountError = error("amount");
 
   return (
     <>

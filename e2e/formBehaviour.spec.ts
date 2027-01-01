@@ -619,8 +619,16 @@ test("Split by exact amounts with notes, then shares: a wrong sum keeps the dial
   await expect(exact.getByLabel("Bo Bo", { exact: true })).toHaveValue("300");
   await expect(exact.getByLabel("Chit", { exact: true })).toHaveValue("");
 
-  // Success: closes; the row shows each part, with Aung's note.
+  // The error goes once the amounts are changed; the line above tells the rest.
+  const sumError = exact.getByText(/^Error: /);
+  await note(exact, "Aung").fill("Latte, large");
+  await expect(sumError).toBeVisible();
+  await note(exact, "Aung").fill("Latte");
   await exact.getByLabel("Bo Bo", { exact: true }).fill("400");
+  await expect(exact.getByText("Adds up")).toBeVisible();
+  await expect(sumError).toHaveCount(0);
+
+  // Success: closes; the row shows each part, with Aung's note.
   await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   // The row is short; the detail view lists each part with Aung's note.

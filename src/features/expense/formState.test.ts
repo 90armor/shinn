@@ -8,6 +8,7 @@ import {
   initialAddExpenseFormState,
   initialDeleteExpenseFormState,
   initialEditExpenseFormState,
+  isCorrected,
   readAddExpenseForm,
   readDeleteExpenseForm,
   readEditExpenseForm,
@@ -50,6 +51,78 @@ const values: AddExpenseFormValues = {
   exactNotes: ["", "", ""],
   shareCounts: ["", "", ""],
 };
+
+describe("isCorrected", () => {
+  const sent: AddExpenseFormValues = {
+    ...values,
+    splitMode: "exact",
+    exactAmounts: ["300", "400", ""],
+    exactNotes: ["", "", "tea"],
+    shareCounts: ["1", "0", ""],
+  };
+  const FIELDS: AddExpenseField[] = [
+    "amount",
+    "description",
+    "payerId",
+    "splitMode",
+    "participantIds",
+    "exactAmounts",
+    "shareCounts",
+    "exactAmounts.0",
+    "exactAmounts.2",
+    "exactNotes.2",
+    "shareCounts.1",
+    "date",
+    "groupId",
+  ];
+  const corrected = (change: Partial<AddExpenseFormValues>) =>
+    FIELDS.filter((field) => isCorrected(field, sent, { ...sent, ...change }));
+
+  it.each<[string, Partial<AddExpenseFormValues>, AddExpenseField[]]>([
+    ["nothing", {}, []],
+    [
+      "the amount, also in the sum",
+      { amount: "700" },
+      ["amount", "exactAmounts"],
+    ],
+    ["the description", { description: "Bus" }, ["description"]],
+    ["the payer", { payerId: "m-2" }, ["payerId"]],
+    ["the split mode", { splitMode: "equal" }, ["splitMode"]],
+    ["one person less", { participantIds: ["m-1"] }, ["participantIds"]],
+    ["another person", { participantIds: ["m-1", "m-3"] }, ["participantIds"]],
+    [
+      "one exact amount",
+      { exactAmounts: ["600", "400", ""] },
+      ["exactAmounts", "exactAmounts.0"],
+    ],
+    [
+      "a note with no amount",
+      { exactNotes: ["", "", ""] },
+      ["exactAmounts.2", "exactNotes.2"],
+    ],
+    [
+      "one share",
+      { shareCounts: ["1", "2", ""] },
+      ["shareCounts", "shareCounts.1"],
+    ],
+    ["the date, which does not count", { date: "2026-12-10" }, []],
+  ])("changed: %s", (_, change, expected) => {
+    expect(corrected(change)).toEqual(expected);
+  });
+
+  it("matches the rows by member when the group's members changed", () => {
+    const now = {
+      splitMemberIds: ["m-3", "m-1", "m-2", "m-4"],
+      exactAmounts: ["", "300", "400", ""],
+      exactNotes: ["tea", "", "", ""],
+      shareCounts: ["", "1", "0", ""],
+    };
+    expect(corrected(now)).toEqual([]);
+    expect(corrected({ ...now, exactAmounts: ["", "300", "700", ""] })).toEqual(
+      ["exactAmounts"],
+    );
+  });
+});
 
 describe("withExpenseId", () => {
   const IDS = ["id-1", "id-2"];

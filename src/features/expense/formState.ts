@@ -123,6 +123,12 @@ export function shareRowValue(
   return splitRowValue(values, "shareCounts", memberId);
 }
 
+/** The values an error can be about, as sent or as now typed (isCorrected). */
+type SentExpenseValues = Readonly<
+  Record<"amount" | "description" | "payerId" | "splitMode", string> &
+    Record<AddExpenseListField, readonly string[]>
+>;
+
 export type AddExpenseFormState = FormState<
   AddExpenseField,
   AddExpenseFormValues
@@ -177,6 +183,50 @@ export function toAddExpenseFormState(
   values: AddExpenseFormValues,
 ): AddExpenseFormState {
   return toFormState(error, values);
+}
+
+/**
+ * Whether what `field`'s error was about has changed since it was sent, so the
+ * error is out of date: its own value, and for the exact amounts' sum the
+ * Amount too. Typed back to what was sent, the error is right again. Rows are
+ * matched by member, as splitRowValue. Not for the date (docs/decisions/
+ * forms-and-pages.md › An error goes once its field is changed).
+ */
+export function isCorrected(
+  field: AddExpenseField,
+  sent: SentExpenseValues,
+  typed: SentExpenseValues,
+): boolean {
+  const rowsDiffer = (list: SplitRowList) =>
+    typed.splitMemberIds.some(
+      (id) => splitRowValue(typed, list, id) !== splitRowValue(sent, list, id),
+    );
+  switch (field) {
+    case "amount":
+    case "description":
+    case "payerId":
+    case "splitMode":
+      return typed[field] !== sent[field];
+    case "participantIds":
+      return (
+        typed.participantIds.length !== sent.participantIds.length ||
+        typed.participantIds.some((id) => !sent.participantIds.includes(id))
+      );
+    case "exactAmounts":
+      return typed.amount !== sent.amount || rowsDiffer("exactAmounts");
+    case "shareCounts":
+      return rowsDiffer("shareCounts");
+  }
+  const [list, index] = field.split(".");
+  const memberId = sent.splitMemberIds[Number(index)];
+  if (index === undefined || memberId === undefined) return false;
+  const rowDiffers = (one: SplitRowList) =>
+    splitRowValue(typed, one, memberId) !== splitRowValue(sent, one, memberId);
+  return (
+    rowDiffers(list as SplitRowList) ||
+    // "Enter an amount, or clear the note" shows on the amount.
+    (list === "exactAmounts" && rowDiffers("exactNotes"))
+  );
 }
 
 export function addExpenseFormError(

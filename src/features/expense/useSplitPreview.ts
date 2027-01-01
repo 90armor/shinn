@@ -1,41 +1,30 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import type { CurrencyCode } from "@/lib/currency";
-import { readAddExpenseForm } from "./formState";
-import {
-  splitPreview,
-  type SplitPreview,
-  type SplitPreviewValues,
-} from "./splitPreview";
+import { readAddExpenseForm, type AddExpenseFormValues } from "./formState";
+import { splitPreview, type SplitPreview } from "./splitPreview";
 
-/** Reads a form's split fields: the same object until one of them changes. */
+/** Reads a form's fields: the same object until one of them changes. */
 function createFieldReader(elementId: string) {
-  let last: { key: string; values: SplitPreviewValues } | null = null;
+  let last: { key: string; values: AddExpenseFormValues } | null = null;
   return () => {
     const form = document.getElementById(elementId)?.closest("form");
     if (!form) return null;
     const values = readAddExpenseForm(new FormData(form));
-    const key = JSON.stringify([
-      values.amount,
-      values.splitMode,
-      values.participantIds,
-      values.splitMemberIds,
-      values.exactAmounts,
-      values.shareCounts,
-    ]);
+    const key = JSON.stringify(values);
     if (last?.key !== key) last = { key, values };
     return last.values;
   };
 }
 
 /**
- * The split preview of the form around the element with this id. The fields
- * stay uncontrolled: this reads them from the page whenever one is typed in.
- * Null on the server and until hydration.
+ * What is typed now in the form around the element with this id, and its split
+ * preview. The fields stay uncontrolled: this reads them from the page whenever
+ * one is typed in. Null on the server and until hydration.
  */
 export function useSplitPreview(
   elementId: string,
   currency: CurrencyCode,
-): SplitPreview | null {
+): { typed: AddExpenseFormValues | null; preview: SplitPreview | null } {
   const [read] = useState(() => createFieldReader(elementId));
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -56,10 +45,10 @@ export function useSplitPreview(
   // A new function each render, so React also reads the fields once a render
   // is on the page: one can change them with no input event (a member who
   // arrives while the dialog is open).
-  const values = useSyncExternalStore(
+  const typed = useSyncExternalStore(
     subscribe,
     () => read(),
     () => null,
   );
-  return values && splitPreview(values, currency);
+  return { typed, preview: typed && splitPreview(typed, currency) };
 }

@@ -101,7 +101,7 @@ export function SignInOffer({ inApp }: { inApp: boolean }) {
       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
         <li>The groups on this device are added to your account.</li>
         <li>Friends don&apos;t need an account. Links work as before.</li>
-        <li>Shinn keeps only your name and email from Google.</li>
+        <li>Shinn keeps only your name, email and account ID from Google.</li>
       </ul>
       {inApp && (
         <p className="rounded-md bg-field p-3 text-sm">

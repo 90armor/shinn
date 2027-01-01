@@ -289,7 +289,11 @@ export function AddExpenseForm({
             }}
             paidByPreset={preset}
             error={(field) =>
-              showErrors ? fieldError(state, field) : undefined
+              // A payer picked since is in `defaults`, so ExpenseFields can't
+              // tell that the Paid by error is out of date.
+              showErrors && !(field === "payerId" && pickedPayer !== null)
+                ? fieldError(state, field)
+                : undefined
             }
           />
         </form>

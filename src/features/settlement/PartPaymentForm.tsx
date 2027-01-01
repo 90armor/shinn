@@ -121,6 +121,19 @@ export function PartPaymentForm({
     lines.length === 1 ? ["amount"] : ["fromId", "toId", "amount"],
   );
 
+  // An error shows until what it was about is changed, as in ExpenseFields. The
+  // line counts for the amount too: its amount is the limit.
+  const isSameLine =
+    (line?.from.id ?? "") === shown.values.fromId &&
+    (line?.to.id ?? "") === shown.values.toId;
+  const lineError = isSameLine
+    ? (fieldError(shown, "fromId") ?? fieldError(shown, "toId"))
+    : undefined;
+  const amountError =
+    isSameLine && typed === shown.values.amount
+      ? fieldError(shown, "amount")
+      : undefined;
+
   // Paying the last line takes the opener away, and the focus with it.
   const { heading } = useSettleLines();
   const wasOpen = useRef(false);
@@ -215,7 +228,7 @@ export function PartPaymentForm({
                 label: `${one.from.name} → ${one.to.name}`,
               }))}
               defaultValue={line && lineKey(line)}
-              error={fieldError(shown, "fromId") ?? fieldError(shown, "toId")}
+              error={lineError}
             />
           )}
           <Input
@@ -229,7 +242,7 @@ export function PartPaymentForm({
             placeholder={formatAmount({ amount: 0n, currency })}
             // What was typed stays through the form's reset after an error.
             defaultValue={typed}
-            error={fieldError(shown, "amount")}
+            error={amountError}
             large
           />
           {line && (
