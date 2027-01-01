@@ -56,8 +56,9 @@ function unsupportedCurrency(groupId: string, currency: string): AppError {
  * cannot go stale. Same member, amount <= 0, above the cap or above the part
  * payment's line -> VALIDATION.
  * The page may be old: if the newest payment from this payer to this receiver
- * is not the one the page knew about (`lastPaymentId`), the same money may
- * already be recorded -> CONFLICT, nothing inserted.
+ * is not the one the page knew about (`lastPaymentId`), or that one was undone
+ * and none is left, what the page shows as owed is out of date, or the same
+ * money is recorded already -> CONFLICT, nothing inserted.
  */
 export async function addSettlement(
   db: PrismaClient,
@@ -104,7 +105,8 @@ export async function addSettlement(
           orderBy: NEWEST_FIRST,
           select: { id: true },
         });
-        if (newest && newest.id !== lastPaymentId) {
+        // "" on both sides: no payment then, and none now.
+        if ((newest?.id ?? "") !== lastPaymentId) {
           return fail(appError("CONFLICT", PAYMENT_CHANGED));
         }
 
