@@ -104,13 +104,25 @@ test("asks who paid, refuses more than the line, and keeps what was entered", as
   const dialog = await openPart(page);
   const amount = dialog.getByLabel("Amount paid (MMK)");
   const save = dialog.getByRole("button", { name: "Save payment" });
+  const errors = dialog.getByText(/^Error: /);
+  // Who paid is corrected; the blank amount still is not.
+  await save.click();
+  await expect(errors).toHaveCount(2);
+  await dialog.getByRole("radio", { name: "Mya → Aung" }).check();
+  await expect(errors).toHaveCount(1);
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await steppedBack(page);
+  await page.reload();
+  await openPart(page);
+
   await amount.fill("300000");
   await save.click();
   await expect(dialog.getByText("Error: Choose who paid")).toBeVisible();
   await expect(amount).toHaveValue("300,000");
 
   // Each error goes once what it is about is changed.
-  const errors = dialog.getByText(/^Error: /);
   await dialog.getByRole("radio", { name: "Su → Aung" }).check();
   await expect(errors).toHaveCount(0);
   await save.click();

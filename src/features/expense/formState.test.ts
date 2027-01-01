@@ -110,6 +110,24 @@ describe("isCorrected", () => {
     expect(corrected(change)).toEqual(expected);
   });
 
+  it("keeps an error that the changed field has nothing to do with", () => {
+    // "Enter an amount for at least one person": not about the Amount.
+    const blank = { ...sent, exactAmounts: ["", "", ""] };
+    expect(
+      isCorrected("exactAmounts", blank, { ...blank, amount: "700" }),
+    ).toBe(false);
+    // A row that can't be read: not about its note.
+    const unreadable = { ...sent, exactAmounts: ["12,50", "400", ""] };
+    const noted = { ...unreadable, exactNotes: ["Latte", "", "tea"] };
+    expect(isCorrected("exactAmounts.0", unreadable, noted)).toBe(false);
+  });
+
+  it.each(["", "0", "0.00"])("counts the note of an amount of %j", (amount) => {
+    const noted = { ...sent, exactAmounts: ["300", "400", amount] };
+    const cleared = { ...noted, exactNotes: ["", "", ""] };
+    expect(isCorrected("exactAmounts.2", noted, cleared)).toBe(true);
+  });
+
   it("matches the rows by member when the group's members changed", () => {
     const now = {
       splitMemberIds: ["m-3", "m-1", "m-2", "m-4"],

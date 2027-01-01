@@ -1689,6 +1689,35 @@ test("a page left with its dialog open has it closed on return, and it opens aga
   await openDialog(page, editGroup, "Edit group");
 });
 
+test("an error that arrives after its field was changed meanwhile still shows", async ({
+  page,
+}) => {
+  await createGroup(page, "E2E typed while saving");
+  await addMember(page, "Aung");
+  await addMember(page, "Bo Bo");
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/groups/*", async (route) => {
+    if (route.request().headers()["next-action"]) await held;
+    await route.continue();
+  });
+  const dialog = await openAddExpense(page);
+  const amount = dialog.getByLabel("Amount (USD)");
+  await amount.fill("0");
+  await dialog.getByRole("radio", { name: "Aung" }).check();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog.getByRole("button", { name: "Adding…" })).toBeVisible();
+  await amount.fill("12");
+  answer();
+
+  const error = dialog.getByText(/^Error: /);
+  await expect(error).toBeVisible();
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await amount.fill("15");
+  await expect(error).toHaveCount(0);
+});
+
 test("Add expense with no connection keeps the form as filled in, and a retry saves it once", async ({
   page,
 }) => {

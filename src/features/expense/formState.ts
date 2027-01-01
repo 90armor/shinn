@@ -213,7 +213,12 @@ export function isCorrected(
         typed.participantIds.some((id) => !sent.participantIds.includes(id))
       );
     case "exactAmounts":
-      return typed.amount !== sent.amount || rowsDiffer("exactAmounts");
+      // The Amount only matters to the sum, not to "for at least one person".
+      return (
+        rowsDiffer("exactAmounts") ||
+        (typed.amount !== sent.amount &&
+          sent.exactAmounts.some((row) => row.trim() !== ""))
+      );
     case "shareCounts":
       return rowsDiffer("shareCounts");
   }
@@ -224,8 +229,10 @@ export function isCorrected(
     splitRowValue(typed, one, memberId) !== splitRowValue(sent, one, memberId);
   return (
     rowDiffers(list as SplitRowList) ||
-    // "Enter an amount, or clear the note" shows on the amount.
-    (list === "exactAmounts" && rowDiffers("exactNotes"))
+    // "Enter an amount, or clear the note" shows on an amount of blank or 0.
+    (list === "exactAmounts" &&
+      Number(splitRowValue(sent, "exactAmounts", memberId)) === 0 &&
+      rowDiffers("exactNotes"))
   );
 }
 

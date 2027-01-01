@@ -45,6 +45,7 @@ function render(
       currency,
       members: MEMBERS,
       defaults: { ...DEFAULTS, ...defaults },
+      state: null,
       error: (field) => ERRORS[field],
     }),
   );
@@ -119,6 +120,7 @@ describe("ExpenseFields split rows", () => {
         currency: "MMK",
         members: MEMBERS,
         defaults: DEFAULTS,
+        state: null,
         error: (field) =>
           field === "exactNotes.1"
             ? "A note must be at most 40 characters"
@@ -138,6 +140,7 @@ describe("ExpenseFields split rows", () => {
         currency: "MMK",
         members: MEMBERS,
         defaults: DEFAULTS,
+        state: null,
         error: (field) =>
           field === "exactAmounts.1" || field === "exactNotes.1"
             ? field
@@ -264,6 +267,7 @@ function renderWithErrors(
       currency,
       members: MEMBERS,
       defaults: DEFAULTS,
+      state: null,
       error: (field) => errors[field],
     }),
   );

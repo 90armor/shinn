@@ -529,6 +529,7 @@ export function EditExpenseBody({
         currency={currency}
         members={members}
         defaults={values}
+        state={state}
         error={(field) => (showErrors ? fieldError(state, field) : undefined)}
       />
     </>
