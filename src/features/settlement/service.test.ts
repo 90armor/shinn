@@ -410,14 +410,20 @@ describe("settlement service (temp SQLite with migrations applied)", () => {
       expect(await count()).toBe(4);
     });
 
-    it("records again after the payment the page had seen was undone", async () => {
+    it("refuses when the only payment the page had seen was undone", async () => {
       const undone = await recorded();
       await deleteSettlement(testDb.db, {
         groupId: groupA,
         settlementId: undone,
       });
 
-      await recorded({ lastPaymentId: undone });
+      expect(
+        await addSettlement(testDb.db, input({ lastPaymentId: undone })),
+      ).toEqual(CONFLICT);
+      expect(await count()).toBe(0);
+
+      // The refreshed page knows of no payment, and can record it.
+      await recorded();
       expect(await count()).toBe(1);
     });
 
