@@ -20,7 +20,7 @@ import {
 
 // Below Tailwind's sm breakpoint a Modal is a bottom sheet. The same 40rem as
 // its `max-sm:` classes, so layout and swipe switch together.
-const PHONE_QUERY = "(width < 40rem)";
+export const PHONE_QUERY = "(width < 40rem)";
 
 type Drag = SheetDragState & {
   level: SheetLevel;
