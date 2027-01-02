@@ -49,6 +49,12 @@ describe("MemberChipsInput", () => {
     expect(html).toContain('aria-label="Remove Aung"');
   });
 
+  // As Input: at 24px the box cut the tails of Burmese letters.
+  it("gives a name being typed a line as tall as its box", () => {
+    const classes = attr(inputs(render()).at(-1) ?? "", "class")?.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["min-h-8", "leading-8"]));
+  });
+
   it("has no chip list when empty", () => {
     expect(render()).not.toContain("<ul");
   });

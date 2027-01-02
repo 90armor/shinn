@@ -154,7 +154,7 @@ export function MemberChipsInput({
             placeholder="Add a name"
             aria-describedby={describedBy || undefined}
             aria-invalid={error ? true : undefined}
-            className="min-h-8 min-w-0 flex-1 bg-transparent px-1.5 text-base text-ink placeholder:text-muted focus-visible:outline-none"
+            className="min-h-8 min-w-0 flex-1 bg-transparent px-1.5 text-base leading-8 text-ink placeholder:text-muted focus-visible:outline-none"
           />
           {draft.trim() !== "" && (
             // Looks 32px tall; the before: layer makes it 44px to tap.
