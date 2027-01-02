@@ -32,6 +32,13 @@ describe("fieldInputClassName", () => {
     expect(large).not.toContain("text-base");
   });
 
+  // An <input> clips its text at the line's height: at text-base's own 24px
+  // the tails of Burmese letters were cut ("ညစာ", "မြို့").
+  it("gives the text a 36px line, tall enough for Burmese", () => {
+    expect(fieldInputClassName().split(" ")).toContain("leading-9");
+    expect(fieldInputClassName(false, true).split(" ")).toContain("leading-9");
+  });
+
   // An empty large field must not look filled: its placeholder is normal
   // weight (UI review item 12, 2026-12-21), muted like every placeholder.
   it("keeps a large field's placeholder normal weight", () => {
