@@ -137,7 +137,7 @@ test.describe("phone", () => {
       .toEqual([{ url: link }]);
     await expect(menu).toBeVisible();
 
-    // Share summary, both choices: exactly the preview.
+    // Share summary, two of its choices: exactly the preview.
     await menu.getByRole("button", { name: "Share summary" }).click();
     const summary = page.getByRole("dialog", { name: "Share summary" });
     const preview = summaryPreview(summary);

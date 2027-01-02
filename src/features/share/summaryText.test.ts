@@ -165,7 +165,8 @@ describe("allExpensesSummaryText", () => {
         "Sat 2 Jan",
         "ညစာ  1.92 · M1 paid",
         "",
-        "Thu 31 Dec",
+        // Not the newest one's year, so it is shown.
+        "Thu 31 Dec 2026",
         "Expense  10.00 · M2 paid",
         "Bus (SR to PP)  33.95 · M1 paid",
         RULE,

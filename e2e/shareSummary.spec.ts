@@ -103,35 +103,37 @@ test("Share summary: the latest expense with notes, all expenses, then who pays 
   // (Bo Bo: 3,500 of the coffee, less 500 Aung owes for the dinner).
   await dialog.getByRole("radio", { name: "All expenses" }).check();
   await copy.click();
-  await expect(toast(page)).toHaveText("Summary copied");
-  expect(await clipboard()).toMatch(
-    new RegExp(
-      [
-        "^E2E COFFEE · all expenses \\(MMK\\)",
-        "━+",
-        "\\w{3} \\d{1,2} \\w{3}",
-        "Coffee  6,000 · Aung paid",
-        "",
-        shortDayText(utcDay(-2)),
-        "ညစာ  1,000 · Bo Bo paid",
-        "━+",
-        "Total  7,000",
-        "━+",
-        "Bo Bo → Aung  3,000",
-        "1 payment settles everything\\.",
-        "━+",
-        `Split with Shinn · ${link}$`,
-      ].join("\n"),
-    ),
-  );
+  // Polled: the first copy's toast is still there.
+  await expect
+    .poll(clipboard)
+    .toMatch(
+      new RegExp(
+        [
+          "^E2E COFFEE · all expenses \\(MMK\\)",
+          "━+",
+          "\\w{3} \\d{1,2} \\w{3}",
+          "Coffee  6,000 · Aung paid",
+          "",
+          `${shortDayText(utcDay(-2))}( \\d{4})?`,
+          "ညစာ  1,000 · Bo Bo paid",
+          "━+",
+          "Total  7,000",
+          "━+",
+          "Bo Bo → Aung  3,000",
+          "1 payment settles everything\\.",
+          "━+",
+          `Split with Shinn · ${link}$`,
+        ].join("\n"),
+      ),
+    );
 
   // Who pays whom: the preview switches, and the copy follows it.
   await dialog.getByRole("radio", { name: "Who pays" }).check();
   await copy.click();
-  await expect(toast(page)).toHaveText("Summary copied");
-  const balanceText = await clipboard();
-  expect(balanceText).toMatch(/^E2E COFFEE · who pays whom \(MMK\)\n━/);
-  expect(balanceText).toContain(
+  await expect
+    .poll(clipboard)
+    .toMatch(/^E2E COFFEE · who pays whom \(MMK\)\n━/);
+  expect(await clipboard()).toContain(
     [
       "Bo Bo → Aung  3,000",
       "━━━━━━━━━━━━━━",

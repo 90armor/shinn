@@ -3,8 +3,9 @@ import {
   type BalanceTransfer,
 } from "@/features/balance/balanceView";
 import type { Expense } from "@/features/expense/service";
-import { formatShortDate } from "@/lib/calendar";
+import { formatDay, formatShortDate } from "@/lib/calendar";
 import { formatAmount, formatMoney, sumMoney, type Money } from "@/lib/money";
+import { groupRuns } from "@/lib/runs";
 import { splitExpense } from "@/lib/split";
 
 /** Splits the text into blocks, as in the mockup (B-Summary). */
@@ -95,20 +96,20 @@ export function allExpensesSummaryText({
     expenses.map((expense) => expense.amount),
     currency,
   );
-  const lines: string[] = [];
-  expenses.forEach(({ date, description, amount, payer }, index) => {
-    if (date !== expenses[index - 1]?.date) {
-      if (index > 0) lines.push("");
-      lines.push(formatShortDate(date));
-    }
-    lines.push(
-      `${description ?? "Expense"}  ${formatAmount(amount)} · ${payer.name} paid`,
-    );
-  });
+  // The days of the Expenses list; the year when it is not the newest one's.
+  const days = groupRuns(expenses, (expense) => expense.date).map(
+    ([date, ofDay]) => [
+      formatDay(date, expenses[0].date),
+      ...ofDay.map(
+        ({ description, amount, payer }) =>
+          `${description ?? "Expense"}  ${formatAmount(amount)} · ${payer.name} paid`,
+      ),
+    ],
+  );
   return [
     `${groupName.toUpperCase()} · all expenses (${currency})`,
     RULE,
-    ...lines,
+    ...days.flatMap((day, index) => (index > 0 ? ["", ...day] : day)),
     RULE,
     `Total  ${formatAmount(total)}`,
     RULE,
