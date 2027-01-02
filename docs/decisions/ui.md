@@ -346,8 +346,10 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 2027-01-02, user: in a member's long details on the web the name and the ✕ scrolled away, where a phone keeps them.
 
 - From `sm` up only a Modal's body scrolls now, as in a phone's sheet: the title row and the buttons stay. It is in `Modal`, so every dialog has it; a `confirm` card still scrolls whole (it has no ✕).
-- The phone Menu had the same fault: its ✕ sat in the scrolling panel. It is beside the panel now (`Drawer`).
-- Limit: on the web the buttons now take room from a long form in a low window. (fix/dialog-header-stays)
+- The title has the focus when a dialog opens and is now outside what scrolls, so the browser's scroll keys did nothing: the title passes the arrows, Page Up / Down, Space, Home and End on to the body.
+- The phone Menu had the same fault: its ✕ sat in the box that scrolls. That box is now inside the panel, after the ✕ (`Drawer`), so Tab still goes to the ✕ first.
+- `useKeyboardRoom` scrolls to the focused field on a phone only: on a tablet the body scrolls too now, but the dialog does not move over the keyboard.
+- Limits: on the web the buttons now take room from a long form in a low window; in the Menu a row scrolled level with the ✕ lies partly under it. (fix/dialog-header-stays)
 
 ## Observed build cache
 

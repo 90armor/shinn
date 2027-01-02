@@ -65,24 +65,28 @@ export function Drawer({ id, open, onClose, label, children }: DrawerProps) {
       onClick={closeOnBackdrop}
       className="glass-panel mt-[calc(0.5rem+var(--edge-top))] mb-0 ml-[max(0.5rem,var(--edge-left))] h-[calc(100dvh-0.5rem-var(--edge-top)-var(--sheet-gap))] max-h-none w-[300px] max-w-[85vw] overflow-clip rounded-modal border-0 p-0 text-ink forced-colors:border backdrop:bg-scrim/30"
     >
-      {/* Beside the panel, not in it: it stays while the panel scrolls. */}
-      <Button
-        variant="glass"
-        aria-label="Close menu"
-        title="Close menu"
-        onClick={onClose}
-        data-drawer-close=""
-        size="icon"
-        className="absolute top-4 right-4 z-10"
-      >
-        <CloseIcon />
-      </Button>
+      {/* The panel takes the focus and holds the ✕ first, so Tab goes to it;
+          only the box after it scrolls, so the ✕ stays. */}
       <div
         tabIndex={-1}
         data-drawer-panel=""
-        className="flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-6 outline-none"
+        className="relative h-full outline-none"
       >
-        {children}
+        <Button
+          variant="glass"
+          aria-label="Close menu"
+          title="Close menu"
+          onClick={onClose}
+          data-drawer-close=""
+          size="icon"
+          className="absolute top-4 right-4 z-10"
+        >
+          <CloseIcon />
+        </Button>
+        {/* scroll-pt: a row that Tab scrolls to stops below the ✕. */}
+        <div className="flex h-full scroll-pt-17 flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-6">
+          {children}
+        </div>
       </div>
     </dialog>
   );

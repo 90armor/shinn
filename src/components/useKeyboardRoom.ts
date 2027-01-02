@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 import { keyboardRoom } from "@/lib/sheetKeyboard";
+import { PHONE_QUERY } from "./useSheetDrag";
 
 // The sheet's gap to the edges of what is visible, as at its sides (Modal.tsx).
 const GAP_PX = 8;
@@ -48,7 +49,14 @@ export function useKeyboardRoom(
       dialog.style.setProperty("--sheet-bottom", `${room.covered + GAP_PX}px`);
       dialog.style.setProperty("--sheet-room", `${room.height - 2 * GAP_PX}px`);
       // Not when only the visible part moved: the user may be scrolling.
-      if (room.height !== shownHeight) showFocusedField(dialog);
+      // On a wider window the dialog does not move, and the browser has
+      // already brought the field into view.
+      if (
+        room.height !== shownHeight &&
+        window.matchMedia(PHONE_QUERY).matches
+      ) {
+        showFocusedField(dialog);
+      }
       shownHeight = room.height;
     }
 

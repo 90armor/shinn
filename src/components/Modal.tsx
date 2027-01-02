@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
@@ -173,6 +174,7 @@ export function Modal({
                 id={titleId}
                 tabIndex={-1}
                 data-modal-title=""
+                onKeyDown={scrollBodyByKey}
                 className={cx(
                   "min-w-0 text-lg font-semibold break-words outline-none",
                   confirm ? "grow pt-2" : "py-2",
@@ -224,4 +226,28 @@ export function Modal({
       )}
     </dialog>
   );
+}
+
+/**
+ * An opened dialog has its focus on the title, beside the box that scrolls, so
+ * the browser's own scroll keys would do nothing there, or move the page.
+ */
+function scrollBodyByKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  const body = event.currentTarget
+    .closest("dialog")
+    ?.querySelector("[data-modal-body]");
+  if (!body || event.altKey || event.ctrlKey || event.metaKey) return;
+  const page = body.clientHeight * 0.9;
+  const by = {
+    ArrowDown: 40,
+    ArrowUp: -40,
+    PageDown: page,
+    PageUp: -page,
+    " ": event.shiftKey ? -page : page,
+    End: body.scrollHeight,
+    Home: -body.scrollHeight,
+  }[event.key];
+  if (by === undefined) return;
+  event.preventDefault();
+  body.scrollBy({ top: by });
 }

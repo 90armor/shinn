@@ -54,6 +54,22 @@ test("on the web a long dialog scrolls under its title, ✕ and buttons", async 
   );
 });
 
+test("on the web the scroll keys move a dialog that just opened, not the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await createGroup(page);
+  const add = await openDialog(page, addExpenseOpener(page), "Add expense");
+  await expect(add.getByRole("heading", { name: "Add expense" })).toBeFocused();
+  const pageY = await page.evaluate(() => window.scrollY);
+  const last = add.getByText("Split equally between everyone checked.");
+  await page.keyboard.press("End");
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("PageUp");
+  await expect(last).not.toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
+});
+
 test("the phone Menu's ✕ stays while the Menu scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 300 });
   // With a group to list (Home lists them itself), it is longer than the window.
