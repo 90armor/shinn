@@ -144,7 +144,7 @@ test.describe("phone", () => {
     await expect(preview).toContainText("COFFEE · ");
     const expenseText = await preview.textContent();
     await summary.getByRole("button", { name: "Share…" }).click();
-    await summary.getByRole("radio", { name: "Who pays whom" }).check();
+    await summary.getByRole("radio", { name: "Who pays" }).check();
     await expect(preview).toContainText("who pays whom");
     const balanceText = await preview.textContent();
     await summary.getByRole("button", { name: "Share…" }).click();

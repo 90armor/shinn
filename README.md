@@ -13,7 +13,7 @@ Public v1 has only the following 11 features — **nothing beyond these**:
 5. Record a payment (mark as paid, or part of the amount) + payment history + undo
 6. Share the group link (copy it, or open the phone's share menu) + recent groups opened on this device
 7. Activity log (what changed, and when — no "who", because signing in is optional and a change is not tied to an account)
-8. Share summary — a plain-text summary of one expense (each person, what they had, how much) or of who pays whom, to copy into a chat or send from the phone's share menu
+8. Share summary — a plain-text summary of the latest expense (each person, what they had, how much), of all expenses or of who pays whom, to copy into a chat or send from the phone's share menu
 9. Repeat an expense — one Repeat button on the group page lists the group's past expenses (one row per description, its newest copy in list order: newest date, then last added); picking one opens Add expense filled in from it, dated today (a manual copy, not a recurring expense)
 10. See what you owe — pick your own name once in a group and it shows "You owe" / "You get back" at the top, and on the group's row on the home page; the choice is kept on this device, and in the account of someone signed in
 11. Sign in with Google, optional — a signed-in person's list of groups is kept in their account, so it shows on every device; everyone else uses Shinn as before, and a group's link still opens it for anyone. Off until the host sets Google's keys (Hosting › Sign in with Google)

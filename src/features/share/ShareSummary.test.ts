@@ -31,7 +31,7 @@ function render(): string {
     createElement(ShareSummary, {
       groupId: GROUP_ID,
       groupName: "Office",
-      expense: EXPENSE,
+      expenses: [EXPENSE, { ...EXPENSE, id: "older", description: "Taxi" }],
       transfers: [
         {
           from: SU,
@@ -54,7 +54,7 @@ describe("ShareSummary", () => {
     expect(html).toContain("Share summary</h2>");
   });
 
-  it("opens on This expense, with the expense's text and the group path", () => {
+  it("opens on Latest, with the newest one's text and the group path", () => {
     const html = render();
     expect(html).toMatch(/<input[^>]*checked=""[^>]*value="expense"/);
     expect(html).toContain("COFFEE · Tue 15 Dec");
@@ -62,12 +62,14 @@ describe("ShareSummary", () => {
     // The server knows no origin: the path only until the browser renders.
     expect(html).toContain(`Split with Shinn · /groups/${GROUP_ID}`);
     expect(html).not.toContain("who pays whom");
+    expect(html).not.toContain("Taxi");
   });
 
-  it("offers both choices and a Copy text action", () => {
+  it("offers the three choices and a Copy text action", () => {
     const html = render();
-    expect(html).toContain("This expense");
-    expect(html).toContain("Who pays whom");
+    expect(html).toContain(">Latest</span>");
+    expect(html).toContain("All expenses");
+    expect(html).toContain(">Who pays</span>");
     expect(html).toMatch(
       /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?Copy text<\/button>/,
     );

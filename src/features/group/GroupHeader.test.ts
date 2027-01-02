@@ -26,7 +26,7 @@ function render({ withExpense = true, justCreated = false } = {}): string {
       name: "Office",
       currency: "MMK",
       summary: "MMK · 1 member · 6,000 spent",
-      newestExpense: withExpense ? EXPENSE : undefined,
+      expenses: withExpense ? [EXPENSE] : [],
       transfers: [],
       justCreated,
     }),

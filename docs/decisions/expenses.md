@@ -105,3 +105,7 @@ A "Repeat…" button sits before "Add expense" in the who-pays-whom card once th
 ### Paid by starts on you
 
 A plain Add expense starts with the "Who are you?" person as Paid by (`paidByPreset`). A payer picked by hand stays in the draft when the answer changes; an untouched one follows it. Repeat… and Edit keep the expense's own payer, and a failed save keeps what was sent. Why: the app knows who is adding, and that is usually the payer (live-site review, 2026-12-29; user's OK on the mockup). The answer is known only after hydration and a radio already on the page ignores a new default, so only the Paid by group is drawn again, not the form, which would drop the draft. Limit: nobody is preset until the question has been answered once, so usually not on a group's first expense. (claude/project-thread-001mr3)
+
+### Share summary: all expenses
+
+2027-01-02, user: "wouldn't it be better if all the group's expenses could be shared?", over a Share button on each expense. Share summary has a third choice, "All expenses": each day's date over one line per expense (`name  amount · <payer> paid`), in the list's order, the total, then who pays whom. The choices read "Latest", "All expenses" and "Who pays" (they were "This expense" and "Who pays whom"), so the three fit on one line at 320px; "This expense" did not say which one. Limits: a group with many expenses makes a long message, and there is no cut; payments already made are counted in who pays whom but not listed. (feat/share-all-expenses)

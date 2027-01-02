@@ -69,7 +69,7 @@ describe("GroupScreens", () => {
         name: "Office",
         currency: "MMK",
         summary: "MMK · 1 member · 6,000 spent",
-        newestExpense: undefined,
+        expenses: [],
         transfers: [],
         justCreated: false,
       }),
