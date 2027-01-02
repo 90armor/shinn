@@ -216,7 +216,7 @@ async function GroupDetails({
                 group.currency,
               ),
             )}
-            newestExpense={expenses.value[0]}
+            expenses={expenses.value}
             transfers={balance.value.transfers}
             justCreated={justCreated}
           />

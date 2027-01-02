@@ -30,8 +30,8 @@ export type GroupHeaderProps = {
   currency: CurrencyCode;
   /** The meta line: "MMK · 4 members · 188,000 spent" (groupSummaryLine). */
   summary: string;
-  /** The newest expense (Share summary's "This expense"); none: no Share summary. */
-  newestExpense: Expense | undefined;
+  /** Newest first, for Share summary; none: no Share summary. */
+  expenses: readonly Expense[];
   transfers: readonly BalanceTransfer[];
   justCreated: boolean;
 };
@@ -60,7 +60,7 @@ export function GroupHeader({
   name,
   currency,
   summary,
-  newestExpense,
+  expenses,
   transfers,
   justCreated,
 }: GroupHeaderProps) {
@@ -133,11 +133,11 @@ export function GroupHeader({
           {name}
         </h1>
         <div className="flex shrink-0 gap-2">
-          {newestExpense && (
+          {expenses.length > 0 && (
             <ShareSummary
               groupId={groupId}
               groupName={name}
-              expense={newestExpense}
+              expenses={expenses}
               transfers={transfers}
               triggerClassName="max-md:hidden"
               openRequest={shareRequest}
@@ -181,7 +181,7 @@ export function GroupHeader({
         <div className="flex flex-col gap-4">
           <ShareGroup groupId={groupId} justCreated={false} withShare />
           <div className="flex flex-col gap-2">
-            {newestExpense && (
+            {expenses.length > 0 && (
               <Button
                 variant="secondary"
                 onClick={() => {

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Expense } from "@/features/expense/service";
 import type { Money } from "@/lib/money";
-import { expenseSummaryText, whoPaysWhomSummaryText } from "./summaryText";
+import {
+  allExpensesSummaryText,
+  expenseSummaryText,
+  whoPaysWhomSummaryText,
+} from "./summaryText";
 
 const LINK =
   "https://shinn.example/groups/6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -119,6 +123,81 @@ describe("expenseSummaryText", () => {
         "Split equally between 1",
         RULE,
         "M2  5,000",
+        FOOTER,
+      ].join("\n"),
+    );
+  });
+});
+
+describe("allExpensesSummaryText", () => {
+  const expense = (
+    id: string,
+    description: string | null,
+    date: string,
+    amount: Money,
+    payer: Expense["payer"],
+  ): Expense => ({
+    id,
+    description,
+    date,
+    amount,
+    payer,
+    participants: [M1, M2],
+    split: { mode: "equal", participantIds: [M1.id, M2.id] },
+  });
+
+  it("one line per expense under its date, in the list's order, the total, then who pays whom", () => {
+    expect(
+      allExpensesSummaryText({
+        groupName: "Trip",
+        expenses: [
+          expense("e3", "ညစာ", "2027-01-02", usd(192n), M1),
+          expense("e2", null, "2026-12-31", usd(1_000n), M2),
+          expense("e1", "Bus (SR to PP)", "2026-12-31", usd(3_395n), M1),
+        ],
+        transfers: [{ from: M2, to: M1, amount: usd(1_294n) }],
+        link: LINK,
+      }),
+    ).toBe(
+      [
+        "TRIP · all expenses (USD)",
+        RULE,
+        "Sat 2 Jan",
+        "ညစာ  1.92 · M1 paid",
+        "",
+        // Not the newest one's year, so it is shown.
+        "Thu 31 Dec 2026",
+        "Expense  10.00 · M2 paid",
+        "Bus (SR to PP)  33.95 · M1 paid",
+        RULE,
+        // 1.92 + 10.00 + 33.95
+        "Total  45.87",
+        RULE,
+        "M2 → M1  12.94",
+        "1 payment settles everything.",
+        FOOTER,
+      ].join("\n"),
+    );
+  });
+
+  it("settled up: the last block says so", () => {
+    expect(
+      allExpensesSummaryText({
+        groupName: "Trip",
+        expenses: [expense("e1", "Taxi", "2026-12-14", mmk(5_000n), M1)],
+        transfers: [],
+        link: LINK,
+      }),
+    ).toBe(
+      [
+        "TRIP · all expenses (MMK)",
+        RULE,
+        "Mon 14 Dec",
+        "Taxi  5,000 · M1 paid",
+        RULE,
+        "Total  5,000",
+        RULE,
+        "Everyone is settled up.",
         FOOTER,
       ].join("\n"),
     );

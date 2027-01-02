@@ -137,14 +137,14 @@ test.describe("phone", () => {
       .toEqual([{ url: link }]);
     await expect(menu).toBeVisible();
 
-    // Share summary, both choices: exactly the preview.
+    // Share summary, two of its choices: exactly the preview.
     await menu.getByRole("button", { name: "Share summary" }).click();
     const summary = page.getByRole("dialog", { name: "Share summary" });
     const preview = summaryPreview(summary);
     await expect(preview).toContainText("COFFEE · ");
     const expenseText = await preview.textContent();
     await summary.getByRole("button", { name: "Share…" }).click();
-    await summary.getByRole("radio", { name: "Who pays whom" }).check();
+    await summary.getByRole("radio", { name: "Who pays" }).check();
     await expect(preview).toContainText("who pays whom");
     const balanceText = await preview.textContent();
     await summary.getByRole("button", { name: "Share…" }).click();

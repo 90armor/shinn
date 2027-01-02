@@ -11,13 +11,17 @@ import type { Expense } from "@/features/expense/service";
 import { sharePhone, usePhoneShare } from "@/features/group/phoneShare";
 import { copyText, useGroupLink } from "@/features/group/ShareGroup";
 import { cx } from "@/lib/cx";
-import { expenseSummaryText, whoPaysWhomSummaryText } from "./summaryText";
+import {
+  allExpensesSummaryText,
+  expenseSummaryText,
+  whoPaysWhomSummaryText,
+} from "./summaryText";
 
 export type ShareSummaryProps = {
   groupId: string;
   groupName: string;
-  /** The newest expense (the Expenses list's first): "This expense". */
-  expense: Expense;
+  /** At least one, newest first: the first is "Latest". */
+  expenses: readonly Expense[];
   transfers: readonly BalanceTransfer[];
   /** Classes for the header button (hidden on phones, where "⋯" opens it). */
   triggerClassName?: string;
@@ -25,13 +29,15 @@ export type ShareSummaryProps = {
   openRequest?: number;
 };
 
-type Scope = "expense" | "balance";
+type Scope = "expense" | "all" | "balance";
 // A successful copy shows a toast; only the fallback text stays here.
 type CopyStatus = "idle" | "manual";
 
+// Short, so the three stay on one line on a 320px phone.
 const SCOPES = [
-  { value: "expense", label: "This expense" },
-  { value: "balance", label: "Who pays whom" },
+  { value: "expense", label: "Latest" },
+  { value: "all", label: "All expenses" },
+  { value: "balance", label: "Who pays" },
 ] as const;
 
 const STATUS_TEXT: Record<CopyStatus, string> = {
@@ -45,7 +51,7 @@ function isScope(value: string): value is Scope {
 
 /**
  * "Share summary" button in the group header + Modal: plain text of the
- * newest expense or of who pays whom, shown as a chat bubble, with Copy
+ * latest expense, of all of them or of who pays whom, shown as a chat bubble, with Copy
  * text, to paste into Viber or Messenger (mockup B-Summary), and on phones
  * Share…, which opens the phone's share menu. Nothing is
  * saved: the text is built in the browser from what the page loaded.
@@ -53,7 +59,7 @@ function isScope(value: string): value is Scope {
 export function ShareSummary({
   groupId,
   groupName,
-  expense,
+  expenses,
   transfers,
   triggerClassName,
   openRequest = 0,
@@ -63,7 +69,7 @@ export function ShareSummary({
   const [status, setStatus] = useState<CopyStatus>("idle");
   const showToast = useToast();
   // Bumped on every open: the SegmentedControl (uncontrolled radios) remounts
-  // on "This expense", matching the state reset below.
+  // on "Latest", matching the state reset below.
   const [opened, setOpened] = useState(0);
   const textId = useId();
   const link = useGroupLink(groupId);
@@ -83,14 +89,12 @@ export function ShareSummary({
     setSeenRequest(openRequest);
     start();
   }
-  const text =
-    scope === "expense"
-      ? expenseSummaryText(expense, link)
-      : whoPaysWhomSummaryText({
-          groupName,
-          transfers,
-          link,
-        });
+  const group = { groupName, transfers, link };
+  const text = {
+    expense: () => expenseSummaryText(expenses[0], link),
+    all: () => allExpensesSummaryText({ ...group, expenses }),
+    balance: () => whoPaysWhomSummaryText(group),
+  }[scope]();
 
   function pickScope(event: ChangeEvent<HTMLDivElement>) {
     const target = event.target;
@@ -160,6 +164,7 @@ export function ShareSummary({
               label="What to share"
               name="summary-scope"
               options={SCOPES}
+              compact
               defaultValue="expense"
             />
           </div>
