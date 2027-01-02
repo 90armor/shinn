@@ -171,12 +171,13 @@ test("on a low desktop window all of a dialog can be scrolled to, on the glass",
   await page.getByRole("button", { name: "Add expense" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add expense" });
   await settled(page);
-  const save = dialog.getByRole("button", { name: "Add expense" });
-  await expect(save).not.toBeInViewport();
+  // The body's last line: the buttons under it always show.
+  const last = dialog.getByText("Split equally between everyone checked.");
+  await expect(last).not.toBeInViewport();
   const box = (await dialog.boundingBox())!;
   await page.mouse.move(box.x + 30, box.y + 200);
   await page.mouse.wheel(0, 2000);
-  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(last).toBeInViewport({ ratio: 1 });
   // The dialog itself did not scroll, or its glass would have moved away.
   expect(await dialog.evaluate((el) => el.scrollTop)).toBe(0);
 });

@@ -341,6 +341,16 @@ An open group page's phone "⋯" sheet ends with the "About and privacy" link. S
 - Can only be seen on an iPhone; not tried on one before the merge. If the bar stays white, the `.dim-edge` strips can go.
 - The user's iPhone (2026-12-31): it works, the bar dims and comes back. So the Menu does the same now (`useDimEdges` in Drawer); supersedes "The Menu does not dim the bar" here and "The Menu has none" in Pop-ups on the iPhone. `RefreshStatusBar` hears of a closed dialog only by `UNDIMMED_EVENT`, no longer by "close" too, so it adds one strip, not two; that also ends the limit in Status bar follows the theme. The strip comes on tablets too: one turned sideways closes the Menu. (claude/menu-status-bar-179870088013516)
 
+## A dialog's title and ✕ stay in view on the web
+
+2027-01-02, user: in a member's long details on the web the name and the ✕ scrolled away, where a phone keeps them.
+
+- From `sm` up only a Modal's body scrolls now, as in a phone's sheet: the title row and the buttons stay. It is in `Modal`, so every dialog has it; a `confirm` card still scrolls whole (it has no ✕).
+- The title has the focus when a dialog opens and is now outside what scrolls, so the browser's scroll keys did nothing: the title passes the arrows, Page Up / Down, Space, Home and End on to the body.
+- The phone Menu had the same fault: its ✕ sat in the box that scrolls. That box is now inside the panel, after the ✕ (`Drawer`), so Tab still goes to the ✕ first.
+- `useKeyboardRoom` scrolls to the focused field on a phone only: on a tablet the body scrolls too now, but the dialog does not move over the keyboard.
+- Limits: on the web the buttons now take room from a long form in a low window; in the Menu a row scrolled level with the ✕ lies partly under it. (fix/dialog-header-stays)
+
 ## Observed build cache
 
 - Observed, cause unconfirmed: after editing `src/app/globals.css`, `next dev` and `next build` kept serving the old stylesheet until `.next/cache/turbopack` (dev: `.next/dev/cache/turbopack`) was moved aside and the app rebuilt. CI and Docker builds start with no cache, so they were not affected.

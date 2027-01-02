@@ -21,7 +21,9 @@ export function fieldInputClassName(error?: boolean, large?: boolean): string {
   return cx(
     // Borderless: a soft fill at rest, surface while focused; an error
     // is a ring inside the field, so nothing moves.
-    "min-h-11 rounded-md bg-field px-3 text-ink placeholder:text-muted",
+    // leading-9: an <input> clips its text at the line's height, and a
+    // 24px line cut the tails of Burmese letters. It fits in the 44px.
+    "min-h-11 rounded-md bg-field px-3 leading-9 text-ink placeholder:text-muted",
     // A large field's placeholder stays normal weight, so empty never
     // looks filled.
     large

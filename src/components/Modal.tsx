@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { cx } from "@/lib/cx";
@@ -58,7 +59,7 @@ export type ModalProps = {
  * height (`useSheetDrag`). It slides in and out by CSS (`.modal`), so
  * `open` and the focus never wait for the motion. The swipe is an extra: the ✕ (named "Close") and
  * Esc stay, for keyboard and screen reader users (WCAG 2.5.1). From sm up a
- * centred dialog. `confirm` is a small centred card at every width. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
+ * centred dialog, its body scrolling the same way. `confirm` is a small centred card at every width. The browser's Back closes it too (`useBackCloses`). The ✕ sits at the end of the title row (user, PR G).
  */
 export function Modal({
   open,
@@ -138,8 +139,8 @@ export function Modal({
           padding on a phone, where it needs the width. Each part carries it
           (not this column), so the scrolling body clips nothing that spans
           it. Its max height is the dialog's less the two 1px borders of
-          forced colors: on a
-          phone its body scrolls, from sm up all of it. */}
+          forced colors: its body scrolls under the title row, except in a
+          confirm card, where all of it does. */}
       {filled && (
         <div
           {...dragHandlers}
@@ -148,7 +149,7 @@ export function Modal({
             "flex flex-col gap-4 pb-(--modal-padding)",
             confirm
               ? "max-h-[calc(100dvh-2.5rem-var(--edge-top)-var(--edge-bottom))] overflow-y-auto overscroll-contain text-center text-balance [--modal-padding:--spacing(5)]"
-              : "[--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)] sm:overflow-y-auto sm:overscroll-contain",
+              : "[--modal-padding:--spacing(6)] max-sm:max-h-[calc(var(--sheet-room,calc(100dvh-3rem-var(--sheet-gap)))-var(--edge-top)-2px)] sm:max-h-[calc(100dvh-2.5rem)]",
           )}
         >
           {/* The sheet's drag area: handle and title. touch-none keeps the
@@ -173,6 +174,7 @@ export function Modal({
                 id={titleId}
                 tabIndex={-1}
                 data-modal-title=""
+                onKeyDown={scrollBodyByKey}
                 className={cx(
                   "min-w-0 text-lg font-semibold break-words outline-none",
                   confirm ? "grow pt-2" : "py-2",
@@ -204,7 +206,7 @@ export function Modal({
             className={cx(
               "px-(--modal-padding)",
               !confirm &&
-                "max-sm:-my-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:py-1",
+                "-my-1 min-h-0 overflow-y-auto overscroll-contain py-1",
             )}
           >
             {children}
@@ -224,4 +226,28 @@ export function Modal({
       )}
     </dialog>
   );
+}
+
+/**
+ * An opened dialog has its focus on the title, beside the box that scrolls, so
+ * the browser's own scroll keys would do nothing there, or move the page.
+ */
+function scrollBodyByKey(event: KeyboardEvent<HTMLHeadingElement>) {
+  const body = event.currentTarget
+    .closest("dialog")
+    ?.querySelector("[data-modal-body]");
+  if (!body || event.altKey || event.ctrlKey || event.metaKey) return;
+  const page = body.clientHeight * 0.9;
+  const by = {
+    ArrowDown: 40,
+    ArrowUp: -40,
+    PageDown: page,
+    PageUp: -page,
+    " ": event.shiftKey ? -page : page,
+    End: body.scrollHeight,
+    Home: -body.scrollHeight,
+  }[event.key];
+  if (by === undefined) return;
+  event.preventDefault();
+  body.scrollBy({ top: by });
 }

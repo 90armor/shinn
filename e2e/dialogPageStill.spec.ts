@@ -366,12 +366,13 @@ test("desktop: the wheel moves a long dialog, never the page", async ({
   await still(page);
   expect(await pageY(page)).toBe(before);
 
-  const title = dialog.getByRole("heading").first();
-  const start = (await title.boundingBox())!.y;
-  await page.mouse.move(start + 480, 200);
+  // Its body, as on a phone: the title stays (dialogHeader.spec.ts).
+  const body = bodyOf(dialog);
+  const box = (await body.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 150);
   await still(page);
-  expect((await title.boundingBox())!.y).toBeLessThan(start - 100);
+  expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   for (let turn = 0; turn < 4; turn++) {
     await page.mouse.wheel(0, 1000);
     await still(page);
